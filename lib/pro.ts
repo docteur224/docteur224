@@ -545,6 +545,91 @@ export function useAgenda(
   return { chargement, creneauxJour, rdvs, recharger: () => setVersion((v) => v + 1) };
 }
 
+/* ===== Patients du jour (panneau latéral de la fiche patient) ===== */
+
+/** Un patient attendu aujourd'hui, tel que le panneau de la fiche le montre. */
+export interface PatientDuJour {
+  /** Clé du dossier : « c-… », « p-… » ou « s-… ». */
+  cle: string;
+  rdvId: string;
+  heure: string;
+  nom: string;
+  prenom: string;
+  dateNaissance: string | null;
+  statut: RdvAgenda["statut"];
+  gradient: string;
+}
+
+/**
+ * Patients ayant rendez-vous aujourd'hui avec le praticien, dans l'ordre de
+ * la journée. Lecture seule, sur la même sélection que l'agenda — mêmes
+ * règles d'accès, rien de nouveau côté base. Les rendez-vous annulés sont
+ * écartés ; un patient vu deux fois dans la journée n'apparaît qu'une fois,
+ * à son premier horaire. La liste se relit quand l'onglet redevient
+ * visible : la journée bouge (ajouts du secrétariat, annulations).
+ */
+export function usePatientsDuJour(medecinId: string | undefined): {
+  patients: PatientDuJour[];
+  chargement: boolean;
+} {
+  const [charge, setCharge] = useState<{ cle: string; patients: PatientDuJour[] } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${medecinId ?? ""}|${version}`;
+
+  useEffect(() => {
+    const relire = () => {
+      if (document.visibilityState === "visible") setVersion((v) => v + 1);
+    };
+    document.addEventListener("visibilitychange", relire);
+    return () => document.removeEventListener("visibilitychange", relire);
+  }, []);
+
+  useEffect(() => {
+    if (!medecinId) return;
+    let actif = true;
+    creerClientNavigateur()
+      .from("rendez_vous")
+      .select(SELECTION_RDV_PRO)
+      .eq("medecin_id", medecinId)
+      .eq("date", versISO(new Date()))
+      .neq("statut", "annule")
+      .order("heure")
+      .then(({ data }) => {
+        if (!actif) return;
+        const vus = new Set<string>();
+        const liste: PatientDuJour[] = [];
+        for (const l of (data ?? []) as unknown as LigneRdvPro[]) {
+          const r = versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) });
+          if (vus.has(r.cle)) continue;
+          vus.add(r.cle);
+          const u = l.patients?.utilisateurs;
+          const [prenom, nom] = l.proches
+            ? [l.proches.prenom, l.proches.nom]
+            : l.patients_sans_compte
+              ? [l.patients_sans_compte.prenom, l.patients_sans_compte.nom]
+              : [u?.prenom ?? "", u?.nom ?? ""];
+          liste.push({
+            cle: r.cle,
+            rdvId: r.id,
+            heure: r.heure,
+            nom: nom ?? "",
+            prenom: prenom ?? "",
+            dateNaissance: r.dateNaissance,
+            statut: r.statut,
+            gradient: gradientPour(r.cle),
+          });
+        }
+        setCharge({ cle, patients: liste });
+      });
+    return () => {
+      actif = false;
+    };
+  }, [cle, medecinId]);
+
+  /* Pendant une relecture, la liste déjà affichée reste : pas de clignotement. */
+  return { patients: charge?.patients ?? [], chargement: charge === null };
+}
+
 /**
  * Bascule ouvert ↔ fermé d'un créneau (règle C.4.3 : un réservé est verrouillé).
  *

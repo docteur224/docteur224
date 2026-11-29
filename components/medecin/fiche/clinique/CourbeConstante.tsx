@@ -194,7 +194,11 @@ export default function CourbeConstante({
 
       <div ref={boite} className="relative w-full" style={{ height: hauteur }}>
       {geo && (
-        <svg width={largeur} height={hauteur} role="group" aria-label={titre} className="block overflow-visible">
+        /* Positionné en absolu dans la boîte (même coin, même rendu) : ainsi
+           sa largeur en pixels ne pèse pas sur celle des conteneurs. En flux,
+           elle les empêchait de rétrécir — panneau des patients du jour
+           déployé, menu déplié — et la courbe restait figée, débordante. */
+        <svg width={largeur} height={hauteur} role="group" aria-label={titre} className="absolute left-0 top-0 block overflow-visible">
           {/* Zone de référence */}
           {zone && (
             <rect

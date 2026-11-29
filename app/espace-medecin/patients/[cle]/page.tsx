@@ -2,7 +2,7 @@
 
 import { Suspense, use, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import MedecinShell from "@/components/medecin/MedecinShell";
 import {
   idOnglet,
@@ -13,6 +13,7 @@ import {
 } from "@/components/medecin/fiche/BarreModules";
 import CarteIdentite from "@/components/medecin/fiche/CarteIdentite";
 import CarteRendezVous from "@/components/medecin/fiche/CarteRendezVous";
+import PanneauPatientsDuJour from "@/components/medecin/fiche/PanneauPatientsDuJour";
 import type { ContexteFiche } from "@/components/medecin/fiche/contexte";
 import { MODULE_PAR_DEFAUT, MODULES } from "@/components/medecin/fiche/modules";
 import { BTN_NEUTRE, BTN_PRIMAIRE, CARTE, SqueletteModule } from "@/components/medecin/fiche/ui";
@@ -55,16 +56,69 @@ export default function DossierPatientMedecin({
 }: {
   params: Promise<{ cle: string }>;
 }) {
-  const { cle } = use(params);
+  const { cle: cleRoute } = use(params);
+  const { medecinId } = useContextePro();
+
+  /*
+   * Le dossier affiché suit l'URL, pas seulement le paramètre de route : le
+   * panneau des patients du jour change de patient par `history.pushState`,
+   * que Next répercute sur `usePathname` sans aller-retour serveur. La page,
+   * la coquille et le panneau restent en place ; seule la fiche est remontée
+   * (clé `key`), avec un état neuf — exactement comme une ouverture directe.
+   * Précédent/Suivant du navigateur repassent par le même chemin.
+   */
+  const chemin = usePathname();
+  const cle = cleDepuisChemin(chemin) ?? cleRoute;
+
+  const choisirPatient = useCallback(
+    (nouvelle: string) => {
+      if (nouvelle === cle) return;
+      // L'onglet ouvert (`?tab=`) est conservé : on enchaîne les patients
+      // sur la même section.
+      window.history.pushState(
+        null,
+        "",
+        `/espace-medecin/patients/${encodeURIComponent(nouvelle)}${window.location.search}`
+      );
+      const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" });
+    },
+    [cle]
+  );
+
   return (
     <MedecinShell>
-      {/* `useSearchParams` exige une frontière Suspense ; le squelette tient
-          la place le temps du premier rendu. */}
-      <Suspense fallback={<SqueletteModule />}>
-        <FichePatient cle={cle} />
-      </Suspense>
+      <div className="lg:flex lg:items-start">
+        {/* Collé au menu principal et sur toute la hauteur : les marges
+            négatives annulent le retrait de <main> (30 px / 26 px). */}
+        <div className="hidden lg:-mb-[26px] lg:-ml-[30px] lg:-mt-[26px] lg:mr-6 lg:block lg:self-stretch">
+          <PanneauPatientsDuJour
+            medecinId={medecinId ?? undefined}
+            cleActive={cle}
+            onChoisir={choisirPatient}
+          />
+        </div>
+        <div className="min-w-0 lg:flex-1">
+          {/* `useSearchParams` exige une frontière Suspense ; le squelette tient
+              la place le temps du premier rendu. */}
+          <Suspense fallback={<SqueletteModule />}>
+            <FichePatient key={cle} cle={cle} />
+          </Suspense>
+        </div>
+      </div>
     </MedecinShell>
   );
+}
+
+/** « /espace-medecin/patients/c-… » → « c-… » ; null hors de cette route. */
+function cleDepuisChemin(chemin: string | null): string | null {
+  const m = chemin?.match(/^\/espace-medecin\/patients\/([^/?#]+)/);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
 }
 
 function FichePatient({ cle }: { cle: string }) {
