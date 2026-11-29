@@ -7,15 +7,13 @@ import { useDisponibilites } from "@/lib/disponibilites";
 import { HEURES_JOURNEE, statutCreneau } from "@/lib/donnees";
 import type { MedecinAvecPlages } from "@/lib/donnees";
 import {
-  JOURS_COURTS,
-  MOIS_LONGS,
   calculerAge,
   capitaliser,
   creneauPasse,
   formatDateCourte,
   formatDateLongue,
   formatDateRelative,
-  versISO,
+  prochainsJours,
 } from "@/lib/dates";
 import { formatGNF, formatNote } from "@/lib/format";
 import {
@@ -80,39 +78,6 @@ const initiales = (prenom: string, nom: string) =>
 /** « mardi 18 août à 09:30 » — la forme lue au téléphone. */
 const quandLisible = (dateISO: string, heure: string) =>
   `${formatDateLongue(dateISO)} à ${heure}`;
-
-interface JourAgenda {
-  iso: string;
-  labelJour: string;
-  numero: number;
-  mois: string;
-  ferme: boolean;
-}
-
-/**
- * Bandeau de dates du centre d'appel : tous les jours à partir
- * d'aujourd'hui, dimanche compris. `prochainsJours` de lib/dates saute le
- * dimanche — c'est juste pour le parcours patient (les maquettes n'en
- * montrent pas), mais un praticien de garde peut très bien ouvrir ce jour-là,
- * et l'opérateur doit alors pouvoir l'atteindre.
- */
-function joursAgenda(joursFermes: number[], nb: number): JourAgenda[] {
-  const jours: JourAgenda[] = [];
-  const curseur = new Date();
-  const aujourdhui = versISO(curseur);
-  for (let i = 0; i < nb; i++) {
-    const iso = versISO(curseur);
-    jours.push({
-      iso,
-      labelJour: iso === aujourdhui ? "Auj." : JOURS_COURTS[curseur.getDay()],
-      numero: curseur.getDate(),
-      mois: MOIS_LONGS[curseur.getMonth()].slice(0, 4),
-      ferme: joursFermes.includes(curseur.getDay()),
-    });
-    curseur.setDate(curseur.getDate() + 1);
-  }
-  return jours;
-}
 
 export default function PriseRdvCentreAppel() {
   /* ----- 1 · l'appelant ----- */
@@ -1102,7 +1067,9 @@ function ChoixCreneau({
 
   const joursOuverts = new Set(plages.map((p) => p.jour_semaine));
   const joursFermes = [0, 1, 2, 3, 4, 5, 6].filter((j) => !joursOuverts.has(j));
-  const jours = joursAgenda(joursFermes, 14);
+  // Même bandeau que le parcours patient : les sept jours de la semaine, les
+  // jours fermés du praticien simplement grisés.
+  const jours = prochainsJours(joursFermes, 14);
   // Le jour affiché suit la première disponibilité tant que l'opérateur n'a
   // rien choisi : dérivé au rendu, jamais posé par un effet (le linter
   // interdit setState dans un effet, et `dispo` arrive de façon asynchrone).
@@ -1143,7 +1110,7 @@ function ChoixCreneau({
             >
               <small className="block text-[10.5px] font-bold uppercase">{j.labelJour}</small>
               <b className="block text-[13px]">{j.numero}</b>
-              <small className="block text-[10px] text-muted">{j.mois}</small>
+              <small className="block text-[10px] text-muted">{j.mois.slice(0, 4)}</small>
             </button>
           ))}
         </div>

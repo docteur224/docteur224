@@ -181,14 +181,18 @@ export function jourPasse(dateISO: string, maintenant = new Date()): boolean {
 
 /**
  * Bandeau de dates du panneau de réservation : `nb` jours consécutifs à
- * partir d'aujourd'hui + `decalage` jours affichables. Comme dans les
- * maquettes, le dimanche n'apparaît pas dans la barre et les autres jours de
- * fermeture du médecin sont grisés.
+ * partir d'aujourd'hui + `decalage` jours. La semaine entière est proposée,
+ * week-end compris : c'est le médecin qui décide de ses jours d'ouverture, et
+ * les jours où il est fermé sont simplement grisés via `joursFermes`.
+ *
+ * Aucun jour n'est masqué a priori. Un filtre en dur sur le dimanche rendait
+ * invisibles — et irréservables — les créneaux que le praticien avait ouverts
+ * ce jour-là, alors que sa propre grille les affichait bien.
  *
  * `decalage` permet la navigation « page suivante / précédente » du bandeau :
- * il compte en jours affichables (dimanches exclus), donc un décalage de `nb`
- * fait défiler exactement d'une page. La liste s'arrête à
- * HORIZON_RESERVATION_JOURS, ce qui borne naturellement le défilement avant.
+ * il compte en jours calendaires, donc un décalage de `nb` fait défiler
+ * exactement d'une page. La liste s'arrête à HORIZON_RESERVATION_JOURS, ce qui
+ * borne naturellement le défilement avant.
  */
 export function prochainsJours(
   joursFermes: number[],
@@ -204,38 +208,32 @@ export function prochainsJours(
   let ignores = 0;
 
   while (resultat.length < nb && curseur <= limite) {
-    if (curseur.getDay() !== 0) {
-      if (ignores < decalage) {
-        ignores++;
-      } else {
-        const iso = versISO(curseur);
-        resultat.push({
-          iso,
-          labelJour: iso === aujourdhuiISO ? "Auj." : JOURS_COURTS[curseur.getDay()],
-          numero: curseur.getDate(),
-          mois: MOIS_LONGS[curseur.getMonth()],
-          ferme: joursFermes.includes(curseur.getDay()),
-        });
-      }
+    if (ignores < decalage) {
+      ignores++;
+    } else {
+      const iso = versISO(curseur);
+      resultat.push({
+        iso,
+        labelJour: iso === aujourdhuiISO ? "Auj." : JOURS_COURTS[curseur.getDay()],
+        numero: curseur.getDate(),
+        mois: MOIS_LONGS[curseur.getMonth()],
+        ferme: joursFermes.includes(curseur.getDay()),
+      });
     }
     curseur.setDate(curseur.getDate() + 1);
   }
   return resultat;
 }
 
-/** Nombre total de jours affichables (dimanches exclus) dans l'horizon donné. */
+/**
+ * Nombre total de jours affichables dans l'horizon donné.
+ *
+ * Tous les jours de la semaine sont affichables — y compris le week-end, que
+ * le médecin est libre d'ouvrir — donc c'est simplement l'horizon,
+ * aujourd'hui inclus.
+ */
 export function nbJoursAffichables(horizonJours = HORIZON_RESERVATION_JOURS): number {
-  // Sur N jours consécutifs il y a exactement un dimanche par semaine entière,
-  // plus au maximum un dans le reliquat — inutile de boucler sur l'année.
-  const total = horizonJours + 1; // aujourd'hui inclus
-  const jourAujourdhui = new Date().getDay();
-  const semainesEntieres = Math.floor(total / 7);
-  const reliquat = total % 7;
-  let dimanches = semainesEntieres;
-  for (let i = 0; i < reliquat; i++) {
-    if ((jourAujourdhui + i) % 7 === 0) dimanches++;
-  }
-  return total - dimanches;
+  return horizonJours + 1; // aujourd'hui inclus
 }
 
 /** Un mois proposé dans le sélecteur « aller à » du bandeau de dates. */
@@ -263,27 +261,25 @@ export function moisDeLHorizon(horizonJours = HORIZON_RESERVATION_JOURS): MoisDi
   let dernierMois = -1;
 
   while (curseur <= limite) {
-    if (curseur.getDay() !== 0) {
-      const mois = curseur.getMonth();
-      if (mois !== dernierMois) {
-        dernierMois = mois;
-        resultat.push({
-          label: `${MOIS_LONGS[mois]} ${curseur.getFullYear()}`,
-          decalage: affichables,
-        });
-      }
-      affichables++;
+    const mois = curseur.getMonth();
+    if (mois !== dernierMois) {
+      dernierMois = mois;
+      resultat.push({
+        label: `${MOIS_LONGS[mois]} ${curseur.getFullYear()}`,
+        decalage: affichables,
+      });
     }
+    affichables++;
     curseur.setDate(curseur.getDate() + 1);
   }
   return resultat;
 }
 
 /**
- * Jours à charger pour couvrir un décalage donné du bandeau : conversion
- * « jours affichables » → « jours calendaires » (6 jours affichables pour 7
- * calendaires), plus une marge d'un mois pour ne pas relancer une requête à
- * chaque clic sur « › ».
+ * Jours à charger pour couvrir un décalage donné du bandeau. Les jours
+ * affichables sont désormais les jours calendaires — aucun n'est sauté — donc
+ * la conversion se réduit au décalage lui-même, plus une marge d'un mois pour
+ * ne pas relancer une requête à chaque clic sur « › ».
  *
  * Le plafond à HORIZON_RESERVATION_JOURS reste sûr : aucune date au-delà de
  * l'horizon n'est affichable, donc la fenêtre couvre toujours le bandeau.
@@ -293,6 +289,5 @@ export function joursACharger(
   taillePage: number,
   horizonJours = HORIZON_RESERVATION_JOURS
 ): number {
-  const calendaires = Math.ceil(((decalage + taillePage) * 7) / 6);
-  return Math.min(horizonJours, calendaires + 30);
+  return Math.min(horizonJours, decalage + taillePage + 30);
 }

@@ -169,28 +169,20 @@ export default function GrilleDisponibilites({
         )}
       </div>
 
-      {/* Pastilles de la semaine (le dimanche est grisé, cf. maquette) */}
+      {/* Pastilles de la semaine — les 7 jours : le week-end s'ouvre comme le reste. */}
       <div className="mb-1 flex flex-wrap gap-2">
         {semaine.map((d) => {
           const iso = versISO(d);
-          const dimanche = d.getDay() === 0;
           const passe = jourPasse(iso);
           const selectionne = iso === dateISO;
           return (
             <button
               key={iso}
               type="button"
-              disabled={dimanche}
               onClick={() => setDateISO(iso)}
               className={`flex w-[52px] flex-col items-center rounded-[13px] border-[1.5px] py-2 ${
                 selectionne ? "border-blue bg-blue" : "border-line bg-white"
-              } ${
-                dimanche
-                  ? "cursor-not-allowed opacity-40"
-                  : passe && !selectionne
-                    ? "cursor-pointer opacity-55"
-                    : "cursor-pointer"
-              }`}
+              } ${passe && !selectionne ? "cursor-pointer opacity-55" : "cursor-pointer"}`}
             >
               <span
                 className={`text-[10px] font-bold uppercase ${
