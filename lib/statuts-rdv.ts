@@ -136,6 +136,52 @@ export const estMarquablePresent = (
 export const estHonorableDepuisPresent = (rdv: { statut: string }): boolean =>
   rdv.statut === "present";
 
+/* ===== Point de vue du patient : « À venir » / « Passés » ===== */
+
+/**
+ * Un rendez-vous est « à venir » pour le patient tant qu'il est encore
+ * attendu : en attente de confirmation, ou confirmé, ET pas encore commencé.
+ *
+ * Tout le reste — honoré, non honoré, présent (le patient est déjà arrivé),
+ * annulé, ou simplement passé sans avoir été tranché — appartient à
+ * l'historique (« Passés »). `statutAffiche` fait déjà le travail : un
+ * rendez-vous en attente ou confirmé dont l'heure est passée devient
+ * « à qualifier », qui n'est donc pas « à venir ».
+ *
+ * C'est la même frontière que les verrous de la base (migration 0094) : un
+ * rendez-vous « à venir » est exactement celui que le patient peut encore
+ * annuler ou déplacer.
+ */
+export const estRdvAVenir = (
+  rdv: { date: string; heure: string; statut: string },
+  maintenant = new Date()
+): boolean => {
+  const e = statutAffiche(rdv, maintenant);
+  return e === "en_attente" || e === "confirme";
+};
+
+/*
+ * Le même statut, dit au patient. Un rendez-vous passé que le praticien n'a
+ * pas encore tranché est « à qualifier » pour lui ; pour le patient, cette
+ * qualification ne le regarde pas — il voit simplement « Passé », en neutre.
+ * Le reste des libellés et des teintes vient de la source unique.
+ */
+export const libelleStatutPatient = (
+  rdv: { date: string; heure: string; statut: string },
+  maintenant = new Date()
+): string => {
+  const e = statutAffiche(rdv, maintenant);
+  return e === "a_qualifier" ? "Passé" : libelleStatut(e);
+};
+
+export const classeStatutPatient = (
+  rdv: { date: string; heure: string; statut: string },
+  maintenant = new Date()
+): string => {
+  const e = statutAffiche(rdv, maintenant);
+  return e === "a_qualifier" ? "bg-bg text-muted" : classeStatut(e);
+};
+
 /** Un statut de présence déjà posé peut être repris pour corriger une erreur. */
 export const estCorrigeable = (rdv: { statut: string }): boolean =>
   rdv.statut === "present" || rdv.statut === "honore" || rdv.statut === "absent";

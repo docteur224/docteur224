@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import PatientShell from "@/components/patient/PatientShell";
 import BlocAvis from "@/components/patient/BlocAvis";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import { capitaliser, depuisISO, formatDateLongue, MOIS_ABREGES, versISO } from "@/lib/dates";
+import { capitaliser, depuisISO, formatDateLongue, MOIS_ABREGES } from "@/lib/dates";
 import { formatGNF } from "@/lib/format";
 import {
   construireICS,
@@ -15,42 +15,33 @@ import {
   numeroComposable,
   telechargerICS,
 } from "@/lib/rdv-utils";
-import { annulerRendezVous, useRendezVous, type DetailRendezVous } from "@/lib/patient";
+import { annulerRendezVous, useRendezVous } from "@/lib/patient";
+import {
+  classeStatutPatient,
+  estRdvAVenir,
+  libelleStatutPatient,
+  statutAffiche,
+} from "@/lib/statuts-rdv";
 
 /*
  * Détail d'un rendez-vous — ouvert depuis une carte de /mes-rendez-vous.
  * Reprend l'organisation d'une fiche de rendez-vous : statut, praticien,
  * patient concerné, motif, lieu de consultation (téléphone + carte), tarif,
  * puis les actions. Web et mobile, comme le reste de l'espace patient.
+ *
+ * Libellés et teintes viennent de la source unique (lib/statuts-rdv), comme
+ * la carte et l'agenda : « à qualifier » s'y dit « Passé ».
  */
 
-const LIBELLES_STATUT: Record<DetailRendezVous["statut"], string> = {
-  en_attente: "En attente",
-  confirme: "Confirmé",
-  present: "Présent",
-  annule: "Annulé",
-  honore: "Honoré",
-  absent: "Non honoré",
-};
-
-/** Classes de la pastille de statut, version web. */
-const TONS_STATUT: Record<DetailRendezVous["statut"], string> = {
-  en_attente: "bg-amber-soft text-amber",
-  confirme: "bg-green-soft text-green",
-  present: "bg-teal-soft text-teal",
-  annule: "bg-red-soft text-red",
-  honore: "bg-teal-soft text-blue",
-  absent: "bg-red-soft text-red",
-};
-
-/** Classes de la pastille de statut, version mobile (.badge de la maquette). */
-const BADGES_MOBILE: Record<DetailRendezVous["statut"], string> = {
+/** Teinte de la pastille mobile (classes .badge de la maquette). */
+const BADGE_MOBILE: Record<string, string> = {
   en_attente: "wait",
   confirme: "ok",
-  present: "ok",
-  annule: "no",
+  present: "now",
   honore: "ok",
   absent: "no",
+  annule: "muted",
+  a_qualifier: "muted",
 };
 
 export default function DetailRdv() {
@@ -101,9 +92,15 @@ export default function DetailRdv() {
   }
 
   const d = depuisISO(rdv.date);
-  const annule = rdv.statut === "annule";
-  const passe = rdv.date < versISO(new Date());
-  const modifiable = !annule && !passe;
+  // « Modifiable » = encore à venir (en attente / confirmé, heure non passée) :
+  // la même frontière que les verrous de la base. L'ancien test sur la seule
+  // date proposait « Modifier / Annuler » sur un rendez-vous d'aujourd'hui
+  // déjà écoulé, que la base refuse désormais d'annuler.
+  const modifiable = estRdvAVenir(rdv);
+  const estAnnule = rdv.statut === "annule";
+  const libelleStatut = libelleStatutPatient(rdv);
+  const classeStatut = classeStatutPatient(rdv);
+  const badgeMobile = BADGE_MOBILE[statutAffiche(rdv)] ?? "muted";
   // Une visite à domicile n'a pas lieu au cabinet : c'est l'adresse donnée
   // par le patient qui compte, partout — affichage, carte et fichier
   // d'agenda compris.
@@ -205,8 +202,8 @@ export default function DetailRdv() {
                   {rdv.specialite} · {rdv.heure}
                 </small>
               </div>
-              <span className={`badge ${BADGES_MOBILE[rdv.statut]}`}>
-                {LIBELLES_STATUT[rdv.statut]}
+              <span className={`badge ${badgeMobile}`}>
+                {libelleStatut}
               </span>
             </div>
             <div className="hr" />
@@ -320,9 +317,9 @@ export default function DetailRdv() {
             </small>
           </div>
           <span
-            className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${TONS_STATUT[rdv.statut]}`}
+            className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${classeStatut}`}
           >
-            {LIBELLES_STATUT[rdv.statut]}
+            {libelleStatut}
           </span>
         </div>
 
@@ -443,7 +440,7 @@ export default function DetailRdv() {
                   </>
                 ) : (
                   <p className="text-[12.5px] leading-relaxed text-muted">
-                    {annule
+                    {estAnnule
                       ? "Ce rendez-vous a été annulé."
                       : "Ce rendez-vous est passé. Réservez-en un nouveau depuis la recherche."}
                   </p>

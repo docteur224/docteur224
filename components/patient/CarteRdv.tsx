@@ -4,6 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { depuisISO, MOIS_ABREGES } from "@/lib/dates";
 import type { RendezVousPatient } from "@/lib/patient";
+import {
+  classeStatutPatient,
+  estRdvAVenir,
+  libelleStatutPatient,
+  statutAffiche,
+} from "@/lib/statuts-rdv";
+
+/* Teinte du badge pour la carte MOBILE (classes .badge de la maquette, pas
+   les utilitaires Tailwind) : on mappe l'état affiché sur les variantes. */
+const BADGE_MOBILE: Record<string, string> = {
+  en_attente: "wait",
+  confirme: "ok",
+  present: "now",
+  honore: "ok",
+  absent: "no",
+  annule: "muted",
+  a_qualifier: "muted",
+};
 
 /**
  * Carte de rendez-vous — reproduit la .appt de la maquette web
@@ -14,15 +32,6 @@ import type { RendezVousPatient } from "@/lib/patient";
  * conteneur empêche le clic de remonter jusqu'à la carte.
  */
 
-const LIBELLES_STATUT: Record<RendezVousPatient["statut"], string> = {
-  en_attente: "En attente",
-  confirme: "Confirmé",
-  present: "Présent",
-  annule: "Annulé",
-  honore: "Honoré",
-  absent: "Non honoré",
-};
-
 export default function CarteRdv({
   rdv,
   onAnnuler,
@@ -32,8 +41,13 @@ export default function CarteRdv({
 }) {
   const router = useRouter();
   const d = depuisISO(rdv.date);
-  const annule = rdv.statut === "annule";
-  const libelle = LIBELLES_STATUT[rdv.statut];
+  // Statut et teinte vus par le patient (source unique) : « à qualifier »
+  // devient « Passé ». Les actions Modifier / Annuler ne s'offrent que sur un
+  // rendez-vous réellement à venir — la base refuserait les autres.
+  const libelle = libelleStatutPatient(rdv);
+  const classeBadge = classeStatutPatient(rdv);
+  const badgeMobile = BADGE_MOBILE[statutAffiche(rdv)] ?? "muted";
+  const actionsPossibles = !!onAnnuler && estRdvAVenir(rdv);
   const pourUnProche = rdv.procheId !== undefined;
   const lienDetail = `/mes-rendez-vous/${rdv.id}`;
 
@@ -71,7 +85,7 @@ export default function CarteRdv({
             {rdv.specialite} · {rdv.heure}
           </small>
         </div>
-        <span className={`badge ${annule ? "no" : "ok"}`}>{libelle}</span>
+        <span className={`badge ${badgeMobile}`}>{libelle}</span>
       </div>
       <div className="hr" />
       <div className="det">
@@ -82,7 +96,7 @@ export default function CarteRdv({
         <span>Voir le détail</span>
         <span aria-hidden>›</span>
       </div>
-      {onAnnuler && !annule && (
+      {actionsPossibles && (
         <div className="acts" {...stopper}>
           <Link href={`/medecin/${rdv.medecinId}`}>Modifier</Link>
           <button type="button" className="danger" onClick={() => onAnnuler(rdv.id)}>
@@ -121,17 +135,11 @@ export default function CarteRdv({
       </div>
       <div className="flex flex-wrap items-center gap-[9px]">
         <span
-          className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
-            annule
-              ? "bg-red-soft text-red"
-              : rdv.statut === "en_attente"
-                ? "bg-amber-soft text-amber"
-                : "bg-green-soft text-green"
-          }`}
+          className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${classeBadge}`}
         >
           {libelle}
         </span>
-        {onAnnuler && !annule && (
+        {actionsPossibles && (
           <span className="flex flex-wrap items-center gap-[9px]" {...stopper}>
             <Link
               href={`/medecin/${rdv.medecinId}`}

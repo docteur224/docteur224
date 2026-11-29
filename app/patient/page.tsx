@@ -5,7 +5,7 @@ import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
-import { versISO } from "@/lib/dates";
+import { estRdvAVenir } from "@/lib/statuts-rdv";
 import { useMesRendezVous, useProfilConnecte } from "@/lib/patient";
 
 /*
@@ -18,12 +18,21 @@ export default function TableauDeBordPatient() {
   const { rdvs, chargement: chargementRdvs } = useMesRendezVous();
   const patient = { prenom: profil?.prenom ?? "" };
 
-  const aujourdhui = versISO(new Date());
+  // Même frontière que l'écran « Mes rendez-vous » : à venir = encore attendu
+  // (en attente / confirmé, heure non passée) ; le reste est passé. Fini le
+  // tri sur la seule date, qui comptait un rendez-vous du jour déjà écoulé, ou
+  // honoré, parmi les « à venir ».
   const aVenir = rdvs
-    .filter((r) => r.statut !== "annule" && r.date >= aujourdhui)
+    .filter((r) => estRdvAVenir(r))
     .sort((a, b) => `${a.date} ${a.heure}`.localeCompare(`${b.date} ${b.heure}`));
-  const passes = rdvs.filter((r) => r.statut !== "annule" && r.date < aujourdhui);
-  const medecinsConsultes = new Set(rdvs.filter((r) => r.statut !== "annule").map((r) => r.medecinId)).size;
+  const passes = rdvs.filter((r) => !estRdvAVenir(r));
+  // « Médecins consultés » = ceux chez qui une consultation a RÉELLEMENT eu
+  // lieu, c'est-à-dire un rendez-vous honoré. On ne compte ni les rendez-vous
+  // à venir, ni ceux non honorés, ni les annulés — sinon le chiffre annonce
+  // des consultations qui n'ont pas eu lieu.
+  const medecinsConsultes = new Set(
+    rdvs.filter((r) => r.statut === "honore").map((r) => r.medecinId)
+  ).size;
   const prochain = aVenir[0];
 
   return (

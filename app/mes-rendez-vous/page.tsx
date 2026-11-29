@@ -6,7 +6,7 @@ import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Pagination, { usePagination } from "@/components/site/Pagination";
-import { versISO } from "@/lib/dates";
+import { estRdvAVenir } from "@/lib/statuts-rdv";
 import { Squelette } from "@/components/ui/Squelette";
 import {
   annulerRendezVous,
@@ -24,13 +24,18 @@ export default function MesRendezVous() {
   const { rdvs, recharger, chargement } = useMesRendezVous();
   const [onglet, setOnglet] = useState<"avenir" | "passes">("avenir");
 
-  const aujourdhui = versISO(new Date());
+  // « À venir » = encore attendu (en attente ou confirmé, heure non passée) ;
+  // « Passés » = tout le reste (honoré, non honoré, présent, annulé, ou passé
+  // non tranché). La frontière vient de `estRdvAVenir` (lib/statuts-rdv), la
+  // même que les verrous de la base — fini le tri sur la seule date, qui
+  // laissait un rendez-vous d'aujourd'hui déjà écoulé, ou honoré, dans
+  // « À venir ».
   const cle = (r: RendezVousPatient) => `${r.date} ${r.heure}`;
   const aVenir = rdvs
-    .filter((r) => r.statut !== "annule" && r.date >= aujourdhui)
+    .filter((r) => estRdvAVenir(r))
     .sort((a, b) => cle(a).localeCompare(cle(b)));
   const passes = rdvs
-    .filter((r) => r.statut === "annule" || r.date < aujourdhui)
+    .filter((r) => !estRdvAVenir(r))
     .sort((a, b) => cle(b).localeCompare(cle(a)));
   const liste = onglet === "avenir" ? aVenir : passes;
   const p = usePagination(liste, 10);
