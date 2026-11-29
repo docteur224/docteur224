@@ -18,6 +18,7 @@ import { HEURES_JOURNEE } from "@/lib/donnees";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Icone from "@/components/site/Icone";
 import { Squelette } from "@/components/ui/Squelette";
+import { classeStatut, libelleStatut, statutAffiche } from "@/lib/statuts-rdv";
 
 /*
  * Mon agenda — la journée du praticien, heure par heure.
@@ -81,24 +82,6 @@ const minutesDe = (heure: string) => {
 };
 const versHeure = (min: number) =>
   `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-
-const TEINTE_STATUT: Record<string, string> = {
-  confirme: "bg-green-soft text-green",
-  en_attente: "bg-amber-soft text-amber",
-  present: "bg-teal-soft text-teal",
-  honore: "bg-teal-soft text-blue",
-  absent: "bg-red-soft text-red",
-  annule: "bg-bg text-muted",
-};
-
-const LIBELLE_STATUT: Record<string, string> = {
-  confirme: "Confirmé",
-  en_attente: "À confirmer",
-  present: "Présent",
-  honore: "Honoré",
-  absent: "Non honoré",
-  annule: "Annulé",
-};
 
 const BTN_BARRE =
   "rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg";
@@ -304,7 +287,11 @@ export default function AgendaMedecin() {
   );
 
   /* ===== Une ligne de créneau (version web) ===== */
-  const ligneWeb = (creneau: CreneauAgenda) => (
+  const ligneWeb = (creneau: CreneauAgenda) => {
+    // La vue jour porte toujours sur `dateISO` ; l'état « À qualifier » se
+    // déduit de la date et de l'heure. Source unique (lib/statuts-rdv).
+    const etat = statutAffiche({ date: dateISO, heure: creneau.heure, statut: creneau.statutRdv ?? "" });
+    return (
     <div
       key={creneau.heure}
       className="grid grid-cols-[66px_1fr] border-t border-line first:border-t-0"
@@ -335,11 +322,9 @@ export default function AgendaMedecin() {
               </small>
             </span>
             <span
-              className={`flex-none rounded-md px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
-                TEINTE_STATUT[creneau.statutRdv ?? ""] ?? "bg-white text-muted"
-              }`}
+              className={`flex-none rounded-md px-2 py-1 text-[10.5px] font-extrabold uppercase tracking-[.03em] ${classeStatut(etat)}`}
             >
-              {LIBELLE_STATUT[creneau.statutRdv ?? ""] ?? creneau.statutRdv}
+              {libelleStatut(etat)}
             </span>
             <span aria-hidden className="flex-none font-bold text-muted">
               ›
@@ -358,7 +343,8 @@ export default function AgendaMedecin() {
         )}
       </div>
     </div>
-  );
+    );
+  };
 
   /* ===== La semaine en grille (version web) =====
      Colonnes = jours affichés (sept, ou cinq si le week-end fermé est masqué),
@@ -453,15 +439,30 @@ export default function AgendaMedecin() {
                       : creneau.lieu === "domicile"
                         ? "border-green bg-green-soft"
                         : "border-teal bg-teal-soft";
+                  // Le statut réel affiché, « À qualifier » compris pour un
+                  // rendez-vous passé que personne n'a encore tranché. Source
+                  // unique (lib/statuts-rdv), comme la fiche et la modale.
+                  const etat = statutAffiche({
+                    date: iso,
+                    heure: creneau.heure,
+                    statut: creneau.statutRdv ?? "",
+                  });
                   return (
                     <div key={iso} className={cellule}>
                       <button
                         type="button"
                         onClick={() => setOuvert(creneau.rdv!)}
-                        title={`${creneau.heure} · ${creneau.patient} — ${creneau.motif}`}
-                        className={`flex h-full w-full flex-col justify-center overflow-hidden rounded-[5px] border-l-[3px] px-1.5 py-[2px] text-left text-blue shadow-[0_1px_2px_rgba(0,0,0,0.07)] ring-1 ring-black/5 transition-[filter] hover:brightness-[0.97] ${couleur}`}
+                        title={`${creneau.heure} · ${creneau.patient} — ${creneau.motif} · ${libelleStatut(etat)}`}
+                        className={`relative flex h-full w-full flex-col justify-center overflow-hidden rounded-[5px] border-l-[3px] px-1.5 py-[2px] text-left text-blue shadow-[0_1px_2px_rgba(0,0,0,0.07)] ring-1 ring-black/5 transition-[filter] hover:brightness-[0.97] ${couleur}`}
                       >
-                        <b className="block truncate text-[11px] font-extrabold leading-tight">
+                        {/* Badge de statut, coin haut-droit. Le nom réserve sa
+                            place à droite (pr-…) pour ne pas passer dessous. */}
+                        <span
+                          className={`absolute right-[2px] top-[2px] max-w-[70%] truncate rounded-[3px] px-1 text-[8px] font-bold leading-[1.35] ${classeStatut(etat)}`}
+                        >
+                          {libelleStatut(etat)}
+                        </span>
+                        <b className="block truncate pr-[52px] text-[11px] font-extrabold leading-tight">
                           {creneau.patient}
                           {creneau.lieu === "domicile" && " 🏠"}
                         </b>
@@ -593,7 +594,7 @@ export default function AgendaMedecin() {
             </div>
             <div className="sc b2">
               <b>{aConfirmer}</b>
-              <small>À confirmer</small>
+              <small>En attente</small>
             </div>
             <div className="sc b3">
               <b>{libres}</b>
@@ -602,8 +603,29 @@ export default function AgendaMedecin() {
           </div>
 
           <div className="section-t">Journée</div>
-          {creneaux.map((creneau) =>
-            creneau.statut === "reserve" && creneau.rdv ? (
+          {creneaux.map((creneau) => {
+            if (!(creneau.statut === "reserve" && creneau.rdv)) {
+              return (
+                <Link key={creneau.heure} href={lienCreneau(creneau.heure)} className="agm free">
+                  <div className="t">{creneau.heure}</div>
+                  <div className="who">
+                    <b>Disponible</b>
+                    <small>Toucher pour poser un rendez-vous</small>
+                  </div>
+                </Link>
+              );
+            }
+            // Statut affiché (« À qualifier » compris) : source unique.
+            const etat = statutAffiche({ date: dateISO, heure: creneau.heure, statut: creneau.statutRdv ?? "" });
+            const classeBadge =
+              etat === "en_attente" || etat === "a_qualifier"
+                ? "wait"
+                : etat === "absent"
+                  ? "no"
+                  : etat === "honore"
+                    ? ""
+                    : "ok";
+            return (
               <button
                 key={creneau.heure}
                 type="button"
@@ -622,31 +644,12 @@ export default function AgendaMedecin() {
                     {creneau.lieu === "domicile" && ` · À domicile : ${creneau.adresseDomicile}`}
                   </small>
                 </div>
-                <span
-                  className={`badge ${
-                    creneau.statutRdv === "en_attente"
-                      ? "wait"
-                      : creneau.statutRdv === "absent"
-                        ? "no"
-                        : creneau.statutRdv === "honore"
-                          ? ""
-                          : "ok"
-                  }`}
-                  style={{ marginLeft: "auto" }}
-                >
-                  {LIBELLE_STATUT[creneau.statutRdv ?? ""] ?? ""}
+                <span className={`badge ${classeBadge}`} style={{ marginLeft: "auto" }}>
+                  {libelleStatut(etat)}
                 </span>
               </button>
-            ) : (
-              <Link key={creneau.heure} href={lienCreneau(creneau.heure)} className="agm free">
-                <div className="t">{creneau.heure}</div>
-                <div className="who">
-                  <b>Disponible</b>
-                  <small>Toucher pour poser un rendez-vous</small>
-                </div>
-              </Link>
-            )
-          )}
+            );
+          })}
           {chargement ? (
             <>
               <Squelette className="mt-2 h-[58px] rounded-xl" />
@@ -698,7 +701,7 @@ export default function AgendaMedecin() {
         {/* ---- Le jour en un coup d'œil (au-dessus de la navigation) ---- */}
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tuile(reserves.length, "Rendez-vous du jour", "text-blue")}
-          {tuile(aConfirmer, "À confirmer", "text-amber")}
+          {tuile(aConfirmer, "En attente", "text-amber")}
           {tuile(aDomicile, "À domicile", "text-green")}
           {tuile(libres, "Créneaux libres", "text-teal")}
         </div>
@@ -793,7 +796,7 @@ export default function AgendaMedecin() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <i className="inline-block h-[11px] w-[11px] rounded-[3px] border-l-[3px] border-amber bg-amber-soft" />
-                À confirmer
+                En attente
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <i className="inline-block h-[11px] w-[11px] rounded-[3px] border-l-[3px] border-green bg-green-soft" />
