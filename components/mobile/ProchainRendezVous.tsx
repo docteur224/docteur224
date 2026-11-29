@@ -66,21 +66,43 @@ export default function ProchainRendezVous() {
     // laisserait la carte précédente à l'écran faute d'être effacée.
     async function rafraichir() {
       try {
-        const { data: auth } = await supabase.auth.getUser();
+        // `getSession` lit le jeton déjà en mémoire ; `getUser` interrogeait le
+        // serveur d'authentification à chaque passage. La RLS reste seule juge.
+        const { data: auth } = await supabase.auth.getSession();
+        const utilisateur = auth.session?.user;
         if (!actif) return;
-        if (!auth.user) {
+        if (!utilisateur) {
           setRdv(null); // Visiteur anonyme, ou qui vient de se déconnecter.
           return;
         }
+
+        /*
+         * « Prochain rendez-vous » = le rendez-vous À VENIR le plus proche,
+         * exactement comme la barre haute (`useProchainRendezVous`) :
+         *
+         *   - statut « en attente » ou « confirmé » seulement — ni honoré, ni
+         *     annulé, ni non honoré, ni présent (le patient est déjà arrivé) ;
+         *   - dont l'heure de DÉBUT n'est pas encore passée.
+         *
+         * La requête précédente n'excluait que « annulé » et filtrait sur la
+         * seule DATE : un rendez-vous honoré, ou simplement d'une heure déjà
+         * écoulée, restait affiché jusqu'au lendemain. « À venir » se juge à
+         * l'heure près, pas à la journée.
+         */
+        const maintenant = new Date();
+        const aujourdhui = versISO(maintenant);
+        const heure = `${String(maintenant.getHours()).padStart(2, "0")}:${String(
+          maintenant.getMinutes()
+        ).padStart(2, "0")}:00`;
 
         const { data } = await supabase
           .from("rendez_vous")
           .select(
             "id, date, heure, medecins ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) )"
           )
-          .eq("patient_id", auth.user.id)
-          .neq("statut", "annule")
-          .gte("date", versISO(new Date()))
+          .eq("patient_id", utilisateur.id)
+          .in("statut", ["confirme", "en_attente"])
+          .or(`date.gt.${aujourdhui},and(date.eq.${aujourdhui},heure.gt.${heure})`)
           .order("date", { ascending: true })
           .order("heure", { ascending: true })
           .limit(1)
@@ -117,9 +139,19 @@ export default function ProchainRendezVous() {
       rafraichir();
     });
 
+    // Le rendez-vous le plus proche dépend de l'HEURE : une app laissée
+    // ouverte verrait sinon son rendez-vous rester affiché bien après qu'il
+    // a commencé. On réévalue au retour au premier plan — le moment où le
+    // patient rouvre l'app, et où l'heure a pu passer entre-temps.
+    const auRetour = () => {
+      if (document.visibilityState === "visible") rafraichir();
+    };
+    document.addEventListener("visibilitychange", auRetour);
+
     return () => {
       actif = false;
       abo.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", auRetour);
     };
   }, []);
 
