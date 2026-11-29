@@ -14,13 +14,20 @@ import {
 } from "@/lib/rdv-utils";
 import {
   annulerRdvMedecin,
-  majStatutRdv,
+  confirmerRdvMedecin,
   marquerAbsentRdv,
   qualifierRdv,
   useContextePro,
   type RdvAgenda,
 } from "@/lib/pro";
-import { estCorrigeable, estMarquablePresent, statutAffiche } from "@/lib/statuts-rdv";
+import {
+  classeStatut,
+  estCorrigeable,
+  estMarquablePresent,
+  libelleStatut,
+  motifsAnnulationRdv,
+  statutAffiche,
+} from "@/lib/statuts-rdv";
 
 /*
  * Détail d'un rendez-vous de l'agenda.
@@ -38,38 +45,19 @@ import { estCorrigeable, estMarquablePresent, statutAffiche } from "@/lib/statut
  * marquée annulée, et le trigger de la base prévient le patient.
  */
 
-const TEINTE_STATUT: Record<string, string> = {
-  confirme: "bg-green-soft text-green",
-  en_attente: "bg-amber-soft text-amber",
-  present: "bg-teal-soft text-teal",
-  honore: "bg-teal-soft text-blue",
-  annule: "bg-red-soft text-red",
-  absent: "bg-red-soft text-red",
-};
-
-const LIBELLE_STATUT: Record<string, string> = {
-  confirme: "Confirmé",
-  en_attente: "En attente de confirmation",
-  present: "Présent",
-  honore: "Honoré",
-  annule: "Annulé",
-  absent: "Non honoré",
-};
+/*
+ * Les libellés et les teintes viennent de `lib/statuts-rdv.ts`, et non plus
+ * d'une table locale. Celle-ci disait « Confirmé » d'un rendez-vous de la
+ * semaine dernière que personne n'avait tranché — l'état « à qualifier », qui
+ * se déduit de la date, lui était inconnu. Elle avait aussi fini par inverser
+ * les teintes de « confirmé » et « honoré » par rapport au reste du site.
+ */
 
 const LIBELLE_SOURCE: Record<string, string> = {
   en_ligne: "Pris en ligne par le patient",
   cabinet: "Saisi au cabinet",
   telephone: "Pris par téléphone",
 };
-
-const MOTIFS_ANNULATION = [
-  "Le patient s’est décommandé",
-  "Le patient ne s’est pas présenté",
-  "Le patient ne peut plus se déplacer",
-  "Je suis indisponible ce jour-là",
-  "Rendez-vous en double",
-  "Erreur de saisie",
-];
 
 const BTN_LEGER =
   "rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-40";
@@ -207,7 +195,7 @@ export default function DetailRdv({
             s’était décommandé ou s’il s’agissait d’une erreur. Le patient est prévenu, le créneau
             est libéré, et le rendez-vous reste au dossier marqué annulé.
           </p>
-          {MOTIFS_ANNULATION.map((m) => (
+          {motifsAnnulationRdv(role !== "assistant").map((m) => (
             <label key={m} className="mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold">
               <input
                 type="radio"
@@ -275,12 +263,8 @@ export default function DetailRdv({
     >
       <div className="grid gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
-              TEINTE_STATUT[rdv.statut] ?? "bg-bg text-muted"
-            }`}
-          >
-            {LIBELLE_STATUT[rdv.statut] ?? rdv.statut}
+          <span className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${classeStatut(etat)}`}>
+            {libelleStatut(etat)}
           </span>
           <span
             className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
@@ -289,8 +273,12 @@ export default function DetailRdv({
           >
             {rdv.lieu === "domicile" ? "🏠 Visite à domicile" : "🏥 Au cabinet"}
           </span>
-          {passe && (rdv.statut === "en_attente" || rdv.statut === "confirme") && (
-            <span className="rounded-lg bg-amber-soft px-2.5 py-1 text-[11.5px] font-bold text-amber">
+          {/* « Créneau passé » doublonnait avec le statut « À qualifier », qui
+              dit la même chose en nommant ce qu'il reste à faire. On ne le
+              garde que pour un rendez-vous déjà tranché ou annulé, où le
+              statut, lui, ne dit rien de la date. */}
+          {passe && etat !== "a_qualifier" && (
+            <span className="rounded-lg bg-bg px-2.5 py-1 text-[11.5px] font-bold text-muted">
               Créneau passé
             </span>
           )}
@@ -381,7 +369,7 @@ export default function DetailRdv({
                     type="button"
                     className={BTN_LEGER}
                     disabled={enCours}
-                    onClick={() => agir(() => majStatutRdv(rdv.id, "confirme"))}
+                    onClick={() => agir(() => confirmerRdvMedecin(rdv.id))}
                   >
                     ✓ Confirmer
                   </button>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import AssistantShell from "@/components/assistant/AssistantShell";
 import { capitaliser, depuisISO, formatDateLongue, versISO } from "@/lib/dates";
 import {
-  majStatutRdv,
+  confirmerRdvMedecin,
   marquerAbsentRdv,
   qualifierRdv,
   reprogrammerRdv,
@@ -15,12 +15,14 @@ import {
 } from "@/lib/pro";
 import {
   classeStatut,
+  estConfirmable,
   estCorrigeable,
   estMarquablePresent,
   libelleStatut,
   rdvPasse,
   statutAffiche,
 } from "@/lib/statuts-rdv";
+import DialogueAnnulationRdv from "@/components/pro/DialogueAnnulationRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 
@@ -39,6 +41,8 @@ export default function RendezVousAssistant() {
   const [enReprogrammation, setEnReprogrammation] = useState<string | null>(null);
   const [corrige, setCorrige] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
+  /* Annulation en cours de saisie : l'heure du rendez-vous visé. */
+  const [annulation, setAnnulation] = useState<string | null>(null);
 
   const creneaux = creneauxJour(dateISO);
   const rdvJour = creneaux.filter((c) => c.statut === "reserve");
@@ -51,7 +55,32 @@ export default function RendezVousAssistant() {
     setEnReprogrammation(null);
   }
 
-  async function annuler(heure: string) {
+  /*
+   * Annuler demande désormais un motif, comme dans l'agenda du praticien et
+   * au centre d'appel. Un « Annuler ce rendez-vous ? » sans explication ne
+   * laissait rien au dossier : une semaine plus tard, personne ne savait si
+   * le patient s'était décommandé ou si c'était une erreur de saisie.
+   */
+  function ouvrirAnnulation(heure: string) {
+    if (!permissions.confirmerAnnuler) {
+      setErreur(
+        "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
+      );
+      return;
+    }
+    if (!rdvJour.find((c) => c.heure === heure)?.rdvId) return;
+    setErreur("");
+    setAnnulation(heure);
+  }
+
+  /*
+   * Confirmer : l'écran l'annonçait en tête (« Vous confirmez, annulez ou
+   * reprogrammez ») sans jamais l'offrir. On passe par `confirmerRdvMedecin`
+   * et non par une simple écriture du statut : c'est elle qui prévient le
+   * patient par SMS et courriel, ce que le navigateur ne peut pas faire.
+   */
+  async function confirmer(heure: string) {
+    if (occupe) return;
     if (!permissions.confirmerAnnuler) {
       setErreur(
         "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
@@ -60,8 +89,9 @@ export default function RendezVousAssistant() {
     }
     const id = rdvJour.find((c) => c.heure === heure)?.rdvId;
     if (!id) return;
-    if (!window.confirm("Annuler ce rendez-vous ?")) return;
-    const resultat = await majStatutRdv(id, "annule");
+    setOccupe(true);
+    const resultat = await confirmerRdvMedecin(id);
+    setOccupe(false);
     setErreur(resultat.erreur ?? "");
     if (!resultat.erreur) recharger();
   }
@@ -204,6 +234,20 @@ export default function RendezVousAssistant() {
                       onHonore={(c) => presence(creneau.heure, (id) => qualifierRdv(id, "honore", c))}
                       onAbsent={(c) => presence(creneau.heure, (id) => marquerAbsentRdv(id, { correction: c }))}
                     />
+                    {estConfirmable({
+                      date: dateISO,
+                      heure: creneau.heure,
+                      statut: creneau.statutRdv ?? "",
+                    }) && (
+                      <button
+                        type="button"
+                        className={`asa-btn prim${reel && permissions.confirmerAnnuler ? "" : " off"}`}
+                        disabled={!reel || occupe}
+                        onClick={() => confirmer(creneau.heure)}
+                      >
+                        ✓ Confirmer
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`asa-btn ghost${reel && permissions.reprogrammer ? "" : " off"}`}
@@ -216,7 +260,7 @@ export default function RendezVousAssistant() {
                       type="button"
                       className={`asa-btn bad${reel && permissions.confirmerAnnuler ? "" : " off"}`}
                       disabled={!reel}
-                      onClick={() => annuler(creneau.heure)}
+                      onClick={() => ouvrirAnnulation(creneau.heure)}
                     >
                       Annuler
                     </button>
@@ -354,6 +398,27 @@ export default function RendezVousAssistant() {
                   )}
                 </span>
                 <span className="flex flex-wrap justify-end gap-2">
+                  {estConfirmable({
+                    date: dateISO,
+                    heure: creneau.heure,
+                    statut: creneau.statutRdv ?? "",
+                  }) && (
+                    <button
+                      type="button"
+                      disabled={!reel || occupe}
+                      title={
+                        reel
+                          ? undefined
+                          : "Rendez-vous de démonstration — réservez un vrai RDV pour tester"
+                      }
+                      onClick={() => confirmer(creneau.heure)}
+                      className={`rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg ${
+                        reel && permissions.confirmerAnnuler ? "" : "cursor-not-allowed opacity-50"
+                      }`}
+                    >
+                      ✓ Confirmer
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={!reel}
@@ -377,7 +442,7 @@ export default function RendezVousAssistant() {
                         ? undefined
                         : "Rendez-vous de démonstration — réservez un vrai RDV pour tester"
                     }
-                    onClick={() => annuler(creneau.heure)}
+                    onClick={() => ouvrirAnnulation(creneau.heure)}
                     className={`rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft ${
                       reel && permissions.confirmerAnnuler ? "" : "cursor-not-allowed opacity-50"
                     }`}
@@ -436,6 +501,17 @@ export default function RendezVousAssistant() {
         )}
       </div>
       </div>
+
+      {/* Le motif d’annulation : même écran que pour le praticien. */}
+      {annulation && rdvJour.find((c) => c.heure === annulation)?.rdvId && (
+        <DialogueAnnulationRdv
+          rdvId={rdvJour.find((c) => c.heure === annulation)!.rdvId!}
+          sousTitre={`${capitaliser(formatDateLongue(dateISO))} · ${annulation}`}
+          parLePraticien={false}
+          onFermer={() => setAnnulation(null)}
+          apres={recharger}
+        />
+      )}
     </AssistantShell>
   );
 }

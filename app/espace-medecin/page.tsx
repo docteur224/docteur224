@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import MedecinShell from "@/components/medecin/MedecinShell";
 import { capitaliser, formatDateLongue, versISO } from "@/lib/dates";
 import { formatNote } from "@/lib/format";
-import { majStatutRdv, useAgenda, useContextePro } from "@/lib/pro";
+import { confirmerRdvMedecin, useAgenda, useContextePro } from "@/lib/pro";
+import DialogueAnnulationRdv from "@/components/pro/DialogueAnnulationRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import InvitationsEtablissement from "@/components/medecin/InvitationsEtablissement";
 import PastilleAbsence from "@/components/medecin/PastilleAbsence";
@@ -34,6 +36,8 @@ export default function TableauDeBordMedecin() {
   const { medecin, utilisateur, chargement: chargementContexte } = useContextePro();
   const { creneauxJour, rdvs, recharger, chargement: chargementAgenda } = useAgenda(medecin?.id);
   const { signaux } = useSignauxAbsence(medecin?.id);
+  /* La demande qu'on s'apprête à refuser, le temps d'en saisir le motif. */
+  const [aRefuser, setARefuser] = useState<{ id: string; sousTitre: string } | null>(null);
   const { mois } = useRdvMensuels(medecin?.id, 2);
 
   /* Un seul drapeau pour tout ce qui dépend de l'agenda : tant que le contexte
@@ -54,6 +58,7 @@ export default function TableauDeBordMedecin() {
     .filter((r) => r.statut === "en_attente" && r.date >= aujourdhui)
     .map((r) => ({
       id: r.id,
+      date: r.date,
       heure: r.heure,
       patient: r.beneficiaire,
       detail: r.motif || "Consultation",
@@ -70,8 +75,13 @@ export default function TableauDeBordMedecin() {
   const noShowDuMois = tauxNoShowMois(mois[mois.length - 1]);
   const presence = noShowDuMois === null ? "—" : formatPourcent(1 - noShowDuMois);
 
-  async function traiterDemande(id: string, decision: "confirme" | "annule") {
-    await majStatutRdv(id, decision);
+  /*
+   * Confirmer se fait d'un clic ; refuser passe par le motif, comme partout
+   * ailleurs — la base l'exige désormais (migration 0096), et un refus sans
+   * raison ne dit rien à celui qui rouvrira le dossier.
+   */
+  async function confirmerDemande(id: string) {
+    await confirmerRdvMedecin(id);
     recharger();
   }
 
@@ -136,7 +146,12 @@ export default function TableauDeBordMedecin() {
                   type="button"
                   className="no"
                   aria-label={`Refuser la demande de ${demande.patient}`}
-                  onClick={() => traiterDemande(demande.id, "annule")}
+                  onClick={() =>
+                    setARefuser({
+                      id: demande.id,
+                      sousTitre: `${demande.patient} · ${capitaliser(formatDateLongue(demande.date))} à ${demande.heure}`,
+                    })
+                  }
                 >
                   ✕
                 </button>
@@ -144,7 +159,7 @@ export default function TableauDeBordMedecin() {
                   type="button"
                   className="yes"
                   aria-label={`Confirmer la demande de ${demande.patient}`}
-                  onClick={() => traiterDemande(demande.id, "confirme")}
+                  onClick={() => confirmerDemande(demande.id)}
                 >
                   ✓
                 </button>
@@ -298,7 +313,12 @@ export default function TableauDeBordMedecin() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => traiterDemande(demande.id, "annule")}
+                onClick={() =>
+                    setARefuser({
+                      id: demande.id,
+                      sousTitre: `${demande.patient} · ${capitaliser(formatDateLongue(demande.date))} à ${demande.heure}`,
+                    })
+                  }
                 aria-label={`Refuser la demande de ${demande.patient}`}
                 className="grid h-9 w-9 place-items-center rounded-[10px] bg-red-soft text-[15px] text-red"
               >
@@ -306,7 +326,7 @@ export default function TableauDeBordMedecin() {
               </button>
               <button
                 type="button"
-                onClick={() => traiterDemande(demande.id, "confirme")}
+                onClick={() => confirmerDemande(demande.id)}
                 aria-label={`Confirmer la demande de ${demande.patient}`}
                 className="grid h-9 w-9 place-items-center rounded-[10px] bg-green-soft text-[15px] text-green"
               >
@@ -365,6 +385,16 @@ export default function TableauDeBordMedecin() {
         ) : null}
       </div>
       </div>
+
+      {aRefuser && (
+        <DialogueAnnulationRdv
+          rdvId={aRefuser.id}
+          sousTitre={aRefuser.sousTitre}
+          parLePraticien
+          onFermer={() => setARefuser(null)}
+          apres={recharger}
+        />
+      )}
     </MedecinShell>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import AssistantShell from "@/components/assistant/AssistantShell";
 import { versISO } from "@/lib/dates";
-import { majStatutRdv, useAgenda, useContextePro } from "@/lib/pro";
+import { confirmerRdvMedecin, useAgenda, useContextePro } from "@/lib/pro";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 
@@ -44,7 +44,7 @@ export default function TableauDeBordAssistant() {
       return;
     }
     setErreur("");
-    await majStatutRdv(id, "confirme");
+    await confirmerRdvMedecin(id);
     recharger();
   }
 

@@ -105,13 +105,31 @@ export const estAQualifier = (
  *   (annulé est un fait à part, hors de ce cycle)
  */
 
-/** Peut-on marquer ce patient « présent » ? Tant que rien n'est tranché. */
+/** La date du jour au format ISO, lue sur l'horloge locale. */
+const aujourdhuiISO = (maintenant: Date): string => {
+  const p = (n: number) => `${n}`.padStart(2, "0");
+  return `${maintenant.getFullYear()}-${p(maintenant.getMonth() + 1)}-${p(maintenant.getDate())}`;
+};
+
+/**
+ * Peut-on marquer ce patient « présent » ?
+ *
+ * Tant que rien n'est tranché, ET pas avant le jour du rendez-vous : « présent »
+ * constate une arrivée à l'accueil, ce qui ne se devine pas trois jours à
+ * l'avance. L'écran proposait le bouton sur un rendez-vous de la semaine
+ * suivante, et la base l'acceptait — le patient figurait alors comme présent
+ * à un rendez-vous qui n'avait pas eu lieu.
+ *
+ * Un rendez-vous passé resté sans décision (« à qualifier ») garde le droit :
+ * c'est le rattrapage normal, présent puis honoré, après coup.
+ */
 export const estMarquablePresent = (
   rdv: { date: string; heure: string; statut: string },
   maintenant = new Date()
 ): boolean => {
   const e = statutAffiche(rdv, maintenant);
-  return e === "en_attente" || e === "confirme" || e === "a_qualifier";
+  if (e !== "en_attente" && e !== "confirme" && e !== "a_qualifier") return false;
+  return rdv.date <= aujourdhuiISO(maintenant);
 };
 
 /** Depuis « présent », le seul pas qui reste normal est « honoré ». */
@@ -121,3 +139,25 @@ export const estHonorableDepuisPresent = (rdv: { statut: string }): boolean =>
 /** Un statut de présence déjà posé peut être repris pour corriger une erreur. */
 export const estCorrigeable = (rdv: { statut: string }): boolean =>
   rdv.statut === "present" || rdv.statut === "honore" || rdv.statut === "absent";
+
+/**
+ * Les motifs d'annulation proposés, selon QUI annule.
+ *
+ * La liste existait en double — dans l'agenda du praticien et dans le centre
+ * d'appel — avec une divergence volontaire : le praticien dit « je suis
+ * indisponible », l'administration « le praticien est indisponible ». Les
+ * fusionner en une seule liste aurait fait dire au secrétariat une phrase qui
+ * n'est pas la sienne ; on paramètre donc le point de vue plutôt que de
+ * recopier la liste une troisième fois.
+ *
+ * `parLePraticien` : vrai quand c'est le médecin lui-même qui annule, faux
+ * pour son secrétariat ou l'administration.
+ */
+export const motifsAnnulationRdv = (parLePraticien: boolean): string[] => [
+  "Le patient s’est décommandé",
+  "Le patient ne s’est pas présenté",
+  "Le patient ne peut plus se déplacer",
+  parLePraticien ? "Je suis indisponible ce jour-là" : "Le praticien est indisponible",
+  "Rendez-vous en double",
+  "Erreur de saisie",
+];

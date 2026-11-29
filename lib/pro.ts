@@ -656,13 +656,17 @@ export async function basculerCreneau(
   return error ? { erreur: error.message } : {};
 }
 
-export async function majStatutRdv(
-  rdvId: string,
-  statut: "confirme" | "annule" | "honore" | "en_attente" | "absent" | "present"
-): Promise<{ erreur?: string }> {
-  const { error } = await creerClientNavigateur().from("rendez_vous").update({ statut }).eq("id", rdvId);
-  return error ? { erreur: error.message } : {};
-}
+/*
+ * `majStatutRdv` vivait ici : un passe-partout qui écrivait n'importe lequel
+ * des six statuts depuis le navigateur. Elle est supprimée, et pas seulement
+ * parce qu'elle n'avait plus d'appelant — c'est par elle qu'un rendez-vous
+ * s'annulait sans motif, et que « confirmer » se faisait sans prévenir le
+ * patient. Chaque geste a maintenant son chemin, qui porte ses garanties :
+ *
+ *   confirmer → confirmerRdvMedecin()  (route serveur : statut + SMS/courriel)
+ *   annuler   → annulerRdvMedecin()    (motif obligatoire)
+ *   présence  → qualifierRdv() / marquerAbsentRdv()  (transitions + journal)
+ */
 
 /**
  * Annulation par le praticien (ou son assistant), avec le motif.
