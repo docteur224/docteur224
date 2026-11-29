@@ -2,6 +2,7 @@ import { creerClientNavigateur } from "@/lib/supabase/client";
 import { oublierCharte } from "@/lib/charte-compte";
 import { oublierFavoris } from "@/lib/favoris";
 import { oublierCompteConnecte } from "@/lib/patient";
+import { oublierContextePro } from "@/lib/pro";
 
 /*
  * Authentification réelle (Supabase Auth + table `utilisateurs`).
@@ -95,6 +96,7 @@ function oublierLaSession(): void {
   oublierCharte();
   oublierFavoris();
   oublierCompteConnecte();
+  oublierContextePro();
 }
 
 /** Referme une session ouverte par la mauvaise porte. */

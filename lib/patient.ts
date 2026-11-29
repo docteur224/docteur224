@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { creneauReservable, versISO } from "@/lib/dates";
 import { pousserEmails } from "@/lib/pousser-emails";
+import { creerRessourceSession, identifiantConnecte } from "@/lib/ressource-session";
 
 /*
  * Couche de données du parcours patient (client) : session, proches,
@@ -39,17 +40,24 @@ export interface ProfilConnecte {
   photoUrl?: string | null;
 }
 
-let cacheProfil: ProfilConnecte | null | undefined;
-const ecouteursProfil = new Set<() => void>();
+/*
+ * Le profil du compte connecté, chargé une seule fois pour toute la page.
+ *
+ * Avant : chaque composant appelant `useProfilConnecte` relançait la cascade
+ * à son montage et posait son propre `onAuthStateChange`, dont le premier
+ * événement vidait le cache des autres — vingt et un appelants, autant de
+ * cascades qui se réveillaient mutuellement. Voir `lib/ressource-session.ts`.
+ */
+const ressourceProfil = creerRessourceSession<ProfilConnecte>(() => chargerProfil());
 
 async function chargerProfil(): Promise<ProfilConnecte | null> {
   const supabase = creerClientNavigateur();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
+  const uid = await identifiantConnecte();
+  if (!uid) return null;
   const { data: u } = await supabase
     .from("utilisateurs")
     .select("id, role, nom, prenom, email, telephone, statut, suspendu_par_admin, cree_le")
-    .eq("id", auth.user.id)
+    .eq("id", uid)
     .single();
   if (!u) return null;
   let dateNaissance: string | undefined;
@@ -133,32 +141,8 @@ export async function compteConnecte(): Promise<{ id: string; role: string } | n
 
 /** Profil de l'utilisateur connecté (null si déconnecté). */
 export function useProfilConnecte(): { profil: ProfilConnecte | null; chargement: boolean } {
-  const [profil, setProfil] = useState<ProfilConnecte | null>(cacheProfil ?? null);
-  const [chargement, setChargement] = useState(cacheProfil === undefined);
-
-  useEffect(() => {
-    let actif = true;
-    const rafraichir = () =>
-      chargerProfil().then((p) => {
-        cacheProfil = p;
-        if (actif) {
-          setProfil(p);
-          setChargement(false);
-        }
-        ecouteursProfil.forEach((e) => e());
-      });
-    rafraichir();
-    const { data: abo } = creerClientNavigateur().auth.onAuthStateChange(() => {
-      cacheProfil = undefined;
-      rafraichir();
-    });
-    return () => {
-      actif = false;
-      abo.subscription.unsubscribe();
-    };
-  }, []);
-
-  return { profil, chargement };
+  const { valeur, chargement } = ressourceProfil.useValeur();
+  return { profil: valeur, chargement };
 }
 
 /** Villes du référentiel (pour le sélecteur de profil). */
@@ -212,7 +196,7 @@ export async function enregistrerProfilPatient(d: {
   if (!lignes?.length) {
     return { erreur: "Aucune fiche patient n'est rattachée à ce compte." };
   }
-  cacheProfil = undefined; // le prochain useProfilConnecte relira la base
+  ressourceProfil.invalider(); // le prochain useProfilConnecte relira la base
   return {};
 }
 
@@ -661,7 +645,7 @@ export function oublierProchainRendezVous() {
  * de l'accueil d'un cabinet, à la personne suivante.
  */
 export function oublierCompteConnecte() {
-  cacheProfil = undefined;
+  ressourceProfil.invalider();
   cacheProchain = undefined;
 }
 

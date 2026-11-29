@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
+import { creerRessourceSession } from "@/lib/ressource-session";
 import {
   HEURES_JOURNEE,
   statutCreneau,
@@ -73,19 +74,26 @@ const AUCUNE_PERMISSION: PermissionsAssistante = {
   gererCreneaux: false,
 };
 
-export function useContextePro(): ContextePro {
-  const [ctx, setCtx] = useState<ContextePro>({
-    chargement: true,
-    role: null,
-    medecinId: null,
-    medecin: null,
-    permissions: AUCUNE_PERMISSION,
-    utilisateur: null,
-  });
+const CONTEXTE_VIDE: ContextePro = {
+  chargement: false,
+  role: null,
+  medecinId: null,
+  medecin: null,
+  permissions: AUCUNE_PERMISSION,
+  utilisateur: null,
+};
 
-  useEffect(() => {
-    let actif = true;
-    (async () => {
+/*
+ * Le contexte professionnel, chargé une seule fois pour toute la page.
+ *
+ * Vingt-cinq composants appellent `useContextePro` ; chacun refaisait la
+ * cascade complète (session → utilisateurs → medecins) à son montage. Sur
+ * l'agenda du praticien, cela faisait seize fois la même requête `medecins`,
+ * de loin la plus lourde de l'écran. Voir `lib/ressource-session.ts`.
+ */
+const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) => {
+  {
+    {
       const supabase = creerClientNavigateur();
       /* `getSession` et non `getUser` : le premier lit le jeton déjà en
          mémoire (et le renouvelle au besoin), le second interroge le serveur
@@ -95,19 +103,13 @@ export function useContextePro(): ContextePro {
          ne donnerait accès à rien. */
       const { data: auth } = await supabase.auth.getSession();
       const utilisateurConnecte = auth.session?.user;
-      if (!utilisateurConnecte) {
-        if (actif) setCtx((c) => ({ ...c, chargement: false }));
-        return;
-      }
+      if (!utilisateurConnecte) return null;
       const { data: u } = await supabase
         .from("utilisateurs")
         .select("role, nom, prenom")
         .eq("id", utilisateurConnecte.id)
         .single();
-      if (!u || (u.role !== "medecin" && u.role !== "assistant")) {
-        if (actif) setCtx((c) => ({ ...c, chargement: false }));
-        return;
-      }
+      if (!u || (u.role !== "medecin" && u.role !== "assistant")) return null;
       let medecinId = utilisateurConnecte.id;
       let permissions = TOUTES_PERMISSIONS;
       if (u.role === "assistant") {
@@ -116,10 +118,7 @@ export function useContextePro(): ContextePro {
           .select("medecin_id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv, peut_messagerie, peut_gerer_creneaux")
           .eq("id", utilisateurConnecte.id)
           .single();
-        if (!a) {
-          if (actif) setCtx((c) => ({ ...c, chargement: false }));
-          return;
-        }
+        if (!a) return null;
         medecinId = a.medecin_id;
         permissions = {
           voirAgenda: a.peut_voir_agenda,
@@ -137,14 +136,14 @@ export function useContextePro(): ContextePro {
          requêtes maintenant, en parallèle de celle-là, au lieu de faire la
          queue derrière elle. `chargement` reste vrai : le contexte n'est pas
          complet, et un écran qui attend `medecin` doit continuer d'attendre. */
-      if (!actif) return;
-      setCtx((c) => ({
-        ...c,
+      publier({
+        chargement: true,
+        medecin: null,
         role: u.role as "medecin" | "assistant",
         medecinId,
         permissions,
         utilisateur: { nom: u.nom ?? "", prenom: u.prenom ?? "" },
-      }));
+      });
 
       const { data: ligneMedecin, error: errMedecin } = await supabase
         .from("medecins")
@@ -280,23 +279,27 @@ export function useContextePro(): ContextePro {
         };
       }
 
-      if (actif) {
-        setCtx({
-          chargement: false,
-          role: u.role,
-          medecinId,
-          medecin,
-          permissions,
-          utilisateur: { nom: u.nom ?? "", prenom: u.prenom ?? "" },
-        });
-      }
-    })();
-    return () => {
-      actif = false;
-    };
-  }, []);
+      return {
+        chargement: false,
+        role: u.role,
+        medecinId,
+        medecin,
+        permissions,
+        utilisateur: { nom: u.nom ?? "", prenom: u.prenom ?? "" },
+      };
+    }
+  }
+});
 
-  return ctx;
+export function useContextePro(): ContextePro {
+  const { valeur, chargement } = ressourceContextePro.useValeur();
+  // `chargement` fait foi : une valeur partielle est une avance, pas une réponse.
+  return valeur ? { ...valeur, chargement } : { ...CONTEXTE_VIDE, chargement };
+}
+
+/** À appeler après une écriture qui change le profil du praticien. */
+export function oublierContextePro() {
+  ressourceContextePro.invalider();
 }
 
 /* ===== Agenda du médecin (créneaux + rendez-vous réels) ===== */
