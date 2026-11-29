@@ -562,6 +562,17 @@ export function useMesRendezVous(): { rdvs: RendezVousPatient[]; chargement: boo
   const [rdvs, setRdvs] = useState<RendezVousPatient[]>([]);
   const [chargement, setChargement] = useState(true);
   const [version, setVersion] = useState(0);
+  // La liste se relit quand l'onglet redevient visible : entre-temps, le
+  // cabinet a pu confirmer, déplacer, annuler ou qualifier un rendez-vous.
+  // Sans cela, un patient qui garde l'onglet ouvert voit un statut figé
+  // jusqu'au rechargement manuel.
+  useEffect(() => {
+    const relire = () => {
+      if (document.visibilityState === "visible") setVersion((v) => v + 1);
+    };
+    document.addEventListener("visibilitychange", relire);
+    return () => document.removeEventListener("visibilitychange", relire);
+  }, []);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
@@ -714,6 +725,16 @@ export function useRendezVous(id: string): {
   );
   const [version, setVersion] = useState(0);
   const cle = `${id}#${version}`;
+
+  // Relecture au retour sur l'onglet : le cabinet a pu changer le statut
+  // (confirmé, déplacé, annulé, honoré…) pendant que la page restait ouverte.
+  useEffect(() => {
+    const relire = () => {
+      if (document.visibilityState === "visible") setVersion((v) => v + 1);
+    };
+    document.addEventListener("visibilitychange", relire);
+    return () => document.removeEventListener("visibilitychange", relire);
+  }, []);
 
   useEffect(() => {
     let actif = true;
