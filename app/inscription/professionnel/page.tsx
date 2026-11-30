@@ -474,13 +474,7 @@ export default function InscriptionProfessionnel() {
         </div>
         <CoteAuth
           kicker="Espace professionnel"
-          titre={
-            <>
-              Élargissez
-              <br />
-              votre patientèle.
-            </>
-          }
+          titre="Élargissez votre patientèle."
           texte="Rejoignez Docteur 224 et laissez vos patients prendre rendez-vous en ligne, 24h/24 et 7j/7."
           points={[
             { icone: "👥", texte: "Des milliers de patients" },

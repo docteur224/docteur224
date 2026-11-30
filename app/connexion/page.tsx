@@ -211,13 +211,7 @@ export default function Connexion() {
         </div>
         <CoteAuth
           kicker="Votre espace santé"
-          titre={
-            <>
-              Heureux de
-              <br />
-              vous revoir.
-            </>
-          }
+          titre="Heureux de vous revoir."
           texte="Connectez-vous pour retrouver vos rendez-vous, vos médecins et vos échanges sécurisés."
           points={[
             { icone: "📅", texte: "Vos rendez-vous vous attendent" },

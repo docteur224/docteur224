@@ -260,13 +260,7 @@ export default function InscriptionPatient() {
         </div>
         <CoteAuth
           kicker="Espace patient"
-          titre={
-            <>
-              La santé à portée
-              <br />
-              de clics.
-            </>
-          }
+          titre="La santé à portée de clics."
           texte="Rejoignez les milliers de patients qui prennent rendez-vous chez leur médecin sans téléphoner."
           points={[
             { icone: "📅", texte: "Rendez-vous en quelques clics" },
