@@ -285,7 +285,7 @@ const contenu = (
               height={408}
               loading="lazy"
             />
-            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold text-blue backdrop-blur">
+            <span className="absolute left-4 top-4 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-extrabold text-blue shadow-[0_4px_14px_rgba(14,59,80,0.3)] ring-1 ring-black/5">
               🧑 Pour les patients
             </span>
           </div>
@@ -316,7 +316,7 @@ const contenu = (
               height={626}
               loading="lazy"
             />
-            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[12px] font-extrabold text-blue backdrop-blur">
+            <span className="absolute left-4 top-4 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-extrabold text-blue shadow-[0_4px_14px_rgba(14,59,80,0.3)] ring-1 ring-black/5">
               🩺 Pour les professionnels
             </span>
           </div>
