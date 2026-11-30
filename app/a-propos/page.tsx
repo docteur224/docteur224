@@ -119,12 +119,12 @@ const VALEURS = [
 /** Corps responsive, rendu à l'identique dans la branche mobile et web. */
 const contenu = (
   <>
-    {/* ======================= HÉROS PHOTOGRAPHIQUE (PARALLAXE) ======================= */}
+    {/* ======================= HÉROS PHOTOGRAPHIQUE ======================= */}
     <section className="relative isolate overflow-hidden bg-[#0e3b50]">
-      {/* Image de fond avec parallaxe au défilement (voir HeroParallaxe). Le
-          fond bg-[#0e3b50] ci-dessus reprend la teinte du voile : filet de
-          sécurité pendant le chargement de la photo (object-cover la
-          couvre ensuite entièrement). */}
+      {/* Image de fond statique (voir HeroParallaxe, sans parallaxe malgré
+          le nom du fichier). Le fond bg-[#0e3b50] ci-dessus reprend la
+          teinte du voile : filet de sécurité pendant le chargement de la
+          photo (object-cover la couvre ensuite entièrement). */}
       <HeroParallaxe />
       {/* Voile dégradé bleu, repris du héros d'accueil : garde le texte lisible
           tout en laissant le sourire de la praticienne transparaître à droite. */}
