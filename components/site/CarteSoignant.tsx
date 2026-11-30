@@ -9,9 +9,9 @@ import Link from "next/link";
  * une carte de marque, pas une surface pilotée par data-theme — donc le texte
  * blanc et les accents restent lisibles en clair comme en sombre.
  *
- * L'image reprend la FORME de la maquette de référence : panneau à coins
- * arrondis sur un dégradé teal, traversé en bas par un trait incurvé (le
- * « swoosh »). Voir <CadreImage>.
+ * L'image reprend la FORME de la maquette de référence : la photo est
+ * détourée en forme organique (blob), avec un blob bleu décoratif derrière,
+ * en haut à gauche. Voir <CadreImage>.
  *
  * Deux mises en page selon `variante`, calées sur le reste de l'accueil :
  *   - mobile : carte verticale centrée (image, titre, accroche, bouton) ;
@@ -49,42 +49,33 @@ function Fleche() {
 }
 
 /*
- * Cadre de l'image, à la forme de la maquette : la photo occupe un panneau à
- * coins arrondis posé sur un dégradé teal, et un trait incurvé lumineux balaie
- * le bas du cadre. Le trait garde la même épaisseur à toutes les tailles
- * (vectorEffect="non-scaling-stroke"), malgré l'étirement du viewBox.
+ * Cadre de l'image, à la forme de la maquette : la photo est détourée en forme
+ * organique (blob) par un border-radius à huit valeurs, et un blob bleu plus
+ * petit la décore en haut à gauche. Les deux formes vivent dans un carré, donc
+ * le cadre reste responsive et sûr dans les deux thèmes.
  */
+const BLOB_PHOTO = "42% 58% 65% 35% / 50% 42% 58% 50%";
+const BLOB_BLEU = "60% 40% 42% 58% / 56% 44% 56% 44%";
+
 function CadreImage({ className = "" }: { className?: string }) {
   return (
-    <div
-      className={`relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#2e9cca_0%,#15506b_100%)] p-[6px] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.7)] ${className}`}
-    >
+    <div className={`relative mx-auto aspect-square w-full ${className}`}>
+      {/* Blob bleu décoratif, derrière la photo, en haut à gauche. */}
+      <span
+        aria-hidden
+        className="absolute left-0 top-0 block h-[58%] w-[58%] bg-[#2673c4]"
+        style={{ borderRadius: BLOB_BLEU }}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/apropos/soignants-duo.png"
         alt="Un médecin et une infirmière consultent un ordinateur portable ensemble"
-        className="aspect-[4/3] w-full rounded-[20px] object-cover object-[center_22%]"
+        className="absolute bottom-0 right-0 h-[84%] w-[84%] object-cover shadow-[0_22px_50px_-24px_rgba(0,0,0,0.7)]"
+        style={{ borderRadius: BLOB_PHOTO, objectPosition: "center 22%" }}
         width={1535}
         height={1024}
         loading="lazy"
       />
-      {/* Trait incurvé (swoosh) par-dessus le bas de l'image. */}
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 300 200"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden
-      >
-        <path
-          d="M -6 156 C 74 192 168 120 306 70"
-          stroke="#cfe06a"
-          strokeWidth={3.5}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-          opacity={0.9}
-        />
-      </svg>
     </div>
   );
 }
@@ -106,12 +97,7 @@ export default function CarteSoignant({
   if (variante === "mobile") {
     return (
       <section className="relative my-5 overflow-hidden rounded-[22px] bg-[linear-gradient(155deg,var(--blue)_0%,var(--blue-deep)_100%)] px-6 py-8 text-center text-white">
-        {/* Cercle décoratif teal, derrière l'image. */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-10 -top-10 block h-44 w-44 rounded-full bg-[rgba(46,156,202,.28)] blur-[2px]"
-        />
-        <CadreImage className="relative mx-auto mb-6 w-full max-w-[280px]" />
+        <CadreImage className="mb-6 max-w-[260px]" />
         <h2 className="relative text-[22px] font-extrabold leading-tight tracking-[-0.4px]">
           Vous êtes un professionnel de santé ?
         </h2>
@@ -125,12 +111,7 @@ export default function CarteSoignant({
 
   return (
     <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(150deg,var(--blue)_0%,var(--blue-deep)_100%)] px-10 py-9 text-white">
-      {/* Cercle décoratif teal, côté image. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -left-16 -top-16 block h-60 w-60 rounded-full bg-[rgba(46,156,202,.22)]"
-      />
-      <div className="relative grid items-center gap-9 md:grid-cols-[minmax(0,340px)_1fr]">
+      <div className="relative grid items-center gap-10 md:grid-cols-[minmax(0,360px)_1fr]">
         <CadreImage />
         <div>
           <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.5px]">
