@@ -487,7 +487,7 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
         </div>
         <div className="ctafoot">
           <Link href={`/medecin/${medecin.id}/creneaux`} className="btn">
-            📅 Voir les disponibilités
+            📅 Prendre rendez-vous
           </Link>
           {/* Le tarif est affiché plus haut ; on rappelle ici que la
               réservation elle-même ne coûte rien. */}
