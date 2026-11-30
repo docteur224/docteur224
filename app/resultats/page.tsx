@@ -317,7 +317,9 @@ export default async function Resultats({
           iso: j.iso,
           ferme: m.joursFermes.includes(new Date(`${j.iso}T00:00:00`).getDay()),
         }));
-        return [m.id, prochaineDisponibilite(m.plages, etats, joursMedecin, 4)] as const;
+        // 6 créneaux : la carte web en affiche jusqu'à 6 (grille 3 colonnes ×
+        // 2 lignes) ; le mobile n'en lit toujours que le premier.
+        return [m.id, prochaineDisponibilite(m.plages, etats, joursMedecin, 6)] as const;
       })
     )
   );
@@ -594,7 +596,7 @@ export default async function Resultats({
                     </span>
                   </div>
                 </div>
-                <div className="min-w-[168px] text-right sm:col-span-2 lg:col-span-1">
+                <div className="min-w-[216px] text-right sm:col-span-2 lg:col-span-1">
                   {/* Pas de tarif ici : la réservation est gratuite, et un prix
                       affiché à côté du bouton laisse croire qu'on paie en
                       ligne. On annonce la prochaine disponibilité à la place. */}
@@ -603,7 +605,7 @@ export default async function Resultats({
                       ? `Prochain RDV · ${formatDateRelative(dispoMedecin.dateISO)}`
                       : "Aucun créneau en ligne"}
                   </div>
-                  <div className="mb-[9px] grid grid-cols-2 gap-1.5">
+                  <div className="mb-[9px] grid grid-cols-3 gap-1.5">
                     {minicreneaux.map((heure) => (
                       <Link
                         key={heure}
