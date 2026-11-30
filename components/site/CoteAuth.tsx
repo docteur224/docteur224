@@ -51,10 +51,10 @@ export default function CoteAuth({
             "radial-gradient(130% 100% at 20% 0%, #000 35%, transparent 80%)",
         }}
       />
-      {/* Orbe flou en bas à droite + fin liseré. */}
+      {/* Cercle net en bas à droite (bord franc, comme la maquette). */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -bottom-[120px] -right-[110px] h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle_at_30%_30%,rgba(46,156,202,0.35),transparent_70%)] blur-[6px]"
+        className="pointer-events-none absolute -bottom-[110px] -right-[100px] h-[300px] w-[300px] rounded-full bg-[rgba(46,156,202,0.2)]"
       />
       <span
         aria-hidden
