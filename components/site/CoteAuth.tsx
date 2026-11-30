@@ -30,7 +30,7 @@ export default function CoteAuth({
     <div
       className={
         "relative hidden overflow-hidden bg-[linear-gradient(155deg,var(--blue),var(--blue-deep))] px-[52px] text-white lg:flex lg:flex-col lg:items-center " +
-        (hautAligne ? "pb-[56px] pt-[40px] lg:justify-start" : "py-[60px] lg:justify-center")
+        (hautAligne ? "pb-[56px] pt-[140px] lg:justify-start" : "py-[60px] lg:justify-center")
       }
     >
       {/* ---- Mise en scène du fond (purement décorative) ---- */}
