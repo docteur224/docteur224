@@ -46,3 +46,7 @@ apercus-email/
 /public/sw.js
 /public/sw.js.map
 /public/swe-worker-*.js
+
+# audits et scripts d'investigation jetables — jamais sur le dépôt public
+/AUDIT-AUTHENTIFICATION.md
+/scripts/_audit/
