@@ -8,6 +8,33 @@ export const metadata: Metadata = {
     "Docteur224 ne remplace pas les secours. En cas d'urgence vitale, rendez-vous immédiatement au service des urgences le plus proche.",
 };
 
+const SIGNES = [
+  {
+    titre: "Douleur à la poitrine",
+    texte: "Surtout si elle serre, irradie vers le bras ou la mâchoire, ou s’accompagne d’essoufflement.",
+  },
+  {
+    titre: "Difficulté à respirer",
+    texte: "Essoufflement marqué, au repos ou qui s’aggrave rapidement.",
+  },
+  {
+    titre: "Perte de connaissance",
+    texte: "Même brève, surtout si la personne ne reprend pas conscience normalement.",
+  },
+  {
+    titre: "Signes d’AVC",
+    texte: "Visage affaissé d’un côté, bras qui ne se lève plus, difficulté à parler ou à comprendre.",
+  },
+  {
+    titre: "Saignement important",
+    texte: "Qui ne s’arrête pas après quelques minutes de pression.",
+  },
+  {
+    titre: "Traumatisme grave",
+    texte: "Chute importante, accident de la route, brûlure étendue.",
+  },
+];
+
 /*
  * Page « Urgences » — accessible depuis le menu public (web et mobile).
  *
@@ -37,57 +64,42 @@ export default function Urgences() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section titre="Quand se rendre aux urgences sans attendre" icone="⚠️">
-          <ul className="space-y-2">
-            <li>
-              <b className="text-ink">Douleur à la poitrine</b> — surtout si elle serre, irradie
-              vers le bras ou la mâchoire, ou s’accompagne d’essoufflement.
-            </li>
-            <li>
-              <b className="text-ink">Difficulté à respirer</b> — essoufflement marqué, au repos
-              ou qui s’aggrave rapidement.
-            </li>
-            <li>
-              <b className="text-ink">Perte de connaissance</b> — même brève, surtout si la
-              personne ne reprend pas conscience normalement.
-            </li>
-            <li>
-              <b className="text-ink">Signes d’AVC</b> — visage affaissé d’un côté, bras qui ne se
-              lève plus, difficulté à parler ou à comprendre.
-            </li>
-            <li>
-              <b className="text-ink">Saignement important</b> — qui ne s’arrête pas après
-              quelques minutes de pression.
-            </li>
-            <li>
-              <b className="text-ink">Traumatisme grave</b> — chute importante, accident de la
-              route, brûlure étendue.
-            </li>
-          </ul>
-        </Section>
+      <Section titre="Quand se rendre aux urgences sans attendre" icone="⚠️">
+        <p className="mb-3 text-[13px] text-muted md:text-[14px]">
+          Ces signes imposent un passage immédiat aux urgences, pas une prise de rendez-vous :
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {SIGNES.map(({ titre, texte }) => (
+            <div key={titre} className="rounded-xl border border-line bg-bg p-4">
+              <b className="block text-[13.5px] text-ink md:text-[14.5px]">{titre}</b>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-muted md:text-[13.5px]">
+                {texte}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Section>
 
-        <Section titre="En attendant d’être pris en charge" icone="🩹">
-          <ol className="list-decimal space-y-2 pl-4">
-            <li>Restez auprès de la personne et gardez votre calme.</li>
-            <li>
-              Ne la déplacez pas si vous soupçonnez une fracture ou une blessure à la colonne.
-            </li>
-            <li>
-              Si elle est inconsciente mais respire, placez-la en position latérale de sécurité.
-            </li>
-            <li>Ne lui donnez ni à boire, ni à manger, ni aucun médicament.</li>
-            <li>
-              Rassemblez ce qui pourra être utile sur place : âge, traitements en cours,
-              allergies connues.
-            </li>
-          </ol>
-          <p className="mt-3 text-[12.5px] italic text-muted">
-            Ces repères sont des conseils généraux, pas un avis médical. Une fois sur place, suivez
-            les instructions du personnel soignant.
-          </p>
-        </Section>
-      </div>
+      <Section titre="En attendant d’être pris en charge" icone="🩹">
+        <ol className="list-decimal space-y-2 pl-4">
+          <li>Restez auprès de la personne et gardez votre calme.</li>
+          <li>
+            Ne la déplacez pas si vous soupçonnez une fracture ou une blessure à la colonne.
+          </li>
+          <li>
+            Si elle est inconsciente mais respire, placez-la en position latérale de sécurité.
+          </li>
+          <li>Ne lui donnez ni à boire, ni à manger, ni aucun médicament.</li>
+          <li>
+            Rassemblez ce qui pourra être utile sur place : âge, traitements en cours,
+            allergies connues.
+          </li>
+        </ol>
+        <p className="mt-3 text-[12.5px] italic text-muted">
+          Ces repères sont des conseils généraux, pas un avis médical. Une fois sur place, suivez
+          les instructions du personnel soignant.
+        </p>
+      </Section>
 
       <AppelAction
         titre="Ce n’est pas une urgence vitale ?"
@@ -105,6 +117,17 @@ export default function Urgences() {
         >
           Consulter la FAQ
         </Link>
+        <div className="w-full rounded-xl border-l-4 border-green bg-green-soft p-4">
+          <b className="block text-[13.5px] font-extrabold text-ink md:text-[14.5px]">
+            Assistance Docteur224
+          </b>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted md:text-[13.5px]">
+            Pour un problème de réservation uniquement — ce n’est pas une ligne médicale :{" "}
+            <a href="tel:+224620921706" className="font-bold text-blue underline">
+              +224 620 92 17 06
+            </a>
+          </p>
+        </div>
       </AppelAction>
     </PageContenu>
   );
