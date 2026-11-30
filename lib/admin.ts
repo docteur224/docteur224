@@ -2235,3 +2235,79 @@ export async function supprimerCompteUtilisateur(id: string): Promise<{ erreur?:
     return { erreur: "Connexion impossible. Vérifiez votre réseau, puis réessayez." };
   }
 }
+
+/* ===== Demandes « Échangez avec un conseiller » (/info-docteur224) ===== */
+
+export type VueConseiller = "nouvelles" | "traitees" | "toutes";
+
+export interface DemandeConseiller {
+  id: string;
+  objet: string;
+  prenom: string;
+  nom: string;
+  email: string;
+  telephone: string;
+  specialite: string | null;
+  traite: boolean;
+  cree_le: string;
+}
+
+/**
+ * File des demandes de contact déposées par les prospects soignants. La table
+ * n'ayant aucune policy (migration 0097), la lecture passe obligatoirement par
+ * la route serveur en service_role — pas de requête Supabase directe ici.
+ */
+export function useDemandesConseiller(vue: VueConseiller): {
+  demandes: DemandeConseiller[];
+  nouvelles: number;
+  chargement: boolean;
+  recharger: () => void;
+} {
+  const { donnees, chargement, recharger } = useRequete<{
+    demandes: DemandeConseiller[];
+    nouvelles: number;
+  }>(
+    { demandes: [], nouvelles: 0 },
+    async () => {
+      const reponse = await fetch(`/api/admin/conseiller?vue=${vue}`).catch(() => null);
+      if (!reponse || !reponse.ok) return { demandes: [], nouvelles: 0 };
+      return reponse.json().catch(() => ({ demandes: [], nouvelles: 0 }));
+    },
+    [vue]
+  );
+  return {
+    demandes: donnees.demandes,
+    nouvelles: donnees.nouvelles,
+    chargement,
+    recharger,
+  };
+}
+
+/** Marque une demande comme traitée (ou la rouvre). */
+export async function marquerDemandeConseiller(
+  id: string,
+  traite: boolean
+): Promise<{ erreur?: string }> {
+  return appelAdmin(
+    "/api/admin/conseiller",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, traite }),
+    },
+    "La mise à jour a échoué."
+  );
+}
+
+/** Supprime définitivement une demande (spam ou doublon). */
+export async function supprimerDemandeConseiller(id: string): Promise<{ erreur?: string }> {
+  return appelAdmin(
+    "/api/admin/conseiller",
+    {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    },
+    "La suppression a échoué."
+  );
+}

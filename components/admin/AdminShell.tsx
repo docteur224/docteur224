@@ -47,6 +47,7 @@ const LIENS = [
   { href: "/espace-admin/etablissements", icone: "🏥", label: "Établissements", section: "Supervision" },
   // Croissance — pilotage et diffusion (permission `pilotage`).
   { href: "/espace-admin/pilotage", icone: "🧭", label: "Pilotage & croissance", section: "Croissance" },
+  { href: "/espace-admin/conseiller", icone: "📨", label: "Demandes conseiller", section: "Croissance" },
   { href: "/espace-admin/annonces", icone: "📢", label: "Annonces", section: "Croissance" },
   // Finances — revenus et abonnements (permission `finance`).
   { href: "/espace-admin/finances", icone: "💳", label: "Finances", section: "Finances" },

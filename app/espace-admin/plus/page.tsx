@@ -17,6 +17,7 @@ const TOUTES_ENTREES = [
   { href: "/espace-admin/nouveau-rdv", icone: "📞", titre: "Prise de RDV", sous: "Réserver pour un appelant" },
   { href: "/espace-admin/moderation", icone: "🚩", titre: "Modération", sous: "Signalements et avis" },
   { href: "/espace-admin/pilotage", icone: "🧭", titre: "Pilotage & croissance", sous: "Couverture, SMS, vedette" },
+  { href: "/espace-admin/conseiller", icone: "📨", titre: "Demandes conseiller", sous: "Contacts des soignants" },
   { href: "/espace-admin/annonces", icone: "📢", titre: "Annonces", sous: "Diffuser un message" },
   { href: "/espace-admin/etablissements", icone: "🏥", titre: "Établissements", sous: "Structures inscrites" },
   { href: "/espace-admin/finances", icone: "💳", titre: "Finances", sous: "Revenus et abonnements" },

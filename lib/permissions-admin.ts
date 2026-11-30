@@ -172,6 +172,7 @@ export const PERMISSION_PAR_ROUTE: Record<string, Permission> = {
   "/espace-admin/utilisateurs": "utilisateurs",
   "/espace-admin/etablissements": "etablissements",
   "/espace-admin/pilotage": "pilotage",
+  "/espace-admin/conseiller": "pilotage",
   "/espace-admin/annonces": "pilotage",
   "/espace-admin/finances": "finance",
   "/espace-admin/abonnements": "finance",
