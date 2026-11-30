@@ -28,6 +28,11 @@
      teinte se confondent justement là où il faut agir. */
   --orange: #9a3412;
   --orange-soft: #ffedd5;
+  /* Ajout : lien « Urgences » du menu public — toujours visible, hors charte
+     personnalisable (comme les pastilles d'avatar) : une urgence ne doit pas
+     se fondre dans la couleur choisie par un compte. */
+  --pink: #d6336c;
+  --pink-soft: #fce8ef;
   --shadow: 0 14px 40px rgba(16, 59, 80, 0.12);
 
   /* Compagnes des couleurs ci-dessus. Elles existaient déjà, mais écrites en
@@ -104,6 +109,8 @@
   --color-red-soft: var(--red-soft);
   --color-orange: var(--orange);
   --color-orange-soft: var(--orange-soft);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
   --color-teal-hover: var(--teal-hover);
   --color-teal-line: var(--teal-line);
   --color-blue-line: var(--blue-line);
@@ -165,6 +172,7 @@ body {
   --red-soft: #2c1512;
   --red-line: #5b2c26;
   --orange-soft: #2c1a10;
+  --pink-soft: #2b141e;
   --shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
   /* Le texte bleu bascule sur la variante claire (suit la charte en sombre). */
   --blue-encre: var(--blue-lisible);

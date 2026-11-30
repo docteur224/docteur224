@@ -9,11 +9,12 @@ import Logo from "@/components/site/Logo";
  */
 const LIENS = [
   { href: "/resultats", label: "Trouver un médecin" },
+  { href: "/urgences", label: "Urgences" },
   { href: "/a-propos", label: "À propos" },
   { href: "/conseils-sante", label: "Conseils santé" },
   { href: "/blog", label: "Blog" },
   { href: "/faq", label: "FAQ" },
-  { href: "/inscription/professionnel", label: "Pour les médecins" },
+  { href: "/inscription/professionnel", label: "Vous êtes médecin ?" },
   { href: "/connexion", label: "Se connecter" },
   { href: "/conditions-utilisation", label: "Conditions d’utilisation" },
   { href: "/protection-donnees", label: "Protection des données" },

@@ -61,13 +61,19 @@ export default function TopNav({
           <Link href="/#comment-ca-marche" className="ui-link py-3 text-[13.5px] font-semibold text-muted hover:text-blue">
             Comment ça marche
           </Link>
+          <Link
+            href="/urgences"
+            className="ui-link rounded-full bg-pink-soft px-[14px] py-[7px] text-[13px] font-bold text-pink hover:opacity-80"
+          >
+            Urgences
+          </Link>
           {/* Destination : l'inscription professionnelle. L'espace médecin
               n'a de sens que pour un compte déjà créé et validé. */}
           <Link
             href="/inscription/professionnel"
-            className="ui-link py-3 text-[13.5px] font-semibold text-muted hover:text-blue"
+            className="ui-link rounded-full border border-line bg-white px-[14px] py-[7px] text-[13px] font-bold text-ink hover:bg-bg"
           >
-            Pour les médecins
+            Vous êtes médecin ?
           </Link>
         </div>
       )}

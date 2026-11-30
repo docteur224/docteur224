@@ -19,6 +19,9 @@ export default function Footer() {
           <Link href="/resultats" className="mb-2 block text-[13px] opacity-80">
             Trouver un médecin
           </Link>
+          <Link href="/urgences" className="mb-2 block text-[13px] opacity-80">
+            Urgences
+          </Link>
           <a href="#comment-ca-marche" className="mb-2 block text-[13px] opacity-80">
             Comment ça marche
           </a>

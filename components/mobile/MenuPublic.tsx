@@ -18,6 +18,7 @@ import { useProfilConnecte } from "@/lib/patient";
  */
 const LIENS = [
   { href: "/", icone: "🏠", label: "Accueil" },
+  { href: "/urgences", icone: "🚑", label: "Urgences" },
   { href: "/a-propos", icone: "ℹ️", label: "À propos" },
   { href: "/faq", icone: "❓", label: "FAQ" },
   { href: "/conseils-sante", icone: "🌿", label: "Conseils santé" },
