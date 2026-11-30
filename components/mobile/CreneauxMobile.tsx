@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   joursACharger,
   moisDeLHorizon,
@@ -79,6 +79,20 @@ export default function CreneauxMobile({
     return jours.find((j) => !j.ferme && creneauxJour(j.iso).length > 0)?.iso ?? jourISO;
   }, [chargement, heure, jourISO, jours, creneauxJour]);
 
+  /*
+   * Un jour est grisé (non cliquable) s'il est fermé par le médecin, ou —
+   * une fois les disponibilités lues — s'il ne reste plus aucun créneau à
+   * proposer : journée du jour déjà écoulée, congé, ou jour entièrement fermé
+   * par une exception. On ne grise JAMAIS pendant le chargement, sinon tout le
+   * bandeau s'éteindrait le temps de lire les disponibilités. Un jour complet
+   * (tout réservé) garde ses créneaux barrés et reste donc cliquable.
+   */
+  const indisponible = useCallback(
+    (j: { iso: string; ferme: boolean }) =>
+      j.ferme || (!chargement && creneauxJour(j.iso).length === 0),
+    [chargement, creneauxJour]
+  );
+
   const creneaux = chargement ? [] : creneauxJour(jourAffiche);
   const matin = creneaux.filter((c) => Number(c.heure.slice(0, 2)) < 13);
   const apresMidi = creneaux.filter((c) => Number(c.heure.slice(0, 2)) >= 13);
@@ -147,12 +161,14 @@ export default function CreneauxMobile({
             ‹
           </button>
           <div className="daysel">
-          {jours.map((j) => (
+          {jours.map((j) => {
+            const inactif = indisponible(j);
+            return (
             <button
               key={j.iso}
               type="button"
-              disabled={j.ferme}
-              className={`day${j.iso === jourAffiche ? " on" : ""}${j.ferme ? " off" : ""}`}
+              disabled={inactif}
+              className={`day${j.iso === jourAffiche ? " on" : ""}${inactif ? " off" : ""}`}
               onClick={() => {
                 setJourISO(j.iso);
                 setHeure(null);
@@ -162,7 +178,8 @@ export default function CreneauxMobile({
               <b>{j.numero}</b>
               <span className="mois">{j.mois}</span>
             </button>
-          ))}
+            );
+          })}
           </div>
           <button
             type="button"

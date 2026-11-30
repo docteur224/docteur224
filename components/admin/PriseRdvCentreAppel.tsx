@@ -1086,6 +1086,23 @@ function ChoixCreneau({
   })).filter((c) => c.statut !== "ferme" && !creneauPasse(jour, c.heure));
   const ouverts = creneaux.filter((c) => c.statut === "ouvert");
 
+  /*
+   * Un jour est grisé (non cliquable) s'il est fermé par le praticien, ou —
+   * une fois les disponibilités lues — s'il ne reste plus aucun créneau à
+   * proposer. On réutilise la règle de la grille ci-dessus (`creneauPasse`,
+   * SANS délai de prévenance) : le centre d'appel réserve « tout de suite »,
+   * donc un jour n'est éteint que lorsqu'il ne reste vraiment rien. On ne
+   * grise jamais pendant le chargement, sinon tout le bandeau s'éteindrait le
+   * temps de lire les disponibilités.
+   */
+  const sansCreneau = (iso: string) =>
+    !HEURES_JOURNEE.some(
+      (heure) =>
+        statutCreneau(plages, etats, iso, heure) !== "ferme" && !creneauPasse(iso, heure)
+    );
+  const indisponible = (j: { iso: string; ferme: boolean }) =>
+    j.ferme || (!chargement && sansCreneau(j.iso));
+
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -1093,17 +1110,19 @@ function ChoixCreneau({
             ne tiennent jamais sur une rangée, et une rangée orpheline d'un
             seul jour se lit comme une erreur de mise en page. */}
         <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
-          {jours.map((j) => (
+          {jours.map((j) => {
+            const inactif = indisponible(j);
+            return (
             <button
               key={j.iso}
               type="button"
-              disabled={j.ferme}
+              disabled={inactif}
               aria-pressed={j.iso === jour}
               onClick={() => setJourVoulu(j.iso)}
               className={`min-w-[52px] flex-none rounded-[11px] border-[1.5px] px-2 py-1.5 text-center transition-colors ${
                 j.iso === jour
                   ? "border-teal bg-teal-soft text-blue"
-                  : j.ferme
+                  : inactif
                     ? "border-line bg-card text-muted opacity-60"
                     : "border-line bg-white"
               }`}
@@ -1112,7 +1131,8 @@ function ChoixCreneau({
               <b className="block text-[13px]">{j.numero}</b>
               <small className="block text-[10px] text-muted">{j.mois.slice(0, 4)}</small>
             </button>
-          ))}
+            );
+          })}
         </div>
         {dispo && dispo.date !== jour && (
           <button type="button" className={BTN_LEGER} onClick={() => setJourVoulu(dispo.date)}>

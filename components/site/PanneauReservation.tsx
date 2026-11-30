@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   joursACharger,
   moisDeLHorizon,
@@ -84,6 +84,20 @@ export default function PanneauReservation({
     return jours.find((j) => !j.ferme && creneauxJour(j.iso).length > 0)?.iso ?? jourISO;
   }, [chargement, heure, jourISO, jours, creneauxJour]);
 
+  /*
+   * Un jour est grisé (non cliquable) s'il est fermé par le médecin, ou —
+   * une fois les disponibilités lues — s'il ne reste plus aucun créneau à
+   * proposer : journée du jour déjà écoulée, congé, ou jour entièrement fermé
+   * par une exception. On ne grise JAMAIS pendant le chargement, sinon tout le
+   * bandeau s'éteindrait le temps de lire les disponibilités. Un jour complet
+   * (tout réservé) garde ses créneaux barrés et reste donc cliquable.
+   */
+  const indisponible = useCallback(
+    (j: { iso: string; ferme: boolean }) =>
+      j.ferme || (!chargement && creneauxJour(j.iso).length === 0),
+    [chargement, creneauxJour]
+  );
+
   const creneaux = chargement ? [] : creneauxJour(jourAffiche);
 
   return (
@@ -132,11 +146,12 @@ export default function PanneauReservation({
         <div className="flex flex-1 gap-2 overflow-auto">
         {jours.map((j) => {
           const selectionne = j.iso === jourAffiche;
+          const inactif = indisponible(j);
           return (
             <button
               key={j.iso}
               type="button"
-              disabled={j.ferme}
+              disabled={inactif}
               onClick={() => {
                 setJourISO(j.iso);
                 setHeure(null);
@@ -145,7 +160,7 @@ export default function PanneauReservation({
                 selectionne
                   ? "border-blue bg-blue"
                   : "border-line bg-white hover:border-teal"
-              } ${j.ferme ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
+              } ${inactif ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
             >
               <small
                 className={`block text-[10.5px] font-bold uppercase ${
