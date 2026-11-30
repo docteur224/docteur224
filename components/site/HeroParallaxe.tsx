@@ -5,21 +5,21 @@ import { useEffect, useRef } from "react";
 /**
  * Image de fond du héros « À propos » avec effet de parallaxe.
  *
- * La photo (portrait, bien plus haute que large) est affichée entière via
- * `object-contain` et ancrée à droite : sur un bandeau très large et peu
- * haut (desktop), `object-cover` ne laissait apparaître qu'un gros plan du
- * visage — ici la praticienne entière (tête, blouse, téléphone en main)
- * reste visible, quelle que soit la largeur de l'écran. Les zones que la
- * photo ne couvre pas se fondent dans le fond `bg-[#0e3b50]` posé sur la
- * section parente (même teinte que le départ du voile dégradé).
+ * La photo est au format large (1752×897, ratio ~1,95:1), déjà composée
+ * pour un bandeau : la praticienne à droite, un aplat de fond dégradé à
+ * gauche qui laisse la place au texte. Avec ce ratio, proche de celui du
+ * bandeau, `object-cover` ne recadre plus que modérément (contrairement
+ * au précédent visuel, en portrait, où `cover` ne laissait voir qu'un
+ * gros plan du visage).
  *
- * Le conteneur est légèrement surdimensionné (114 % de hauteur) pour
- * ménager une marge de translation verticale au défilement — l'effet de
- * parallaxe — sans jamais découvrir de bord brut : au-delà de la photo,
- * on ne révèle que du fond uni, déjà raccordé.
+ * L'image est posée plus haute que son conteneur (130 %) et centrée au
+ * repos : pendant le défilement, on la translate vers le bas d'une
+ * fraction du défilement (0,16×), ce qui la fait bouger plus lentement
+ * que le texte — l'effet de profondeur. La translation reste bornée à la
+ * marge disponible pour ne jamais laisser apparaître un bord.
  *
  * Respecte `prefers-reduced-motion` : si l'utilisateur le demande, aucune
- * translation n'est appliquée et l'image reste fixe.
+ * translation n'est appliquée et l'image reste centrée, fixe.
  */
 export default function HeroParallaxe() {
   const ref = useRef<HTMLImageElement>(null);
@@ -34,11 +34,10 @@ export default function HeroParallaxe() {
     const appliquer = () => {
       raf = 0;
       const rect = section.getBoundingClientRect();
-      // Marge disponible de chaque côté (7 % de la hauteur, à l'image du
-      // surdimensionnement de 14 % du conteneur), bornée pour ne jamais
-      // dépasser le fond raccordé.
-      const marge = rect.height * 0.07;
-      const decalage = Math.min(Math.max(-rect.top * 0.1, 0), marge);
+      // Marge disponible de chaque côté (15 % de la hauteur), bornée pour ne
+      // jamais découvrir un bord de l'image.
+      const marge = rect.height * 0.15;
+      const decalage = Math.min(Math.max(-rect.top * 0.16, 0), marge);
       img.style.transform = `translate3d(0, ${decalage}px, 0)`;
     };
     const auDefilement = () => {
@@ -61,9 +60,9 @@ export default function HeroParallaxe() {
       ref={ref}
       src="/apropos/hero-soignants.jpg"
       alt="Une médecin souriante, stéthoscope autour du cou, consultant son téléphone"
-      className="absolute inset-x-0 top-[-7%] h-[114%] w-full object-contain object-[right_bottom] will-change-transform md:object-[right_center]"
-      width={1086}
-      height={1448}
+      className="absolute inset-x-0 top-[-15%] h-[130%] w-full object-cover object-[75%_center] will-change-transform md:object-[68%_center]"
+      width={1752}
+      height={897}
       fetchPriority="high"
     />
   );
