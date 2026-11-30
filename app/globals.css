@@ -1265,6 +1265,9 @@ body.spec-overlay-ouvert { overflow: hidden; }
   -webkit-overflow-scrolling: touch;
 }
 body.mv-overlay-ouvert { overflow: hidden; }
+/* Variante web : « Tous les médecins » démarre sous la TopNav collante (66px),
+   qui reste visible et cliquable comme sur les autres pages. Mobile inchangé. */
+.mv-web .mv-overlay { top: 66px; }
 .mv-overlay-shell {
   width: min(1320px, 100%);
   min-height: 100%;
@@ -2022,6 +2025,10 @@ body.mv-overlay-ouvert { overflow: hidden; }
   -webkit-overflow-scrolling: touch;
 }
 body.etv-overlay-ouvert { overflow: hidden; }
+/* Variante web : « Tous les établissements » et la fiche établissement
+   démarrent sous la TopNav collante (66px), qui reste visible comme ailleurs.
+   Mobile inchangé. */
+.etv-web .etv-overlay { top: 66px; }
 .etv-view-shell { width: min(900px, 100%); min-height: 100%; margin: 0 auto; background: var(--bg); }
 .etv-view-top {
   position: sticky;
