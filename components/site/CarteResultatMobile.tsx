@@ -60,30 +60,35 @@ export default function CarteResultatMobile({
 
   return (
     <div {...ouvrir} data-reveal className="doc cursor-pointer" aria-label={`Voir le profil de ${nomComplet}`}>
-      {photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={photoUrl} alt="" className="av" style={{ objectFit: "cover" }} />
-      ) : (
-        <span className="av" aria-hidden style={{ background: gradient }}>
-          {initiales}
+      <div className="doc-top">
+        {photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photoUrl} alt="" className="av" style={{ objectFit: "cover" }} />
+        ) : (
+          <span className="av" aria-hidden style={{ background: gradient }}>
+            {initiales}
+          </span>
+        )}
+        <span className="info">
+          <span className="nomligne">
+            <b>{nomComplet}</b>
+            <PopupAvis medecinId={id} medecinNom={nomComplet} className="stars border-0 bg-transparent p-0">
+              ★ {formatNote(note)} ({nbAvis})
+            </PopupAvis>
+          </span>
+          <span className="spec">{specialite}</span>
+          <span className="meta">
+            📍 {etablissementNom} · {ville}
+          </span>
         </span>
-      )}
-      <span className="info">
-        <b>{nomComplet}</b>
-        <span className="spec">{specialite}</span>
-        <span className="meta">
-          📍 {etablissementNom} · {ville}
-        </span>
-        <span className="row2">
-          <PopupAvis medecinId={id} medecinNom={nomComplet} className="stars border-0 bg-transparent p-0">
-            ★ {formatNote(note)} ({nbAvis})
-          </PopupAvis>
-          {/* Pas de tarif : la réservation est gratuite (cf. carte web). */}
-          <span className="price">{premiereHeure ? `Dès ${premiereHeure}` : ""}</span>
-        </span>
-        <span className="row2">
-          <span className={`pill ${dispoAujourdhui ? "ok" : "soon"}`}>{dispoLabel}</span>
-        </span>
+      </div>
+
+      <div className="doc-separateur" />
+
+      <span className="row2">
+        <span className={`pill ${dispoAujourdhui ? "ok" : "soon"}`}>{dispoLabel}</span>
+        {/* Pas de tarif : la réservation est gratuite (cf. carte web). */}
+        <span className="price">{premiereHeure ? `Dès ${premiereHeure}` : ""}</span>
       </span>
     </div>
   );
