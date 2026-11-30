@@ -279,8 +279,8 @@ const contenu = (
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/apropos/patient.jpg"
-              alt="Une patiente souriante forme un cœur avec son médecin"
-              className="absolute inset-0 h-full w-full object-cover object-[center_35%]"
+              alt="Un médecin en consultation avec une patiente, et l’interface Docteur224 avec rappels par SMS et e-mail"
+              className="absolute inset-0 h-full w-full object-cover object-[center_40%]"
               width={612}
               height={408}
               loading="lazy"
@@ -310,8 +310,8 @@ const contenu = (
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/apropos/professionnel.jpg"
-              alt="Un médecin souriant tenant une tablette, un patient en arrière-plan"
-              className="absolute inset-0 h-full w-full object-cover object-[center_18%]"
+              alt="Une médecin à son poste de travail utilisant l’agenda en ligne Docteur224"
+              className="absolute inset-0 h-full w-full object-cover object-[center_35%]"
               width={417}
               height={626}
               loading="lazy"
