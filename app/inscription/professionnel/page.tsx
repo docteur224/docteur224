@@ -473,6 +473,7 @@ export default function InscriptionProfessionnel() {
           </div>
         </div>
         <CoteAuth
+          hautAligne
           kicker="Espace professionnel"
           titre="Élargissez votre patientèle."
           texte="Rejoignez Docteur 224 et laissez vos patients prendre rendez-vous en ligne, 24h/24 et 7j/7."
@@ -484,7 +485,6 @@ export default function InscriptionProfessionnel() {
           stats={[
             { valeur: "15 000+", label: "Patients actifs" },
             { valeur: "24/7", label: "Prise de RDV" },
-            { valeur: "0 GNF", label: "À l'inscription" },
           ]}
         />
       </div>

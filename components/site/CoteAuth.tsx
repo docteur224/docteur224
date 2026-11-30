@@ -15,6 +15,7 @@ export default function CoteAuth({
   points,
   stats,
   kicker,
+  hautAligne = false,
 }: {
   titre: React.ReactNode;
   texte: string;
@@ -22,9 +23,16 @@ export default function CoteAuth({
   stats?: { valeur: string; label: string }[];
   /** Petite étiquette d'en-tête (ex. « Espace professionnel »). */
   kicker?: string;
+  /** Aligne le contenu vers le haut (marge supérieure réduite) au lieu de le centrer. */
+  hautAligne?: boolean;
 }) {
   return (
-    <div className="relative hidden overflow-hidden bg-[linear-gradient(155deg,var(--blue),var(--blue-deep))] px-[52px] py-[60px] text-white lg:flex lg:flex-col lg:items-center lg:justify-center">
+    <div
+      className={
+        "relative hidden overflow-hidden bg-[linear-gradient(155deg,var(--blue),var(--blue-deep))] px-[52px] text-white lg:flex lg:flex-col lg:items-center " +
+        (hautAligne ? "pb-[56px] pt-[40px] lg:justify-start" : "py-[60px] lg:justify-center")
+      }
+    >
       {/* ---- Mise en scène du fond (purement décorative) ---- */}
       {/* Halo turquoise en haut, halo ambré en bas : de la profondeur sans
           toucher à la couleur de base. */}
@@ -107,7 +115,10 @@ export default function CoteAuth({
 
         {/* Statistiques : bandeau givré, cellules séparées par un filet. */}
         {stats && (
-          <div className="mt-[28px] grid grid-cols-3 divide-x divide-white/[0.1] overflow-hidden rounded-2xl border border-white/[0.1] bg-white/[0.05] backdrop-blur-sm">
+          <div
+            className="mt-[28px] grid divide-x divide-white/[0.1] overflow-hidden rounded-2xl border border-white/[0.1] bg-white/[0.05] backdrop-blur-sm"
+            style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}
+          >
             {stats.map((stat) => (
               <div key={stat.label} className="px-4 py-[18px] first:pl-5 last:pr-5">
                 <b className="block text-[20px] font-extrabold leading-none tracking-[-0.3px] tabular-nums">
