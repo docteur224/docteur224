@@ -24,7 +24,7 @@ export default function CoteAuth({
   kicker?: string;
 }) {
   return (
-    <div className="relative hidden overflow-hidden bg-[linear-gradient(155deg,var(--blue),var(--blue-deep))] px-[52px] py-[60px] text-white lg:flex lg:flex-col lg:justify-center">
+    <div className="relative hidden overflow-hidden bg-[linear-gradient(155deg,var(--blue),var(--blue-deep))] px-[52px] py-[60px] text-white lg:flex lg:flex-col lg:items-center lg:justify-center">
       {/* ---- Mise en scène du fond (purement décorative) ---- */}
       {/* Halo turquoise en haut, halo ambré en bas : de la profondeur sans
           toucher à la couleur de base. */}
@@ -67,7 +67,7 @@ export default function CoteAuth({
       />
 
       {/* ---- Contenu ---- */}
-      <div className="relative max-w-[384px]">
+      <div className="relative max-w-[384px] text-center">
         {kicker && (
           <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85 backdrop-blur-sm">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--teal)] shadow-[0_0_8px_2px_rgba(46,156,202,0.6)]" />
@@ -76,12 +76,12 @@ export default function CoteAuth({
         )}
 
         {/* Logotype compact, inversé en blanc pour rester lisible sur le fond. */}
-        <Logo variante="compact" hauteur={70} surFonce lien={null} className="mb-7 block" />
+        <Logo variante="compact" hauteur={70} surFonce lien={null} className="mx-auto mb-7 block w-fit" />
 
         <h2 className="text-[32px] font-extrabold leading-[1.12] tracking-[-0.8px] [text-shadow:0_1px_24px_rgba(0,0,0,0.18)]">
           {titre}
         </h2>
-        <p className="mt-[16px] max-w-[344px] text-[14.5px] leading-relaxed text-white/80">
+        <p className="mx-auto mt-[16px] max-w-[344px] text-[14.5px] leading-relaxed text-white/80">
           {texte}
         </p>
 
@@ -90,7 +90,7 @@ export default function CoteAuth({
           {points.map((point) => (
             <div
               key={point.texte}
-              className="group flex items-center gap-[14px] py-[13px]"
+              className="group flex items-center justify-center gap-[14px] py-[13px]"
             >
               <span
                 aria-hidden
