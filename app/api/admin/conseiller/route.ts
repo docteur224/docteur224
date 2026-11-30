@@ -4,14 +4,18 @@ import { tracerAuditServeur, verifierAdmin } from "@/lib/gardes-serveur";
 /*
  * Demandes « Échangez avec un conseiller » — lecture et traitement côté admin.
  *
- * La table `demandes_conseiller` (migration 0097) n'a AUCUNE policy : le
- * navigateur ne peut donc pas l'interroger en direct comme les autres écrans de
- * la console. On passe par cette route en service_role, derrière la garde
+ * Les tables `demandes_conseiller` (migration 0097) et `config_conseiller`
+ * (migration 0098, l'adresse de notification) n'ont AUCUNE policy : le
+ * navigateur ne peut donc pas les interroger en direct comme les autres écrans
+ * de la console. On passe par cette route en service_role, derrière la garde
  * `verifierAdmin`, section « pilotage » (croissance) — c'est là que vivent les
- * prospects. Chaque décision (traiter, rouvrir, supprimer) est tracée.
+ * prospects. Chaque décision (traiter, rouvrir, supprimer, changer l'adresse)
+ * est tracée.
  */
 
 const PERMISSION = "pilotage" as const;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET(requete: Request) {
   const garde = await verifierAdmin(PERMISSION);
@@ -39,7 +43,45 @@ export async function GET(requete: Request) {
     .select("id", { count: "exact", head: true })
     .eq("traite", false);
 
-  return NextResponse.json({ demandes: data ?? [], nouvelles: nouvelles ?? 0 });
+  const { data: reglage } = await admin
+    .from("config_conseiller")
+    .select("email_notification")
+    .eq("id", 1)
+    .maybeSingle();
+
+  return NextResponse.json({
+    demandes: data ?? [],
+    nouvelles: nouvelles ?? 0,
+    emailNotification: reglage?.email_notification ?? "",
+  });
+}
+
+/** Change l'adresse qui reçoit l'e-mail de notification. */
+export async function PATCH(requete: Request) {
+  const garde = await verifierAdmin(PERMISSION);
+  if ("refus" in garde) return garde.refus;
+  const { admin, appelantId } = garde.acces;
+
+  const corps = await requete.json().catch(() => null);
+  const email = String(corps?.emailNotification ?? "").trim();
+  if (!EMAIL.test(email)) {
+    return NextResponse.json({ erreur: "Adresse e-mail invalide." }, { status: 400 });
+  }
+
+  const { error } = await admin
+    .from("config_conseiller")
+    .update({ email_notification: email, maj_le: new Date().toISOString(), maj_par: appelantId })
+    .eq("id", 1);
+  if (error) return NextResponse.json({ erreur: error.message }, { status: 400 });
+
+  await tracerAuditServeur(
+    admin,
+    appelantId,
+    "A changé l’adresse de notification des demandes conseiller",
+    email
+  );
+
+  return NextResponse.json({ ok: true });
 }
 
 export async function POST(requete: Request) {

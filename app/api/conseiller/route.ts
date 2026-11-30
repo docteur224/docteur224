@@ -7,6 +7,7 @@ import {
 } from "@/lib/telephone";
 import { adresseIp } from "@/lib/auth-telephone-serveur";
 import { objetConseillerValide } from "@/lib/conseiller";
+import { notifierNouvelleDemandeConseiller } from "@/lib/emails/notifier-conseiller";
 
 /*
  * Formulaire « Échangez avec un conseiller » (/info-docteur224).
@@ -26,7 +27,10 @@ import { objetConseillerValide } from "@/lib/conseiller";
  *    Au-delà, on répond comme d'habitude sans rien déposer de plus.
  */
 
-export const maxDuration = 20;
+// Le SMTP interne tolère jusqu'à 10 s par étape (connexion, bannière,
+// dialogue) : un repli sur 20 s laisserait un envoi lent couper la route
+// avant la réponse au visiteur, qui a pourtant déjà sa demande enregistrée.
+export const maxDuration = 35;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -101,14 +105,17 @@ export async function POST(requete: Request) {
     if ((parIp ?? 0) >= MAX_PAR_IP) return ok();
   }
 
+  // Normalisé au format international, comme à l'inscription : l'équipe
+  // rappelle un numéro propre, pas la saisie brute. Repris tel quel dans
+  // l'e-mail de notification ci-dessous.
+  const telephoneNormalise = versTelephoneInternational(telephone) || telephone;
+
   const { error } = await admin.from("demandes_conseiller").insert({
     objet,
     prenom,
     nom,
     email,
-    // Normalisé au format international, comme à l'inscription : l'équipe
-    // rappelle un numéro propre, pas la saisie brute.
-    telephone: versTelephoneInternational(telephone) || telephone,
+    telephone: telephoneNormalise,
     specialite,
     ip,
   });
@@ -119,6 +126,17 @@ export async function POST(requete: Request) {
       { status: 500 }
     );
   }
+
+  // Best-effort, ne doit jamais faire échouer la réponse au visiteur : voir
+  // lib/emails/notifier-conseiller.ts.
+  await notifierNouvelleDemandeConseiller(admin, {
+    objet,
+    prenom,
+    nom,
+    email,
+    telephone: telephoneNormalise,
+    specialite,
+  });
 
   return ok();
 }

@@ -2260,27 +2260,47 @@ export interface DemandeConseiller {
 export function useDemandesConseiller(vue: VueConseiller): {
   demandes: DemandeConseiller[];
   nouvelles: number;
+  emailNotification: string;
   chargement: boolean;
   recharger: () => void;
 } {
   const { donnees, chargement, recharger } = useRequete<{
     demandes: DemandeConseiller[];
     nouvelles: number;
+    emailNotification: string;
   }>(
-    { demandes: [], nouvelles: 0 },
+    { demandes: [], nouvelles: 0, emailNotification: "" },
     async () => {
       const reponse = await fetch(`/api/admin/conseiller?vue=${vue}`).catch(() => null);
-      if (!reponse || !reponse.ok) return { demandes: [], nouvelles: 0 };
-      return reponse.json().catch(() => ({ demandes: [], nouvelles: 0 }));
+      if (!reponse || !reponse.ok) return { demandes: [], nouvelles: 0, emailNotification: "" };
+      return reponse
+        .json()
+        .catch(() => ({ demandes: [], nouvelles: 0, emailNotification: "" }));
     },
     [vue]
   );
   return {
     demandes: donnees.demandes,
     nouvelles: donnees.nouvelles,
+    emailNotification: donnees.emailNotification,
     chargement,
     recharger,
   };
+}
+
+/** Change l'adresse qui reçoit l'e-mail « nouvelle demande conseiller ». */
+export async function majEmailNotificationConseiller(
+  email: string
+): Promise<{ erreur?: string }> {
+  return appelAdmin(
+    "/api/admin/conseiller",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ emailNotification: email }),
+    },
+    "La mise à jour a échoué."
+  );
 }
 
 /** Marque une demande comme traitée (ou la rouvre). */
