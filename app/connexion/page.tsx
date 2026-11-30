@@ -6,6 +6,7 @@ import CoteAuth from "@/components/site/CoteAuth";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Footer from "@/components/site/Footer";
 import Logo from "@/components/site/Logo";
+import ChampMotDePasse from "@/components/site/ChampMotDePasse";
 import TopNav from "@/components/site/TopNav";
 import ConnexionTelephone, { useConnexionTelephone } from "@/components/auth/ConnexionTelephone";
 import SelecteurIdentifiant, { useModeIdentifiant } from "@/components/auth/SelecteurIdentifiant";
@@ -127,18 +128,15 @@ export default function Connexion() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <input
-          className="inp"
-          type="password"
-          placeholder="••••••••"
-          value={motDePasse}
-          onChange={(e) => setMotDePasse(e.target.value)}
+        <ChampMotDePasse
+          valeur={motDePasse}
+          onChange={setMotDePasse}
+          autoComplete="current-password"
+          ariaLabel="Mot de passe"
           onKeyDown={(e) => e.key === "Enter" && connecter()}
+          mobile
         />
-        <button type="button" className="btn block w-full" onClick={connecter} disabled={enCours}>
-          {enCours ? "Connexion…" : "S'identifier"}
-        </button>
-        <div style={{ textAlign: "right", marginTop: 10 }}>
+        <div style={{ textAlign: "right", margin: "-4px 0 12px" }}>
           <Link
             href="/mot-de-passe-oublie"
             style={{ color: "var(--teal)", fontSize: 12.5, fontWeight: 700 }}
@@ -146,6 +144,9 @@ export default function Connexion() {
             Mot de passe oublié ?
           </Link>
         </div>
+        <button type="button" className="btn block w-full" onClick={connecter} disabled={enCours}>
+          {enCours ? "Connexion…" : "S'identifier"}
+        </button>
           </>
         )}
         <div className="linkline">
@@ -177,20 +178,19 @@ export default function Connexion() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <div className="mb-1.5 mt-0.5 flex items-center justify-between text-[12.5px] font-bold text-ink">
-              Mot de passe
+            <label className="mb-1.5 mt-0.5 block text-[12.5px] font-bold text-ink">Mot de passe</label>
+            <ChampMotDePasse
+              valeur={motDePasse}
+              onChange={setMotDePasse}
+              autoComplete="current-password"
+              ariaLabel="Mot de passe"
+              onKeyDown={(e) => e.key === "Enter" && connecter()}
+            />
+            <div className="-mt-1.5 mb-3 text-right">
               <Link href="/mot-de-passe-oublie" className="text-xs font-bold text-teal">
                 Mot de passe oublié ?
               </Link>
             </div>
-            <input
-              className={champ}
-              type="password"
-              placeholder="••••••••"
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && connecter()}
-            />
             <button
               type="button"
               onClick={connecter}

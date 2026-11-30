@@ -23,6 +23,7 @@ export default function ChampMotDePasse({
   placeholder = "••••••••",
   ariaLabel,
   autoComplete = "new-password",
+  onKeyDown,
   mobile = false,
 }: {
   valeur: string;
@@ -30,6 +31,7 @@ export default function ChampMotDePasse({
   placeholder?: string;
   ariaLabel?: string;
   autoComplete?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
   mobile?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
@@ -48,6 +50,7 @@ export default function ChampMotDePasse({
         autoComplete={autoComplete}
         value={valeur}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
       />
       <button
         type="button"
