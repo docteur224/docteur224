@@ -210,6 +210,7 @@ export default function Connexion() {
           </div>
         </div>
         <CoteAuth
+          kicker="Votre espace santé"
           titre={
             <>
               Heureux de

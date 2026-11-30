@@ -259,6 +259,7 @@ export default function InscriptionPatient() {
           </div>
         </div>
         <CoteAuth
+          kicker="Espace patient"
           titre={
             <>
               La santé à portée

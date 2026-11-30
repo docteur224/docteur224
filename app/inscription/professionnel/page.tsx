@@ -473,6 +473,7 @@ export default function InscriptionProfessionnel() {
           </div>
         </div>
         <CoteAuth
+          kicker="Espace professionnel"
           titre={
             <>
               Élargissez
