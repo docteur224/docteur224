@@ -53,10 +53,10 @@ export default function HeroParallaxe() {
     <img
       ref={ref}
       src="/apropos/hero-soignants.jpg"
-      alt="Une médecin souriante, stéthoscope autour du cou"
-      className="absolute inset-x-0 top-[-18%] h-[136%] w-full object-cover object-[center_26%] will-change-transform"
-      width={1680}
-      height={1080}
+      alt="Une médecin souriante, stéthoscope autour du cou, consultant son téléphone"
+      className="absolute inset-x-0 top-[-18%] h-[136%] w-full object-cover object-[78%_18%] will-change-transform md:object-[right_22%]"
+      width={1086}
+      height={1448}
       fetchPriority="high"
     />
   );
