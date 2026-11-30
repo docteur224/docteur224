@@ -123,7 +123,7 @@ export default function GrilleSpecialites({
   const ecranPlein =
     ouvrable && ouvert ? (
       <div
-        className="spec-overlay"
+        className={`spec-overlay${variante === "web" ? " spec-overlay-web" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Toutes les spécialités"

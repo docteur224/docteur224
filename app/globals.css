@@ -852,6 +852,11 @@ html[data-campagne="3"] body::before {
   -webkit-overflow-scrolling: touch;
 }
 body.spec-overlay-ouvert { overflow: hidden; }
+/* Variante web : l'écran plein ne recouvre pas le menu principal. Il démarre
+   sous la TopNav collante (66px), qui reste visible et cliquable comme sur les
+   autres pages. La variante mobile garde inset:0 (sa barre fixe a son propre
+   mécanisme). Ne s'affiche que ≥ md, où la TopNav existe. */
+.spec-overlay.spec-overlay-web { top: 66px; }
 .spec-overlay-shell {
   width: min(980px, 100%);
   min-height: 100%;
