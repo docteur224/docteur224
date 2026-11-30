@@ -86,7 +86,14 @@ export default function CarteResultatMobile({
       <div className="doc-separateur" />
 
       <span className="row2">
-        <span className={`pill ${dispoAujourdhui ? "ok" : "soon"}`}>{dispoLabel}</span>
+        {/* Label vide = dispo pas encore chargée (cartes du défilement infini) :
+            un squelette plutôt qu'une pastille vide ou un « aujourd'hui »
+            provisoire qui se corrigerait sous les yeux. */}
+        {dispoLabel ? (
+          <span className={`pill ${dispoAujourdhui ? "ok" : "soon"}`}>{dispoLabel}</span>
+        ) : (
+          <span className="ui-skeleton" style={{ width: 104, height: 24, borderRadius: 999 }} aria-hidden />
+        )}
         {/* Pas de tarif : la réservation est gratuite (cf. carte web). */}
         <span className="price">{premiereHeure ? `Dès ${premiereHeure}` : ""}</span>
       </span>

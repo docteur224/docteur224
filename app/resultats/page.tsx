@@ -26,7 +26,7 @@ import {
   libelleValeur,
 } from "@/lib/filtres";
 import { formatNote } from "@/lib/format";
-import { formatDateRelative, prochainsJours } from "@/lib/dates";
+import { dispoAffichee, formatDateRelative, prochainsJours } from "@/lib/dates";
 import {
   chargerAssurances,
   chargerEtablissements,
@@ -384,6 +384,8 @@ export default async function Resultats({
               pour les moteurs (la liste web complète l'est de toute façon). */}
           {premiereFourneeMobile.map((m) => {
             const etab = getEtablissement(m.etablissementId);
+            // Badge ET heure dérivés de la MÊME vraie disponibilité.
+            const da = dispoAffichee(disponibilites.get(m.id) ?? null);
             return (
               <CarteResultatMobile
                 key={m.id}
@@ -397,9 +399,9 @@ export default async function Resultats({
                 ville={m.ville}
                 note={m.note}
                 nbAvis={m.nbAvis}
-                dispoLabel={m.disponibilite.label}
-                dispoAujourdhui={m.disponibilite.type === "aujourdhui"}
-                premiereHeure={disponibilites.get(m.id)?.heures[0] ?? ""}
+                dispoLabel={da.label}
+                dispoAujourdhui={da.type === "aujourdhui"}
+                premiereHeure={da.premiereHeure}
               />
             );
           })}
@@ -420,8 +422,6 @@ export default async function Resultats({
                   ville: m.ville,
                   note: m.note,
                   nbAvis: m.nbAvis,
-                  dispoLabel: m.disponibilite.label,
-                  dispoAujourdhui: m.disponibilite.type === "aujourdhui",
                 };
               })}
             />
@@ -549,6 +549,10 @@ export default async function Resultats({
             const etab = getEtablissement(m.etablissementId);
             const dispoMedecin = disponibilites.get(m.id) ?? null;
             const minicreneaux = dispoMedecin?.heures ?? [];
+            // Badge dérivé de la vraie dispo, comme le texte « Prochain RDV »
+            // ci-dessous : plus de « Dispo aujourd'hui » quand le prochain
+            // créneau est en réalité demain.
+            const da = dispoAffichee(dispoMedecin);
             return (
               <div
                 key={m.id}
@@ -581,12 +585,12 @@ export default async function Resultats({
                     </PopupAvis>
                     <span
                       className={`rounded-lg px-[9px] py-1 text-[11px] font-bold ${
-                        m.disponibilite.type === "aujourdhui"
+                        da.type === "aujourdhui"
                           ? "bg-green-soft text-green"
                           : "bg-amber-soft text-amber"
                       }`}
                     >
-                      {m.disponibilite.label}
+                      {da.label}
                     </span>
                   </div>
                 </div>

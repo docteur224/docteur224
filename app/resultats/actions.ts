@@ -6,11 +6,13 @@ import {
   prochaineDisponibilite,
   type EtatCreneau,
 } from "@/lib/donnees";
-import { prochainsJours } from "@/lib/dates";
+import { dispoAffichee, prochainsJours, type DispoAffichee } from "@/lib/dates";
 
 /**
- * Prochaine heure réservable de chaque médecin d'une fournée — pour le
- * défilement infini de la liste mobile (voir ResultatsMobileInfini).
+ * Prochaine disponibilité (badge + heure) de chaque médecin d'une fournée —
+ * pour le défilement infini de la liste mobile (voir ResultatsMobileInfini).
+ * Badge ET heure viennent de la même source (`dispoAffichee`) : le libellé ne
+ * peut pas annoncer « aujourd'hui » à côté d'une heure de demain.
  *
  * La page rend la première fournée avec ses dispos déjà calculées ; les
  * fournées suivantes arrivent ici, au fil du défilement, pour ne pas lancer
@@ -26,7 +28,7 @@ const PLAFOND = 60;
 
 export async function chargerDisposResultats(
   ids: string[]
-): Promise<Record<string, string>> {
+): Promise<Record<string, DispoAffichee>> {
   const voulus = [...new Set(ids)].slice(0, PLAFOND);
   if (voulus.length === 0) return {};
 
@@ -53,7 +55,7 @@ export async function chargerDisposResultats(
         ferme: m.joursFermes.includes(new Date(`${j.iso}T00:00:00`).getDay()),
       }));
       const dispo = prochaineDisponibilite(m.plages, etats, joursMedecin, 4);
-      return [id, dispo?.heures[0] ?? ""] as const;
+      return [id, dispoAffichee(dispo)] as const;
     })
   );
   return Object.fromEntries(paires);

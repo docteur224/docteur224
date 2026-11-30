@@ -3,10 +3,16 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import CarteResultatMobile from "@/components/site/CarteResultatMobile";
 import { chargerDisposResultats } from "@/app/resultats/actions";
+import type { DispoAffichee } from "@/lib/dates";
 
 /**
  * Données d'une carte médecin (mobile), telles que la page serveur les connaît
- * déjà — tout sauf la prochaine heure réservable, calculée à la demande.
+ * déjà — tout sauf la disponibilité (badge + heure), calculée à la demande.
+ *
+ * Le badge n'est volontairement PAS envoyé par le serveur pour ces cartes : il
+ * se déduit de la même vraie disponibilité que l'heure (voir dispoAffichee), et
+ * le calculer côté serveur pour toute la liste coûterait une requête par
+ * praticien. En attendant, la pastille affiche un squelette.
  */
 export type CarteMedecinData = {
   id: string;
@@ -19,8 +25,6 @@ export type CarteMedecinData = {
   ville: string;
   note: number;
   nbAvis: number;
-  dispoLabel: string;
-  dispoAujourdhui: boolean;
 };
 
 /**
@@ -44,7 +48,7 @@ export default function ResultatsMobileInfini({
   pas?: number;
 }) {
   const [visibles, setVisibles] = useState(0);
-  const [dispos, setDispos] = useState<Record<string, string>>({});
+  const [dispos, setDispos] = useState<Record<string, DispoAffichee>>({});
   const [, demarrer] = useTransition();
   const sentinelle = useRef<HTMLDivElement | null>(null);
   // Identifiants déjà demandés : évite de redemander une dispo à chaque rendu.
@@ -92,9 +96,18 @@ export default function ResultatsMobileInfini({
 
   return (
     <>
-      {affiches.map((m) => (
-        <CarteResultatMobile key={m.id} {...m} premiereHeure={dispos[m.id] ?? ""} />
-      ))}
+      {affiches.map((m) => {
+        const d = dispos[m.id];
+        return (
+          <CarteResultatMobile
+            key={m.id}
+            {...m}
+            dispoLabel={d?.label ?? ""}
+            dispoAujourdhui={d?.type === "aujourdhui"}
+            premiereHeure={d?.premiereHeure ?? ""}
+          />
+        );
+      })}
       {!tout && (
         <div ref={sentinelle} className="infini-charge" role="status" aria-label="Chargement de plus de médecins">
           <span className="infini-spin" aria-hidden />

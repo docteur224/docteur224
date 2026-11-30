@@ -80,6 +80,49 @@ export function capitaliser(texte: string): string {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
 
+/** Disponibilité telle qu'affichée sur une carte de résultats. */
+export interface DispoAffichee {
+  /** Pilote la couleur de la pastille (vert pour aujourd'hui). */
+  type: "aujourdhui" | "bientot" | "aucune";
+  /** « Dispo aujourd'hui », « Demain », « Jeudi », « 12 déc. » ou « Sur demande ». */
+  label: string;
+  /** Première heure réservable du jour annoncé, "" s'il n'y en a aucune. */
+  premiereHeure: string;
+}
+
+/**
+ * Badge de disponibilité d'une carte de résultats, DÉRIVÉ de la prochaine
+ * disponibilité réelle (`prochaineDisponibilite`). Badge et heure sortent ainsi
+ * de la MÊME source : ils ne peuvent plus se contredire — le cas « Dispo
+ * aujourd'hui » collé à une heure de demain venait de deux calculs séparés
+ * (badge déduit du seul jour d'ouverture, heure déduite de la vraie dispo), qui
+ * divergeaient dès que la journée était ouverte mais ses créneaux tous passés.
+ *
+ * Libellé : aujourd'hui / demain / nom du jour dans la semaine, puis une date
+ * courte (« 12 déc. ») au-delà.
+ */
+export function dispoAffichee(
+  dispo: { dateISO: string; heures: string[] } | null,
+  maintenant = new Date()
+): DispoAffichee {
+  if (!dispo || dispo.heures.length === 0) {
+    return { type: "aucune", label: "Sur demande", premiereHeure: "" };
+  }
+  const premiereHeure = dispo.heures[0];
+  if (dispo.dateISO === versISO(maintenant)) {
+    return { type: "aujourdhui", label: "Dispo aujourd'hui", premiereHeure };
+  }
+  const dans = joursJusqua(dispo.dateISO, maintenant);
+  const d = depuisISO(dispo.dateISO);
+  const label =
+    dans === 1
+      ? "Demain"
+      : dans <= 6
+        ? capitaliser(JOURS_LONGS[d.getDay()])
+        : `${d.getDate()} ${MOIS_ABREGES[d.getMonth()].toLowerCase()}.`;
+  return { type: "bientot", label, premiereHeure };
+}
+
 /** « 2024-03-12 » → « 12/03/2024 ». */
 export function formatDateCourte(iso: string): string {
   const [annee, mois, jour] = iso.split("-");
