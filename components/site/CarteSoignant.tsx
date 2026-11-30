@@ -9,6 +9,10 @@ import Link from "next/link";
  * une carte de marque, pas une surface pilotée par data-theme — donc le texte
  * blanc et les accents restent lisibles en clair comme en sombre.
  *
+ * L'image reprend la FORME de la maquette de référence : panneau à coins
+ * arrondis sur un dégradé teal, traversé en bas par un trait incurvé (le
+ * « swoosh »). Voir <CadreImage>.
+ *
  * Deux mises en page selon `variante`, calées sur le reste de l'accueil :
  *   - mobile : carte verticale centrée (image, titre, accroche, bouton) ;
  *   - web    : carte horizontale (image à gauche, arguments à droite).
@@ -44,6 +48,47 @@ function Fleche() {
   );
 }
 
+/*
+ * Cadre de l'image, à la forme de la maquette : la photo occupe un panneau à
+ * coins arrondis posé sur un dégradé teal, et un trait incurvé lumineux balaie
+ * le bas du cadre. Le trait garde la même épaisseur à toutes les tailles
+ * (vectorEffect="non-scaling-stroke"), malgré l'étirement du viewBox.
+ */
+function CadreImage({ className = "" }: { className?: string }) {
+  return (
+    <div
+      className={`relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#2e9cca_0%,#15506b_100%)] p-[6px] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.7)] ${className}`}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/apropos/soignants-duo.png"
+        alt="Un médecin et une infirmière consultent un ordinateur portable ensemble"
+        className="aspect-[4/3] w-full rounded-[20px] object-cover object-[center_22%]"
+        width={1535}
+        height={1024}
+        loading="lazy"
+      />
+      {/* Trait incurvé (swoosh) par-dessus le bas de l'image. */}
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full"
+        viewBox="0 0 300 200"
+        preserveAspectRatio="none"
+        fill="none"
+        aria-hidden
+      >
+        <path
+          d="M -6 156 C 74 192 168 120 306 70"
+          stroke="#cfe06a"
+          strokeWidth={3.5}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          opacity={0.9}
+        />
+      </svg>
+    </div>
+  );
+}
+
 export default function CarteSoignant({
   variante,
 }: {
@@ -66,17 +111,7 @@ export default function CarteSoignant({
           aria-hidden
           className="pointer-events-none absolute -left-10 -top-10 block h-44 w-44 rounded-full bg-[rgba(46,156,202,.28)] blur-[2px]"
         />
-        <div className="relative mx-auto mb-6 w-[180px]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/apropos/hero-soignants.jpg"
-            alt="Une médecin accompagne une patiente devant un ordinateur"
-            className="aspect-square w-full rounded-[28px] object-cover object-[center_30%] shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)]"
-            width={360}
-            height={360}
-            loading="lazy"
-          />
-        </div>
+        <CadreImage className="relative mx-auto mb-6 w-full max-w-[280px]" />
         <h2 className="relative text-[22px] font-extrabold leading-tight tracking-[-0.4px]">
           Vous êtes un professionnel de santé ?
         </h2>
@@ -95,18 +130,8 @@ export default function CarteSoignant({
         aria-hidden
         className="pointer-events-none absolute -left-16 -top-16 block h-60 w-60 rounded-full bg-[rgba(46,156,202,.22)]"
       />
-      <div className="relative grid items-center gap-9 md:grid-cols-[minmax(0,300px)_1fr]">
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/apropos/hero-soignants.jpg"
-            alt="Une médecin accompagne une patiente devant un ordinateur"
-            className="aspect-[4/3] w-full rounded-[26px] object-cover object-[center_30%] shadow-[0_22px_50px_-24px_rgba(0,0,0,0.7)]"
-            width={600}
-            height={450}
-            loading="lazy"
-          />
-        </div>
+      <div className="relative grid items-center gap-9 md:grid-cols-[minmax(0,340px)_1fr]">
+        <CadreImage />
         <div>
           <h2 className="text-[26px] font-extrabold leading-tight tracking-[-0.5px]">
             Vous êtes un professionnel de santé ?
