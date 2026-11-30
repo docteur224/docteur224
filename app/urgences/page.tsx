@@ -22,6 +22,7 @@ export default function Urgences() {
     <PageContenu
       titre="Urgences"
       emoji="🚑"
+      large
       chapeau="Docteur224 est un service de prise de rendez-vous : il ne remplace ni un appel aux secours, ni un passage aux urgences."
     >
       <div className="mb-3 rounded-2xl border border-pink bg-pink-soft p-[18px] md:mb-4 md:p-6">
