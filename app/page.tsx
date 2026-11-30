@@ -6,6 +6,7 @@ import TabBarMobile from "@/components/mobile/TabBarMobile";
 import GrilleSpecialites from "@/components/site/GrilleSpecialites";
 import MedecinsEnVedette from "@/components/site/MedecinsEnVedette";
 import EtablissementsEnVedette from "@/components/site/EtablissementsEnVedette";
+import CarteSoignant from "@/components/site/CarteSoignant";
 import CommentCaMarche from "@/components/site/CommentCaMarche";
 import ProchainRendezVous from "@/components/mobile/ProchainRendezVous";
 import RechercheAccueil, {
@@ -264,6 +265,9 @@ export default async function Accueil() {
             annuaire={annuaireEtablissements}
             variante="mobile"
           />
+
+          {/* ===== Carte « Vous êtes un professionnel de santé ? » ===== */}
+          <CarteSoignant variante="mobile" />
         </div>
         <PiedPageMobile />
         <TabBarMobile role="public" />
@@ -367,6 +371,13 @@ export default async function Accueil() {
             annuaire={annuaireEtablissements}
             variante="web"
           />
+        </div>
+      </section>
+
+      {/* ===== CARTE « VOUS ÊTES UN PROFESSIONNEL DE SANTÉ ? » ===== */}
+      <section className="py-[46px]">
+        <div className="mx-auto max-w-[1200px] px-[30px]">
+          <CarteSoignant variante="web" />
         </div>
       </section>
       </div>
