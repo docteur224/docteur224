@@ -4,21 +4,28 @@ import { fournisseur } from "@/lib/messagerie/fournisseurs";
 import { construireHtml, construireTexte } from "./gabarit";
 
 /*
- * E-mail « nouvelle demande conseiller » (/info-docteur224), envoyé à
- * l'adresse réglée dans /espace-admin/conseiller (table `config_conseiller`,
- * migration 0098).
+ * Deux canaux pour prévenir l'équipe d'une nouvelle demande conseiller
+ * (/info-docteur224) : la cloche des administrateurs ET l'e-mail réglé dans
+ * /espace-admin/conseiller (table `config_conseiller`, migration 0098).
  *
- * Diffère de la file habituelle (`emails_en_attente`, migration 0057) sur un
- * point : cette adresse n'est pas un compte Docteur 224 — `programmer_email`
- * exige un `destinataire_id` qui référence `utilisateurs`, ce qu'une boîte
- * d'équipe n'est pas. L'envoi se fait donc en DIRECT, par le même fournisseur
- * que le reste de la messagerie, sans passer par la file ni par
- * `enregistrer_message` (pas de quota à décompter : rien ici n'est facturé à
- * un professionnel).
+ * NI L'UN NI L'AUTRE ne passe par la file habituelle (`emails_en_attente` /
+ * `creer_notification`, migrations 0013 et 0057) : ces deux mécanismes
+ * exigent un `destinataire_id` qui référence un compte `utilisateurs` précis
+ * et pré-existant, pensé pour « CE patient » ou « CE médecin ». Une demande
+ * conseiller vise l'ÉQUIPE au sens large (l'adresse réglée n'est pas un
+ * compte, et plusieurs administrateurs doivent voir la cloche) :
+ *   - l'e-mail part en DIRECT, par le même fournisseur que le reste de la
+ *     messagerie (pas de quota à décompter : rien ici n'est facturé à un
+ *     professionnel, donc pas d'appel à `enregistrer_message` non plus) ;
+ *   - la notification in-app est insérée directement dans `notifications`,
+ *     pour chaque administrateur qui a accès à cet écran (compte principal,
+ *     ou permission `pilotage`) — en service_role, donc sans policy à
+ *     satisfaire, comme chaque écriture de cette fonctionnalité.
  *
- * Best-effort assumé : un échec ne doit jamais faire échouer le dépôt de la
- * demande elle-même — la ligne est de toute façon dans `demandes_conseiller`,
- * visible depuis l'espace admin. On journalise et on continue.
+ * Best-effort assumé : un échec sur l'un ou l'autre canal ne doit jamais faire
+ * échouer le dépôt de la demande elle-même — la ligne est de toute façon dans
+ * `demandes_conseiller`, visible depuis l'espace admin. On journalise et on
+ * continue.
  */
 
 export interface DemandeConseillerEmail {
@@ -35,10 +42,47 @@ function site(): string {
 }
 
 /**
- * Envoie la notification. Ne lève jamais — un canal non configuré ou une
- * erreur SMTP est journalisée et avalée, comme `drainerEmails`.
+ * Pose la cloche chez chaque administrateur qui ouvre /espace-admin/conseiller
+ * (section « Croissance », permission `pilotage` — voir aPermission dans
+ * lib/permissions-admin.ts, dont la règle « le compte principal a tout » est
+ * reprise ici à l'identique).
  */
-export async function notifierNouvelleDemandeConseiller(
+async function notifierAdminsEnApp(
+  admin: SupabaseClient,
+  demandeId: string,
+  demande: DemandeConseillerEmail
+): Promise<void> {
+  const { data: admins, error } = await admin
+    .from("utilisateurs")
+    .select("id")
+    .eq("role", "admin")
+    .eq("statut", "actif")
+    .or("admin_principal.is.true,sous_roles_admin.cs.{pilotage}");
+  if (error || !admins?.length) return;
+
+  const nomComplet = `${demande.prenom} ${demande.nom}`.trim();
+  const lignes = admins.map((a) => ({
+    destinataire_id: a.id,
+    type: "demande_conseiller",
+    titre: "Nouvelle demande conseiller",
+    corps: `${nomComplet} · ${demande.objet}`,
+    lien: "/espace-admin/conseiller",
+    source_type: "demande_conseiller",
+    source_id: demandeId,
+    // Informatif seulement (voir migration 0013) : l'e-mail de ce même
+    // événement part séparément, plus bas, pas par cette ligne.
+    canaux: ["in_app"],
+  }));
+
+  const { error: eInsert } = await admin.from("notifications").insert(lignes);
+  if (eInsert) console.error("[conseiller] notification in-app non posée :", eInsert.message);
+}
+
+/**
+ * Envoie l'e-mail. Ne lève jamais — un canal non configuré ou une erreur SMTP
+ * est journalisée et avalée, comme `drainerEmails`.
+ */
+async function notifierParEmail(
   admin: SupabaseClient,
   demande: DemandeConseillerEmail
 ): Promise<void> {
@@ -90,4 +134,22 @@ export async function notifierNouvelleDemandeConseiller(
   } catch (e) {
     console.error("[conseiller] notification admin : erreur inattendue —", e);
   }
+}
+
+/**
+ * Point d'entrée appelé par /api/conseiller juste après le dépôt de la
+ * demande. Les deux canaux sont indépendants : la cloche in-app ne doit pas
+ * rester muette parce que le SMTP est en panne, ni l'inverse.
+ */
+export async function notifierNouvelleDemandeConseiller(
+  admin: SupabaseClient,
+  demandeId: string,
+  demande: DemandeConseillerEmail
+): Promise<void> {
+  await Promise.all([
+    notifierAdminsEnApp(admin, demandeId, demande).catch((e) =>
+      console.error("[conseiller] notification in-app : erreur inattendue —", e)
+    ),
+    notifierParEmail(admin, demande),
+  ]);
 }

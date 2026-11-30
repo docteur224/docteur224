@@ -110,17 +110,21 @@ export async function POST(requete: Request) {
   // l'e-mail de notification ci-dessous.
   const telephoneNormalise = versTelephoneInternational(telephone) || telephone;
 
-  const { error } = await admin.from("demandes_conseiller").insert({
-    objet,
-    prenom,
-    nom,
-    email,
-    telephone: telephoneNormalise,
-    specialite,
-    ip,
-  });
-  if (error) {
-    console.error("[conseiller] dépôt impossible :", error.message);
+  const { data: creee, error } = await admin
+    .from("demandes_conseiller")
+    .insert({
+      objet,
+      prenom,
+      nom,
+      email,
+      telephone: telephoneNormalise,
+      specialite,
+      ip,
+    })
+    .select("id")
+    .single();
+  if (error || !creee) {
+    console.error("[conseiller] dépôt impossible :", error?.message);
     return NextResponse.json(
       { erreur: "Envoi impossible pour le moment. Réessayez dans un instant." },
       { status: 500 }
@@ -129,7 +133,7 @@ export async function POST(requete: Request) {
 
   // Best-effort, ne doit jamais faire échouer la réponse au visiteur : voir
   // lib/emails/notifier-conseiller.ts.
-  await notifierNouvelleDemandeConseiller(admin, {
+  await notifierNouvelleDemandeConseiller(admin, creee.id, {
     objet,
     prenom,
     nom,

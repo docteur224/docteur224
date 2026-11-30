@@ -199,6 +199,7 @@ export function iconeNotification(type: string): string {
   if (type === "compte_refuse") return "⚠️";
   if (type === "document") return "📄";
   if (type === "transmission") return "📨";
+  if (type === "demande_conseiller") return "📨";
   return "🔔";
 }
 
