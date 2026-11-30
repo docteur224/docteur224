@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageContenu, { Section, AppelAction } from "@/components/site/PageContenu";
+import FormulaireConseiller from "@/components/site/FormulaireConseiller";
+import { chargerSpecialites } from "@/lib/donnees";
 
 export const metadata: Metadata = {
   title: "Docteur224 pour les soignants | Docteur 224",
@@ -8,18 +10,23 @@ export const metadata: Metadata = {
     "Médecins, cliniques, hôpitaux et cabinets : agenda en ligne, réservation 24h/24 pour vos patients, rappels par SMS, délégation à vos assistant(e)s et statistiques de fréquentation.",
 };
 
+/** Le référentiel des spécialités alimente la liste du formulaire conseiller. */
+export const revalidate = 300;
+
 /*
  * Page « Docteur224 pour les soignants » — destination du bouton « En savoir
  * plus » de la carte d'accueil (components/site/CarteSoignant).
  *
  * Première version volontairement sobre : elle présente l'intérêt pour un
- * professionnel de santé et renvoie à l'inscription. Le contenu sera enrichi
- * dans un second temps (c'est la page qu'on retravaillera ensuite).
+ * professionnel de santé, renvoie à l'inscription, et propose d'échanger avec
+ * un conseiller. Le contenu sera enrichi dans un second temps.
  *
  * Règle maison (cf. page « À propos ») : aucun chiffre inventé — chaque
  * argument correspond à une fonctionnalité réellement présente.
  */
-export default function InfoDocteur224() {
+export default async function InfoDocteur224() {
+  const specialites = (await chargerSpecialites()).map((s) => s.nom);
+
   return (
     <PageContenu
       titre="Docteur224 pour les soignants"
@@ -63,6 +70,56 @@ export default function InfoDocteur224() {
           En savoir plus sur Docteur224
         </Link>
       </AppelAction>
+
+      {/* ===================== ÉCHANGEZ AVEC UN CONSEILLER =====================
+          Panneau foncé (argument) à gauche, carte de formulaire blanche qui
+          « flotte » à droite — repris de la maquette. Sur mobile, l'argument
+          passe au-dessus et le formulaire en dessous. */}
+      <section
+        id="conseiller"
+        className="relative mt-8 scroll-mt-20 overflow-hidden rounded-[24px] bg-[linear-gradient(155deg,var(--blue)_0%,var(--blue-deep)_100%)] p-6 text-white md:mt-12 md:p-10"
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-20 -top-20 block h-60 w-60 rounded-full bg-[rgba(46,156,202,.18)]"
+        />
+        <div className="relative grid items-center gap-7 md:grid-cols-2 md:gap-10">
+          <div>
+            <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.6px] md:text-[30px]">
+              La plateforme qui simplifie le quotidien des soignants en Guinée
+            </h2>
+            <p className="mt-4 max-w-[440px] text-[15px] font-semibold opacity-90">
+              Bien plus qu’un agenda : une seule interface pour vos rendez-vous, vos patients et
+              votre équipe.
+            </p>
+            <ul className="mt-6 space-y-3">
+              {[
+                "Mise en ligne de votre fiche après vérification de votre dossier",
+                "Accompagnement et support en français",
+                "La réservation reste gratuite pour vos patients",
+              ].map((point) => (
+                <li key={point} className="flex items-start gap-3 text-[14px] leading-snug">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mt-0.5 h-[18px] w-[18px] flex-none text-[var(--teal)]"
+                    aria-hidden
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <FormulaireConseiller specialites={specialites} />
+        </div>
+      </section>
     </PageContenu>
   );
 }
