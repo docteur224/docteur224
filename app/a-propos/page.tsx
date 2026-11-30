@@ -120,8 +120,11 @@ const VALEURS = [
 const contenu = (
   <>
     {/* ======================= HÉROS PHOTOGRAPHIQUE (PARALLAXE) ======================= */}
-    <section className="relative isolate overflow-hidden">
-      {/* Image de fond avec parallaxe au défilement (voir HeroParallaxe). */}
+    <section className="relative isolate overflow-hidden bg-[#0e3b50]">
+      {/* Image de fond avec parallaxe au défilement (voir HeroParallaxe). Le
+          fond bg-[#0e3b50] ci-dessus reprend la teinte du voile pour que la
+          photo, affichée entière (object-contain), se fonde sans bordure
+          visible dans les zones qu'elle ne couvre pas. */}
       <HeroParallaxe />
       {/* Voile dégradé bleu, repris du héros d'accueil : garde le texte lisible
           tout en laissant le sourire de la praticienne transparaître à droite. */}
