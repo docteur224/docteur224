@@ -11,8 +11,11 @@ import { formatPourcent, tauxNoShowMois } from "@/lib/suivi-absence";
 import { moisAbrege, useRdvMensuels, type MoisRdv } from "@/lib/suivi-absence-donnees";
 
 /*
- * Statistiques — reproduit l'écran « med-stats » de la maquette web :
- * 4 indicateurs, graphique « Rendez-vous par mois », derniers avis.
+ * Statistiques — reproduit l'écran « med-stats » de la maquette web : quatre
+ * indicateurs de tête, graphique « Rendez-vous par mois », derniers avis.
+ * Quatre indicateurs DÉRIVÉS les complètent (tendance, moyenne mensuelle,
+ * absents du mois, avis reçus) : ils ne coûtent aucun aller-retour de plus,
+ * calculés sur la même série que les barres et sur les avis déjà chargés.
  *
  * Les chiffres étaient ceux de la maquette, écrits en dur dans le JSX : 142
  * rendez-vous, 96 % de présence, 4 % d'annulation, six barres fixes et deux
@@ -43,7 +46,7 @@ function hauteurBarre(m: MoisRdv, maximum: number): number {
 export default function StatistiquesMedecin() {
   const { medecin, medecinId } = useContextePro();
   const { mois, chargement } = useRdvMensuels(medecinId ?? undefined, 6);
-  const { avis } = useAvisRecus();
+  const { avis, chargement: chargementAvis } = useAvisRecus();
 
   const medecinConnecte = medecin ?? {
     gradient: "var(--avatar-bleu)",
@@ -65,20 +68,65 @@ export default function StatistiquesMedecin() {
   const maximum = Math.max(0, ...mois.map((m) => m.total));
   const derniersAvis = avis.filter((a) => a.commentaire.trim()).slice(0, 3);
 
-  /* Les quatre indicateurs, décrits une fois et rendus deux fois — la
-     maquette mobile et la maquette web n'ont pas la même mise en page, mais
-     elles doivent afficher les mêmes nombres. */
-  const indicateurs = [
-    { icone: "📅", valeur: chargement ? "…" : `${rdvDuMois}`, libelle: "RDV ce mois", teinte: "text-blue" },
-    { icone: "✅", valeur: chargement ? "…" : presence, libelle: "Taux de présence", teinte: "text-green" },
-    { icone: "✕", valeur: chargement ? "…" : annulation, libelle: "Taux d’annulation", teinte: "text-amber" },
-    {
-      icone: "⭐",
-      valeur: formatNote(medecinConnecte.note),
-      libelle: "Note moyenne",
-      teinte: "text-teal",
-    },
+  /* ===== Indicateurs DÉRIVÉS de la même série mensuelle et des avis déjà
+     chargés — aucune donnée inventée, aucun aller-retour de plus. Ils éclairent
+     les quatre premiers : un volume (RDV ce mois) se lit mieux avec sa tendance
+     et sa moyenne ; un taux de présence, avec le nombre d'absents qu'il y a
+     derrière ; une note, avec le nombre d'avis qui la soutiennent. ===== */
+
+  // Mois précédent (les mois arrivent du plus ancien au plus récent :
+  // rdv_mensuel_medecin, « order by m.debut »).
+  const precedent = mois.length >= 2 ? mois[mois.length - 2] : undefined;
+  const rdvPrecedent = precedent ? precedent.total - precedent.annules : 0;
+
+  // Évolution du nombre de RDV non annulés d'un mois sur l'autre. Sans mois
+  // précédent comparable (zéro RDV le mois d'avant), un pourcentage ne dirait
+  // rien : « — », comme les taux qui refusent de juger sur rien.
+  const evolution =
+    precedent && rdvPrecedent > 0 ? (rdvDuMois - rdvPrecedent) / rdvPrecedent : null;
+  const pctEvolution = evolution === null ? 0 : Math.round(evolution * 100);
+  const evolutionTexte =
+    evolution === null ? "—" : `${pctEvolution > 0 ? "+" : ""}${pctEvolution} %`;
+  const evolutionTeinte =
+    evolution === null || pctEvolution === 0
+      ? "text-muted"
+      : pctEvolution > 0
+        ? "text-green"
+        : "text-amber";
+
+  // Activité d'un mois ordinaire : moyenne des RDV non annulés sur les mois
+  // RÉVOLUS. Le mois courant, encore en cours, est écarté — sinon il tirerait
+  // la moyenne vers le bas et ferait paraître chaque mois « en baisse ».
+  const moisRevolus = mois.slice(0, -1);
+  const moyenneMensuelle =
+    moisRevolus.length > 0
+      ? Math.round(
+          moisRevolus.reduce((somme, m) => somme + (m.total - m.annules), 0) / moisRevolus.length
+        )
+      : null;
+  const moyenneTexte = moyenneMensuelle === null ? "—" : `${moyenneMensuelle}`;
+
+  // Les absents du mois : le nombre concret derrière le taux de présence.
+  const nonHonores = courant ? courant.absents : 0;
+  // Le volume d'avis qui soutient la note (5,0 sur un seul avis ≠ 4,7 sur 80).
+  const avisRecus = avis.length;
+
+  /* Les indicateurs, décrits une fois et rendus deux fois — la maquette mobile
+     et la maquette web n'ont pas la même mise en page, mais elles affichent les
+     mêmes nombres. `court` : le libellé ramassé des petites cartes mobiles. */
+  const indicateursBase = [
+    { icone: "📅", valeur: chargement ? "…" : `${rdvDuMois}`, libelle: "RDV ce mois", court: "RDV ce mois", teinte: "text-blue" },
+    { icone: "✅", valeur: chargement ? "…" : presence, libelle: "Taux de présence", court: "Présence", teinte: "text-green" },
+    { icone: "✕", valeur: chargement ? "…" : annulation, libelle: "Taux d’annulation", court: "Annulation", teinte: "text-amber" },
+    { icone: "⭐", valeur: formatNote(medecinConnecte.note), libelle: "Note moyenne", court: "Note", teinte: "text-teal" },
   ];
+  const indicateursSecondaires = [
+    { icone: "📈", valeur: chargement ? "…" : evolutionTexte, libelle: "Évolution vs mois dernier", court: "Évolution", teinte: evolutionTeinte },
+    { icone: "📊", valeur: chargement ? "…" : moyenneTexte, libelle: "Moyenne mensuelle", court: "Moy. / mois", teinte: "text-blue" },
+    { icone: "⏰", valeur: chargement ? "…" : `${nonHonores}`, libelle: "Non honorés ce mois", court: "Non honorés", teinte: "text-amber" },
+    { icone: "💬", valeur: chargementAvis ? "…" : `${avisRecus}`, libelle: "Avis reçus", court: "Avis reçus", teinte: "text-teal" },
+  ];
+  const indicateurs = [...indicateursBase, ...indicateursSecondaires];
 
   return (
     <MedecinShell>
@@ -99,6 +147,15 @@ export default function StatistiquesMedecin() {
               <b>{chargement ? "…" : presence}</b>
               <small>Présence</small>
             </Link>
+          </div>
+          {/* Les indicateurs dérivés, en 2 × 2 sous les trois premiers. */}
+          <div className="statcards two inpad" style={{ marginTop: 10 }}>
+            {indicateursSecondaires.map((i) => (
+              <div key={i.libelle} className="sc">
+                <b className={i.teinte}>{i.valeur}</b>
+                <small>{i.court}</small>
+              </div>
+            ))}
           </div>
           <div className="card2" style={{ marginTop: 12 }}>
             <h4>Rendez-vous par mois</h4>
@@ -145,7 +202,7 @@ export default function StatistiquesMedecin() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Statistiques</h2>
-            <small className="text-[13px] text-muted">Vos chiffres du mois en cours</small>
+            <small className="text-[13px] text-muted">Vos chiffres du mois et leur tendance</small>
           </div>
           <Link
             href="/espace-medecin/suivi-absence"
