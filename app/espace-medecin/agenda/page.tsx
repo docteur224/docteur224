@@ -428,8 +428,10 @@ export default function AgendaMedecin() {
               {creneauxParJour.map(({ iso, parHeure }) => {
                 const creneau = parHeure.get(heure);
                 // La colonne du jour affiché est teintée sur toute sa hauteur.
+                // Lavis clair dédié (--teal-wash) et non --teal-soft : ce dernier
+                // habille aussi les cartes de rendez-vous, la colonne les avalait.
                 const choisi = iso === dateISO;
-                const fond = choisi ? " bg-teal-soft" : "";
+                const fond = choisi ? " bg-teal-wash" : "";
                 const cellule = `h-[34px] border-l border-line p-[2px] ${bordure}${fond}`;
 
                 if (creneau && creneau.statut === "reserve" && creneau.rdv) {
@@ -478,7 +480,7 @@ export default function AgendaMedecin() {
                 if (!creneau || creneau.statut === "ferme") {
                   // Congé, fermeture ou hors horaires : hachures, non cliquable.
                   const hachures = choisi
-                    ? "bg-[repeating-linear-gradient(45deg,var(--teal-soft),var(--teal-soft)_5px,var(--line)_5px,var(--line)_6px)]"
+                    ? "bg-[repeating-linear-gradient(45deg,var(--teal-wash),var(--teal-wash)_5px,var(--line)_5px,var(--line)_6px)]"
                     : "bg-[repeating-linear-gradient(45deg,var(--bg),var(--bg)_5px,var(--line)_5px,var(--line)_6px)]";
                   return (
                     <div key={iso} className={`h-[34px] border-l border-line ${hachures} ${bordure}`} />

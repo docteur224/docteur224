@@ -43,6 +43,11 @@
      Convention : « -soft » = un fond, « -line » = une bordure sur ce fond. */
   --teal-hover: #2790bc;
   --teal-line: #cde6f2;
+  /* Lavis de la COLONNE sélectionnée dans la grille semaine de l'agenda. Plus
+     clair que --teal-soft (qui habille aussi les cartes de rendez-vous) et que
+     --teal-line (le trait des heures pleines) : la colonne du jour reste teintée,
+     mais les lignes et les créneaux cessent de s'y noyer. Usage unique. */
+  --teal-wash: #f1f8fd;
   --blue-line: #bfd3f6;
   --ink-soft: #3f5360;
   --muted-soft: #9aa8b2;
@@ -113,6 +118,7 @@
   --color-pink-soft: var(--pink-soft);
   --color-teal-hover: var(--teal-hover);
   --color-teal-line: var(--teal-line);
+  --color-teal-wash: var(--teal-wash);
   --color-blue-line: var(--blue-line);
   --color-ink-soft: var(--ink-soft);
   --color-muted-soft: var(--muted-soft);
@@ -163,6 +169,7 @@ body {
   --line: #273642;
   --teal-soft: #123240;
   --teal-line: #255265;
+  --teal-wash: #0f2733;
   --blue-line: #2a4759;
   --green-soft: #112a1d;
   --green-line: #235639;
