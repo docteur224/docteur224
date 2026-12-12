@@ -38,6 +38,12 @@ export default function TopNav({
         // lg, sinon la barre déborderait sur une tablette.
         <div className="ml-2 hidden items-center gap-[18px] md:flex">
           <Link
+            href="/"
+            className="ui-link py-3 text-[13.5px] font-semibold text-muted hover:text-blue"
+          >
+            Accueil
+          </Link>
+          <Link
             href="/resultats"
             className={`ui-link py-3 text-[13.5px] font-semibold hover:text-blue ${
               lienActif === "trouver" ? "text-blue" : "text-muted"
