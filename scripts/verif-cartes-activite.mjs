@@ -1,0 +1,191 @@
+/*
+ * Vérification des cartes « Prochains rendez-vous » et « À traiter » des
+ * tableaux de bord PRO (web), en conditions réelles (CDP, lecture seule).
+ *
+ *   - médecin /espace-medecin : les deux cartes s'affichent, avec leurs
+ *     pieds (« Voir l'agenda », « Ouvrir la messagerie ») ;
+ *   - assistant /espace-assistant : les deux cartes s'affichent, et les
+ *     tuiles « Messages non lus » / « Confirmés cette semaine » rendent un
+ *     nombre (plus de valeurs en dur).
+ *
+ * Prérequis : npm run build && npx next start -p <port>
+ * Usage     : APP_URL=http://localhost:3996 node scripts/verif-cartes-activite.mjs
+ * Comptes @test.docteur224.com ; aucune action (pas de confirmation/refus de
+ * rendez-vous), donc aucun courriel ni SMS n'est déclenché.
+ */
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import os from "node:os";
+
+const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const APP = process.env.APP_URL ?? "http://localhost:3996";
+const PORT = 9358;
+const ICI = path.join(os.tmpdir(), "docteur224-verif-cartes-activite");
+const OUT = path.join(ICI, "captures");
+mkdirSync(OUT, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let echecs = 0;
+const check = (label, ok, detail = "") => {
+  if (!ok) echecs++;
+  console.log(`${ok ? "✅" : "❌"} ${label}${detail ? ` — ${detail}` : ""}`);
+};
+
+class Page {
+  constructor(sessionId, cdp, targetId) {
+    Object.assign(this, { s: sessionId, cdp, targetId });
+  }
+  send(m, p) { return this.cdp.send(m, p, this.s); }
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  }
+  async waitFor(expression, timeout = 20000) {
+    const debut = Date.now();
+    while (Date.now() - debut < timeout) {
+      if (await this.eval(`!!(${expression})`).catch(() => false)) return true;
+      await sleep(150);
+    }
+    return false;
+  }
+  async taille(largeur, hauteur) {
+    await this.send("Emulation.setDeviceMetricsOverride", { width: largeur, height: hauteur, deviceScaleFactor: 1, mobile: false });
+    await sleep(300);
+  }
+  async goto(url) {
+    await this.send("Page.navigate", { url });
+    await sleep(700);
+    await this.waitFor("document.readyState === 'complete'");
+    await sleep(1200);
+  }
+  async cliquer(expression) {
+    const r = await this.eval(`(() => { const el = ${expression}; if (!el) return null; el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    if (!r) throw new Error(`introuvable : ${expression}`);
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+      await this.send("Input.dispatchMouseEvent", { type, x: r.x, y: r.y, button: "left", clickCount: 1 });
+    }
+    await sleep(500);
+  }
+  async shot(nom) {
+    const r = await this.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+    writeFileSync(path.join(OUT, `${nom}.png`), Buffer.from(r.data, "base64"));
+  }
+}
+class CDP {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.attente = new Map(); this.ecouteurs = [];
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id && this.attente.has(m.id)) {
+        const { res, rej } = this.attente.get(m.id); this.attente.delete(m.id);
+        m.error ? rej(new Error(m.error.message)) : res(m.result);
+      } else if (m.method) for (const e of this.ecouteurs) if (e.method === m.method && e.s === m.sessionId) e.fn(m.params);
+    };
+  }
+  send(method, params = {}, sessionId) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
+    return new Promise((res, rej) => this.attente.set(id, { res, rej }));
+  }
+  on(method, s, fn) { this.ecouteurs.push({ method, s, fn }); }
+}
+async function ongletDans(cdp, contexte) {
+  const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank", browserContextId: contexte });
+  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  const p = new Page(sessionId, cdp, targetId);
+  await p.send("Page.enable");
+  await p.send("Runtime.enable");
+  await p.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  return p;
+}
+
+const VIS = `(e => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden')`;
+
+async function connecter(cdp, email) {
+  const { browserContextId } = await cdp.send("Target.createBrowserContext");
+  const p = await ongletDans(cdp, browserContextId);
+  await p.taille(1280, 900);
+  await p.goto(`${APP}/connexion`);
+  await p.eval(`[...document.querySelectorAll('input[type="email"]')].find(${VIS})?.focus()`);
+  await p.send("Input.insertText", { text: email });
+  await p.eval(`[...document.querySelectorAll('input[type="password"]')].find(${VIS})?.focus()`);
+  await p.send("Input.insertText", { text: "test1234" });
+  await p.cliquer(`[...document.querySelectorAll("button, a")].find(b => ${VIS}(b) && /^S'identifier$/.test(b.textContent))`);
+  const ok = await p.waitFor(`location.pathname !== '/connexion'`, 25000);
+  return { ctx: browserContextId, ok };
+}
+
+/* Texte visible de la page, pour chercher les libellés des cartes. */
+const TEXTE = `document.body.innerText`;
+const SANS_ERREUR = `!/Application error|Unhandled Runtime Error|client-side exception/i.test(document.body.innerText)`;
+
+async function main() {
+  const chrome = spawn(CHROME, [
+    `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(ICI, "profil")}`, "--headless=new",
+    "--password-store=basic", "--no-first-run", "--disable-gpu", "--hide-scrollbars", "about:blank",
+  ], { stdio: "ignore" });
+  let version;
+  for (let i = 0; i < 50 && !version; i++) {
+    try { version = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch { await sleep(200); }
+  }
+  const ws = new WebSocket(version.webSocketDebuggerUrl);
+  await new Promise((r) => (ws.onopen = r));
+  const cdp = new CDP(ws);
+  try {
+    /* ---------- Médecin ---------- */
+    const medecin = await connecter(cdp, "medecin1@test.docteur224.com");
+    check("médecin connecté", medecin.ok);
+    const m = await ongletDans(cdp, medecin.ctx);
+    await m.taille(1280, 1200);
+    await m.goto(`${APP}/espace-medecin`);
+    await m.waitFor(`${TEXTE}.includes('Prochains rendez-vous')`, 25000);
+    const txtM = await m.eval(TEXTE);
+    check("médecin : carte « Prochains rendez-vous »", txtM.includes("Prochains rendez-vous"));
+    check("médecin : carte « À traiter »", txtM.includes("À traiter"));
+    check("médecin : pied « Voir l'agenda »", txtM.includes("Voir l’agenda"));
+    check("médecin : pied « Ouvrir la messagerie »", txtM.includes("Ouvrir la messagerie"));
+    check("médecin : pas d'erreur de rendu", await m.eval(SANS_ERREUR));
+    // Les liens pointent au bon endroit.
+    const liensM = await m.eval(`[...document.querySelectorAll('a')].map(a => a.getAttribute('href'))`);
+    check("médecin : lien agenda correct", liensM.includes("/espace-medecin/agenda"));
+    check("médecin : lien messagerie correct", liensM.includes("/espace-medecin/messages"));
+    await m.shot("1280-medecin-cartes");
+
+    /* ---------- Assistant ---------- */
+    const assistant = await connecter(cdp, "assistant1@test.docteur224.com");
+    check("assistant connecté", assistant.ok);
+    const a = await ongletDans(cdp, assistant.ctx);
+    await a.taille(1280, 1200);
+    await a.goto(`${APP}/espace-assistant`);
+    await a.waitFor(`${TEXTE}.includes('Prochains rendez-vous')`, 25000);
+    const txtA = await a.eval(TEXTE);
+    check("assistant : carte « Prochains rendez-vous »", txtA.includes("Prochains rendez-vous"));
+    check("assistant : carte « À traiter »", txtA.includes("À traiter"));
+    check("assistant : pied « Ouvrir la messagerie »", txtA.includes("Ouvrir la messagerie"));
+    check("assistant : pas d'erreur de rendu", await a.eval(SANS_ERREUR));
+    // Les tuiles de stats rendent un nombre (plus de « 5 »/« 12 » figés testables,
+    // mais au moins : le libellé est suivi d'un entier).
+    const tuiles = await a.eval(`(() => {
+      const out = {};
+      for (const sc of document.querySelectorAll('.rounded-2xl')) {
+        const t = sc.innerText || '';
+        if (t.includes('Messages non lus')) out.messages = (t.match(/\\d+/) || [])[0] ?? null;
+        if (t.includes('Confirmés cette semaine')) out.confirmes = (t.match(/\\d+/) || [])[0] ?? null;
+      }
+      return out;
+    })()`);
+    check("assistant : tuile « Messages non lus » = nombre", tuiles.messages !== null && tuiles.messages !== undefined, JSON.stringify(tuiles));
+    check("assistant : tuile « Confirmés cette semaine » = nombre", tuiles.confirmes !== null && tuiles.confirmes !== undefined, JSON.stringify(tuiles));
+    await a.shot("1280-assistant-cartes");
+  } finally {
+    ws.close();
+    chrome.kill();
+  }
+  console.log(`\nCaptures : ${OUT}\n${echecs ? `❌ ${echecs} échec(s)` : "✅ tout est passé"}`);
+  process.exit(echecs ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
