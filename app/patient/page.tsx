@@ -88,61 +88,36 @@ export default function TableauDeBordPatient() {
             </p>
           )}
           <div className="section-t">Raccourcis</div>
-          <div className="menu">
-            <Link href="/resultats" className="mrow">
+          <div className="rqgrid">
+            <Link href="/resultats" className="rqcard">
               <span className="mi" aria-hidden>
                 🔍
               </span>
-              <span>
-                <b>Trouver un médecin</b>
-              </span>
-              <span className="ch" aria-hidden>
-                ›
-              </span>
+              <b>Trouver un médecin</b>
             </Link>
-            <Link href="/mes-rendez-vous" className="mrow">
+            <Link href="/mes-rendez-vous" className="rqcard">
               <span className="mi" aria-hidden>
                 📅
               </span>
-              <span>
-                <b>Mes rendez-vous</b>
-              </span>
-              <span className="ch" aria-hidden>
-                ›
-              </span>
+              <b>Mes rendez-vous</b>
             </Link>
-            <Link href="/patient/proches" className="mrow">
+            <Link href="/patient/proches" className="rqcard">
               <span className="mi" aria-hidden>
                 👨‍👩‍👧
               </span>
-              <span>
-                <b>Mes proches</b>
-              </span>
-              <span className="ch" aria-hidden>
-                ›
-              </span>
+              <b>Mes proches</b>
             </Link>
-            <Link href="/patient/favoris" className="mrow">
+            <Link href="/patient/favoris" className="rqcard">
               <span className="mi" aria-hidden>
                 ♥
               </span>
-              <span>
-                <b>Mes favoris</b>
-              </span>
-              <span className="ch" aria-hidden>
-                ›
-              </span>
+              <b>Mes favoris</b>
             </Link>
-            <Link href="/patient/documents" className="mrow">
+            <Link href="/patient/documents" className="rqcard">
               <span className="mi" aria-hidden>
                 📄
               </span>
-              <span>
-                <b>Mes documents</b>
-              </span>
-              <span className="ch" aria-hidden>
-                ›
-              </span>
+              <b>Mes documents</b>
             </Link>
           </div>
         </div>
