@@ -12,6 +12,15 @@ import InvitationsEtablissement from "@/components/medecin/InvitationsEtablissem
 import PastilleAbsence from "@/components/medecin/PastilleAbsence";
 import { useRdvMensuels, useSignauxAbsence } from "@/lib/suivi-absence-donnees";
 import { formatPourcent, tauxNoShowMois } from "@/lib/suivi-absence";
+import { useConversationsMedecin } from "@/lib/conversations";
+import { useTransmissions } from "@/lib/transmissions";
+import {
+  CarteProchainsRdv,
+  CarteATraiter,
+  messagesATraiter,
+  correspondanceATraiter,
+  trierATraiter,
+} from "@/components/pro/CartesActivite";
 import { Squelette } from "@/components/ui/Squelette";
 
 /*
@@ -39,6 +48,14 @@ export default function TableauDeBordMedecin() {
   /* La demande qu'on s'apprête à refuser, le temps d'en saisir le motif. */
   const [aRefuser, setARefuser] = useState<{ id: string; sousTitre: string } | null>(null);
   const { mois } = useRdvMensuels(medecin?.id, 2);
+
+  /* « À traiter » = messagerie non lue + correspondance reçue non lue. */
+  const { conversations, chargement: chargementMsg } = useConversationsMedecin(0);
+  const { transmissions, chargement: chargementCorr } = useTransmissions("recues");
+  const aTraiter = trierATraiter([
+    ...correspondanceATraiter(transmissions, "/espace-medecin/correspondance?vue=recues"),
+    ...messagesATraiter(conversations, "/espace-medecin/messages"),
+  ]);
 
   /* Un seul drapeau pour tout ce qui dépend de l'agenda : tant que le contexte
      (identité du médecin) ou l'agenda du jour n'est pas là, on montre des
@@ -383,6 +400,21 @@ export default function TableauDeBordMedecin() {
             Aucun rendez-vous aujourd’hui.
           </p>
         ) : null}
+      </div>
+
+      {/* Deux cartes d'activité (maquette cible) : prochains RDV + à traiter */}
+      <div className="mt-[18px] grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <CarteProchainsRdv
+          rdvs={rdvs}
+          demandesEnAttente={demandes.length}
+          lienAgenda="/espace-medecin/agenda"
+          chargement={chargement}
+        />
+        <CarteATraiter
+          items={aTraiter}
+          lienMessagerie="/espace-medecin/messages"
+          chargement={chargementMsg || chargementCorr}
+        />
       </div>
       </div>
 

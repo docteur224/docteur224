@@ -5,6 +5,13 @@ import { useState } from "react";
 import AssistantShell from "@/components/assistant/AssistantShell";
 import { versISO } from "@/lib/dates";
 import { confirmerRdvMedecin, useAgenda, useContextePro } from "@/lib/pro";
+import { useConversationsMedecin } from "@/lib/conversations";
+import {
+  CarteProchainsRdv,
+  CarteATraiter,
+  messagesATraiter,
+  trierATraiter,
+} from "@/components/pro/CartesActivite";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 
@@ -19,6 +26,29 @@ export default function TableauDeBordAssistant() {
   const [erreur, setErreur] = useState("");
 
   const chargement = chargementContexte || chargementAgenda;
+
+  /* « À traiter » assistant : messagerie non lue seule (pas de correspondance,
+     réservée au médecin). conversations_medecin() redirige vers le médecin. */
+  const { conversations, chargement: chargementMsg } = useConversationsMedecin(0);
+  const aTraiter = trierATraiter(messagesATraiter(conversations, "/espace-assistant/messages"));
+
+  /* Tuiles de statistiques : chiffres réels, plus les valeurs en dur héritées
+     de la maquette. Messages non lus = total non lu de la messagerie ;
+     confirmés = rendez-vous de la semaine en cours effectivement confirmés. */
+  const messagesNonLus = conversations.reduce((somme, c) => somme + c.nonLus, 0);
+  const jourSemaine = (new Date().getDay() + 6) % 7; // 0 = lundi
+  const lundi = new Date();
+  lundi.setDate(lundi.getDate() - jourSemaine);
+  const dimanche = new Date(lundi);
+  dimanche.setDate(lundi.getDate() + 6);
+  const debutSemaine = versISO(lundi);
+  const finSemaine = versISO(dimanche);
+  const confirmesSemaine = rdvs.filter(
+    (r) =>
+      r.date >= debutSemaine &&
+      r.date <= finSemaine &&
+      (r.statut === "confirme" || r.statut === "present" || r.statut === "honore")
+  ).length;
 
   const prenomAssistant = utilisateur?.prenom ?? "";
   const nomMedecin = medecin
@@ -82,7 +112,7 @@ export default function TableauDeBordAssistant() {
               <small>À confirmer</small>
             </div>
             <div className="sc b3">
-              <b>5</b>
+              <b>{chargementMsg ? <Squelette className="mx-auto h-[18px] w-8" /> : messagesNonLus}</b>
               <small>Messages</small>
             </div>
           </div>
@@ -223,14 +253,18 @@ export default function TableauDeBordAssistant() {
           <span className="text-lg" aria-hidden>
             💬
           </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-green">5</b>
+          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-green">
+            {chargementMsg ? <Squelette className="h-[26px] w-10" /> : messagesNonLus}
+          </b>
           <small className="text-xs font-semibold text-muted">Messages non lus</small>
         </div>
         <div className="rounded-2xl border border-line bg-white p-[18px]">
           <span className="text-lg" aria-hidden>
             ✅
           </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-blue">12</b>
+          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-blue">
+            {chargement ? <Squelette className="h-[26px] w-10" /> : confirmesSemaine}
+          </b>
           <small className="text-xs font-semibold text-muted">Confirmés cette semaine</small>
         </div>
       </div>
@@ -285,6 +319,21 @@ export default function TableauDeBordAssistant() {
         ) : demandes.length === 0 ? (
           <p className="text-[13px] text-muted">Toutes les demandes ont été traitées. 👍</p>
         ) : null}
+      </div>
+
+      {/* Deux cartes d'activité (maquette cible) : prochains RDV + à traiter */}
+      <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <CarteProchainsRdv
+          rdvs={rdvs}
+          demandesEnAttente={demandes.length}
+          lienAgenda="/espace-assistant/rendez-vous"
+          chargement={chargement}
+        />
+        <CarteATraiter
+          items={aTraiter}
+          lienMessagerie="/espace-assistant/messages"
+          chargement={chargementMsg}
+        />
       </div>
 
       <div className="rounded-2xl border border-line bg-white p-5">
