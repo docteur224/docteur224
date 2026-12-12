@@ -7,6 +7,7 @@ import { useContextePro } from "@/lib/pro";
 import { useProfilConnecte } from "@/lib/patient";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
 import BarreLaterale from "@/components/site/BarreLaterale";
+import TopNav from "@/components/site/TopNav";
 
 /**
  * Coquille de l'espace assistant(e) — reproduit la structure .dash / .side /
@@ -67,7 +68,9 @@ export default function AssistantShell({ children }: { children: React.ReactNode
   const nomMedecin = medecin ? `${medecin.civilite} ${medecin.prenom.charAt(0)}. ${medecin.nom}` : "";
 
   return (
-    <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
+    <>
+      <TopNav connecte />
+      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
       <BarreLaterale
         avatar={initialesAssistant}
         fondAvatar="var(--avatar-bleu)"
@@ -82,6 +85,7 @@ export default function AssistantShell({ children }: { children: React.ReactNode
         {profil?.statut === "suspendu" ? <CompteSuspendu role={profil.role} parAdmin={profil.suspenduParAdmin} /> : children}
       </main>
       <TabBarMobile role="assistant" />
-    </div>
+      </div>
+    </>
   );
 }

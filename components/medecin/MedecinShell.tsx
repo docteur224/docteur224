@@ -9,6 +9,7 @@ import { useProfilConnecte } from "@/lib/patient";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
 import { useParcoursInscription } from "@/lib/inscription-pro";
 import BarreLaterale from "@/components/site/BarreLaterale";
+import TopNav from "@/components/site/TopNav";
 
 /**
  * Coquille de l'espace médecin — reproduit la structure .dash / .side / .snav
@@ -116,7 +117,9 @@ export default function MedecinShell({
   };
 
   return (
-    <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
+    <>
+      <TopNav connecte />
+      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
       <BarreLaterale
         avatar={medecinConnecte.initiales}
         photo={medecin?.photoUrl}
@@ -140,7 +143,8 @@ export default function MedecinShell({
         )}
       </main>
       <TabBarMobile role="medecin" />
-    </div>
+      </div>
+    </>
   );
 }
 

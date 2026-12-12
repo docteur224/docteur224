@@ -7,6 +7,7 @@ import CompteSuspendu from "@/components/compte/CompteSuspendu";
 import { ESPACE_PAR_ROLE, type Role } from "@/lib/auth";
 import { useProfilConnecte } from "@/lib/patient";
 import BarreLaterale from "@/components/site/BarreLaterale";
+import TopNav from "@/components/site/TopNav";
 
 /**
  * Coquille de l'espace patient — reproduit la structure .dash / .side / .snav
@@ -75,7 +76,9 @@ export default function PatientShell({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
+    <>
+      <TopNav connecte />
+      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
       <BarreLaterale
         avatar={initiales}
         fondAvatar="var(--avatar-bleu)"
@@ -88,6 +91,7 @@ export default function PatientShell({ children }: { children: React.ReactNode }
         {profil?.statut === "suspendu" ? <CompteSuspendu role={profil.role} parAdmin={profil.suspenduParAdmin} /> : children}
       </main>
       <TabBarMobile role="public" />
-    </div>
+      </div>
+    </>
   );
 }

@@ -8,6 +8,11 @@ import Logo from "@/components/site/Logo";
  * Barre de navigation du site public — reproduit la .topnav de la maquette web
  * (hauteur 66px, fond blanc, liens gris, boutons à droite).
  * - `minimale` : logo + langue uniquement (écrans réservation / confirmation)
+ * - `connecte` : bandeau posé au-dessus d'un espace connecté (patient, médecin,
+ *   assistant, admin, établissement). Il ne paraît qu'à partir de `lg` — en
+ *   tablette la barre latérale est déjà un bandeau haut, deux se superposeraient
+ *   — et le bouton « Mon espace » est retiré (on y est déjà ; le logo ramène à
+ *   l'accueil public).
  *
  * Le côté droit suit la session (voir BoutonsCompteWeb) : « Mon espace » pour
  * un compte connecté, « Se connecter / S'inscrire » sinon.
@@ -15,12 +20,18 @@ import Logo from "@/components/site/Logo";
 export default function TopNav({
   lienActif,
   minimale = false,
+  connecte = false,
 }: {
   lienActif?: "trouver";
   minimale?: boolean;
+  connecte?: boolean;
 }) {
   return (
-    <nav className="sticky top-0 z-20 hidden h-[66px] items-center gap-[26px] border-b border-line bg-white px-4 md:flex md:px-[30px]">
+    <nav
+      className={`sticky top-0 z-20 hidden h-[66px] items-center gap-[26px] border-b border-line bg-white px-4 md:px-[30px] ${
+        connecte ? "lg:flex" : "md:flex"
+      }`}
+    >
       <Logo hauteur={38} priority className="flex min-h-11 items-center" />
       {!minimale && (
         // Six entrées : les trois éditoriales n'apparaissent qu'à partir de
@@ -85,7 +96,7 @@ export default function TopNav({
         <span className="hidden rounded-lg border border-line px-[10px] py-[6px] text-[12.5px] font-bold text-muted sm:inline">
           FR ⌄
         </span>
-        {!minimale && <BoutonsCompteWeb />}
+        {!minimale && !connecte && <BoutonsCompteWeb />}
       </div>
     </nav>
   );

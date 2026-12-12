@@ -14,6 +14,7 @@ import {
 } from "@/lib/permissions-admin";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
 import BarreLaterale from "@/components/site/BarreLaterale";
+import TopNav from "@/components/site/TopNav";
 import { etatMfaAdmin } from "@/lib/mfa";
 
 /**
@@ -146,7 +147,9 @@ export default function AdminShell({
     );
 
   return (
-    <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
+    <>
+      <TopNav connecte />
+      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
       <BarreLaterale
         avatar="🛡️"
         avatarEmoji
@@ -157,7 +160,8 @@ export default function AdminShell({
       />
       <main className="ui-contenu-page with-tabbar min-w-0 overflow-x-clip md:px-[30px] md:py-[26px]">{contenu}</main>
       <TabBarMobile role="admin" />
-    </div>
+      </div>
+    </>
   );
 }
 

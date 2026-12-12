@@ -9,6 +9,7 @@ import { useProfilConnecte } from "@/lib/patient";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
 import { useParcoursInscription } from "@/lib/inscription-pro";
 import BarreLaterale from "@/components/site/BarreLaterale";
+import TopNav from "@/components/site/TopNav";
 
 /**
  * Coquille de l'espace établissement — reproduit la structure .dash / .side /
@@ -82,7 +83,9 @@ export default function EtablissementShell({ children }: { children: React.React
   const ETABLISSEMENT_CONNECTE = etablissement ?? ETABLISSEMENT_VIDE;
 
   return (
-    <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
+    <>
+      <TopNav connecte />
+      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
       <BarreLaterale
         avatar="🏥"
         photo={etablissement?.photoUrl}
@@ -102,6 +105,7 @@ export default function EtablissementShell({ children }: { children: React.React
         )}
       </main>
       <TabBarMobile role="etablissement" />
-    </div>
+      </div>
+    </>
   );
 }
