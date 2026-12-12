@@ -208,24 +208,10 @@ export default function MesSoignants() {
           onClick={() => setOuvert(true)}
           aria-expanded={false}
         >
-          <span className="soignants-illus" aria-hidden>
-            <span className="soignants-illus-bg" />
-            {soignants.length > 0 ? (
-              <span className="soignants-apercu">
-                <Avatar s={soignants[0]} taille={56} />
-                <strong className="soignants-apercu-spec">
-                  {soignants[0].specialite || "Médecin"}
-                </strong>
-                <span className="soignants-apercu-date">{ilYa(soignants[0].dernierRdvISO)}</span>
-              </span>
-            ) : (
-              <span className="soignants-apercu">
-                <span className="soignants-avatar soignants-avatar-vide" aria-hidden>
-                  🩺
-                </span>
-              </span>
-            )}
-          </span>
+          {/* Illustration décorative (statique) — pas la photo d'un vrai
+              médecin : le visuel invite à dérouler l'historique. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/illustrations/mes-soignants.jpg" alt="" className="soignants-illus-img" aria-hidden />
           <span className="soignants-corps">
             <strong className="soignants-h">Voir votre historique</strong>
             <span className="soignants-p">
