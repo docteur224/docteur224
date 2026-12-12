@@ -1,10 +1,26 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useConversationsPatient } from "@/lib/conversations";
 import { useMesAvis } from "@/lib/avis";
 import type { RendezVousPatient } from "@/lib/patient";
 import { Squelette } from "@/components/ui/Squelette";
+
+/** Nombre d'actions montrées avant « Voir plus ». */
+const APERCU = 4;
+
+/** Une ligne de la liste « À faire », quelle que soit sa nature. */
+interface Action {
+  cle: string;
+  href: string;
+  icone: string;
+  fondIcone: string;
+  titre: string;
+  sousTitre: string;
+  /** Pastille de non-lus (messages) ; sinon un chevron. */
+  pastille?: number;
+}
 
 /*
  * Carte « À faire » du tableau de bord patient (web).
@@ -26,6 +42,7 @@ export default function BlocAFaire({
 }) {
   const { conversations, chargement: chargementConv } = useConversationsPatient(0);
   const { avis, chargement: chargementAvis } = useMesAvis();
+  const [tout, setTout] = useState(false);
 
   const chargement = chargementRdvs || chargementConv || chargementAvis;
 
@@ -35,7 +52,32 @@ export default function BlocAFaire({
   const notes = new Set(avis.map((a) => a.rendezVousId));
   const aNoter = rdvs.filter((r) => r.statut === "honore" && !notes.has(r.id));
 
-  const vide = !chargement && messages.length === 0 && aNoter.length === 0;
+  // Une seule liste d'actions, messages d'abord (une réponse attend une
+  // réponse), puis les avis à donner. Le plafond « 4 + Voir plus » porte sur
+  // l'ensemble, pas sur chaque nature prise à part.
+  const actions: Action[] = [
+    ...messages.map((c) => ({
+      cle: `msg-${c.medecinId}`,
+      href: `/patient/messages?medecin=${c.medecinId}`,
+      icone: "💬",
+      fondIcone: "bg-teal-soft",
+      titre: `Réponse de ${c.medecin}`,
+      sousTitre: c.dernierMessage,
+      pastille: c.nonLus,
+    })),
+    ...aNoter.map((r) => ({
+      cle: `avis-${r.id}`,
+      href: `/mes-rendez-vous/${r.id}`,
+      icone: "⭐",
+      fondIcone: "bg-amber-soft",
+      titre: "Donner votre avis",
+      sousTitre: `Consultation avec ${r.medecinNom}`,
+    })),
+  ];
+
+  const vide = !chargement && actions.length === 0;
+  const visibles = tout ? actions : actions.slice(0, APERCU);
+  const reste = actions.length - APERCU;
 
   return (
     <div className="rounded-2xl border border-line bg-white p-5">
@@ -51,54 +93,42 @@ export default function BlocAFaire({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          {messages.map((c) => (
+          {visibles.map((a) => (
             <Link
-              key={`msg-${c.medecinId}`}
-              href={`/patient/messages?medecin=${c.medecinId}`}
+              key={a.cle}
+              href={a.href}
               className="flex items-center gap-3 rounded-xl border border-line px-3 py-[11px] transition-colors hover:bg-bg"
             >
               <span
-                className="grid h-9 w-9 flex-none place-items-center rounded-[10px] bg-teal-soft text-base"
+                className={`grid h-9 w-9 flex-none place-items-center rounded-[10px] text-base ${a.fondIcone}`}
                 aria-hidden
               >
-                💬
+                {a.icone}
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block truncate text-[13.5px] font-bold text-blue">
-                  Réponse de {c.medecin}
-                </strong>
-                <span className="block truncate text-[12px] text-muted">{c.dernierMessage}</span>
+                <strong className="block truncate text-[13.5px] font-bold text-blue">{a.titre}</strong>
+                <span className="block truncate text-[12px] text-muted">{a.sousTitre}</span>
               </span>
-              <span className="flex-none rounded-full bg-teal px-2 py-[2px] text-[11px] font-bold text-white">
-                {c.nonLus}
-              </span>
-            </Link>
-          ))}
-          {aNoter.map((r) => (
-            <Link
-              key={`avis-${r.id}`}
-              href={`/mes-rendez-vous/${r.id}`}
-              className="flex items-center gap-3 rounded-xl border border-line px-3 py-[11px] transition-colors hover:bg-bg"
-            >
-              <span
-                className="grid h-9 w-9 flex-none place-items-center rounded-[10px] bg-amber-soft text-base"
-                aria-hidden
-              >
-                ⭐
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-[13.5px] font-bold text-blue">
-                  Donner votre avis
-                </strong>
-                <span className="block truncate text-[12px] text-muted">
-                  Consultation avec {r.medecinNom}
+              {a.pastille ? (
+                <span className="flex-none rounded-full bg-teal px-2 py-[2px] text-[11px] font-bold text-white">
+                  {a.pastille}
                 </span>
-              </span>
-              <span className="flex-none text-lg text-muted-soft" aria-hidden>
-                ›
-              </span>
+              ) : (
+                <span className="flex-none text-lg text-muted-soft" aria-hidden>
+                  ›
+                </span>
+              )}
             </Link>
           ))}
+          {reste > 0 && (
+            <button
+              type="button"
+              onClick={() => setTout((v) => !v)}
+              className="mt-1 self-center rounded-[9px] px-3 py-2 text-[13px] font-bold text-teal transition-colors hover:bg-bg"
+            >
+              {tout ? "Voir moins" : `Voir plus (${reste})`}
+            </button>
+          )}
         </div>
       )}
     </div>

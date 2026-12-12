@@ -284,13 +284,14 @@ export default function TableauDeBordPatient() {
               </Link>
             </div>
           </div>
-
-          <BlocDerniersDocuments />
         </div>
       </div>
 
-      <div id="mes-soignants-web" className="mt-4 scroll-mt-20">
-        <MesSoignants variante="carte" />
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div id="mes-soignants-web" className="scroll-mt-20">
+          <MesSoignants variante="carte" />
+        </div>
+        <BlocDerniersDocuments />
       </div>
       </div>
     </PatientShell>
