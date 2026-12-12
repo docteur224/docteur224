@@ -661,6 +661,38 @@
   .appt.cliquable:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
   .appt .det.chevron { justify-content: space-between; color: var(--teal); font-weight: 700; margin-bottom: 0; margin-top: 2px; }
 
+  /* =====================================================================
+     CARROUSEL « Prochains rendez-vous » — accueil patient mobile
+     ---------------------------------------------------------------------
+     Classes propres (jamais `.appt`, partagée avec /mes-rendez-vous). Les
+     cartes défilent horizontalement, la suivante « dépasse » pour signaler
+     qu'on peut faire défiler. Le carrousel saigne jusqu'aux bords (marges
+     négatives qui annulent le `.pad` de 18px, padding réintroduit pour que
+     la 1re et la dernière carte s'alignent sur le contenu).
+     ===================================================================== */
+  .rdv-entete { display: flex; align-items: center; justify-content: space-between; margin: 20px 2px 11px; }
+  .rdv-lien { font-size: 12.5px; font-weight: 800; color: var(--teal); min-height: 38px; display: inline-flex; align-items: center; padding: 7px 4px; }
+  .rdv-lien:active { opacity: 0.6; }
+
+  .rdv-carrousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; margin: 0 -18px; padding: 2px 18px 8px; scrollbar-width: none; }
+  .rdv-carrousel::-webkit-scrollbar { display: none; }
+  /* Une seule carte : elle occupe toute la largeur (rien à faire défiler). */
+  .rdv-carrousel:not(:has(.rdv-card + .rdv-card)) .rdv-card { flex-basis: 100%; }
+
+  .rdv-card { scroll-snap-align: start; flex: 0 0 87%; max-width: 330px; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .rdv-card-tete { display: flex; align-items: center; gap: 12px; }
+  .rdv-ava { width: 46px; height: 46px; border-radius: 13px; background: var(--teal-soft); color: var(--blue-encre); font-weight: 800; font-size: 15px; letter-spacing: 0.02em; display: grid; place-items: center; flex: none; }
+  .rdv-card-qui { flex: 1; min-width: 0; }
+  .rdv-card-qui b { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rdv-card-qui small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rdv-card .badge { flex: none; }
+  .rdv-card-hr { height: 1px; background: var(--line); margin: 14px 0; }
+  .rdv-card-det { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--ink); margin-bottom: 8px; }
+  .rdv-card-det .ic { flex: none; font-size: 14px; width: 18px; text-align: center; }
+  .rdv-card-det span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rdv-card-cta { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 48px; border-radius: 13px; background: var(--teal); color: #fff; font-size: 14px; font-weight: 800; }
+  .rdv-card-cta:active { transform: scale(0.98); }
+
   /* ===== tableau de bord médecin ===== */
   .greet { padding: 14px 18px 4px; }
   .greet b { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }

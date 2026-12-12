@@ -3,6 +3,7 @@
 import Link from "next/link";
 import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
+import CarrouselProchainsRdv from "@/components/patient/CarrouselProchainsRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 import { estRdvAVenir } from "@/lib/statuts-rdv";
@@ -68,13 +69,18 @@ export default function TableauDeBordPatient() {
           </div>
         </div>
         <div className="pad" style={{ paddingTop: 18 }}>
-          <div className="section-t" style={{ marginTop: 0 }}>
-            Votre prochain rendez-vous
+          <div className="rdv-entete">
+            <div className="section-t" style={{ margin: 0 }}>
+              Prochains rendez-vous
+            </div>
+            <Link href="/mes-rendez-vous" className="rdv-lien">
+              Mes RDV
+            </Link>
           </div>
           {chargementRdvs ? (
-            <Squelette className="h-[92px] rounded-2xl" />
-          ) : prochain ? (
-            <CarteRdv rdv={prochain} />
+            <Squelette className="h-[150px] rounded-2xl" />
+          ) : aVenir.length > 0 ? (
+            <CarrouselProchainsRdv rdvs={aVenir} />
           ) : (
             <p className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>
               Aucun rendez-vous à venir. Lancez une recherche pour réserver votre premier
