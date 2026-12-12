@@ -32,20 +32,20 @@ export default function TopNav({
         connecte ? "lg:flex" : "md:flex"
       }`}
     >
-      <Logo hauteur={38} priority className="flex min-h-11 items-center" />
+      <Logo hauteur={46} priority className="flex min-h-11 items-center" />
       {!minimale && (
         // Six entrées : les trois éditoriales n'apparaissent qu'à partir de
         // lg, sinon la barre déborderait sur une tablette.
         <div className="mx-auto hidden items-center gap-[22px] md:flex">
           <Link
             href="/"
-            className="ui-link py-3 text-[15px] font-semibold text-muted hover:text-blue"
+            className="ui-link py-3 text-[16px] font-semibold text-muted hover:text-blue"
           >
             Accueil
           </Link>
           <Link
             href="/resultats"
-            className={`ui-link py-3 text-[15px] font-semibold hover:text-blue ${
+            className={`ui-link py-3 text-[16px] font-semibold hover:text-blue ${
               lienActif === "trouver" ? "text-blue" : "text-muted"
             }`}
           >
@@ -53,29 +53,29 @@ export default function TopNav({
           </Link>
           <Link
             href="/a-propos"
-            className="ui-link hidden py-3 text-[15px] font-semibold text-muted hover:text-blue lg:inline"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             À propos
           </Link>
           <Link
             href="/conseils-sante"
-            className="ui-link hidden py-3 text-[15px] font-semibold text-muted hover:text-blue lg:inline"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             Conseils santé
           </Link>
           <Link
             href="/blog"
-            className="ui-link hidden py-3 text-[15px] font-semibold text-muted hover:text-blue lg:inline"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             Blog
           </Link>
           <Link
             href="/faq"
-            className="ui-link hidden py-3 text-[15px] font-semibold text-muted hover:text-blue lg:inline"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             FAQ
           </Link>
-          <Link href="/#comment-ca-marche" className="ui-link py-3 text-[15px] font-semibold text-muted hover:text-blue">
+          <Link href="/#comment-ca-marche" className="ui-link py-3 text-[16px] font-semibold text-muted hover:text-blue">
             Comment ça marche
           </Link>
           <Link
