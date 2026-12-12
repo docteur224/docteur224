@@ -18,10 +18,11 @@ import Logo from "@/components/site/Logo";
  * un compte connecté, « Se connecter / S'inscrire » sinon.
  */
 export default function TopNav({
-  lienActif,
   minimale = false,
   connecte = false,
 }: {
+  /** Conservé pour compatibilité des pages publiques ; plus de lien à surligner
+   *  depuis le retrait de « Trouver un médecin » du menu. */
   lienActif?: "trouver";
   minimale?: boolean;
   connecte?: boolean;
@@ -48,14 +49,6 @@ export default function TopNav({
             className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             À propos
-          </Link>
-          <Link
-            href="/resultats"
-            className={`ui-link py-3 text-[16px] font-semibold hover:text-blue ${
-              lienActif === "trouver" ? "text-blue" : "text-muted"
-            }`}
-          >
-            Trouver un médecin
           </Link>
           <Link
             href="/conseils-sante"
