@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { compteConnecte } from "@/lib/patient";
 import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
@@ -19,12 +19,15 @@ import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
  * (patient_id = lui), on en déduit les médecins distincts, du plus récemment vu
  * au plus ancien. La RLS fait le reste ; sans session la requête revient vide.
  *
- * La liste se déroule au clic sur « Afficher », en défilement infini (on révèle
- * la liste par tranches côté client : le nombre de médecins déjà vus reste
- * modeste, une seule requête suffit).
+ * La liste se déroule au clic sur « Afficher » : d'abord les 4 plus récents,
+ * puis « Voir tous » révèle le reste, plafonné aux 10 derniers médecins
+ * consultés (une seule requête suffit, on ne garde que ces 10).
  */
 
-const PAR_TRANCHE = 6;
+/** Nombre de médecins montrés au premier dépliage. */
+const APERCU = 4;
+/** Plafond : on ne retient que les 10 médecins les plus récemment consultés. */
+const MAX = 10;
 
 interface Soignant {
   id: string;
@@ -97,8 +100,7 @@ export default function MesSoignants() {
   const [soignants, setSoignants] = useState<Soignant[]>([]);
   const [charge, setCharge] = useState(false);
   const [ouvert, setOuvert] = useState(false);
-  const [visibles, setVisibles] = useState(PAR_TRANCHE);
-  const sentinelle = useRef<HTMLDivElement | null>(null);
+  const [toutAffiche, setToutAffiche] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -116,8 +118,8 @@ export default function MesSoignants() {
         setPatient(true);
 
         // SES rendez-vous honorés, du plus récent au plus ancien. On remonte
-        // assez de lignes pour couvrir tout l'historique raisonnable d'un
-        // patient ; la déduplication par médecin se fait juste après.
+        // assez de lignes pour isoler les 10 médecins distincts les plus
+        // récents ; la déduplication par médecin se fait juste après.
         const { data } = await supabase
           .from("rendez_vous")
           .select(
@@ -146,6 +148,7 @@ export default function MesSoignants() {
             photoUrl: med?.photo_url ?? null,
             dernierRdvISO: ligne.date,
           });
+          if (liste.length >= MAX) break; // on ne garde que les 10 plus récents
         }
         setSoignants(liste);
       } catch {
@@ -163,7 +166,7 @@ export default function MesSoignants() {
     // Connexion/déconnexion sans rechargement : on réévalue la visibilité.
     const { data: abo } = supabase.auth.onAuthStateChange(() => {
       setOuvert(false);
-      setVisibles(PAR_TRANCHE);
+      setToutAffiche(false);
       rafraichir();
     });
 
@@ -172,26 +175,6 @@ export default function MesSoignants() {
       abo.subscription.unsubscribe();
     };
   }, []);
-
-  // Défilement infini : révéler la tranche suivante quand la sentinelle entre
-  // dans le champ. Ne s'arme que la liste ouverte et tant qu'il reste à montrer.
-  const observer = useCallback(
-    (noeud: HTMLDivElement | null) => {
-      sentinelle.current = noeud;
-      if (!noeud) return;
-      const io = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) {
-            setVisibles((v) => Math.min(v + PAR_TRANCHE, soignants.length));
-          }
-        },
-        { rootMargin: "200px" }
-      );
-      io.observe(noeud);
-      return () => io.disconnect();
-    },
-    [soignants.length]
-  );
 
   // Rien tant qu'on ne sait pas, ou si ce n'est pas un patient connecté.
   if (!charge || patient !== true) return null;
@@ -229,7 +212,7 @@ export default function MesSoignants() {
         </div>
       ) : (
         <div className="soignants-liste">
-          {soignants.slice(0, visibles).map((s) => (
+          {soignants.slice(0, toutAffiche ? soignants.length : APERCU).map((s) => (
             <Link
               key={s.id}
               href={`/medecin/${s.id}`}
@@ -247,7 +230,18 @@ export default function MesSoignants() {
               </span>
             </Link>
           ))}
-          {visibles < soignants.length && <div ref={observer} className="soignants-sentinelle" aria-hidden />}
+          {!toutAffiche && soignants.length > APERCU && (
+            <button
+              type="button"
+              className="soignants-voir-tous"
+              onClick={() => setToutAffiche(true)}
+            >
+              Voir tous{" "}
+              <span className="fl" aria-hidden>
+                ›
+              </span>
+            </button>
+          )}
         </div>
       )}
     </section>
