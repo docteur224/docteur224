@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   calculerAge,
   capitaliser,
@@ -119,8 +119,14 @@ export function CarteProchainsRdv({
   const jours = [today, ...(prochainAutreJour ? [prochainAutreJour] : [])];
 
   const [jourChoisi, setJourChoisi] = useState(today);
-  const jour = jours.includes(jourChoisi) ? jourChoisi : today;
+  const jour = jourChoisi;
   const [voirPasses, setVoirPasses] = useState(false);
+  // Sélecteur de date libre : on ne propose que la fenêtre réellement chargée
+  // par useAgenda (aujourd'hui → +30 j), sinon on afficherait « aucun RDV »
+  // pour une date dont les rendez-vous ne sont tout simplement pas chargés.
+  const refDate = useRef<HTMLInputElement>(null);
+  const maxISO = versISO(new Date(maintenant.getTime() + 30 * 86400000));
+  const estPreset = jours.includes(jour);
 
   const duJour = actifs
     .filter((r) => r.date === jour)
@@ -142,25 +148,62 @@ export function CarteProchainsRdv({
                 }`}
           </small>
         </div>
-        {jours.length > 1 && (
-          <div className="flex flex-none gap-1 rounded-[11px] bg-bg p-1">
-            {jours.map((j) => (
-              <button
-                key={j}
-                type="button"
-                onClick={() => {
-                  setJourChoisi(j);
+        <div className="flex flex-none items-center gap-1 rounded-[11px] bg-bg p-1">
+          {jours.map((j) => (
+            <button
+              key={j}
+              type="button"
+              onClick={() => {
+                setJourChoisi(j);
+                setVoirPasses(false);
+              }}
+              className={`rounded-[8px] px-[11px] py-[6px] text-[11.5px] font-bold transition-colors ${
+                j === jour ? "bg-white text-blue shadow-sm" : "text-muted hover:text-blue"
+              }`}
+            >
+              {j === today ? "Aujourd'hui" : libelleJour(j)}
+            </button>
+          ))}
+          {/* Choisir une autre date : les RDV de ce jour s'affichent alors. */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Choisir une date"
+              title="Choisir une date"
+              onClick={() => {
+                const input = refDate.current;
+                if (!input) return;
+                try {
+                  input.showPicker();
+                } catch {
+                  input.focus();
+                  input.click();
+                }
+              }}
+              className={`grid h-[27px] w-[30px] place-items-center rounded-[8px] text-[14px] transition-colors ${
+                estPreset ? "text-muted hover:text-blue" : "bg-white text-blue shadow-sm"
+              }`}
+            >
+              📅
+            </button>
+            <input
+              ref={refDate}
+              type="date"
+              value={jour}
+              min={today}
+              max={maxISO}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setJourChoisi(e.target.value);
                   setVoirPasses(false);
-                }}
-                className={`rounded-[8px] px-[11px] py-[6px] text-[11.5px] font-bold transition-colors ${
-                  j === jour ? "bg-white text-blue shadow-sm" : "text-muted hover:text-blue"
-                }`}
-              >
-                {j === today ? "Aujourd'hui" : libelleJour(j)}
-              </button>
-            ))}
+                }
+              }}
+              aria-hidden
+              tabIndex={-1}
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+            />
           </div>
-        )}
+        </div>
       </div>
 
       {chargement ? (

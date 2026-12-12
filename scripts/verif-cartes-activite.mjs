@@ -152,6 +152,25 @@ async function main() {
     const liensM = await m.eval(`[...document.querySelectorAll('a')].map(a => a.getAttribute('href'))`);
     check("médecin : lien agenda correct", liensM.includes("/espace-medecin/agenda"));
     check("médecin : lien messagerie correct", liensM.includes("/espace-medecin/messages"));
+    // Sélecteur de date : bouton présent, input borné, et la carte suit la date choisie.
+    check("médecin : bouton calendrier présent",
+      await m.eval(`!!document.querySelector('button[aria-label="Choisir une date"]')`));
+    const cibleDate = await m.eval(`(() => {
+      const inp = document.querySelector('input[type="date"]');
+      if (!inp) return null;
+      const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      set.call(inp, inp.max);                       // on choisit la borne haute (aujourd'hui + 30 j)
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      return inp.max;
+    })()`);
+    await sleep(600);
+    // Le sous-titre de la carte doit porter le jour/mois de la date choisie.
+    const [, moisCible, jourCible] = (cibleDate || "").split("-");
+    const moisFr = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][Number(moisCible) - 1];
+    const attendu = `${Number(jourCible)} ${moisFr}`;
+    const txtApres = await m.eval(TEXTE);
+    check("médecin : la carte suit la date choisie", txtApres.includes(attendu), `attendu « ${attendu} »`);
     await m.shot("1280-medecin-cartes");
 
     /* ---------- Assistant ---------- */
