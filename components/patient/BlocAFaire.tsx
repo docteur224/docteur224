@@ -6,6 +6,7 @@ import { useConversationsPatient } from "@/lib/conversations";
 import { useMesAvis } from "@/lib/avis";
 import type { RendezVousPatient } from "@/lib/patient";
 import { Squelette } from "@/components/ui/Squelette";
+import PopupDonnerAvis from "@/components/patient/PopupDonnerAvis";
 
 /** Nombre d'actions montrées avant « Voir plus ». */
 const APERCU = 4;
@@ -13,13 +14,15 @@ const APERCU = 4;
 /** Une ligne de la liste « À faire », quelle que soit sa nature. */
 interface Action {
   cle: string;
-  href: string;
   icone: string;
   fondIcone: string;
   titre: string;
   sousTitre: string;
-  /** Pastille de non-lus (messages) ; sinon un chevron. */
+  /** Message : lien vers la conversation ; la pastille porte le nombre de non-lus. */
+  href?: string;
   pastille?: number;
+  /** Avis à donner : ouvre la popup de notation plutôt qu'une navigation. */
+  avis?: { rendezVousId: string; medecinId: string; medecinNom: string };
 }
 
 /*
@@ -41,8 +44,10 @@ export default function BlocAFaire({
   chargementRdvs: boolean;
 }) {
   const { conversations, chargement: chargementConv } = useConversationsPatient(0);
-  const { avis, chargement: chargementAvis } = useMesAvis();
+  const { avis, chargement: chargementAvis, recharger: rechargerAvis } = useMesAvis();
   const [tout, setTout] = useState(false);
+  // Avis en cours de dépôt dans la popup (null = fermée).
+  const [avisOuvert, setAvisOuvert] = useState<Action["avis"] | null>(null);
 
   const chargement = chargementRdvs || chargementConv || chargementAvis;
 
@@ -70,11 +75,11 @@ export default function BlocAFaire({
     })),
     ...aNoter.map((r) => ({
       cle: `avis-${r.id}`,
-      href: `/mes-rendez-vous/${r.id}`,
       icone: "⭐",
       fondIcone: "bg-amber-soft",
       titre: "Donner votre avis",
       sousTitre: `Consultation avec ${r.medecinNom}`,
+      avis: { rendezVousId: r.id, medecinId: r.medecinId, medecinNom: r.medecinNom },
     })),
   ];
 
@@ -96,33 +101,43 @@ export default function BlocAFaire({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          {visibles.map((a) => (
-            <Link
-              key={a.cle}
-              href={a.href}
-              className="flex items-center gap-3 rounded-xl border border-line px-3 py-[11px] transition-colors hover:bg-bg"
-            >
-              <span
-                className={`grid h-9 w-9 flex-none place-items-center rounded-[10px] text-base ${a.fondIcone}`}
-                aria-hidden
-              >
-                {a.icone}
-              </span>
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate text-[13.5px] font-bold text-blue">{a.titre}</strong>
-                <span className="block truncate text-[12px] text-muted">{a.sousTitre}</span>
-              </span>
-              {a.pastille ? (
-                <span className="flex-none rounded-full bg-teal px-2 py-[2px] text-[11px] font-bold text-white">
-                  {a.pastille}
+          {visibles.map((a) => {
+            const classes =
+              "flex items-center gap-3 rounded-xl border border-line px-3 py-[11px] text-left transition-colors hover:bg-bg";
+            const corps = (
+              <>
+                <span
+                  className={`grid h-9 w-9 flex-none place-items-center rounded-[10px] text-base ${a.fondIcone}`}
+                  aria-hidden
+                >
+                  {a.icone}
                 </span>
-              ) : (
-                <span className="flex-none text-lg text-muted-soft" aria-hidden>
-                  ›
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-[13.5px] font-bold text-blue">{a.titre}</strong>
+                  <span className="block truncate text-[12px] text-muted">{a.sousTitre}</span>
                 </span>
-              )}
-            </Link>
-          ))}
+                {a.pastille ? (
+                  <span className="flex-none rounded-full bg-teal px-2 py-[2px] text-[11px] font-bold text-white">
+                    {a.pastille}
+                  </span>
+                ) : (
+                  <span className="flex-none text-lg text-muted-soft" aria-hidden>
+                    ›
+                  </span>
+                )}
+              </>
+            );
+            // Avis à donner : ouvre la popup de notation, pas de navigation.
+            return a.avis ? (
+              <button key={a.cle} type="button" onClick={() => setAvisOuvert(a.avis)} className={classes}>
+                {corps}
+              </button>
+            ) : (
+              <Link key={a.cle} href={a.href ?? "#"} className={classes}>
+                {corps}
+              </Link>
+            );
+          })}
           {reste > 0 && (
             <button
               type="button"
@@ -133,6 +148,16 @@ export default function BlocAFaire({
             </button>
           )}
         </div>
+      )}
+
+      {avisOuvert && (
+        <PopupDonnerAvis
+          rendezVousId={avisOuvert.rendezVousId}
+          medecinId={avisOuvert.medecinId}
+          medecinNom={avisOuvert.medecinNom}
+          onFermer={() => setAvisOuvert(null)}
+          onEnregistre={rechargerAvis}
+        />
       )}
     </div>
   );

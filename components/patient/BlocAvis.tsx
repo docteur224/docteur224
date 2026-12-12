@@ -31,12 +31,16 @@ export default function BlocAvis({
   medecinId,
   medecinNom,
   honore,
+  onEnregistre,
 }: {
   rendezVousId: string;
   medecinId: string;
   medecinNom: string;
   /** Le rendez-vous a-t-il été marqué « honoré » par le médecin ? */
   honore: boolean;
+  /** Appelé après un dépôt ou une modification réussis (ex. : fermer une popup
+   *  et rafraîchir la liste « À faire »). */
+  onEnregistre?: () => void;
 }) {
   const { avis, chargement, recharger } = useMonAvis(rendezVousId);
   const [edition, setEdition] = useState(false);
@@ -75,6 +79,7 @@ export default function BlocAvis({
     }
     setEdition(false);
     recharger();
+    onEnregistre?.();
   }
 
   async function retirer() {
