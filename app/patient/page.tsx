@@ -11,6 +11,7 @@ import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 import { estRdvAVenir } from "@/lib/statuts-rdv";
 import { useMesRendezVous, useProfilConnecte } from "@/lib/patient";
+import { formatDateCourte } from "@/lib/dates";
 
 /*
  * Tableau de bord patient — reproduit l'écran « pat-dash » de la maquette web :
@@ -38,6 +39,13 @@ export default function TableauDeBordPatient() {
     rdvs.filter((r) => r.statut === "honore").map((r) => r.medecinId)
   ).size;
   const prochain = aVenir[0];
+  // Le rendez-vous passé le plus récent, pour la ligne de contexte du KPI.
+  const dernierPasse = [...passes].sort((a, b) =>
+    `${b.date} ${b.heure}`.localeCompare(`${a.date} ${a.heure}`)
+  )[0];
+  const nbHonores = rdvs.filter((r) => r.statut === "honore").length;
+  // « 11:30:00 » → « 11h30 » pour les lignes de contexte.
+  const hhmm = (h: string) => h.slice(0, 5).replace(":", "h");
 
   return (
     <PatientShell>
@@ -156,41 +164,93 @@ export default function TableauDeBordPatient() {
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        {/* KPI « Rendez-vous à venir » : chiffre + prochain RDV en contexte. */}
         <Link
           href="/mes-rendez-vous"
-          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+          className="group flex flex-col rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
         >
-          <span className="text-lg" aria-hidden>
-            📅
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-blue">
-            {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : aVenir.length}
-          </b>
-          <small className="text-xs font-semibold text-muted">RDV à venir</small>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-[11px] bg-teal-soft text-base" aria-hidden>
+              📅
+            </span>
+            <span className="flex-1 text-[13px] font-bold leading-tight text-blue">Rendez-vous à venir</span>
+            <span className="text-lg text-muted-soft transition-transform group-hover:translate-x-0.5" aria-hidden>
+              →
+            </span>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <b className="text-[28px] font-extrabold leading-none tracking-[-0.6px] text-blue">
+              {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : aVenir.length}
+            </b>
+            <span className="text-[12.5px] font-semibold text-muted">à venir</span>
+          </div>
+          <p className="mt-2 truncate text-[12px] text-muted">
+            {chargementRdvs
+              ? " "
+              : prochain
+                ? `Prochain : ${formatDateCourte(prochain.date)} · ${hhmm(prochain.heure)} — ${prochain.medecinNom}`
+                : "Aucun rendez-vous à venir"}
+          </p>
         </Link>
+
+        {/* KPI « Rendez-vous passés » : chiffre + dernier RDV en contexte. */}
         <Link
           href="/mes-rendez-vous?onglet=passes"
-          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+          className="group flex flex-col rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
         >
-          <span className="text-lg" aria-hidden>
-            ✅
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-green">
-            {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : passes.length}
-          </b>
-          <small className="text-xs font-semibold text-muted">RDV passés</small>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-[11px] bg-green-soft text-base" aria-hidden>
+              ✅
+            </span>
+            <span className="flex-1 text-[13px] font-bold leading-tight text-blue">Rendez-vous passés</span>
+            <span className="text-lg text-muted-soft transition-transform group-hover:translate-x-0.5" aria-hidden>
+              →
+            </span>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <b className="text-[28px] font-extrabold leading-none tracking-[-0.6px] text-green">
+              {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : passes.length}
+            </b>
+            <span className="text-[12.5px] font-semibold text-muted">au total</span>
+          </div>
+          <p className="mt-2 truncate text-[12px] text-muted">
+            {chargementRdvs
+              ? " "
+              : dernierPasse
+                ? `Dernier : ${formatDateCourte(dernierPasse.date)} — ${dernierPasse.medecinNom}`
+                : "Aucun rendez-vous passé"}
+          </p>
         </Link>
+
+        {/* KPI « Médecins consultés » : chiffre + nb de consultations honorées. */}
         <a
           href="#mes-soignants-web"
-          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+          className="group flex flex-col rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
         >
-          <span className="text-lg" aria-hidden>
-            👨‍⚕️
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-teal">
-            {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : medecinsConsultes}
-          </b>
-          <small className="text-xs font-semibold text-muted">Médecins consultés</small>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-[11px] bg-teal-soft text-base" aria-hidden>
+              👨‍⚕️
+            </span>
+            <span className="flex-1 text-[13px] font-bold leading-tight text-blue">Médecins consultés</span>
+            <span className="text-lg text-muted-soft transition-transform group-hover:translate-x-0.5" aria-hidden>
+              →
+            </span>
+          </div>
+          <div className="mt-3 flex items-baseline gap-2">
+            <b className="text-[28px] font-extrabold leading-none tracking-[-0.6px] text-teal">
+              {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : medecinsConsultes}
+            </b>
+            <span className="text-[12.5px] font-semibold text-muted">
+              {medecinsConsultes > 1 ? "praticiens" : "praticien"}
+            </span>
+          </div>
+          <p className="mt-2 truncate text-[12px] text-muted">
+            {chargementRdvs
+              ? " "
+              : nbHonores > 0
+                ? `${nbHonores} consultation${nbHonores > 1 ? "s" : ""} honorée${nbHonores > 1 ? "s" : ""}`
+                : "Aucune consultation honorée"}
+          </p>
         </a>
       </div>
 
