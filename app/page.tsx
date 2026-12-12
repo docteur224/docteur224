@@ -369,6 +369,11 @@ export default async function Accueil() {
         </div>
       </section>
 
+      {/* ===== MES SOIGNANTS (patient connecté) ===== */}
+      {/* Île cliente : porte elle-même sa section (largeur + marges) pour ne
+          laisser aucun bloc vide quand elle ne s'affiche pas. */}
+      <MesSoignants variante="web" />
+
       {/* ===== ÉTABLISSEMENTS EN VEDETTE ===== */}
       <section className="border-t border-line bg-white py-[46px]">
         <div className="mx-auto max-w-[1200px] px-[30px]">

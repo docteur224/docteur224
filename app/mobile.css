@@ -388,18 +388,11 @@
   /* Même allure que « Voir tous » (.etv-see-all) : teal, 12px, gras. */
   .soignants-cta { margin-top: 2px; font-size: 12px; font-weight: 800; color: var(--teal); }
 
-  /* Avatars de la liste. */
+  /* Avatars de la liste (forme seule ; taille/dégradé en ligne). */
   .soignants-avatar {
     flex: none;
     border-radius: 50%;
-    object-fit: cover;
     display: block;
-  }
-  .soignants-avatar-initiales {
-    display: grid;
-    place-items: center;
-    color: #fff;
-    font-weight: 800;
   }
 
   /* Liste déroulée — défilement infini. */

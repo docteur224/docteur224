@@ -1858,6 +1858,114 @@ body.mv-overlay-ouvert { overflow: hidden; }
 .etv-see-all:hover,
 .etv-see-all:focus-visible { background: var(--teal-soft); outline: none; }
 
+/* ===== Section « Mes soignants » — version WEB =====
+   Historique des médecins déjà consultés d'un patient connecté. Reprend
+   l'écriture des sections « … en vedette » (en-tête, carte, avatar) pour
+   s'y harmoniser ; cartes simplifiées (avatar + nom + spécialité). */
+.soignants-web-head { margin: 0 2px 20px; }
+.soignants-web-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.soignants-web-sous {
+  margin: 6px 0 0;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 800;
+}
+.soignants-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 920px) {
+  .soignants-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.soignants-web-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 5px 15px rgba(16, 59, 80, 0.04);
+  color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.soignants-web-card:hover,
+.soignants-web-card:focus-visible {
+  border-color: var(--teal);
+  box-shadow: 0 10px 24px rgba(16, 59, 80, 0.09);
+  outline: none;
+}
+.soignants-web-avatar {
+  flex: none;
+  border-radius: 14px;
+  display: block;
+}
+.soignants-web-infos { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.soignants-web-nom {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.soignants-web-spec { color: var(--teal); font-size: 13px; font-weight: 800; }
+.soignants-web-date { color: var(--muted); font-size: 12px; }
+.soignants-web-plus-wrap { margin-top: 22px; display: flex; justify-content: center; }
+.soignants-web-plus {
+  min-height: 42px;
+  padding: 10px 26px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--teal);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.soignants-web-plus .fl { font-size: 20px; line-height: 1; }
+.soignants-web-plus:hover,
+.soignants-web-plus:focus-visible { border-color: var(--teal); background: var(--teal-soft); outline: none; }
+.soignants-web-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  text-align: center;
+}
+.soignants-web-vide .soignants-vide-txt {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.soignants-web-vide .soignants-vide-cta {
+  display: inline-block;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
 /* Carrousel au doigt (mobile), grille dès 700px. */
 .etv-track {
   display: flex;

@@ -24,8 +24,10 @@ import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
  * consultés (une seule requête suffit, on ne garde que ces 10).
  */
 
-/** Nombre de médecins montrés au premier dépliage. */
+/** Nombre de médecins montrés au premier dépliage (mobile). */
 const APERCU = 4;
+/** Idem pour la grille web (2 rangées de 3). */
+const APERCU_WEB = 6;
 /** Plafond : on ne retient que les 10 médecins les plus récemment consultés. */
 const MAX = 10;
 
@@ -68,8 +70,19 @@ function ilYa(iso: string, maintenant = new Date()): string {
   return `Il y a ${a} an${a > 1 ? "s" : ""}`;
 }
 
-/** Avatar : photo si elle existe, sinon initiales sur le dégradé du médecin. */
-function Avatar({ s, taille }: { s: Soignant; taille: number }) {
+/** Deux initiales à partir du nom affiché (« Dr Awa Baldé » → « AB »). */
+function initialesDe(nom: string): string {
+  const mots = nom.replace(/^(Dr|Pr)\s+/, "").split(" ").filter(Boolean);
+  return initialesPour(mots[0] ?? "", mots.at(-1) ?? "");
+}
+
+/**
+ * Avatar : photo si elle existe, sinon initiales sur le dégradé du médecin.
+ * La classe (`soignants-avatar` ronde / `soignants-web-avatar` carrée) porte
+ * seulement la forme ; le reste (taille, dégradé, centrage) est en ligne pour
+ * ne dépendre d'aucune règle CSS propre à un thème ou à un média.
+ */
+function Avatar({ s, taille, className = "soignants-avatar" }: { s: Soignant; taille: number; className?: string }) {
   if (s.photoUrl) {
     return (
       // Photo Cloudinary déjà redimensionnée : next/image n'apporterait rien.
@@ -77,23 +90,32 @@ function Avatar({ s, taille }: { s: Soignant; taille: number }) {
       <img
         src={s.photoUrl}
         alt=""
-        className="soignants-avatar"
-        style={{ width: taille, height: taille }}
+        className={className}
+        style={{ width: taille, height: taille, objectFit: "cover" }}
       />
     );
   }
   return (
     <span
       aria-hidden
-      className="soignants-avatar soignants-avatar-initiales"
-      style={{ width: taille, height: taille, background: gradientPour(s.id), fontSize: Math.round(taille / 3) }}
+      className={className}
+      style={{
+        width: taille,
+        height: taille,
+        background: gradientPour(s.id),
+        fontSize: Math.round(taille / 3),
+        display: "grid",
+        placeItems: "center",
+        color: "#fff",
+        fontWeight: 800,
+      }}
     >
-      {initialesPour(s.nom.replace(/^(Dr|Pr)\s+/, "").split(" ")[0] ?? "", s.nom.split(" ").at(-1) ?? "")}
+      {initialesDe(s.nom)}
     </span>
   );
 }
 
-export default function MesSoignants() {
+export default function MesSoignants({ variante = "mobile" }: { variante?: "mobile" | "web" }) {
   // null = indéterminé (on ne rend rien) ; false = pas un patient connecté ;
   // true = patient connecté (on affiche la section, même sans historique).
   const [patient, setPatient] = useState<boolean | null>(null);
@@ -178,6 +200,67 @@ export default function MesSoignants() {
 
   // Rien tant qu'on ne sait pas, ou si ce n'est pas un patient connecté.
   if (!charge || patient !== true) return null;
+
+  // ===== Version web : grille de cartes, « Voir tous » replie/déplie =====
+  // La section porte sa propre largeur et ses marges pour ne rien laisser
+  // (pas de bloc vide) quand l'île ne rend rien côté serveur.
+  if (variante === "web") {
+    return (
+      <section className="py-[46px]" aria-label="Mes soignants">
+        <div className="mx-auto max-w-[1200px] px-[30px]">
+          <div className="soignants-web-head">
+            <h2>Mes soignants</h2>
+            <p className="soignants-web-sous">Historique</p>
+          </div>
+
+          {soignants.length === 0 ? (
+            <div className="soignants-web-vide">
+              <p className="soignants-vide-txt">
+                Vous n’avez pas encore pris de RDV avec un médecin
+              </p>
+              <Link href="/resultats" className="soignants-vide-cta">
+                Prendre rendez-vous
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="soignants-grid">
+                {soignants.slice(0, toutAffiche ? soignants.length : APERCU_WEB).map((s) => (
+                  <Link
+                    key={s.id}
+                    href={`/medecin/${s.id}`}
+                    className="soignants-web-card"
+                    aria-label={`Reprendre un rendez-vous avec ${s.nom}`}
+                  >
+                    <Avatar s={s} taille={52} className="soignants-web-avatar" />
+                    <span className="soignants-web-infos">
+                      <strong className="soignants-web-nom">{s.nom}</strong>
+                      {s.specialite && <span className="soignants-web-spec">{s.specialite}</span>}
+                      <span className="soignants-web-date">{ilYa(s.dernierRdvISO)}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              {!toutAffiche && soignants.length > APERCU_WEB && (
+                <div className="soignants-web-plus-wrap">
+                  <button
+                    type="button"
+                    className="soignants-web-plus"
+                    onClick={() => setToutAffiche(true)}
+                  >
+                    Voir tous{" "}
+                    <span className="fl" aria-hidden>
+                      ›
+                    </span>
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="soignants" aria-label="Mes soignants">
