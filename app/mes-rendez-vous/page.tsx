@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
@@ -21,8 +22,22 @@ import {
  * ne voit que ses rendez-vous et ceux de ses proches).
  */
 export default function MesRendezVous() {
+  // `useSearchParams` impose une frontière Suspense en rendu statique.
+  return (
+    <Suspense fallback={null}>
+      <Contenu />
+    </Suspense>
+  );
+}
+
+function Contenu() {
+  const parametres = useSearchParams();
   const { rdvs, recharger, chargement } = useMesRendezVous();
-  const [onglet, setOnglet] = useState<"avenir" | "passes">("avenir");
+  // Onglet initial piloté par l'URL (?onglet=passes) : les cartes de stats de
+  // l'accueil ouvrent directement le bon onglet. Valeur par défaut = « à venir ».
+  const [onglet, setOnglet] = useState<"avenir" | "passes">(
+    parametres.get("onglet") === "passes" ? "passes" : "avenir"
+  );
 
   // « À venir » = encore attendu (en attente ou confirmé, heure non passée) ;
   // « Passés » = tout le reste (honoré, non honoré, présent, annulé, ou passé

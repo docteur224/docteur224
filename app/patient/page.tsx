@@ -4,6 +4,7 @@ import Link from "next/link";
 import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
 import CarrouselProchainsRdv from "@/components/patient/CarrouselProchainsRdv";
+import MesSoignants from "@/components/mobile/MesSoignants";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
 import { estRdvAVenir } from "@/lib/statuts-rdv";
@@ -55,18 +56,18 @@ export default function TableauDeBordPatient() {
           <small>Voici un aperçu de vos rendez-vous</small>
         </div>
         <div className="statcards">
-          <div className="sc b1">
+          <Link href="/mes-rendez-vous" className="sc b1">
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : aVenir.length}</b>
             <small>RDV à venir</small>
-          </div>
-          <div className="sc b3">
+          </Link>
+          <Link href="/mes-rendez-vous?onglet=passes" className="sc b3">
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : passes.length}</b>
             <small>RDV passés</small>
-          </div>
-          <div className="sc b2">
+          </Link>
+          <a href="#mes-soignants" className="sc b2">
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : medecinsConsultes}</b>
             <small>Médecins consultés</small>
-          </div>
+          </a>
         </div>
         <div className="pad" style={{ paddingTop: 18 }}>
           <div className="rdv-entete">
@@ -87,6 +88,9 @@ export default function TableauDeBordPatient() {
               rendez-vous — la réservation est gratuite.
             </p>
           )}
+          <div id="mes-soignants" style={{ scrollMarginTop: 72 }}>
+            <MesSoignants />
+          </div>
           <div className="section-t">Accès rapide</div>
           <div className="rqgrid">
             <Link href="/resultats" className="rqcard">
@@ -147,7 +151,10 @@ export default function TableauDeBordPatient() {
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
+        <Link
+          href="/mes-rendez-vous"
+          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+        >
           <span className="text-lg" aria-hidden>
             📅
           </span>
@@ -155,8 +162,11 @@ export default function TableauDeBordPatient() {
             {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : aVenir.length}
           </b>
           <small className="text-xs font-semibold text-muted">RDV à venir</small>
-        </div>
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
+        </Link>
+        <Link
+          href="/mes-rendez-vous?onglet=passes"
+          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+        >
           <span className="text-lg" aria-hidden>
             ✅
           </span>
@@ -164,8 +174,11 @@ export default function TableauDeBordPatient() {
             {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : passes.length}
           </b>
           <small className="text-xs font-semibold text-muted">RDV passés</small>
-        </div>
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
+        </Link>
+        <a
+          href="#mes-soignants-web"
+          className="rounded-2xl border border-line bg-white p-[18px] transition-colors hover:bg-bg"
+        >
           <span className="text-lg" aria-hidden>
             👨‍⚕️
           </span>
@@ -173,7 +186,7 @@ export default function TableauDeBordPatient() {
             {chargementRdvs ? <Squelette className="h-[26px] w-10" /> : medecinsConsultes}
           </b>
           <small className="text-xs font-semibold text-muted">Médecins consultés</small>
-        </div>
+        </a>
       </div>
 
       <div className="mb-4 rounded-2xl border border-line bg-white p-5">
@@ -190,6 +203,10 @@ export default function TableauDeBordPatient() {
             rendez-vous — la réservation est gratuite.
           </p>
         )}
+      </div>
+
+      <div id="mes-soignants-web" className="mb-4 scroll-mt-20">
+        <MesSoignants variante="web" />
       </div>
 
       <div className="rounded-2xl border border-line bg-white p-5">
