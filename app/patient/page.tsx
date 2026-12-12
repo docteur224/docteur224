@@ -193,7 +193,7 @@ export default function TableauDeBordPatient() {
       </div>
 
       <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Raccourcis</h3>
+        <h3 className="mb-[14px] text-[15px] font-extrabold">Accès rapide</h3>
         <div className="flex flex-wrap gap-3">
           <Link
             href="/resultats"
