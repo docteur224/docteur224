@@ -46,8 +46,11 @@ export default function BlocAFaire({
 
   const chargement = chargementRdvs || chargementConv || chargementAvis;
 
-  // Le médecin a répondu et le patient n'a pas encore lu.
-  const messages = conversations.filter((c) => c.nonLus > 0);
+  // Le médecin a répondu et le patient n'a pas encore lu ; du message le plus
+  // récent au plus ancien (`dernierLe` est une date ISO, l'ordre texte suffit).
+  const messages = conversations
+    .filter((c) => c.nonLus > 0)
+    .sort((a, b) => b.dernierLe.localeCompare(a.dernierLe));
   // Consultations honorées dont le patient n'a pas encore déposé d'avis.
   const notes = new Set(avis.map((a) => a.rendezVousId));
   const aNoter = rdvs.filter((r) => r.statut === "honore" && !notes.has(r.id));
