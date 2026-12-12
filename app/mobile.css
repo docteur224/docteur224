@@ -325,6 +325,167 @@
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
   }
 
+  /* ===== Section « Mes soignants » (patient connecté) ===== */
+  .soignants { margin-top: 22px; }
+  .soignants-titre {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--blue-encre);
+  }
+  .soignants-sous {
+    margin-top: 10px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  /* Carte repliée — invite à dérouler l'historique. */
+  .soignants-carte {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    text-align: left;
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 26px rgba(14, 59, 80, 0.08);
+  }
+  .soignants-carte:active { transform: scale(0.995); }
+  .soignants-illus {
+    position: relative;
+    flex: none;
+    width: 118px;
+    display: grid;
+    place-items: center;
+    padding: 16px 10px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .soignants-illus-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(46, 156, 202, 0.18), rgba(46, 156, 202, 0.05));
+  }
+  .soignants-apercu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 8px 18px rgba(14, 59, 80, 0.16);
+  }
+  .soignants-apercu-spec { font-size: 13px; font-weight: 800; color: var(--ink); }
+  .soignants-apercu-date { font-size: 11px; color: var(--muted); }
+  .soignants-corps {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    padding: 4px 2px;
+  }
+  .soignants-h {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    color: var(--blue-encre);
+    line-height: 1.2;
+  }
+  .soignants-p { font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .soignants-cta { margin-top: 2px; font-size: 16px; font-weight: 800; color: var(--blue); }
+
+  /* Avatars partagés (aperçu + liste). */
+  .soignants-avatar {
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+  .soignants-avatar-initiales {
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 800;
+  }
+  .soignants-avatar-vide {
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    border-radius: 50%;
+    background: var(--teal-soft);
+  }
+
+  /* Liste déroulée — défilement infini. */
+  .soignants-liste {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .soignants-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 6px 16px rgba(14, 59, 80, 0.06);
+  }
+  .soignants-item:active { transform: scale(0.994); }
+  .soignants-item-texte {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .soignants-item-nom {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--blue-encre);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .soignants-item-spec { font-size: 13px; color: var(--muted); }
+  .soignants-item-date { font-size: 12px; color: var(--muted); opacity: 0.82; }
+  .soignants-item-go { flex: none; font-size: 22px; font-weight: 800; color: var(--muted); }
+  .soignants-sentinelle { height: 1px; }
+
+  /* État vide — aucun rendez-vous honoré. */
+  .soignants-vide {
+    margin-top: 12px;
+    padding: 24px 18px;
+    border-radius: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+  .soignants-vide-txt { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .soignants-vide-cta {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
   /* ===== étapes ===== */
   .steps { display: flex; flex-direction: column; gap: 10px; }
   .step { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px; }

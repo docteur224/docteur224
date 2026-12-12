@@ -5,6 +5,7 @@ import { JOURS_NOMS, horairesParJour, resumeHeures, resumeJours } from "@/lib/ho
 import { emojiSpecialite } from "@/lib/icones-specialites";
 import { cleGeo, type ReferencesGeo } from "@/lib/carte";
 import { trierParDemande } from "@/lib/catalogue-specialites";
+import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
 
 /*
  * Couche de données publique (remplace lib/mock-data.ts) : lit les vraies
@@ -21,23 +22,8 @@ function clientPublic() {
   );
 }
 
-/** Dégradés d'avatar des maquettes, attribués de façon stable par empreinte. */
-const GRADIENTS = [
-  "linear-gradient(135deg,#E08E45,#C0392B)",
-  "linear-gradient(135deg,#2E9CCA,#15506B)",
-  "linear-gradient(135deg,#16A085,#0E6655)",
-  "linear-gradient(135deg,#6C5CE7,#341F97)",
-  "linear-gradient(135deg,#1E7B45,#15506B)",
-  "linear-gradient(135deg,#7A5BB5,#15506B)",
-];
-
-function empreinte(texte: string): number {
-  let h = 0;
-  for (let i = 0; i < texte.length; i++) h = (Math.imul(h, 31) + texte.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
-
-const gradientPour = (id: string) => GRADIENTS[empreinte(id) % GRADIENTS.length];
+// Dégradés et initiales d'avatar : source unique dans lib/avatar-medecin.ts
+// (partagée avec les îles clientes, qui ne peuvent importer ce module serveur).
 
 interface LigneMedecin {
   id: string;
@@ -118,7 +104,7 @@ function versMedecinUI(ligne: LigneMedecin): MedecinAvecPlages {
     genre: (ligne.genre === "femme" || ligne.genre === "homme" ? ligne.genre : null) as Medecin["genre"],
     prenom,
     nom,
-    initiales: `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase() || "DR",
+    initiales: initialesPour(prenom, nom),
     gradient: gradientPour(ligne.id),
     photoUrl: ligne.photo_url,
     specialite: ligne.specialites?.nom ?? "Médecine générale",

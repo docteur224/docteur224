@@ -9,6 +9,7 @@ import EtablissementsEnVedette from "@/components/site/EtablissementsEnVedette";
 import CarteSoignant from "@/components/site/CarteSoignant";
 import CommentCaMarche from "@/components/site/CommentCaMarche";
 import ProchainRendezVous from "@/components/mobile/ProchainRendezVous";
+import MesSoignants from "@/components/mobile/MesSoignants";
 import RechercheAccueil, {
   RechercheAccueilMobile,
 } from "@/components/site/RechercheAccueil";
@@ -259,6 +260,11 @@ export default async function Accueil() {
             bornesDispo={bornesDispo}
             variante="mobile"
           />
+
+          {/* Section « Mes soignants » : historique des médecins déjà
+              consultés. Île cliente, visible seulement pour un patient
+              connecté (invisible sinon). */}
+          <MesSoignants />
 
           <EtablissementsEnVedette
             vedettes={etablissementsVedette}
