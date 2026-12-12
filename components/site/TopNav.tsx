@@ -36,7 +36,7 @@ export default function TopNav({
       {!minimale && (
         // Six entrées : les trois éditoriales n'apparaissent qu'à partir de
         // lg, sinon la barre déborderait sur une tablette.
-        <div className="ml-2 hidden items-center gap-[18px] md:flex">
+        <div className="mx-auto hidden items-center gap-[18px] md:flex">
           <Link
             href="/"
             className="ui-link py-3 text-[13.5px] font-semibold text-muted hover:text-blue"
@@ -94,7 +94,7 @@ export default function TopNav({
           </Link>
         </div>
       )}
-      <div className="ml-auto flex items-center gap-[14px]">
+      <div className={`flex items-center gap-[14px] ${minimale ? "ml-auto" : ""}`}>
         {/* Ne s'affiche que pour un compte connecté (voir le composant). */}
         <ClocheNotifications />
         {/* Bascule clair/sombre — globale au site, discrète, à droite. */}
