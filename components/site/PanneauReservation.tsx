@@ -99,6 +99,39 @@ export default function PanneauReservation({
   );
 
   const creneaux = chargement ? [] : creneauxJour(jourAffiche);
+  const matin = creneaux.filter((c) => Number(c.heure.slice(0, 2)) < 13);
+  const apresMidi = creneaux.filter((c) => Number(c.heure.slice(0, 2)) >= 13);
+
+  // Grille d'une demi-journée : créneaux ouverts (cliquables) et réservés
+  // (barrés), même rendu que la grille unique d'avant la scission matin /
+  // après-midi.
+  const grille = (liste: typeof creneaux) => (
+    <div className="mt-2 grid grid-cols-3 gap-2">
+      {liste.map((c) =>
+        c.statut === "reserve" ? (
+          <span
+            key={c.heure}
+            className="rounded-[10px] border-[1.5px] border-line bg-white py-[11px] text-center text-[13px] font-bold text-blue line-through opacity-30"
+          >
+            {c.heure}
+          </span>
+        ) : (
+          <button
+            key={c.heure}
+            type="button"
+            onClick={() => setHeure(c.heure)}
+            className={`ui-slot rounded-[10px] border-[1.5px] py-[11px] text-center text-[13px] font-bold ${
+              heure === c.heure
+                ? "ui-slot-sel border-blue bg-blue text-white"
+                : "border-line bg-white text-blue hover:border-teal"
+            }`}
+          >
+            {c.heure}
+          </button>
+        )
+      )}
+    </div>
+  );
 
   return (
     <div className="rounded-[18px] border border-line bg-white p-[22px] shadow-[0_8px_22px_rgba(16,59,80,.06)] lg:sticky lg:top-[86px]">
@@ -113,8 +146,10 @@ export default function PanneauReservation({
           Réservation gratuite
         </span>
       </div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted">Choisissez une date et un horaire disponibles.</span>
+      <p className="mb-3 text-xs text-muted">Choisissez une date et un horaire disponibles.</p>
+
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[13px] font-extrabold">Choisissez une date</span>
         {/* Saut direct à un mois : évite d'enchaîner les clics sur « › ». */}
         <select
           aria-label="Aller à un mois"
@@ -196,43 +231,39 @@ export default function PanneauReservation({
         </button>
       </div>
 
-      {/* Grille des horaires du jour sélectionné (ouverts + réservés barrés) */}
-      <div className="mt-[14px] grid max-h-[300px] grid-cols-3 gap-2 overflow-auto">
-        {creneaux.map((c) =>
-          c.statut === "reserve" ? (
-            <span
-              key={c.heure}
-              className="rounded-[10px] border-[1.5px] border-line bg-white py-[11px] text-center text-[13px] font-bold text-blue line-through opacity-30"
-            >
-              {c.heure}
-            </span>
-          ) : (
-            <button
-              key={c.heure}
-              type="button"
-              onClick={() => setHeure(c.heure)}
-              className={`ui-slot rounded-[10px] border-[1.5px] py-[11px] text-center text-[13px] font-bold ${
-                heure === c.heure
-                  ? "ui-slot-sel border-blue bg-blue text-white"
-                  : "border-line bg-white text-blue hover:border-teal"
-              }`}
-            >
-              {c.heure}
-            </button>
-          )
-        )}
-        {/* Squelette le temps de lire les disponibilités : la grille garde sa
-            hauteur au lieu d'annoncer « Aucun créneau » pendant le chargement. */}
-        {chargement &&
-          Array.from({ length: 9 }, (_, i) => (
+      {/* Horaires du jour sélectionné, scindés matin / après-midi (ouverts +
+          réservés barrés). Une demi-journée sans créneau n'affiche pas son
+          titre ; le message « Aucun créneau » n'apparaît que si la journée
+          entière est vide. */}
+      <div className="mt-[14px] text-[13px] font-extrabold">Choisissez un horaire</div>
+      {chargement ? (
+        // Squelette le temps de lire les disponibilités, plutôt qu'un
+        // « Aucun créneau » trompeur pendant le chargement.
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {Array.from({ length: 9 }, (_, i) => (
             <span key={i} className="ui-skeleton h-[42px]" aria-hidden />
           ))}
-        {!chargement && creneaux.length === 0 && (
-          <p className="col-span-3 py-2 text-center text-xs text-muted">
-            Aucun créneau ce jour — choisissez une autre date.
-          </p>
-        )}
-      </div>
+        </div>
+      ) : creneaux.length === 0 ? (
+        <p className="mt-2 py-2 text-center text-xs text-muted">
+          Aucun créneau ce jour — choisissez une autre date.
+        </p>
+      ) : (
+        <>
+          {matin.length > 0 && (
+            <>
+              <div className="mt-3 text-[13px] font-extrabold">Matin</div>
+              {grille(matin)}
+            </>
+          )}
+          {apresMidi.length > 0 && (
+            <>
+              <div className="mt-3 text-[13px] font-extrabold">Après-midi</div>
+              {grille(apresMidi)}
+            </>
+          )}
+        </>
+      )}
 
       {/* Bouton d'action : inactif tant qu'aucun horaire n'est choisi */}
       {heure ? (
