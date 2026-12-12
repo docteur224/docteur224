@@ -87,7 +87,7 @@ export default function TableauDeBordPatient() {
               rendez-vous — la réservation est gratuite.
             </p>
           )}
-          <div className="section-t">Raccourcis</div>
+          <div className="section-t">Accès rapide</div>
           <div className="rqgrid">
             <Link href="/resultats" className="rqcard">
               <span className="mi" aria-hidden>
