@@ -194,36 +194,51 @@ export default function TableauDeBordPatient() {
 
       <div className="rounded-2xl border border-line bg-white p-5">
         <h3 className="mb-[14px] text-[15px] font-extrabold">Accès rapide</h3>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Link
             href="/resultats"
-            className="pointer-coarse:py-3 rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg"
+            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
           >
-            🔍 Trouver un médecin
+            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+              🔍
+            </span>
+            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Trouver un médecin</b>
           </Link>
           <Link
             href="/mes-rendez-vous"
-            className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg"
+            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
           >
-            📅 Mes rendez-vous
+            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+              📅
+            </span>
+            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes rendez-vous</b>
           </Link>
           <Link
             href="/patient/proches"
-            className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg"
+            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
           >
-            👨‍👩‍👧 Mes proches
+            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+              👨‍👩‍👧
+            </span>
+            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes proches</b>
           </Link>
           <Link
             href="/patient/favoris"
-            className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg"
+            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
           >
-            ♥ Mes favoris
+            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+              ♥
+            </span>
+            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes favoris</b>
           </Link>
           <Link
             href="/patient/documents"
-            className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg"
+            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
           >
-            📄 Mes documents
+            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+              📄
+            </span>
+            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes documents</b>
           </Link>
         </div>
       </div>
