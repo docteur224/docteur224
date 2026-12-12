@@ -573,12 +573,14 @@
   .asa-prow-rdv:active { transform: scale(0.97); }
 
   /* ===== choix du créneau (patient) ===== */
-  .daysel { display: flex; gap: 9px; overflow: auto; padding: 4px 0 6px; }
+  .daysel { display: flex; gap: 6px; overflow: auto; padding: 4px 0 6px; }
   .daysel::-webkit-scrollbar { height: 0; }
-  .day { flex: none; width: 62px; text-align: center; padding: 11px 0; border-radius: 13px; background: var(--card); border: 1px solid var(--line); transition: transform 0.05s, background 0.12s, border-color 0.12s; cursor: pointer; font-family: inherit; }
-  .day small { font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; display: block; }
-  .day b { font-size: 17px; font-weight: 800; display: block; margin-top: 2px; }
-  .day .mois { font-size: 10px; color: var(--muted); }
+  /* Cartes resserrées pour laisser voir ~5 dates ; le scroll et les flèches
+     restent la navigation au-delà. */
+  .day { flex: none; width: 50px; text-align: center; padding: 9px 0; border-radius: 12px; background: var(--card); border: 1px solid var(--line); transition: transform 0.05s, background 0.12s, border-color 0.12s; cursor: pointer; font-family: inherit; }
+  .day small { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; display: block; }
+  .day b { font-size: 16px; font-weight: 800; display: block; margin-top: 1px; }
+  .day .mois { font-size: 9.5px; color: var(--muted); }
   .day.on { background: var(--blue); border-color: var(--blue); }
   .day.on small, .day.on b, .day.on .mois { color: #fff; }
   .day.off { opacity: 0.4; pointer-events: none; }

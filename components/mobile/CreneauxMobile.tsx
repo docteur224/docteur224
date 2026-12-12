@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  MOIS_ABREGES,
+  depuisISO,
   joursACharger,
   moisDeLHorizon,
   nbJoursAffichables,
@@ -176,7 +178,13 @@ export default function CreneauxMobile({
             >
               <small>{j.labelJour}</small>
               <b>{j.numero}</b>
-              <span className="mois">{j.mois}</span>
+              {/* Mois abrégé (« déc. ») pour que 5 dates tiennent dans le
+                  bandeau ; MOIS_ABREGES distingue juin/juil. contrairement à
+                  un simple slice. Abrégé à l'affichage, le web garde le mois
+                  complet. */}
+              <span className="mois">
+                {MOIS_ABREGES[depuisISO(j.iso).getMonth()].toLowerCase()}.
+              </span>
             </button>
             );
           })}
@@ -194,6 +202,9 @@ export default function CreneauxMobile({
           >
             ›
           </button>
+        </div>
+        <div className="section-t" style={{ marginTop: 14 }}>
+          Choisissez un horaire
         </div>
         <div className="section-t">Matin</div>
         {grille(matin)}
