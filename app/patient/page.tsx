@@ -67,14 +67,17 @@ export default function TableauDeBordPatient() {
         </div>
         <div className="statcards">
           <Link href="/mes-rendez-vous" className="sc b1">
+            <span className="mi" aria-hidden>📅</span>
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : aVenir.length}</b>
             <small>RDV à venir</small>
           </Link>
           <Link href="/mes-rendez-vous?onglet=passes" className="sc b3">
+            <span className="mi" aria-hidden>✅</span>
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : passes.length}</b>
             <small>RDV passés</small>
           </Link>
           <a href="#mes-soignants" className="sc b2">
+            <span className="mi" aria-hidden>👨‍⚕️</span>
             <b>{chargementRdvs ? <Squelette className="mx-auto h-[18px] w-8" /> : medecinsConsultes}</b>
             <small>Médecins consultés</small>
           </a>
@@ -103,6 +106,9 @@ export default function TableauDeBordPatient() {
           </div>
           <div id="mes-soignants" style={{ scrollMarginTop: 72 }}>
             <MesSoignants />
+          </div>
+          <div className="mt-4">
+            <BlocDerniersDocuments />
           </div>
           <div className="section-t">Accès rapide</div>
           <div className="rqgrid">

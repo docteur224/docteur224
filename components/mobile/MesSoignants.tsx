@@ -358,8 +358,7 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
 
   return (
     <section className="soignants" aria-label="Mes soignants">
-      <h3 className="soignants-titre">Mes soignants</h3>
-      <div className="soignants-sous">Historique</div>
+      <h3 className="section-t">Mes soignants (Historique)</h3>
 
       {!ouvert ? (
         <button

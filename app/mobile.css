@@ -861,7 +861,9 @@
   .statcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 18px 0; }
   .statcards.inpad { padding-left: 0; padding-right: 0; }
   .statcards.two { grid-template-columns: repeat(2, 1fr); }
-  .sc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 11px; text-align: center; }
+  .sc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 10px; text-align: center; }
+  /* Tuile d'icône des cartes KPI (accueil patient) : suit la charte. */
+  .statcards .mi { width: 36px; height: 36px; border-radius: 11px; background: var(--teal-soft); display: grid; place-items: center; font-size: 16px; margin: 0 auto 8px; }
   .sc b { font-size: 21px; font-weight: 800; display: block; letter-spacing: -0.5px; }
   .sc.b1 b { color: var(--blue-encre); }
   .sc.b2 b { color: var(--amber); }
