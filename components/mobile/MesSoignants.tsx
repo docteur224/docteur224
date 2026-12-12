@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { compteConnecte } from "@/lib/patient";
 import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
@@ -26,8 +26,6 @@ import { gradientPour, initialesPour } from "@/lib/avatar-medecin";
 
 /** Nombre de médecins montrés au premier dépliage (mobile). */
 const APERCU = 4;
-/** Idem pour la grille web (2 rangées de 3). */
-const APERCU_WEB = 6;
 /** Plafond : on ne retient que les 10 médecins les plus récemment consultés. */
 const MAX = 10;
 
@@ -124,6 +122,38 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
   const [ouvert, setOuvert] = useState(false);
   const [toutAffiche, setToutAffiche] = useState(false);
 
+  // Carrousel web : position dans la piste pour (dés)activer les flèches.
+  const pisteRef = useRef<HTMLDivElement | null>(null);
+  const [peutGauche, setPeutGauche] = useState(false);
+  const [peutDroite, setPeutDroite] = useState(false);
+
+  const majFleches = useCallback(() => {
+    const el = pisteRef.current;
+    if (!el) {
+      setPeutGauche(false);
+      setPeutDroite(false);
+      return;
+    }
+    setPeutGauche(el.scrollLeft > 4);
+    setPeutDroite(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  const faireDefiler = useCallback((sens: 1 | -1) => {
+    const el = pisteRef.current;
+    if (!el) return;
+    el.scrollBy({ left: sens * Math.max(el.clientWidth * 0.8, 300), behavior: "smooth" });
+  }, []);
+
+  // La piste n'existe qu'une fois chargée, côté web, avec des cartes. On
+  // réévalue l'état des flèches à l'apparition et au redimensionnement.
+  useEffect(() => {
+    if (variante !== "web") return;
+    majFleches();
+    const surResize = () => majFleches();
+    window.addEventListener("resize", surResize);
+    return () => window.removeEventListener("resize", surResize);
+  }, [variante, soignants, charge, patient, majFleches]);
+
   useEffect(() => {
     let actif = true;
     const supabase = creerClientNavigateur();
@@ -201,16 +231,41 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
   // Rien tant qu'on ne sait pas, ou si ce n'est pas un patient connecté.
   if (!charge || patient !== true) return null;
 
-  // ===== Version web : grille de cartes, « Voir tous » replie/déplie =====
+  // ===== Version web : carrousel horizontal (peek + flèches) =====
   // La section porte sa propre largeur et ses marges pour ne rien laisser
-  // (pas de bloc vide) quand l'île ne rend rien côté serveur.
+  // (pas de bloc vide) quand l'île ne rend rien côté serveur. Le défilement
+  // révèle tous les médecins (plafonnés à 10) : pas de bouton « Voir tous ».
   if (variante === "web") {
     return (
       <section className="py-[46px]" aria-label="Mes soignants">
         <div className="mx-auto max-w-[1200px] px-[30px]">
           <div className="soignants-web-head">
-            <h2>Mes soignants</h2>
-            <p className="soignants-web-sous">Historique</p>
+            <div>
+              <h2>Mes soignants</h2>
+              <p className="soignants-web-sous">Historique</p>
+            </div>
+            {(peutGauche || peutDroite) && (
+              <div className="soignants-web-fleches">
+                <button
+                  type="button"
+                  className="soignants-web-fleche"
+                  onClick={() => faireDefiler(-1)}
+                  disabled={!peutGauche}
+                  aria-label="Médecins précédents"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="soignants-web-fleche"
+                  onClick={() => faireDefiler(1)}
+                  disabled={!peutDroite}
+                  aria-label="Médecins suivants"
+                >
+                  ›
+                </button>
+              </div>
+            )}
           </div>
 
           {soignants.length === 0 ? (
@@ -223,39 +278,28 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
               </Link>
             </div>
           ) : (
-            <>
-              <div className="soignants-grid">
-                {soignants.slice(0, toutAffiche ? soignants.length : APERCU_WEB).map((s) => (
-                  <Link
-                    key={s.id}
-                    href={`/medecin/${s.id}`}
-                    className="soignants-web-card"
-                    aria-label={`Reprendre un rendez-vous avec ${s.nom}`}
-                  >
-                    <Avatar s={s} taille={52} className="soignants-web-avatar" />
-                    <span className="soignants-web-infos">
-                      <strong className="soignants-web-nom">{s.nom}</strong>
-                      {s.specialite && <span className="soignants-web-spec">{s.specialite}</span>}
-                      <span className="soignants-web-date">{ilYa(s.dernierRdvISO)}</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-              {!toutAffiche && soignants.length > APERCU_WEB && (
-                <div className="soignants-web-plus-wrap">
-                  <button
-                    type="button"
-                    className="soignants-web-plus"
-                    onClick={() => setToutAffiche(true)}
-                  >
-                    Voir tous{" "}
-                    <span className="fl" aria-hidden>
-                      ›
-                    </span>
-                  </button>
-                </div>
-              )}
-            </>
+            <div
+              className="soignants-track"
+              ref={pisteRef}
+              onScroll={majFleches}
+              aria-label="Mes soignants"
+            >
+              {soignants.map((s) => (
+                <Link
+                  key={s.id}
+                  href={`/medecin/${s.id}`}
+                  className="soignants-web-card soignants-track-card"
+                  aria-label={`Reprendre un rendez-vous avec ${s.nom}`}
+                >
+                  <Avatar s={s} taille={52} className="soignants-web-avatar" />
+                  <span className="soignants-web-infos">
+                    <strong className="soignants-web-nom">{s.nom}</strong>
+                    {s.specialite && <span className="soignants-web-spec">{s.specialite}</span>}
+                    <span className="soignants-web-date">{ilYa(s.dernierRdvISO)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           )}
         </div>
       </section>

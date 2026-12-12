@@ -1862,7 +1862,13 @@ body.mv-overlay-ouvert { overflow: hidden; }
    Historique des médecins déjà consultés d'un patient connecté. Reprend
    l'écriture des sections « … en vedette » (en-tête, carte, avatar) pour
    s'y harmoniser ; cartes simplifiées (avatar + nom + spécialité). */
-.soignants-web-head { margin: 0 2px 20px; }
+.soignants-web-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 2px 18px;
+}
 .soignants-web-head h2 {
   margin: 0;
   color: var(--ink);
@@ -1877,13 +1883,43 @@ body.mv-overlay-ouvert { overflow: hidden; }
   font-size: 13px;
   font-weight: 800;
 }
-.soignants-grid {
+/* Flèches de navigation du carrousel (desktop : scroll souris peu pratique). */
+.soignants-web-fleches { flex: none; display: flex; gap: 8px; }
+.soignants-web-fleche {
+  width: 38px;
+  height: 38px;
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--teal);
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
 }
-@media (max-width: 920px) {
-  .soignants-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.soignants-web-fleche:hover:not(:disabled),
+.soignants-web-fleche:focus-visible { border-color: var(--teal); background: var(--teal-soft); outline: none; }
+.soignants-web-fleche:disabled { opacity: 0.4; cursor: default; }
+/* Piste horizontale : une rangée, la carte suivante « dépasse » au bord
+   (flex-basis fixe) pour signaler qu'on peut faire défiler. */
+.soignants-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* marge verticale pour ne pas rogner l'ombre des cartes au survol */
+  padding: 4px 2px 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.soignants-track::-webkit-scrollbar { display: none; }
+.soignants-track-card {
+  flex: 0 0 320px;
+  scroll-snap-align: start;
 }
 .soignants-web-card {
   display: flex;
@@ -1919,26 +1955,6 @@ body.mv-overlay-ouvert { overflow: hidden; }
 }
 .soignants-web-spec { color: var(--teal); font-size: 13px; font-weight: 800; }
 .soignants-web-date { color: var(--muted); font-size: 12px; }
-.soignants-web-plus-wrap { margin-top: 22px; display: flex; justify-content: center; }
-.soignants-web-plus {
-  min-height: 42px;
-  padding: 10px 26px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--teal);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-.soignants-web-plus .fl { font-size: 20px; line-height: 1; }
-.soignants-web-plus:hover,
-.soignants-web-plus:focus-visible { border-color: var(--teal); background: var(--teal-soft); outline: none; }
 .soignants-web-vide {
   display: flex;
   flex-direction: column;
