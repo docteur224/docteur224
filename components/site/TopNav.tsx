@@ -44,18 +44,18 @@ export default function TopNav({
             Accueil
           </Link>
           <Link
+            href="/a-propos"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
+          >
+            À propos
+          </Link>
+          <Link
             href="/resultats"
             className={`ui-link py-3 text-[16px] font-semibold hover:text-blue ${
               lienActif === "trouver" ? "text-blue" : "text-muted"
             }`}
           >
             Trouver un médecin
-          </Link>
-          <Link
-            href="/a-propos"
-            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
-          >
-            À propos
           </Link>
           <Link
             href="/conseils-sante"
