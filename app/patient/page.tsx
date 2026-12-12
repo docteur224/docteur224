@@ -90,6 +90,9 @@ export default function TableauDeBordPatient() {
               rendez-vous — la réservation est gratuite.
             </p>
           )}
+          <div className="mt-4">
+            <BlocAFaire rdvs={rdvs} chargementRdvs={chargementRdvs} />
+          </div>
           <div id="mes-soignants" style={{ scrollMarginTop: 72 }}>
             <MesSoignants />
           </div>
