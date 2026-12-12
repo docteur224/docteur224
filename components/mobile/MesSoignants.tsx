@@ -113,7 +113,7 @@ function Avatar({ s, taille, className = "soignants-avatar" }: { s: Soignant; ta
   );
 }
 
-export default function MesSoignants({ variante = "mobile" }: { variante?: "mobile" | "web" }) {
+export default function MesSoignants({ variante = "mobile" }: { variante?: "mobile" | "web" | "carte" }) {
   // null = indéterminé (on ne rend rien) ; false = pas un patient connecté ;
   // true = patient connecté (on affiche la section, même sans historique).
   const [patient, setPatient] = useState<boolean | null>(null);
@@ -230,6 +230,56 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
 
   // Rien tant qu'on ne sait pas, ou si ce n'est pas un patient connecté.
   if (!charge || patient !== true) return null;
+
+  // ===== Variante « carte » : liste verticale dans une carte (dashboard web) =====
+  // Même donnée que les autres variantes, présentée comme les autres blocs du
+  // tableau de bord : une carte blanche, un titre, puis la liste des médecins
+  // consultés (plafonnée à 10), chacun cliquable vers sa fiche.
+  if (variante === "carte") {
+    return (
+      <div className="rounded-2xl border border-line bg-white p-5">
+        <h3 className="mb-[14px] text-[15px] font-extrabold">Mes soignants</h3>
+        {soignants.length === 0 ? (
+          <div className="py-2 text-center">
+            <p className="mb-3 text-[13px] text-muted">
+              Vous n’avez pas encore pris de RDV avec un médecin
+            </p>
+            <Link
+              href="/resultats"
+              className="inline-block rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover"
+            >
+              Prendre rendez-vous
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col">
+            {soignants.map((s) => (
+              <Link
+                key={s.id}
+                href={`/medecin/${s.id}`}
+                className="-mx-2 flex items-center gap-3 rounded-lg border-b border-line px-2 py-3 transition-colors last:border-b-0 hover:bg-bg"
+                aria-label={`Reprendre un rendez-vous avec ${s.nom}`}
+              >
+                <Avatar s={s} taille={44} />
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-[14px] font-bold">{s.nom}</strong>
+                  {s.specialite && (
+                    <span className="block truncate text-[12px] text-muted">{s.specialite}</span>
+                  )}
+                </span>
+                <span className="whitespace-nowrap text-[12px] text-muted">
+                  {ilYa(s.dernierRdvISO)}
+                </span>
+                <span className="text-lg text-muted-soft" aria-hidden>
+                  ›
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   // ===== Version web : carrousel horizontal (peek + flèches) =====
   // La section porte sa propre largeur et ses marges pour ne rien laisser

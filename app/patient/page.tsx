@@ -206,7 +206,7 @@ export default function TableauDeBordPatient() {
       </div>
 
       <div id="mes-soignants-web" className="mb-4 scroll-mt-20">
-        <MesSoignants variante="web" />
+        <MesSoignants variante="carte" />
       </div>
 
       <div className="rounded-2xl border border-line bg-white p-5">
