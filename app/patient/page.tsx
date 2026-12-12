@@ -4,6 +4,8 @@ import Link from "next/link";
 import PatientShell from "@/components/patient/PatientShell";
 import CarteRdv from "@/components/patient/CarteRdv";
 import CarrouselProchainsRdv from "@/components/patient/CarrouselProchainsRdv";
+import BlocAFaire from "@/components/patient/BlocAFaire";
+import BlocDerniersDocuments from "@/components/patient/BlocDerniersDocuments";
 import MesSoignants from "@/components/mobile/MesSoignants";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
@@ -189,75 +191,106 @@ export default function TableauDeBordPatient() {
         </a>
       </div>
 
-      <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Votre prochain rendez-vous</h3>
-        {chargementRdvs ? (
-          <Squelette className="h-[108px] rounded-2xl" />
-        ) : prochain ? (
-          <div className="[&>div]:mb-0">
-            <CarteRdv rdv={prochain} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {/* ----- Colonne gauche : prochain RDV, puis la liste des RDV à venir ----- */}
+        <div className="flex flex-col gap-4">
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <h3 className="mb-[14px] text-[15px] font-extrabold">Votre prochain rendez-vous</h3>
+            {chargementRdvs ? (
+              <Squelette className="h-[108px] rounded-2xl" />
+            ) : prochain ? (
+              <div className="[&>div]:mb-0">
+                <CarteRdv rdv={prochain} />
+              </div>
+            ) : (
+              <div className="py-2 text-center">
+                <p className="text-[14px] font-bold text-blue">Aucun rendez-vous à venir</p>
+                <p className="mt-1 text-[13px] text-muted">
+                  Trouvez un médecin et réservez en quelques clics.
+                </p>
+                <Link
+                  href="/resultats"
+                  className="mt-3 inline-block rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover"
+                >
+                  Prendre un rendez-vous
+                </Link>
+              </div>
+            )}
           </div>
-        ) : (
-          <p className="text-[13px] leading-relaxed text-muted">
-            Aucun rendez-vous à venir. Lancez une recherche pour réserver votre premier
-            rendez-vous — la réservation est gratuite.
-          </p>
-        )}
-      </div>
 
-      <div id="mes-soignants-web" className="mb-4 scroll-mt-20">
-        <MesSoignants variante="carte" />
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Accès rapide</h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Link
-            href="/resultats"
-            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
-              🔍
-            </span>
-            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Trouver un médecin</b>
-          </Link>
-          <Link
-            href="/mes-rendez-vous"
-            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
-              📅
-            </span>
-            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes rendez-vous</b>
-          </Link>
-          <Link
-            href="/patient/proches"
-            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
-              👨‍👩‍👧
-            </span>
-            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes proches</b>
-          </Link>
-          <Link
-            href="/patient/favoris"
-            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
-              ♥
-            </span>
-            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes favoris</b>
-          </Link>
-          <Link
-            href="/patient/documents"
-            className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
-              📄
-            </span>
-            <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes documents</b>
-          </Link>
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <div className="mb-[14px] flex items-center justify-between gap-3">
+              <h3 className="text-[15px] font-extrabold">Mes rendez-vous à venir</h3>
+              <Link href="/mes-rendez-vous" className="text-[13px] font-bold text-teal hover:underline">
+                Tout voir
+              </Link>
+            </div>
+            {chargementRdvs ? (
+              <Squelette className="h-[80px] rounded-2xl" />
+            ) : aVenir.length === 0 ? (
+              <p className="py-1 text-[13px] text-muted">Aucun rendez-vous à venir.</p>
+            ) : (
+              <div className="flex flex-col gap-3 [&>div]:mb-0">
+                {aVenir.slice(0, 4).map((rdv) => (
+                  <CarteRdv key={rdv.id} rdv={rdv} />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* ----- Colonne droite : à faire, accès rapide, derniers documents ----- */}
+        <div className="flex flex-col gap-4">
+          <BlocAFaire rdvs={rdvs} chargementRdvs={chargementRdvs} />
+
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <h3 className="mb-[14px] text-[15px] font-extrabold">Accès rapide</h3>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Link
+                href="/resultats"
+                className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+                  🔍
+                </span>
+                <b className="text-[12.5px] font-extrabold leading-tight text-blue">Trouver un médecin</b>
+              </Link>
+              <Link
+                href="/mes-rendez-vous"
+                className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+                  📅
+                </span>
+                <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes rendez-vous</b>
+              </Link>
+              <Link
+                href="/patient/proches"
+                className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+                  👨‍👩‍👧
+                </span>
+                <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes proches</b>
+              </Link>
+              <Link
+                href="/patient/favoris"
+                className="flex flex-col items-center gap-[10px] rounded-2xl border-[1.5px] border-line bg-white p-4 text-center transition-colors hover:bg-bg"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-[13px] bg-teal-soft text-xl" aria-hidden>
+                  ♥
+                </span>
+                <b className="text-[12.5px] font-extrabold leading-tight text-blue">Mes favoris</b>
+              </Link>
+            </div>
+          </div>
+
+          <BlocDerniersDocuments />
+        </div>
+      </div>
+
+      <div id="mes-soignants-web" className="mt-4 scroll-mt-20">
+        <MesSoignants variante="carte" />
       </div>
       </div>
     </PatientShell>
