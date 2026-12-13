@@ -119,7 +119,15 @@ export default function PanneauReservation({
           <button
             key={c.heure}
             type="button"
-            onClick={() => setHeure(c.heure)}
+            onClick={() => {
+              // Figer le jour RÉELLEMENT affiché : aujourd'hui pouvait être
+              // vide, auquel cas jourAffiche a glissé vers le premier jour
+              // garni sans toucher jourISO. Sans ça, choisir une heure fait
+              // retomber jourAffiche sur aujourd'hui (le garde `heure`), la
+              // grille se vide et le lien part sur la mauvaise date.
+              setJourISO(jourAffiche);
+              setHeure(c.heure);
+            }}
             className={`ui-slot rounded-[10px] border-[1.5px] py-[11px] text-center text-[13px] font-bold ${
               heure === c.heure
                 ? "ui-slot-sel border-blue bg-blue text-white"
