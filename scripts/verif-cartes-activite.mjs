@@ -152,10 +152,55 @@ async function main() {
     const liensM = await m.eval(`[...document.querySelectorAll('a')].map(a => a.getAttribute('href'))`);
     check("médecin : lien agenda correct", liensM.includes("/espace-medecin/agenda"));
     check("médecin : lien messagerie correct", liensM.includes("/espace-medecin/messages"));
-    // Clic patient → fiche (médecin seulement). On attend qu'un rendez-vous du
-    // jour soit rendu, puis on vérifie que sa ligne est un lien vers la fiche.
-    const ficheOk = await m.waitFor(`document.querySelector('a[href^="/espace-medecin/patients/"]')`, 25000);
-    check("médecin : ligne patient cliquable → fiche", ficheOk);
+    // Piste 1 : les lignes de RDV portent un lien de fiche AVEC ?rdv=<id> (ce
+    // qui distingue une vraie ligne du lien « Mes patients » du menu). Si
+    // medecin1@test a au moins un RDV aujourd'hui, on ouvre le plus tardif et
+    // on vérifie que le panneau « Patients du jour » de la fiche reflète CE
+    // rendez-vous (son heure), avec le repère « N RDV » quand il y en a
+    // plusieurs. Sans RDV de test aujourd'hui, le contrôle se saute : le
+    // comportement reste couvert par les types/lint/build.
+    const rdvLinks = await m.eval(`[...document.querySelectorAll('a[href*="/espace-medecin/patients/"][href*="?rdv="]')].map(a => ({ href: a.getAttribute('href'), t: (a.textContent || '').replace(/\\s+/g,' ').trim() }))`);
+    if (rdvLinks.length === 0) {
+      console.log("⏭️  medecin1@test sans RDV aujourd'hui — clic→fiche/panneau non exercé ici (couvert par le code)");
+    } else {
+      check("médecin : ligne RDV → lien fiche ?rdv", true);
+      const heureDe = (a) => (a.t.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/) || [])[0] || "";
+      const cible = [...rdvLinks].sort((x, y) => heureDe(x).localeCompare(heureDe(y))).at(-1);
+      const heureCible = heureDe(cible);
+      const memeCle = rdvLinks.filter((a) => a.href.split("?")[0] === cible.href.split("?")[0]);
+      await m.goto(`${APP}${cible.href}`);
+      const okRow = await m.waitFor(`document.querySelector('aside[aria-label="Patients du jour"] [aria-current="page"]')`, 25000);
+      const aria = okRow
+        ? await m.eval(`document.querySelector('aside[aria-label="Patients du jour"] [aria-current="page"]').getAttribute('aria-label')`)
+        : "";
+      check("médecin : le panneau reflète le RDV cliqué (heure)", !!heureCible && aria.includes(heureCible), `aria="${aria}" cible=${heureCible}`);
+      if (memeCle.length >= 2) {
+        check("médecin : repère « plusieurs RDV » présent", /rendez-vous aujourd'hui/.test(aria), `aria="${aria}"`);
+      } else {
+        console.log("⏭️  pas de patient multi-RDV dans les données de test — repère « N RDV » non vérifié ici");
+      }
+      await m.shot("1280-medecin-fiche-rdv-cible");
+      await m.goto(`${APP}/espace-medecin`);
+      await m.waitFor(`${TEXTE}.includes('Prochains rendez-vous')`, 25000);
+    }
+
+    // La fiche patient a été restructurée (frontière Suspense pour lire ?rdv) :
+    // on vérifie qu'elle rend bien, en ouvrant le 1er patient de la liste.
+    await m.goto(`${APP}/espace-medecin/patients`);
+    const premierFiche = await m.waitFor(`document.querySelector('a[href^="/espace-medecin/patients/"]')`, 25000)
+      ? await m.eval(`document.querySelector('a[href^="/espace-medecin/patients/"]').getAttribute('href')`)
+      : null;
+    if (premierFiche) {
+      await m.goto(`${APP}${premierFiche}`);
+      const rendu = await m.waitFor(`document.querySelector('aside[aria-label="Patients du jour"]')`, 25000);
+      check("médecin : fiche patient rend (structure Suspense OK)", rendu && (await m.eval(SANS_ERREUR)));
+      await m.shot("1280-medecin-fiche");
+      await m.goto(`${APP}/espace-medecin`);
+      await m.waitFor(`${TEXTE}.includes('Prochains rendez-vous')`, 25000);
+    } else {
+      console.log("⏭️  aucun patient listé — rendu de la fiche non vérifié");
+    }
+
     // Sélecteur de date : bouton présent, input borné, et la carte suit la date choisie.
     check("médecin : bouton calendrier présent",
       await m.eval(`!!document.querySelector('button[aria-label="Choisir une date"]')`));

@@ -115,10 +115,11 @@ export function CarteProchainsRdv({
   demandesEnAttente: number;
   lienAgenda: string;
   chargement: boolean;
-  /** Construit l'URL de la fiche d'un patient à partir de sa clé de dossier.
-   *  Fourni par le médecin seulement : sans lui, les lignes ne sont pas
-   *  cliquables (l'assistant n'a pas accès aux dossiers). */
-  lienFiche?: (cle: string) => string;
+  /** Construit l'URL de la fiche d'un patient à partir de son rendez-vous
+   *  (clé de dossier + id du RDV cliqué). Fourni par le médecin seulement :
+   *  sans lui, les lignes ne sont pas cliquables (l'assistant n'a pas accès
+   *  aux dossiers). */
+  lienFiche?: (rdv: RdvAgenda) => string;
 }) {
   const today = versISO(new Date());
   const maintenant = new Date();
@@ -246,13 +247,13 @@ export function CarteProchainsRdv({
               </button>
               {voirPasses &&
                 passes.map((r) => (
-                  <LigneRdv key={r.id} rdv={r} passe href={lienFiche?.(r.cle)} />
+                  <LigneRdv key={r.id} rdv={r} passe href={lienFiche?.(r)} />
                 ))}
             </>
           )}
 
           {aVenir.map((r) => (
-            <LigneRdv key={r.id} rdv={r} href={lienFiche?.(r.cle)} />
+            <LigneRdv key={r.id} rdv={r} href={lienFiche?.(r)} />
           ))}
           {aVenir.length === 0 && passes.length === 0 && (
             <p className="px-5 py-[14px] text-[13px] text-muted">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { creerRessourceSession } from "@/lib/ressource-session";
 import {
@@ -561,21 +561,40 @@ export interface PatientDuJour {
   dateNaissance: string | null;
   statut: RdvAgenda["statut"];
   gradient: string;
+  /** Nombre de rendez-vous du patient aujourd'hui (≥ 1). */
+  nbRdv: number;
+}
+
+/** Une ligne brute de la journée, avant dédoublonnage par patient. */
+interface LignePatientJour {
+  cle: string;
+  rdvId: string;
+  heure: string;
+  nom: string;
+  prenom: string;
+  dateNaissance: string | null;
+  statut: RdvAgenda["statut"];
 }
 
 /**
  * Patients ayant rendez-vous aujourd'hui avec le praticien, dans l'ordre de
  * la journée. Lecture seule, sur la même sélection que l'agenda — mêmes
  * règles d'accès, rien de nouveau côté base. Les rendez-vous annulés sont
- * écartés ; un patient vu deux fois dans la journée n'apparaît qu'une fois,
- * à son premier horaire. La liste se relit quand l'onglet redevient
- * visible : la journée bouge (ajouts du secrétariat, annulations).
+ * écartés ; un patient vu plusieurs fois dans la journée n'apparaît qu'une
+ * fois. La ligne porte alors `nbRdv` (combien de RDV ce jour) et, par défaut,
+ * son PREMIER horaire — sauf si `rdvActif` désigne l'un de ses rendez-vous :
+ * la ligne montre alors CE rendez-vous (l'heure réellement ouverte depuis une
+ * carte de tableau de bord), au lieu d'écraser le choix sur le plus matinal.
+ * La liste se relit quand l'onglet redevient visible : la journée bouge.
  */
-export function usePatientsDuJour(medecinId: string | undefined): {
+export function usePatientsDuJour(
+  medecinId: string | undefined,
+  rdvActif?: string
+): {
   patients: PatientDuJour[];
   chargement: boolean;
 } {
-  const [charge, setCharge] = useState<{ cle: string; patients: PatientDuJour[] } | null>(null);
+  const [charge, setCharge] = useState<{ cle: string; lignes: LignePatientJour[] } | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${medecinId ?? ""}|${version}`;
 
@@ -599,19 +618,16 @@ export function usePatientsDuJour(medecinId: string | undefined): {
       .order("heure")
       .then(({ data }) => {
         if (!actif) return;
-        const vus = new Set<string>();
-        const liste: PatientDuJour[] = [];
+        const lignes: LignePatientJour[] = [];
         for (const l of (data ?? []) as unknown as LigneRdvPro[]) {
           const r = versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) });
-          if (vus.has(r.cle)) continue;
-          vus.add(r.cle);
           const u = l.patients?.utilisateurs;
           const [prenom, nom] = l.proches
             ? [l.proches.prenom, l.proches.nom]
             : l.patients_sans_compte
               ? [l.patients_sans_compte.prenom, l.patients_sans_compte.nom]
               : [u?.prenom ?? "", u?.nom ?? ""];
-          liste.push({
+          lignes.push({
             cle: r.cle,
             rdvId: r.id,
             heure: r.heure,
@@ -619,18 +635,41 @@ export function usePatientsDuJour(medecinId: string | undefined): {
             prenom: prenom ?? "",
             dateNaissance: r.dateNaissance,
             statut: r.statut,
-            gradient: gradientPour(r.cle),
           });
         }
-        setCharge({ cle, patients: liste });
+        setCharge({ cle, lignes });
       });
     return () => {
       actif = false;
     };
   }, [cle, medecinId]);
 
+  /*
+   * Dédoublonnage DÉRIVÉ (pas refait à chaque fetch) : changer `rdvActif`
+   * recalcule l'affichage sans relire la base. Les lignes sont déjà triées
+   * par heure, donc la première vue d'un dossier est son horaire le plus tôt ;
+   * on la remplace par le rendez-vous actif quand il concerne ce dossier.
+   */
+  const patients = useMemo<PatientDuJour[]>(() => {
+    const lignes = charge?.lignes ?? [];
+    const compte = new Map<string, number>();
+    for (const l of lignes) compte.set(l.cle, (compte.get(l.cle) ?? 0) + 1);
+    const vus = new Set<string>();
+    const liste: PatientDuJour[] = [];
+    for (const premier of lignes) {
+      if (vus.has(premier.cle)) continue;
+      vus.add(premier.cle);
+      const actif = rdvActif
+        ? lignes.find((x) => x.cle === premier.cle && x.rdvId === rdvActif)
+        : undefined;
+      const repr = actif ?? premier;
+      liste.push({ ...repr, nbRdv: compte.get(premier.cle) ?? 1, gradient: gradientPour(premier.cle) });
+    }
+    return liste;
+  }, [charge, rdvActif]);
+
   /* Pendant une relecture, la liste déjà affichée reste : pas de clignotement. */
-  return { patients: charge?.patients ?? [], chargement: charge === null };
+  return { patients, chargement: charge === null };
 }
 
 /**

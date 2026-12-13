@@ -56,8 +56,25 @@ export default function DossierPatientMedecin({
 }: {
   params: Promise<{ cle: string }>;
 }) {
+  // `useSearchParams` (lecture de ?rdv) exige une frontière Suspense : le
+  // cadre du dossier est donc enveloppé, comme l'est déjà la fiche elle-même.
+  return (
+    <Suspense fallback={<MedecinShell><SqueletteModule /></MedecinShell>}>
+      <CadreDossier params={params} />
+    </Suspense>
+  );
+}
+
+function CadreDossier({
+  params,
+}: {
+  params: Promise<{ cle: string }>;
+}) {
   const { cle: cleRoute } = use(params);
   const { medecinId } = useContextePro();
+  // Rendez-vous ouvert depuis une carte du tableau de bord : le panneau du
+  // jour montrera CE rendez-vous pour le patient concerné.
+  const rdvActif = useSearchParams().get("rdv") ?? undefined;
 
   /*
    * Le dossier affiché suit l'URL, pas seulement le paramètre de route : le
@@ -73,12 +90,15 @@ export default function DossierPatientMedecin({
   const choisirPatient = useCallback(
     (nouvelle: string) => {
       if (nouvelle === cle) return;
-      // L'onglet ouvert (`?tab=`) est conservé : on enchaîne les patients
-      // sur la même section.
+      // L'onglet ouvert (`?tab=`) est conservé ; le `?rdv` du patient qu'on
+      // quitte est retiré — il ne vaut que pour le dossier d'où l'on vient.
+      const recherche = new URLSearchParams(window.location.search);
+      recherche.delete("rdv");
+      const suffixe = recherche.toString();
       window.history.pushState(
         null,
         "",
-        `/espace-medecin/patients/${encodeURIComponent(nouvelle)}${window.location.search}`
+        `/espace-medecin/patients/${encodeURIComponent(nouvelle)}${suffixe ? `?${suffixe}` : ""}`
       );
       const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" });
@@ -96,6 +116,7 @@ export default function DossierPatientMedecin({
             medecinId={medecinId ?? undefined}
             cleActive={cle}
             onChoisir={choisirPatient}
+            rdvActif={rdvActif}
           />
         </div>
         <div className="min-w-0 lg:flex-1">

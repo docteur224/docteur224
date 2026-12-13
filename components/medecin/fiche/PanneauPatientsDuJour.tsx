@@ -68,13 +68,17 @@ export default function PanneauPatientsDuJour({
   medecinId,
   cleActive,
   onChoisir,
+  rdvActif,
 }: {
   medecinId: string | undefined;
   /** Dossier affiché : sa ligne est mise en évidence. */
   cleActive: string;
   onChoisir: (cle: string) => void;
+  /** Rendez-vous ouvert (depuis une carte) : pour un patient à plusieurs RDV,
+   *  sa ligne montre CE rendez-vous plutôt que le premier de la journée. */
+  rdvActif?: string;
 }) {
-  const { patients, chargement } = usePatientsDuJour(medecinId);
+  const { patients, chargement } = usePatientsDuJour(medecinId, rdvActif);
   const etat = useSyncExternalStore(sAbonner, lireEtat, () => "retracte" as Etat);
   const deploye = etat === "deploye";
 
@@ -175,8 +179,12 @@ export default function PanneauPatientsDuJour({
                   type="button"
                   onClick={() => onChoisir(p.cle)}
                   aria-current={actif ? "page" : undefined}
-                  aria-label={`${nomComplet}, rendez-vous à ${p.heure}`}
-                  title={deploye ? undefined : `${nomComplet} · ${p.heure}`}
+                  aria-label={
+                    p.nbRdv > 1
+                      ? `${nomComplet}, ${p.nbRdv} rendez-vous aujourd'hui, affiché à ${p.heure}`
+                      : `${nomComplet}, rendez-vous à ${p.heure}`
+                  }
+                  title={deploye ? undefined : `${nomComplet} · ${p.heure}${p.nbRdv > 1 ? ` · ${p.nbRdv} RDV` : ""}`}
                   className={`group relative flex h-[60px] w-full items-center gap-3 rounded-[12px] px-2 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40 ${
                     actif ? "bg-teal-soft" : "hover:bg-bg"
                   }`}
@@ -209,6 +217,14 @@ export default function PanneauPatientsDuJour({
                       {naissance(p.dateNaissance)}
                     </span>
                   </span>
+                  {p.nbRdv > 1 && (
+                    <span
+                      aria-hidden
+                      className={`shrink-0 rounded-[7px] bg-amber-soft px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums text-amber ${fondu}`}
+                    >
+                      {p.nbRdv} RDV
+                    </span>
+                  )}
                   <span
                     aria-hidden
                     className={`shrink-0 rounded-[7px] px-1.5 py-0.5 text-[11.5px] font-extrabold tabular-nums ${
