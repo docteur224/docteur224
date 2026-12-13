@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CartePromo from "@/components/auth/CartePromo";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Footer from "@/components/site/Footer";
 import Logo from "@/components/site/Logo";
@@ -67,9 +68,12 @@ export default function ChoixInscription() {
               →
             </span>
           </Link>
-          <div className="linkline" style={{ marginTop: 18 }}>
-            Déjà inscrit ? <Link href="/connexion">Se connecter</Link>
-          </div>
+          <CartePromo
+            question="Déjà inscrit ?"
+            action="Se connecter"
+            href="/connexion"
+            className="mt-[18px]"
+          />
         </div>
       </div>
 
@@ -104,12 +108,12 @@ export default function ChoixInscription() {
             </Link>
           ))}
         </div>
-        <div className="mt-[30px] text-[13px] text-muted">
-          Déjà inscrit ?{" "}
-          <Link href="/connexion" className="font-bold text-teal">
-            Se connecter
-          </Link>
-        </div>
+        <CartePromo
+          question="Déjà inscrit ?"
+          action="Se connecter"
+          href="/connexion"
+          className="mx-auto mt-[30px] max-w-[420px]"
+        />
       </div>
       </main>
 

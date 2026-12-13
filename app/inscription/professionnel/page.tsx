@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import CartePromo from "@/components/auth/CartePromo";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CaseCocher from "@/components/site/CaseCocher";
 import Footer from "@/components/site/Footer";
@@ -320,9 +320,12 @@ export default function InscriptionProfessionnel() {
               </div>
             </div>
           </div>
-          <div className="linkline">
-            Déjà inscrit ? <Link href="/connexion">Se connecter</Link>
-          </div>
+          <CartePromo
+            question="Déjà inscrit ?"
+            action="Se connecter"
+            href="/connexion"
+            className="mt-[18px]"
+          />
         </div>
       </div>
 
@@ -464,12 +467,12 @@ export default function InscriptionProfessionnel() {
                 suis pas un robot » pour continuer.
               </p>
             )}
-            <div className="mt-[18px] text-center text-[13px] text-muted">
-              Déjà inscrit ?{" "}
-              <Link href="/connexion" className="font-bold text-teal">
-                Se connecter
-              </Link>
-            </div>
+            <CartePromo
+              question="Déjà inscrit ?"
+              action="Se connecter"
+              href="/connexion"
+              className="mt-[18px]"
+            />
           </div>
         </div>
         <CoteAuth
