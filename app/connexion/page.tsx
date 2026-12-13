@@ -149,9 +149,25 @@ export default function Connexion() {
         </button>
           </>
         )}
-        <div className="linkline">
-          Pas encore de compte ? <Link href="/inscription">S&apos;inscrire</Link>
-        </div>
+        {/* Carte « Créer un compte » : toute la tuile est cliquable et mène à
+            l'inscription, avec l'illustration à droite (cf. maquette). */}
+        <Link
+          href="/inscription"
+          className="mt-[18px] flex items-center gap-3 overflow-hidden rounded-2xl bg-teal-soft p-4 no-underline"
+        >
+          <span className="flex-1">
+            <span className="block text-[13px] text-ink">Pas encore de compte ?</span>
+            <span className="mt-0.5 block text-[16px] font-extrabold text-teal">
+              Créer un compte
+            </span>
+          </span>
+          <img
+            src="/illustrations/creer-compte.jpg"
+            alt=""
+            aria-hidden
+            className="h-[92px] w-[92px] flex-none rounded-xl object-cover"
+          />
+        </Link>
       </div>
 
       {/* ================= VERSION WEB ================= */}
