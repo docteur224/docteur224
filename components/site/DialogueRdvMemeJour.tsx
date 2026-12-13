@@ -43,7 +43,10 @@ export default function DialogueRdvMemeJour({
    * ne pas tomber sous « composant créé pendant le rendu ». */
   const carte = (h: string, action: () => void, libelle: string, primaire?: boolean) => (
     <div className="overflow-hidden rounded-2xl border border-line">
-      <div className="flex items-center gap-3 bg-blue-encre px-4 py-3 text-[13px] font-bold text-white">
+      <div
+        className="flex items-center gap-3 px-4 py-3 text-[13px] font-bold text-white"
+        style={{ background: "var(--blue-encre)" }}
+      >
         <span className="flex items-center gap-1.5">📅 {jour}</span>
         <span className="ml-auto flex items-center gap-1.5">🕐 {fmtHeure(h)}</span>
       </div>
