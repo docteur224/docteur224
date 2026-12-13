@@ -69,14 +69,15 @@ const STATUT_RDV: Record<string, { t: string; c: string }> = {
   absent: { t: "Non honoré", c: "bg-red-soft text-red" },
 };
 
-function LigneRdv({ rdv, passe }: { rdv: RdvAgenda; passe?: boolean }) {
+function LigneRdv({ rdv, passe, href }: { rdv: RdvAgenda; passe?: boolean; href?: string }) {
   const st = STATUT_RDV[rdv.statut] ?? { t: rdv.statut, c: "bg-bg text-muted" };
   const age = rdv.dateNaissance ? `${calculerAge(rdv.dateNaissance)} ans` : null;
   const detail = [rdv.motif || "Consultation", age].filter(Boolean).join(" · ");
-  return (
-    <div
-      className={`grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[13px] last:border-b-0 ${passe ? "opacity-60" : ""}`}
-    >
+  const classe = `grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[13px] last:border-b-0 ${
+    passe ? "opacity-60" : ""
+  }${href ? " cursor-pointer hover:bg-bg" : ""}`;
+  const contenu = (
+    <>
       <div className="text-sm font-extrabold text-blue">{rdv.heure}</div>
       <div className="min-w-0">
         <b className="block truncate text-[13.5px] font-extrabold">{rdv.beneficiaire}</b>
@@ -90,7 +91,16 @@ function LigneRdv({ rdv, passe }: { rdv: RdvAgenda; passe?: boolean }) {
       >
         {st.t}
       </span>
-    </div>
+    </>
+  );
+  // Cliquable seulement si la page a fourni un lien de fiche : le médecin
+  // ouvre le dossier, l'assistant (sans lien) garde des lignes inertes.
+  return href ? (
+    <Link href={href} className={classe} aria-label={`Ouvrir la fiche de ${rdv.beneficiaire}`}>
+      {contenu}
+    </Link>
+  ) : (
+    <div className={classe}>{contenu}</div>
   );
 }
 
@@ -99,11 +109,16 @@ export function CarteProchainsRdv({
   demandesEnAttente,
   lienAgenda,
   chargement,
+  lienFiche,
 }: {
   rdvs: RdvAgenda[];
   demandesEnAttente: number;
   lienAgenda: string;
   chargement: boolean;
+  /** Construit l'URL de la fiche d'un patient à partir de sa clé de dossier.
+   *  Fourni par le médecin seulement : sans lui, les lignes ne sont pas
+   *  cliquables (l'assistant n'a pas accès aux dossiers). */
+  lienFiche?: (cle: string) => string;
 }) {
   const today = versISO(new Date());
   const maintenant = new Date();
@@ -229,12 +244,15 @@ export function CarteProchainsRdv({
                   {voirPasses ? "Masquer" : "Afficher"}
                 </span>
               </button>
-              {voirPasses && passes.map((r) => <LigneRdv key={r.id} rdv={r} passe />)}
+              {voirPasses &&
+                passes.map((r) => (
+                  <LigneRdv key={r.id} rdv={r} passe href={lienFiche?.(r.cle)} />
+                ))}
             </>
           )}
 
           {aVenir.map((r) => (
-            <LigneRdv key={r.id} rdv={r} />
+            <LigneRdv key={r.id} rdv={r} href={lienFiche?.(r.cle)} />
           ))}
           {aVenir.length === 0 && passes.length === 0 && (
             <p className="px-5 py-[14px] text-[13px] text-muted">

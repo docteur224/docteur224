@@ -409,6 +409,7 @@ export default function TableauDeBordMedecin() {
           demandesEnAttente={demandes.length}
           lienAgenda="/espace-medecin/agenda"
           chargement={chargement}
+          lienFiche={(cle) => `/espace-medecin/patients/${encodeURIComponent(cle)}`}
         />
         <CarteATraiter
           items={aTraiter}

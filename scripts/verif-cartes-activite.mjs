@@ -152,6 +152,10 @@ async function main() {
     const liensM = await m.eval(`[...document.querySelectorAll('a')].map(a => a.getAttribute('href'))`);
     check("médecin : lien agenda correct", liensM.includes("/espace-medecin/agenda"));
     check("médecin : lien messagerie correct", liensM.includes("/espace-medecin/messages"));
+    // Clic patient → fiche (médecin seulement). On attend qu'un rendez-vous du
+    // jour soit rendu, puis on vérifie que sa ligne est un lien vers la fiche.
+    const ficheOk = await m.waitFor(`document.querySelector('a[href^="/espace-medecin/patients/"]')`, 25000);
+    check("médecin : ligne patient cliquable → fiche", ficheOk);
     // Sélecteur de date : bouton présent, input borné, et la carte suit la date choisie.
     check("médecin : bouton calendrier présent",
       await m.eval(`!!document.querySelector('button[aria-label="Choisir une date"]')`));
@@ -185,6 +189,9 @@ async function main() {
     check("assistant : carte « À traiter »", txtA.includes("À traiter"));
     check("assistant : pied « Ouvrir la messagerie »", txtA.includes("Ouvrir la messagerie"));
     check("assistant : pas d'erreur de rendu", await a.eval(SANS_ERREUR));
+    // Cloisonnement : l'assistant n'ouvre aucune fiche patient (aucun lien).
+    check("assistant : lignes patient NON cliquables (pas de lien fiche)",
+      !(await a.eval(`!!document.querySelector('a[href^="/espace-medecin/patients/"]')`)));
     // Les tuiles de stats rendent un nombre (plus de « 5 »/« 12 » figés testables,
     // mais au moins : le libellé est suivi d'un entier).
     const tuiles = await a.eval(`(() => {
