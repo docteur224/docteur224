@@ -322,7 +322,7 @@ export default function TableauDeBordAssistant() {
       </div>
 
       {/* Deux cartes d'activité (maquette cible) : prochains RDV + à traiter */}
-      <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <CarteProchainsRdv
           rdvs={rdvs}
           demandesEnAttente={demandes.length}
