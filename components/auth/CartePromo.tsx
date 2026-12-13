@@ -32,11 +32,15 @@ export default function CartePromo({
         <span className="block text-[13px] text-ink">{question}</span>
         <span className="mt-0.5 block text-[16px] font-extrabold text-teal">{action}</span>
       </span>
+      {/* Forme organique (blob) plutôt qu'un carré arrondi : rayons de bordure
+          asymétriques, avec object-cover pour rogner les bords blancs de
+          l'illustration. */}
       <img
         src={illustration}
         alt=""
         aria-hidden
-        className="h-[92px] w-[92px] flex-none rounded-xl object-cover"
+        className="h-[96px] w-[96px] flex-none object-cover"
+        style={{ borderRadius: "42% 58% 46% 54% / 54% 44% 56% 46%" }}
       />
     </Link>
   );
