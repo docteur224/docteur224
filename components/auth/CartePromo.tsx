@@ -40,7 +40,7 @@ export default function CartePromo({
         alt=""
         aria-hidden
         className="h-[96px] w-[96px] flex-none object-cover"
-        style={{ borderRadius: "42% 58% 46% 54% / 54% 44% 56% 46%" }}
+        style={{ borderRadius: "60% 40% 30% 70% / 60% 30% 70% 40%" }}
       />
     </Link>
   );
