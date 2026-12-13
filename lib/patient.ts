@@ -776,6 +776,40 @@ export function useRendezVous(id: string): {
   };
 }
 
+/**
+ * Le bénéficiaire a-t-il DÉJÀ un rendez-vous actif ce jour-là chez ce médecin ?
+ *
+ * Règle « un seul RDV par bénéficiaire, même médecin, même jour » : on ne
+ * compte que les rendez-vous ENCORE attendus (en attente ou confirmé) ; un
+ * rendez-vous annulé, honoré ou manqué ne bloque pas une nouvelle prise. Le
+ * bénéficiaire est la personne du RDV — le titulaire du compte ou l'un de ses
+ * proches —, pas le compte. Sert à ouvrir le choix « conserver / remplacer »
+ * avant d'insérer ; le garde-fou définitif est en base (trigger).
+ */
+export async function rdvActifMemeJour(d: {
+  medecinId: string;
+  date: string;
+  procheId?: string;
+}): Promise<{ id: string; heure: string } | null> {
+  const supabase = creerClientNavigateur();
+  const compte = await compteConnecte();
+  if (!compte || compte.role !== "patient") return null;
+  const colonne = d.procheId ? "proche_id" : "patient_id";
+  const valeur = d.procheId ?? compte.id;
+  const { data } = await supabase
+    .from("rendez_vous")
+    .select("id, heure")
+    .eq("medecin_id", d.medecinId)
+    .eq("date", d.date)
+    .eq(colonne, valeur)
+    .in("statut", ["en_attente", "confirme"])
+    .order("heure")
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { id: data.id as string, heure: (data.heure as string).slice(0, 5) };
+}
+
 export async function reserverRendezVous(d: {
   medecinId: string;
   date: string;

@@ -9,11 +9,14 @@ import { formatGNF } from "@/lib/format";
 import type { LieuConsultation } from "@/types";
 import {
   ajouterProche,
+  annulerRendezVous,
   LIENS_PROCHE,
+  rdvActifMemeJour,
   reserverRendezVous,
   useProches,
   useProfilConnecte,
 } from "@/lib/patient";
+import DialogueRdvMemeJour from "@/components/site/DialogueRdvMemeJour";
 
 /**
  * Partie interactive de l'écran de réservation, dans l'ordre où le patient
@@ -115,6 +118,17 @@ export default function FormulaireReservation({
   const [adresse, setAdresse] = useState<{ saisie: string; depuis: string } | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  /*
+   * Règle maison : un seul rendez-vous actif par bénéficiaire chez un même
+   * médecin le même jour. Quand on en détecte un à la confirmation, on
+   * suspend l'écriture et on laisse le patient trancher : garder l'ancien ou
+   * le remplacer. On mémorise l'ancien RDV repéré et la demande prête à
+   * poser, pour rejouer l'un ou l'autre sans redemander la saisie.
+   */
+  const [conflit, setConflit] = useState<{
+    ancien: { id: string; heure: string };
+    demande: Parameters<typeof reserverRendezVous>[0];
+  } | null>(null);
 
   /*
    * L'adresse de visite est pré-remplie avec le quartier du patient, mais
@@ -191,7 +205,7 @@ export default function FormulaireReservation({
     /* Le motif transmis au médecin : le soin retenu, complété des précisions
      * du patient quand il en a saisi. */
     const motif = [soin?.libelle, precision.trim()].filter(Boolean).join(" — ");
-    const res = await reserverRendezVous({
+    const demande = {
       medecinId,
       date,
       heure,
@@ -199,19 +213,66 @@ export default function FormulaireReservation({
       procheId: selection === "moi" ? undefined : selection,
       lieu,
       adresseDomicile: adresseVisite.trim(),
+    };
+    /* Déjà un RDV actif ce jour-là chez ce médecin pour ce bénéficiaire ?
+     * On s'arrête avant d'écrire et on laisse le patient choisir. */
+    const ancien = await rdvActifMemeJour({
+      medecinId,
+      date,
+      procheId: demande.procheId,
     });
+    if (ancien) {
+      setEnCours(false);
+      setConflit({ ancien, demande });
+      return;
+    }
+    await poser(demande);
+  }
+
+  /* Écriture réelle du rendez-vous, puis redirection ou message d'erreur.
+   * Partagée entre la confirmation directe et le « Remplacer » du popup. */
+  async function poser(demande: Parameters<typeof reserverRendezVous>[0]) {
+    setEnCours(true);
+    const res = await reserverRendezVous(demande);
     setEnCours(false);
     if (res.erreur === "non_connecte") {
       router.push(`/connexion`);
       return;
     }
     if (res.erreur) {
+      setConflit(null);
       setErreur(res.erreur);
       return;
     }
     router.push(
-      `/confirmation?medecin=${medecinId}&date=${date}&heure=${encodeURIComponent(heure)}`
+      `/confirmation?medecin=${demande.medecinId}&date=${demande.date}&heure=${encodeURIComponent(demande.heure)}`
     );
+  }
+
+  /* « Conserver ce rendez-vous » : on abandonne la nouvelle demande et on
+   * emmène le patient vers le rendez-vous déjà posé. */
+  function conserverAncien() {
+    const id = conflit?.ancien.id;
+    setConflit(null);
+    if (id) router.push(`/mes-rendez-vous/${id}`);
+  }
+
+  /* « Remplacer par le nouveau » : on annule l'ancien, puis on pose le
+   * nouveau. En Phase 2 une RPC transactionnelle fera les deux d'un bloc ;
+   * ici on enchaîne, et on s'arrête si l'annulation échoue. */
+  async function remplacerAncien() {
+    if (!conflit || enCours) return;
+    setEnCours(true);
+    setErreur(null);
+    const { erreur } = await annulerRendezVous(conflit.ancien.id);
+    if (erreur) {
+      setEnCours(false);
+      setErreur(erreur);
+      return;
+    }
+    const demande = conflit.demande;
+    setConflit(null);
+    await poser(demande);
   }
 
   // Identité affichée sur la carte « Moi-même »
@@ -825,6 +886,26 @@ export default function FormulaireReservation({
         </button>
       </div>
       </div>
+
+      {conflit && (
+        <DialogueRdvMemeJour
+          beneficiaire={
+            conflit.demande.procheId
+              ? (() => {
+                  const p = proches.find((x) => x.id === conflit.demande.procheId);
+                  return p ? `${p.prenom} ${p.nom}`.trim() : "Ce proche";
+                })()
+              : `${patient.prenom} ${patient.nom}`.trim() || "Vous"
+          }
+          date={date}
+          heureAncien={conflit.ancien.heure}
+          heureNouveau={heure}
+          enCours={enCours}
+          onConserver={conserverAncien}
+          onRemplacer={remplacerAncien}
+          onFermer={() => setConflit(null)}
+        />
+      )}
     </>
   );
 }
