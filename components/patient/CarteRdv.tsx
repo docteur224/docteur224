@@ -8,6 +8,7 @@ import {
   classeStatutPatient,
   estRdvAVenir,
   libelleStatutPatient,
+  patientPeutGerer,
   statutAffiche,
 } from "@/lib/statuts-rdv";
 
@@ -48,8 +49,17 @@ export default function CarteRdv({
   const classeBadge = classeStatutPatient(rdv);
   const badgeMobile = BADGE_MOBILE[statutAffiche(rdv)] ?? "muted";
   const actionsPossibles = !!onAnnuler && estRdvAVenir(rdv);
+  // À moins d'une heure du début, on n'agit plus depuis la carte : Modifier et
+  // Annuler renvoient vers le détail, qui explique et donne le numéro du
+  // cabinet (le garde serveur refuserait l'action de toute façon).
+  const gerable = patientPeutGerer(rdv);
   const pourUnProche = rdv.procheId !== undefined;
   const lienDetail = `/mes-rendez-vous/${rdv.id}`;
+  const lienModifier = gerable ? `/medecin/${rdv.medecinId}` : lienDetail;
+  const surAnnuler = () => {
+    if (gerable) onAnnuler?.(rdv.id);
+    else router.push(lienDetail);
+  };
 
   // La carte se comporte comme un lien : clic, Entrée et Espace l'ouvrent.
   const ouvrir = {
@@ -98,8 +108,8 @@ export default function CarteRdv({
       </div>
       {actionsPossibles && (
         <div className="acts" {...stopper}>
-          <Link href={`/medecin/${rdv.medecinId}`}>Modifier</Link>
-          <button type="button" className="danger" onClick={() => onAnnuler(rdv.id)}>
+          <Link href={lienModifier}>Modifier</Link>
+          <button type="button" className="danger" onClick={surAnnuler}>
             Annuler
           </button>
         </div>
@@ -142,14 +152,14 @@ export default function CarteRdv({
         {actionsPossibles && (
           <span className="flex flex-wrap items-center gap-[9px]" {...stopper}>
             <Link
-              href={`/medecin/${rdv.medecinId}`}
+              href={lienModifier}
               className="ui-btn rounded-[10px] border-[1.5px] border-line bg-white px-[15px] py-[9px] text-[12.5px] font-bold text-blue hover:bg-bg"
             >
               Modifier
             </Link>
             <button
               type="button"
-              onClick={() => onAnnuler(rdv.id)}
+              onClick={surAnnuler}
               className="ui-btn rounded-[10px] border-[1.5px] border-red-soft bg-white px-[15px] py-[9px] text-[12.5px] font-bold text-red hover:bg-red-soft"
             >
               Annuler

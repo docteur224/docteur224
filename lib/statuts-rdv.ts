@@ -160,6 +160,35 @@ export const estRdvAVenir = (
   return e === "en_attente" || e === "confirme";
 };
 
+/**
+ * Délai de prévenance patient : en-deçà, un rendez-vous ne s'annule ni ne se
+ * déplace plus en ligne. Le patient doit joindre le cabinet, qui peut encore
+ * libérer le créneau pour un autre. Même valeur que le garde de la base.
+ */
+export const PREVENANCE_PATIENT_MINUTES = 60;
+
+/**
+ * Le patient peut-il encore annuler ou déplacer lui-même ce rendez-vous ?
+ *
+ * À venir, ET à plus d'une heure du début. Sous cette heure, il reste
+ * « à venir » (donc visible dans l'onglet et avec ses boutons), mais toute
+ * tentative renvoie vers le cabinet : c'est la même frontière que le garde
+ * serveur (migration 0099), reproduite ici pour l'expliquer avant d'agir.
+ *
+ * Le début est reconstruit en heure LOCALE à partir de la date et de l'heure,
+ * comme `rdvPasse` : on compare deux horloges murales, sans fuseau.
+ */
+export const patientPeutGerer = (
+  rdv: { date: string; heure: string; statut: string },
+  maintenant = new Date()
+): boolean => {
+  if (!estRdvAVenir(rdv, maintenant)) return false;
+  const [y, mo, d] = rdv.date.split("-").map(Number);
+  const [h, mi] = rdv.heure.slice(0, 5).split(":").map(Number);
+  const debut = new Date(y, (mo ?? 1) - 1, d, h ?? 0, mi ?? 0).getTime();
+  return debut - maintenant.getTime() >= PREVENANCE_PATIENT_MINUTES * 60_000;
+};
+
 /*
  * Le même statut, dit au patient. Un rendez-vous passé que le praticien n'a
  * pas encore tranché est « à qualifier » pour lui ; pour le patient, cette

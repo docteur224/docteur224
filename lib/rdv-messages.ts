@@ -173,8 +173,9 @@ export async function envoyerMessageRdv(
           ? `Docteur 224 : votre rendez-vous${pour} avec ${praticien} est déplacé au ${moment}, ${lieu}.`
           : genre === "absence"
             ? `Docteur 224 : nous avons constaté votre absence${pour} au rendez-vous avec ${praticien} du ${moment}.` +
-              ` Si vous avez encore besoin d'une consultation, vous pouvez reprendre un rendez-vous.` +
-              ` Merci de penser à annuler à l'avance en cas d'empêchement.`
+              ` Un créneau manqué sans prévenir prive un autre patient d'une place.` +
+              ` En cas d'empêchement, annulez au moins 1h à l'avance depuis l'application, ou prévenez le cabinet.` +
+              ` Vous pouvez reprendre un rendez-vous dès que vous le souhaitez.`
             : `Docteur 224 : votre rendez-vous${pour} avec ${praticien} du ${moment} est annulé.` +
               `${rdv.motif_annulation ? ` Motif : ${rdv.motif_annulation}.` : ""}` +
               ` Rappelez-nous pour en reprendre un.`;

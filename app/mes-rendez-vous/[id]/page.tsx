@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PatientShell from "@/components/patient/PatientShell";
 import BlocAvis from "@/components/patient/BlocAvis";
+import DialogueDelaiRdv from "@/components/patient/DialogueDelaiRdv";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { capitaliser, depuisISO, formatDateLongue, MOIS_ABREGES } from "@/lib/dates";
 import { formatGNF } from "@/lib/format";
@@ -20,6 +22,7 @@ import {
   classeStatutPatient,
   estRdvAVenir,
   libelleStatutPatient,
+  patientPeutGerer,
   statutAffiche,
 } from "@/lib/statuts-rdv";
 
@@ -48,6 +51,9 @@ export default function DetailRdv() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { rdv, chargement, recharger } = useRendezVous(id);
+  // Popup « trop tard pour annuler/modifier en ligne » : null = fermé, sinon
+  // l'action tentée, pour adapter le libellé.
+  const [delai, setDelai] = useState<null | "annuler" | "modifier">(null);
 
   if (chargement) {
     return (
@@ -97,6 +103,9 @@ export default function DetailRdv() {
   // date proposait « Modifier / Annuler » sur un rendez-vous d'aujourd'hui
   // déjà écoulé, que la base refuse désormais d'annuler.
   const modifiable = estRdvAVenir(rdv);
+  // À moins d'une heure du début, le rendez-vous reste « à venir » (donc ses
+  // boutons s'affichent), mais annuler/modifier renvoie vers le cabinet.
+  const gerable = patientPeutGerer(rdv);
   const estAnnule = rdv.statut === "annule";
   const libelleStatut = libelleStatutPatient(rdv);
   const classeStatut = classeStatutPatient(rdv);
@@ -123,6 +132,19 @@ export default function DetailRdv() {
       await annulerRendezVous(rdv.id);
       recharger();
     }
+  }
+
+  // Annuler / modifier passent par la même garde : au-delà d'une heure on agit,
+  // en-deçà on explique et on renvoie vers le cabinet (le garde serveur refuse
+  // de toute façon). Modifier = reprendre un créneau sur la fiche du médecin.
+  function surAnnuler() {
+    if (gerable) annuler();
+    else setDelai("annuler");
+  }
+  function surModifier() {
+    if (!rdv) return;
+    if (gerable) router.push(`/medecin/${rdv.medecinId}`);
+    else setDelai("modifier");
   }
 
   function ajouterAAgenda() {
@@ -280,14 +302,14 @@ export default function DetailRdv() {
             </button>
             {modifiable && (
               <>
-                <Link className="btn ghost" href={`/medecin/${rdv.medecinId}`}>
+                <button type="button" className="btn ghost" onClick={surModifier}>
                   Modifier le rendez-vous
-                </Link>
+                </button>
                 <button
                   type="button"
                   className="btn ghost"
                   style={{ color: "var(--red)", borderColor: "var(--red-soft)" }}
-                  onClick={annuler}
+                  onClick={surAnnuler}
                 >
                   Annuler le rendez-vous
                 </button>
@@ -424,15 +446,16 @@ export default function DetailRdv() {
                 </button>
                 {modifiable ? (
                   <>
-                    <Link
-                      href={`/medecin/${rdv.medecinId}`}
+                    <button
+                      type="button"
+                      onClick={surModifier}
                       className="rounded-[10px] border-[1.5px] border-line bg-white px-[15px] py-[10px] text-center text-[12.5px] font-bold text-blue transition-colors hover:bg-bg"
                     >
                       Modifier le rendez-vous
-                    </Link>
+                    </button>
                     <button
                       type="button"
-                      onClick={annuler}
+                      onClick={surAnnuler}
                       className="rounded-[10px] border-[1.5px] border-red-soft bg-white px-[15px] py-[10px] text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft"
                     >
                       Annuler le rendez-vous
@@ -450,6 +473,14 @@ export default function DetailRdv() {
           </aside>
         </div>
       </div>
+
+      {delai && (
+        <DialogueDelaiRdv
+          telephone={rdv.telephone}
+          action={delai}
+          onFermer={() => setDelai(null)}
+        />
+      )}
     </PatientShell>
   );
 }
