@@ -17,7 +17,8 @@ export default function DialogueRdvMemeJour({
   heureAncien,
   heureNouveau,
   medecinNom,
-  adresse,
+  specialite,
+  lieu,
   enCours,
   onConserver,
   onRemplacer,
@@ -29,7 +30,9 @@ export default function DialogueRdvMemeJour({
   heureAncien: string;
   heureNouveau: string;
   medecinNom?: string;
-  adresse?: string;
+  specialite?: string;
+  /** Lieu de service (cabinet ou établissement). */
+  lieu?: string;
   enCours: boolean;
   onConserver: () => void;
   onRemplacer: () => void;
@@ -51,8 +54,18 @@ export default function DialogueRdvMemeJour({
         <span className="ml-auto flex items-center gap-1.5">🕐 {fmtHeure(h)}</span>
       </div>
       <div className="p-4">
-        {medecinNom && <p className="text-[13.5px] font-extrabold text-ink">{medecinNom}</p>}
-        {adresse && <p className="mt-0.5 text-[12.5px] text-muted">{adresse}</p>}
+        {(medecinNom || specialite || lieu) && (
+          <div className="mb-3">
+            {medecinNom && <p className="text-[13.5px] font-extrabold text-ink">{medecinNom}</p>}
+            {specialite && <p className="mt-0.5 text-[12.5px] text-muted">{specialite}</p>}
+            {lieu && (
+              <p className="mt-0.5 flex items-start gap-1 text-[12.5px] text-muted">
+                <span aria-hidden>📍</span>
+                <span>{lieu}</span>
+              </p>
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={action}

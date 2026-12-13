@@ -143,6 +143,9 @@ export default async function Reservation({
         {/* Lieu, « Pour qui ? » (moi-même ou un proche), motif et confirmation */}
         <FormulaireReservation
           medecinId={medecin.id}
+          medecinNom={nomComplet(medecin)}
+          specialite={medecin.specialite}
+          lieuService={etab?.nom ?? "Cabinet du praticien"}
           date={date}
           heure={heure}
           tarif={medecin.tarifConsultation}

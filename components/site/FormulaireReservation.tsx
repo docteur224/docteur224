@@ -82,6 +82,9 @@ const initiales = (prenom: string, nom: string) =>
 
 export default function FormulaireReservation({
   medecinId,
+  medecinNom,
+  specialite,
+  lieuService,
   date,
   heure,
   tarif,
@@ -91,6 +94,11 @@ export default function FormulaireReservation({
   tarifs = [],
 }: {
   medecinId: string;
+  /** Nom complet du praticien, rappelé dans le popup « déjà un RDV ce jour-là ». */
+  medecinNom?: string;
+  specialite?: string;
+  /** Lieu de service (cabinet / établissement), pour ce même popup. */
+  lieuService?: string;
   date: string;
   heure: string;
   tarif: number;
@@ -900,6 +908,9 @@ export default function FormulaireReservation({
           date={date}
           heureAncien={conflit.ancien.heure}
           heureNouveau={heure}
+          medecinNom={medecinNom}
+          specialite={specialite}
+          lieu={lieuService}
           enCours={enCours}
           onConserver={conserverAncien}
           onRemplacer={remplacerAncien}
