@@ -20,25 +20,10 @@ import {
   messagesATraiter,
   correspondanceATraiter,
   trierATraiter,
-  STATUT_RDV,
 } from "@/components/pro/CartesActivite";
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import { Squelette } from "@/components/ui/Squelette";
-import { estConfirmable, statutAffiche } from "@/lib/statuts-rdv";
-
-/* Variante de pastille mobile (classes .badge de la maquette) par statut réel
-   du rendez-vous — l'agenda du jour montrait « Confirmé » pour tout créneau
-   réservé, y compris une demande encore en attente. */
-const BADGE_MOBILE: Record<string, string> = {
-  en_attente: "wait",
-  confirme: "ok",
-  present: "now",
-  honore: "ok",
-  absent: "no",
-  expiree: "muted",
-  // État déduit d'un rendez-vous passé non tranché (voir statutAffiche).
-  a_qualifier: "todo",
-};
+import { estConfirmable } from "@/lib/statuts-rdv";
 
 /* Raccourcis du tableau de bord médecin (même carte que l'espace patient). */
 const TUILES_MEDECIN: TuileAcces[] = [
@@ -50,9 +35,10 @@ const TUILES_MEDECIN: TuileAcces[] = [
 
 /*
  * Tableau de bord médecin — reproduit l'écran « medecin » de la maquette web :
- * salutation, 4 cartes de statistiques, demandes à confirmer, agenda du jour.
- * Les demandes sont les vrais rendez-vous « en_attente » ; confirmer/refuser
- * écrit le nouveau statut dans la table `rendez_vous`.
+ * salutation, 4 cartes de statistiques, demandes à confirmer, « À traiter »,
+ * « Prochains rendez-vous » (qui couvre la journée) et accès rapide. Les
+ * demandes sont les vrais rendez-vous « en_attente » ; confirmer/refuser écrit
+ * le nouveau statut dans la table `rendez_vous`.
  *
  * Deux ajouts du suivi d'absence (migration 0085) :
  *
@@ -227,45 +213,9 @@ export default function TableauDeBordMedecin() {
             </p>
           ) : null}
 
-          <div className="section-t">Agenda du jour</div>
-          {agendaJour.map((creneau) => {
-            // Statut déduit : un créneau passé resté « en attente » se lit
-            // « À qualifier », pas « À confirmer » (règle 0101).
-            const aff = statutAffiche({
-              date: aujourdhui,
-              heure: creneau.heure,
-              statut: creneau.statutRdv ?? "",
-            });
-            return (
-              <div key={creneau.heure} className="agitem">
-                <div className="t">{creneau.heure}</div>
-                <div className="who">
-                  <b>{creneau.patient}</b>
-                  <small>{creneau.motif}</small>
-                </div>
-                <span
-                  className={`badge ${BADGE_MOBILE[aff] ?? "muted"}`}
-                  style={{ marginLeft: "auto" }}
-                >
-                  {STATUT_RDV[aff]?.t ?? "Réservé"}
-                </span>
-              </div>
-            );
-          })}
-          {chargement ? (
-            <>
-              <Squelette className="mt-2 h-[52px] rounded-xl" />
-              <Squelette className="mt-2 h-[52px] rounded-xl" />
-            </>
-          ) : agendaJour.length === 0 ? (
-            <p className="muted" style={{ fontSize: 13 }}>
-              Aucun rendez-vous aujourd&apos;hui.
-            </p>
-          ) : null}
-
-          {/* Même carte que le web : jours à onglets, RDV passés repliables,
-              lien vers l'agenda. Le composant est en classes Tailwind, il
-              s'adapte à la largeur du téléphone sans variante dédiée. */}
+          {/* « Prochains rendez-vous » couvre déjà la journée (onglet
+              « Aujourd'hui », RDV passés repliables, statut déduit) : l'ancienne
+              section « Agenda du jour » faisait doublon et a été retirée. */}
           <div className="mt-[18px]">
             <CarteProchainsRdv
               rdvs={rdvs}
@@ -437,50 +387,9 @@ export default function TableauDeBordMedecin() {
         />
       </div>
 
-      {/* Agenda du jour */}
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
-        <div className="border-b border-line px-5 py-4 text-sm font-extrabold">Agenda du jour</div>
-        {agendaJour.map((creneau) => {
-          const aff = statutAffiche({
-            date: aujourdhui,
-            heure: creneau.heure,
-            statut: creneau.statutRdv ?? "",
-          });
-          return (
-            <div
-              key={creneau.heure}
-              className="grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[14px] last:border-b-0"
-            >
-              <div className="text-sm font-extrabold text-blue">{creneau.heure}</div>
-              <div>
-                <b className="block text-[13.5px] font-extrabold">{creneau.patient}</b>
-                <small className="text-xs text-muted">{creneau.motif}</small>
-              </div>
-              <span
-                className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
-                  STATUT_RDV[aff]?.c ?? "bg-bg text-muted"
-                }`}
-              >
-                {STATUT_RDV[aff]?.t ?? "Réservé"}
-              </span>
-            </div>
-          );
-        })}
-        {chargement ? (
-          <>
-            <div className="border-b border-line px-5 py-[14px]">
-              <Squelette className="h-10 rounded-lg" />
-            </div>
-            <div className="px-5 py-[14px]">
-              <Squelette className="h-10 rounded-lg" />
-            </div>
-          </>
-        ) : agendaJour.length === 0 ? (
-          <p className="px-5 py-[14px] text-[13px] text-muted">
-            Aucun rendez-vous aujourd’hui.
-          </p>
-        ) : null}
-      </div>
+      {/* « Agenda du jour » retiré : « Prochains rendez-vous » ci-dessous
+          couvre déjà la journée (onglet « Aujourd'hui », RDV passés
+          repliables, statut déduit) — c'était un doublon. */}
 
       {/* Prochains rendez-vous + Accès rapide, côte à côte */}
       <div className="mt-[18px] grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
