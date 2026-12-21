@@ -4,6 +4,7 @@ import MedecinShell from "@/components/medecin/MedecinShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import DialoguePaiement from "@/components/pro/DialoguePaiement";
 import { formatGNF } from "@/lib/format";
+import { formatDateIntl } from "@/lib/dates";
 import { useState } from "react";
 import { useAbonnement } from "@/lib/pro";
 import { LIBELLES_STATUT, usePaiements } from "@/lib/paiements";
@@ -109,7 +110,7 @@ export default function AbonnementMedecin() {
 
   const nomFormule = (f: string) => (f === "premium" ? "Premium" : "Standard");
   const dateCourte = (iso: string) =>
-    new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+    formatDateIntl(iso, { day: "2-digit", month: "short", year: "numeric" });
   /* Les demandes closes ; celle en cours a son propre bandeau, juste au-dessus. */
   const historique = paiements.filter((p) => p.statut !== "en_attente").slice(0, 5);
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import RevenuMensuel from "@/components/admin/RevenuMensuel";
+import { formatDateIntl } from "@/lib/dates";
 import Pagination, { usePagination } from "@/components/site/Pagination";
 import { formatGNF } from "@/lib/format";
 import {
@@ -117,7 +118,7 @@ const MOTIFS_RESILIATION = [
 ];
 
 const dateCourte = (iso: string) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+  iso ? formatDateIntl(iso, { day: "2-digit", month: "short", year: "2-digit" }) : "—";
 
 /**
  * Dialogue de décision : un motif obligatoire, et pour un remboursement un

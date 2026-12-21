@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
+import { formatDateIntl } from "@/lib/dates";
 
 /*
  * Notifications (migration 0013). Les lignes sont écrites par des triggers
@@ -212,5 +213,5 @@ export function ilYA(iso: string, maintenant = new Date()): string {
   if (heures < 24) return `il y a ${heures} h`;
   const jours = Math.floor(heures / 24);
   if (jours < 7) return `il y a ${jours} j`;
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return formatDateIntl(iso, { day: "numeric", month: "short" });
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Interrupteur from "@/components/patient/Interrupteur";
 import DialoguePaiement from "@/components/pro/DialoguePaiement";
 import { formatGNF } from "@/lib/format";
+import { formatDateIntl } from "@/lib/dates";
 import { LIBELLES_STATUT, usePaiements } from "@/lib/paiements";
 import { useRappelsEtSms, type PackSms, type PreferencesRappels } from "@/lib/pro";
 
@@ -72,7 +73,7 @@ export default function RappelsEtSms() {
     : null;
 
   const dateCourte = (iso: string) =>
-    new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+    formatDateIntl(iso, { day: "2-digit", month: "short", year: "numeric" });
 
   const ligne = "flex items-center justify-between gap-3 border-b border-line py-[13px] last:border-b-0";
   const total = etat ? etat.restants + etat.credits : 0;

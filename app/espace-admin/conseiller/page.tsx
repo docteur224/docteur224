@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Pagination, { usePagination } from "@/components/site/Pagination";
+import { formatDateIntl } from "@/lib/dates";
 import { Squelette } from "@/components/ui/Squelette";
 import {
   majEmailNotificationConseiller,
@@ -31,7 +32,7 @@ const VUES: { cle: VueConseiller; label: string }[] = [
 ];
 
 function formaterDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("fr-FR", {
+  return formatDateIntl(iso, {
     day: "2-digit",
     month: "short",
     year: "numeric",

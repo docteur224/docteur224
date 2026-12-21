@@ -144,6 +144,34 @@ export function dispoAffichee(
   return { type: "bientot", label, premiereHeure };
 }
 
+/**
+ * Comme `toLocaleDateString('fr-FR', options)`, mais le mois abrégé tient
+ * TOUJOURS sur 3 lettres (MOIS_COURTS : « jan. », « déc. »…) au lieu des
+ * abréviations du locale, de longueur variable (« janv. », « févr. »,
+ * « juil. », « sept. » à 4 lettres, « mars » et « juin » non abrégés).
+ *
+ * On ne touche qu'à la partie « mois » : jour, année, heure, fuseau et
+ * séparateurs restent exactement ceux du locale. À n'utiliser qu'avec
+ * `month: 'short'`.
+ */
+export function formatDateIntl(
+  valeur: string | number | Date,
+  options: Intl.DateTimeFormatOptions
+): string {
+  const d = valeur instanceof Date ? valeur : new Date(valeur);
+  return new Intl.DateTimeFormat("fr-FR", options)
+    .formatToParts(d)
+    .map((p) => {
+      if (p.type !== "month") return p.value;
+      // Indice du mois dans le MÊME fuseau que le formatage demandé.
+      const n = Number(
+        new Intl.DateTimeFormat("fr-FR", { month: "numeric", timeZone: options.timeZone }).format(d)
+      );
+      return `${MOIS_COURTS[n - 1]}.`;
+    })
+    .join("");
+}
+
 /** « 2024-03-12 » → « 12/03/2024 ». */
 export function formatDateCourte(iso: string): string {
   const [annee, mois, jour] = iso.split("-");

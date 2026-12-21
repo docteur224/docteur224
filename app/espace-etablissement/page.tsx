@@ -169,7 +169,6 @@ export default function TableauDeBordEtablissement() {
           <Link href="/espace-etablissement/statistiques" className="btn ghost block">
             📊 Voir les statistiques
           </Link>
-          <AccesRapide tuiles={TUILES_ETAB} className="mt-[14px]" />
         </div>
       </div>
 
@@ -285,10 +284,10 @@ export default function TableauDeBordEtablissement() {
         </div>
       </div>
 
-      {/* Agenda hebdomadaire — sous « Prochains rendez-vous » (web). Responsive :
-          grille 7 jours sur grand écran, journée + liste sur téléphone. */}
+      {/* Agenda hebdomadaire. Responsive : grille 7 jours sur grand écran,
+          journée + liste sur téléphone. */}
       {etablissement && (
-        <div className="px-4 pb-6 md:mt-4 md:px-0 md:pb-0">
+        <div className="px-4 pb-3 md:mt-4 md:px-0 md:pb-0">
           <AgendaEtablissement
             etabId={etablissement.id}
             medecins={rattaches}
@@ -296,6 +295,12 @@ export default function TableauDeBordEtablissement() {
           />
         </div>
       )}
+
+      {/* Mobile : Accès rapide APRÈS l'agenda (sur web il est déjà à côté des
+          médecins, en haut). */}
+      <div className="px-4 pb-6 md:hidden">
+        <AccesRapide tuiles={TUILES_ETAB} />
+      </div>
     </EtablissementShell>
   );
 }

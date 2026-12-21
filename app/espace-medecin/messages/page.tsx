@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import MedecinShell from "@/components/medecin/MedecinShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import { formatDateIntl } from "@/lib/dates";
 import FilMessages from "@/components/site/FilMessages";
 import Icone from "@/components/site/Icone";
 import { useConversationsMedecin, type ConversationMedecin } from "@/lib/conversations";
@@ -27,7 +28,7 @@ const quand = (iso: string) => {
   const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Africa/Conakry" });
   return jour === auj
     ? d.toLocaleTimeString("fr-FR", { timeZone: "Africa/Conakry", hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString("fr-FR", { timeZone: "Africa/Conakry", day: "numeric", month: "short" });
+    : formatDateIntl(d, { timeZone: "Africa/Conakry", day: "numeric", month: "short" });
 };
 
 export default function PageMessagesMedecin() {
