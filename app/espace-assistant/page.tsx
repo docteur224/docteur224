@@ -288,7 +288,9 @@ export default function TableauDeBordAssistant() {
         </div>
       )}
 
-      <div className="mb-4 rounded-2xl border border-line bg-white p-5">
+      {/* Demandes à confirmer + À traiter, côte à côte */}
+      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="rounded-2xl border border-line bg-white p-5">
         <h3 className="mb-[14px] text-[15px] font-extrabold">Demandes à confirmer</h3>
         {demandes.map((demande) => (
           <div
@@ -333,15 +335,6 @@ export default function TableauDeBordAssistant() {
           <p className="text-[13px] text-muted">Toutes les demandes ont été traitées. 👍</p>
         ) : null}
       </div>
-
-      {/* Deux cartes d'activité (maquette cible) : prochains RDV + à traiter */}
-      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <CarteProchainsRdv
-          rdvs={rdvs}
-          demandesEnAttente={demandes.length}
-          lienAgenda="/espace-assistant/rendez-vous"
-          chargement={chargement}
-        />
         <CarteATraiter
           items={aTraiter}
           lienMessagerie="/espace-assistant/messages"
@@ -349,7 +342,16 @@ export default function TableauDeBordAssistant() {
         />
       </div>
 
-      <AccesRapide tuiles={TUILES_ASSISTANT} />
+      {/* Prochains rendez-vous + Accès rapide, côte à côte */}
+      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <CarteProchainsRdv
+          rdvs={rdvs}
+          demandesEnAttente={demandes.length}
+          lienAgenda="/espace-assistant/rendez-vous"
+          chargement={chargement}
+        />
+        <AccesRapide tuiles={TUILES_ASSISTANT} />
+      </div>
       </div>
     </AssistantShell>
   );

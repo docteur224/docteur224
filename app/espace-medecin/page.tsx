@@ -327,8 +327,9 @@ export default function TableauDeBordMedecin() {
         </div>
       </div>
 
-      {/* Demandes à confirmer — vrais rendez-vous « en_attente » */}
-      <div className="mb-[18px] overflow-hidden rounded-2xl border border-line bg-white">
+      {/* Demandes à confirmer + À traiter, côte à côte */}
+      <div className="mb-[18px] grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-2xl border border-line bg-white">
         <div className="flex items-center justify-between border-b border-line px-5 py-4 text-sm font-extrabold">
           Demandes à confirmer
           <span className="rounded-[20px] bg-amber-soft px-[10px] py-1 text-[11.5px] font-bold text-amber">
@@ -391,6 +392,12 @@ export default function TableauDeBordMedecin() {
             Toutes les demandes ont été traitées. 👍
           </p>
         ) : null}
+        </div>
+        <CarteATraiter
+          items={aTraiter}
+          lienMessagerie="/espace-medecin/messages"
+          chargement={chargementMsg || chargementCorr}
+        />
       </div>
 
       {/* Agenda du jour */}
@@ -431,7 +438,7 @@ export default function TableauDeBordMedecin() {
         ) : null}
       </div>
 
-      {/* Deux cartes d'activité (maquette cible) : prochains RDV + à traiter */}
+      {/* Prochains rendez-vous + Accès rapide, côte à côte */}
       <div className="mt-[18px] grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <CarteProchainsRdv
           rdvs={rdvs}
@@ -442,13 +449,8 @@ export default function TableauDeBordMedecin() {
             `/espace-medecin/patients/${encodeURIComponent(rdv.cle)}?rdv=${rdv.id}`
           }
         />
-        <CarteATraiter
-          items={aTraiter}
-          lienMessagerie="/espace-medecin/messages"
-          chargement={chargementMsg || chargementCorr}
-        />
+        <AccesRapide tuiles={TUILES_MEDECIN} />
       </div>
-      <AccesRapide tuiles={TUILES_MEDECIN} className="mt-[18px]" />
       </div>
 
       {aRefuser && (
