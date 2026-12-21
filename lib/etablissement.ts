@@ -746,6 +746,62 @@ export function useStatistiquesEtablissement(etabId: string | undefined): {
   return { stats, chargement, erreur };
 }
 
+/* ===== Agenda hebdomadaire de l'établissement ===== */
+
+/**
+ * Un rendez-vous tel que le voit l'établissement : la CHARGE, jamais la
+ * patientèle. Pas de nom de patient, pas de motif — même cloisonnement que
+ * `prochains` (voir la RPC `rendez_vous_etablissement_semaine`, migration 0100).
+ */
+export interface RdvAgendaEtablissement {
+  id: string;
+  /** Jour « AAAA-MM-JJ ». */
+  date: string;
+  /** Heure « HH:MM:SS » rendue par la base. */
+  heure: string;
+  statut: "en_attente" | "confirme" | "honore" | "present" | "absent";
+  medecinId: string;
+}
+
+/**
+ * Les rendez-vous de tous les médecins rattachés sur une fenêtre de dates
+ * (une semaine affichée). Relancé à chaque changement de semaine ; la RPC
+ * borne elle-même la fenêtre à 45 jours.
+ */
+export function useAgendaEtablissement(
+  etabId: string | undefined,
+  du: string,
+  au: string
+): { rdvs: RdvAgendaEtablissement[]; chargement: boolean } {
+  const [rdvs, setRdvs] = useState<RdvAgendaEtablissement[]>([]);
+  const [chargement, setChargement] = useState(true);
+
+  useEffect(() => {
+    // Comme useStatistiquesEtablissement : `chargement` démarre à true et ne
+    // repasse jamais à true (un setState synchrone dans l'effet relancerait un
+    // rendu en cascade). Au changement de semaine, les données se remplacent
+    // en place — pas de squelette clignotant entre deux semaines.
+    if (!etabId) return;
+    let actif = true;
+    creerClientNavigateur()
+      .rpc("rendez_vous_etablissement_semaine", {
+        p_etablissement_id: etabId,
+        p_du: du,
+        p_au: au,
+      })
+      .then(({ data }) => {
+        if (!actif) return;
+        setRdvs((data as unknown as RdvAgendaEtablissement[]) ?? []);
+        setChargement(false);
+      });
+    return () => {
+      actif = false;
+    };
+  }, [etabId, du, au]);
+
+  return { rdvs, chargement };
+}
+
 /** « 2026-09 » → « SEPT », avec les noms de mois français du projet. */
 export function libelleMois(aaaaMm: string): string {
   const index = Number(aaaaMm.slice(5, 7)) - 1;

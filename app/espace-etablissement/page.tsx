@@ -12,6 +12,7 @@ import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { formatDateCourte } from "@/lib/dates";
 import { Squelette } from "@/components/ui/Squelette";
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
+import AgendaEtablissement from "@/components/etablissement/AgendaEtablissement";
 
 /* Raccourcis du tableau de bord établissement (même carte que l'espace patient). */
 const TUILES_ETAB: TuileAcces[] = [
@@ -379,6 +380,18 @@ export default function TableauDeBordEtablissement() {
           </p>
         </div>
       </div>
+
+      {/* Agenda hebdomadaire — sous « Prochains rendez-vous » (web). Responsive :
+          grille 7 jours sur grand écran, journée + liste sur téléphone. */}
+      {etablissement && (
+        <div className="px-4 pb-6 md:mt-4 md:px-0 md:pb-0">
+          <AgendaEtablissement
+            etabId={etablissement.id}
+            medecins={rattaches}
+            chargementMedecins={chargementMedecins}
+          />
+        </div>
+      )}
     </EtablissementShell>
   );
 }
