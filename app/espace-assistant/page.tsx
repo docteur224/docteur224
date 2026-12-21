@@ -11,6 +11,7 @@ import {
   CarteATraiter,
   messagesATraiter,
   trierATraiter,
+  STATUT_RDV,
 } from "@/components/pro/CartesActivite";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
@@ -181,7 +182,9 @@ export default function TableauDeBordAssistant() {
                 <div className="asa-time">{creneau.heure}</div>
                 <div className="asa-who">
                   <b>{creneau.patient}</b>
-                  <span className="motif">{creneau.motif} · confirmé</span>
+                  <span className="motif">
+                    {creneau.motif} · {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
+                  </span>
                 </div>
                 <Link href="/espace-assistant/rendez-vous" className="asa-go">
                   Gérer

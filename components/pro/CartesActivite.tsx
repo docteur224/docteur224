@@ -60,8 +60,9 @@ function quandCourt(iso: string): string {
 /*  CARTE « Prochains rendez-vous »                                       */
 /* ===================================================================== */
 
-/* Libellé + teinte du badge de statut, côté praticien. */
-const STATUT_RDV: Record<string, { t: string; c: string }> = {
+/* Libellé + teinte du badge de statut, côté praticien. Exporté : la source
+   unique des badges de statut pour les tableaux de bord médecin/assistant. */
+export const STATUT_RDV: Record<string, { t: string; c: string }> = {
   confirme: { t: "Confirmé", c: "bg-green-soft text-green" },
   en_attente: { t: "À confirmer", c: "bg-amber-soft text-amber" },
   present: { t: "Présent", c: "bg-teal-soft text-teal" },

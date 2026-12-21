@@ -20,8 +20,20 @@ import {
   messagesATraiter,
   correspondanceATraiter,
   trierATraiter,
+  STATUT_RDV,
 } from "@/components/pro/CartesActivite";
 import { Squelette } from "@/components/ui/Squelette";
+
+/* Variante de pastille mobile (classes .badge de la maquette) par statut réel
+   du rendez-vous — l'agenda du jour montrait « Confirmé » pour tout créneau
+   réservé, y compris une demande encore en attente. */
+const BADGE_MOBILE: Record<string, string> = {
+  en_attente: "wait",
+  confirme: "ok",
+  present: "now",
+  honore: "ok",
+  absent: "no",
+};
 
 /*
  * Tableau de bord médecin — reproduit l'écran « medecin » de la maquette web :
@@ -202,8 +214,11 @@ export default function TableauDeBordMedecin() {
                 <b>{creneau.patient}</b>
                 <small>{creneau.motif}</small>
               </div>
-              <span className="badge ok" style={{ marginLeft: "auto" }}>
-                Confirmé
+              <span
+                className={`badge ${BADGE_MOBILE[creneau.statutRdv ?? ""] ?? "muted"}`}
+                style={{ marginLeft: "auto" }}
+              >
+                {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
               </span>
             </div>
           ))}
@@ -381,8 +396,12 @@ export default function TableauDeBordMedecin() {
               <b className="block text-[13.5px] font-extrabold">{creneau.patient}</b>
               <small className="text-xs text-muted">{creneau.motif}</small>
             </div>
-            <span className="rounded-lg bg-green-soft px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] text-green">
-              Confirmé
+            <span
+              className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
+                STATUT_RDV[creneau.statutRdv ?? ""]?.c ?? "bg-bg text-muted"
+              }`}
+            >
+              {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
             </span>
           </div>
         ))}
