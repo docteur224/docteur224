@@ -570,7 +570,7 @@ export default function AgendaEtablissement({
           }
           onFermer={() => setOuvert(null)}
         >
-          <div className="space-y-3 text-[13.5px]">
+          <div className="space-y-3 p-4 text-[13.5px]">
             <div className="flex items-center justify-between">
               <span className="text-muted">Date</span>
               <b>{capitaliser(formatDateLongue(ouvert.date))}</b>

@@ -9,7 +9,6 @@ import {
   useStatistiquesEtablissement,
 } from "@/lib/etablissement";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import { formatDateCourte } from "@/lib/dates";
 import { Squelette } from "@/components/ui/Squelette";
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import AgendaEtablissement from "@/components/etablissement/AgendaEtablissement";
@@ -42,14 +41,6 @@ const TUILES_ETAB: TuileAcces[] = [
  * au médecin et à son patient (c'est la RLS de `rendez_vous`).
  */
 
-const LIBELLES_STATUT = {
-  confirme: { texte: "Confirmé", pill: "ok", classes: "bg-green-soft text-green" },
-  en_attente: { texte: "Attente", pill: "soon", classes: "bg-amber-soft text-amber" },
-} as const;
-
-/** « 09:00:00 » → « 09:00 » (la base rend un `time` complet). */
-const heureCourte = (heure: string) => heure.slice(0, 5);
-
 export default function TableauDeBordEtablissement() {
   const { etablissement, chargement } = useEtablissementConnecte();
   const etab = etablissement ?? ETABLISSEMENT_VIDE;
@@ -65,16 +56,6 @@ export default function TableauDeBordEtablissement() {
   // Le compte des médecins est déjà chargé localement : l'afficher sans
   // attendre la réponse des statistiques évite un « 0 » transitoire.
   const nbMedecins = rattaches.length;
-  const nomMedecin = (id: string) => rattaches.find((m) => m.id === id);
-
-  const prochains = (stats?.prochains ?? []).map((rdv) => {
-    const medecin = nomMedecin(rdv.medecinId);
-    return {
-      ...rdv,
-      medecinNom: medecin?.nom ?? "Médecin de l'établissement",
-      specialite: medecin?.specialite ?? "",
-    };
-  });
 
   const aucunEtablissement = !chargement && !etablissement;
 
@@ -184,40 +165,6 @@ export default function TableauDeBordEtablissement() {
                   ? "Inviter un médecin"
                   : "Voir tous les médecins"}
             </Link>
-          </div>
-          <div className="card2">
-            <h4>Prochains RDV · tous médecins</h4>
-            {prochains.map((rdv) => {
-              const statut = LIBELLES_STATUT[rdv.statut];
-              return (
-                <div key={rdv.id} className="aptm">
-                  <div className="tm">{heureCourte(rdv.heure)}</div>
-                  <div className="meta">
-                    <b>{rdv.medecinNom}</b>
-                    <small>
-                      {formatDateCourte(rdv.date)}
-                      {rdv.specialite && ` · ${rdv.specialite}`}
-                    </small>
-                  </div>
-                  <div className="acts">
-                    <span className={`pill ${statut.pill}`}>{statut.texte}</span>
-                  </div>
-                </div>
-              );
-            })}
-            {chargementStats ? (
-              <>
-                <Squelette className="mt-2 h-[52px] rounded-xl" />
-                <Squelette className="mt-2 h-[52px] rounded-xl" />
-              </>
-            ) : prochains.length === 0 ? (
-              <p className="muted" style={{ fontSize: 13 }}>
-                Aucun rendez-vous à venir.
-              </p>
-            ) : null}
-            <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-              Les noms des patients ne sont pas visibles depuis l&apos;espace établissement.
-            </p>
           </div>
           <Link href="/espace-etablissement/statistiques" className="btn ghost block">
             📊 Voir les statistiques
@@ -335,49 +282,6 @@ export default function TableauDeBordEtablissement() {
           </Link>
         </div>
         <AccesRapide tuiles={TUILES_ETAB} />
-        </div>
-
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-[14px] text-[15px] font-extrabold">
-            Prochains rendez-vous · tous médecins
-          </h3>
-          {prochains.map((rdv) => {
-            const statut = LIBELLES_STATUT[rdv.statut];
-            return (
-              <div
-                key={rdv.id}
-                className="mb-[10px] flex flex-wrap items-center gap-3 rounded-xl border border-line p-[13px] last:mb-0"
-              >
-                <span className="flex-none rounded-[9px] bg-teal-soft px-[11px] py-[9px] text-[13px] font-extrabold text-blue">
-                  {heureCourte(rdv.heure)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[13.5px]">{rdv.medecinNom}</b>
-                  <small className="text-xs text-muted">
-                    {formatDateCourte(rdv.date)}
-                    {rdv.specialite && ` · ${rdv.specialite}`}
-                  </small>
-                </span>
-                <span
-                  className={`rounded-lg px-[9px] py-1 text-[11px] font-bold ${statut.classes}`}
-                >
-                  {statut.texte}
-                </span>
-              </div>
-            );
-          })}
-          {chargementStats ? (
-            <>
-              <Squelette className="mb-[10px] h-[58px] rounded-xl" />
-              <Squelette className="h-[58px] rounded-xl" />
-            </>
-          ) : prochains.length === 0 ? (
-            <p className="py-2 text-[13px] text-muted">Aucun rendez-vous à venir.</p>
-          ) : null}
-          <p className="mt-3 text-[11.5px] text-muted">
-            Les noms des patients ne sont pas visibles depuis l’espace établissement : un
-            rendez-vous appartient au médecin et à son patient.
-          </p>
         </div>
       </div>
 
