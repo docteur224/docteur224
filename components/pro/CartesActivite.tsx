@@ -15,6 +15,7 @@ import type { RdvAgenda } from "@/lib/pro";
 import type { ConversationMedecin } from "@/lib/conversations";
 import type { Transmission } from "@/lib/transmissions";
 import { Squelette } from "@/components/ui/Squelette";
+import { statutAffiche } from "@/lib/statuts-rdv";
 
 /*
  * Deux cartes d'activité du tableau de bord PRO (web), reprises de la maquette
@@ -70,10 +71,18 @@ export const STATUT_RDV: Record<string, { t: string; c: string }> = {
   absent: { t: "Non honoré", c: "bg-red-soft text-red" },
   // Demande non traitée dans les 72 h, clôturée (0101) — gris neutre.
   expiree: { t: "Expirée", c: "bg-bg text-muted" },
+  // État DÉDUIT : un rendez-vous passé que personne n'a tranché n'est plus
+  // « à confirmer » (c'est du futur), il attend d'être qualifié (voir
+  // statutAffiche, lib/statuts-rdv) — orange, comme la source unique.
+  a_qualifier: { t: "À qualifier", c: "bg-orange-soft text-orange" },
 };
 
 function LigneRdv({ rdv, passe, href }: { rdv: RdvAgenda; passe?: boolean; href?: string }) {
-  const st = STATUT_RDV[rdv.statut] ?? { t: rdv.statut, c: "bg-bg text-muted" };
+  // Statut DÉDUIT, pas le brut : un rendez-vous passé resté « en attente » ou
+  // « confirmé » s'affiche « À qualifier », non « À confirmer » / « Confirmé »
+  // (règle 0101). statutAffiche laisse intacts les faits acquis (honoré,
+  // absent, annulé, présent, expiré).
+  const st = STATUT_RDV[statutAffiche(rdv)] ?? { t: rdv.statut, c: "bg-bg text-muted" };
   const age = rdv.dateNaissance ? `${calculerAge(rdv.dateNaissance)} ans` : null;
   const detail = [rdv.motif || "Consultation", age].filter(Boolean).join(" · ");
   const classe = `grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[13px] last:border-b-0 ${

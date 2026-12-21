@@ -16,7 +16,7 @@ import {
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
-import { estConfirmable } from "@/lib/statuts-rdv";
+import { estConfirmable, statutAffiche } from "@/lib/statuts-rdv";
 
 /* Raccourcis du tableau de bord assistant(e) (même carte que l'espace patient). */
 const TUILES_ASSISTANT: TuileAcces[] = [
@@ -196,7 +196,14 @@ export default function TableauDeBordAssistant() {
                 <div className="asa-who">
                   <b>{creneau.patient}</b>
                   <span className="motif">
-                    {creneau.motif} · {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
+                    {creneau.motif} ·{" "}
+                    {STATUT_RDV[
+                      statutAffiche({
+                        date: aujourdhui,
+                        heure: creneau.heure,
+                        statut: creneau.statutRdv ?? "",
+                      })
+                    ]?.t ?? "Réservé"}
                   </span>
                 </div>
                 <Link href="/espace-assistant/rendez-vous" className="asa-go">

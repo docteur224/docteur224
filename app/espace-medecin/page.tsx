@@ -24,7 +24,7 @@ import {
 } from "@/components/pro/CartesActivite";
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import { Squelette } from "@/components/ui/Squelette";
-import { estConfirmable } from "@/lib/statuts-rdv";
+import { estConfirmable, statutAffiche } from "@/lib/statuts-rdv";
 
 /* Variante de pastille mobile (classes .badge de la maquette) par statut réel
    du rendez-vous — l'agenda du jour montrait « Confirmé » pour tout créneau
@@ -36,6 +36,8 @@ const BADGE_MOBILE: Record<string, string> = {
   honore: "ok",
   absent: "no",
   expiree: "muted",
+  // État déduit d'un rendez-vous passé non tranché (voir statutAffiche).
+  a_qualifier: "todo",
 };
 
 /* Raccourcis du tableau de bord médecin (même carte que l'espace patient). */
@@ -226,21 +228,30 @@ export default function TableauDeBordMedecin() {
           ) : null}
 
           <div className="section-t">Agenda du jour</div>
-          {agendaJour.map((creneau) => (
-            <div key={creneau.heure} className="agitem">
-              <div className="t">{creneau.heure}</div>
-              <div className="who">
-                <b>{creneau.patient}</b>
-                <small>{creneau.motif}</small>
+          {agendaJour.map((creneau) => {
+            // Statut déduit : un créneau passé resté « en attente » se lit
+            // « À qualifier », pas « À confirmer » (règle 0101).
+            const aff = statutAffiche({
+              date: aujourdhui,
+              heure: creneau.heure,
+              statut: creneau.statutRdv ?? "",
+            });
+            return (
+              <div key={creneau.heure} className="agitem">
+                <div className="t">{creneau.heure}</div>
+                <div className="who">
+                  <b>{creneau.patient}</b>
+                  <small>{creneau.motif}</small>
+                </div>
+                <span
+                  className={`badge ${BADGE_MOBILE[aff] ?? "muted"}`}
+                  style={{ marginLeft: "auto" }}
+                >
+                  {STATUT_RDV[aff]?.t ?? "Réservé"}
+                </span>
               </div>
-              <span
-                className={`badge ${BADGE_MOBILE[creneau.statutRdv ?? ""] ?? "muted"}`}
-                style={{ marginLeft: "auto" }}
-              >
-                {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
-              </span>
-            </div>
-          ))}
+            );
+          })}
           {chargement ? (
             <>
               <Squelette className="mt-2 h-[52px] rounded-xl" />
@@ -429,25 +440,32 @@ export default function TableauDeBordMedecin() {
       {/* Agenda du jour */}
       <div className="overflow-hidden rounded-2xl border border-line bg-white">
         <div className="border-b border-line px-5 py-4 text-sm font-extrabold">Agenda du jour</div>
-        {agendaJour.map((creneau) => (
-          <div
-            key={creneau.heure}
-            className="grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[14px] last:border-b-0"
-          >
-            <div className="text-sm font-extrabold text-blue">{creneau.heure}</div>
-            <div>
-              <b className="block text-[13.5px] font-extrabold">{creneau.patient}</b>
-              <small className="text-xs text-muted">{creneau.motif}</small>
-            </div>
-            <span
-              className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
-                STATUT_RDV[creneau.statutRdv ?? ""]?.c ?? "bg-bg text-muted"
-              }`}
+        {agendaJour.map((creneau) => {
+          const aff = statutAffiche({
+            date: aujourdhui,
+            heure: creneau.heure,
+            statut: creneau.statutRdv ?? "",
+          });
+          return (
+            <div
+              key={creneau.heure}
+              className="grid grid-cols-[62px_1fr_auto] items-center gap-4 border-b border-line px-5 py-[14px] last:border-b-0"
             >
-              {STATUT_RDV[creneau.statutRdv ?? ""]?.t ?? "Réservé"}
-            </span>
-          </div>
-        ))}
+              <div className="text-sm font-extrabold text-blue">{creneau.heure}</div>
+              <div>
+                <b className="block text-[13.5px] font-extrabold">{creneau.patient}</b>
+                <small className="text-xs text-muted">{creneau.motif}</small>
+              </div>
+              <span
+                className={`rounded-lg px-[10px] py-[5px] text-[10.5px] font-extrabold uppercase tracking-[.03em] ${
+                  STATUT_RDV[aff]?.c ?? "bg-bg text-muted"
+                }`}
+              >
+                {STATUT_RDV[aff]?.t ?? "Réservé"}
+              </span>
+            </div>
+          );
+        })}
         {chargement ? (
           <>
             <div className="border-b border-line px-5 py-[14px]">
