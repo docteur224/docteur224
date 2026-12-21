@@ -283,7 +283,9 @@ export default function TableauDeBordEtablissement() {
           </div>
         </div>
 
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
+        {/* Médecins de l'établissement + Accès rapide, côte à côte */}
+        <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-white p-5">
           <h3 className="mb-1 text-[15px] font-extrabold">Médecins de l’établissement</h3>
           {rattaches.slice(0, 3).map((medecin) => (
             <div
@@ -331,6 +333,8 @@ export default function TableauDeBordEtablissement() {
                 : "Voir tous les médecins →"}
           </Link>
         </div>
+        <AccesRapide tuiles={TUILES_ETAB} />
+        </div>
 
         <div className="rounded-2xl border border-line bg-white p-5">
           <h3 className="mb-[14px] text-[15px] font-extrabold">
@@ -374,7 +378,6 @@ export default function TableauDeBordEtablissement() {
             rendez-vous appartient au médecin et à son patient.
           </p>
         </div>
-        <AccesRapide tuiles={TUILES_ETAB} className="mb-4" />
       </div>
     </EtablissementShell>
   );
