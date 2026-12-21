@@ -241,6 +241,22 @@ export default function TableauDeBordMedecin() {
               Aucun rendez-vous aujourd&apos;hui.
             </p>
           ) : null}
+
+          {/* Même carte que le web : jours à onglets, RDV passés repliables,
+              lien vers l'agenda. Le composant est en classes Tailwind, il
+              s'adapte à la largeur du téléphone sans variante dédiée. */}
+          <div className="mt-[18px]">
+            <CarteProchainsRdv
+              rdvs={rdvs}
+              demandesEnAttente={demandes.length}
+              lienAgenda="/espace-medecin/agenda"
+              chargement={chargement}
+              lienFiche={(rdv) =>
+                `/espace-medecin/patients/${encodeURIComponent(rdv.cle)}?rdv=${rdv.id}`
+              }
+            />
+          </div>
+
           <AccesRapide tuiles={TUILES_MEDECIN} className="mt-[14px]" />
         </div>
       </div>
