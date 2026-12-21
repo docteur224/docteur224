@@ -16,6 +16,7 @@ import {
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
+import { estConfirmable } from "@/lib/statuts-rdv";
 
 /* Raccourcis du tableau de bord assistant(e) (même carte que l'espace patient). */
 const TUILES_ASSISTANT: TuileAcces[] = [
@@ -67,8 +68,11 @@ export default function TableauDeBordAssistant() {
 
   const aujourdhui = versISO(new Date());
   const rdvJour = creneauxJour(aujourdhui).filter((c) => c.statut === "reserve");
+  // Demandes encore confirmables : en attente ET heure non passée (source
+  // unique estConfirmable). Une demande dont l'heure est passée quitte la
+  // liste — « à qualifier » puis clôturée en `expiree` au-delà de 72 h (0101).
   const demandes = rdvs
-    .filter((r) => r.statut === "en_attente" && r.date >= aujourdhui)
+    .filter((r) => estConfirmable(r))
     .map((r) => ({
       id: r.id,
       heure: r.heure,

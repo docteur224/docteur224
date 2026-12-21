@@ -310,7 +310,7 @@ export interface CreneauAgenda {
   rdvId?: string;
   patient?: string;
   motif?: string;
-  statutRdv?: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent";
+  statutRdv?: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
   /** « domicile » quand le patient a demandé une visite chez lui. */
   lieu?: "cabinet" | "domicile";
   adresseDomicile?: string;
@@ -328,7 +328,7 @@ export interface RdvAgenda {
   date: string;
   heure: string;
   motif: string;
-  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent";
+  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
   lieu: "cabinet" | "domicile";
   adresseDomicile: string;
   beneficiaire: string;
@@ -351,7 +351,7 @@ interface LigneRdvPro {
   date: string;
   heure: string;
   motif: string | null;
-  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent";
+  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
   patient_id: string | null;
   proche_id: string | null;
   patient_sans_compte_id: string | null;

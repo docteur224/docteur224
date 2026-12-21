@@ -3,6 +3,7 @@ import { appelantLegitime } from "@/lib/drain-acces";
 import { drainerEmails } from "@/lib/emails/drain";
 import { drainerRappels } from "@/lib/rappels/drain";
 import { drainerAgendaGoogle } from "@/lib/agenda-google/drain";
+import { expirerDemandesRdv } from "@/lib/rdv/expiration";
 
 /*
  * Vidange de la file d'e-mails.
@@ -53,5 +54,10 @@ export async function POST(requete: Request) {
   // même raison : un rendez-vous doit arriver dans l'agenda du patient dans
   // la minute, pas au prochain travail planifié qu'on aurait ajouté.
   const agenda = await drainerAgendaGoogle();
-  return NextResponse.json({ ...resultat, rappels, agenda });
+  // Clôture des demandes non traitées depuis plus de 72 h (migration 0101) :
+  // la bascule en `expiree` prévient le patient par le trigger `rdv_notifie`,
+  // dont les e-mails repartent dans cette même vidange. Rythme suffisant, et
+  // sans conséquence si un passage manque — l'affichage, lui, est déduit.
+  const expiration = await expirerDemandesRdv();
+  return NextResponse.json({ ...resultat, rappels, agenda, expiration });
 }

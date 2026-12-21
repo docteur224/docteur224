@@ -68,6 +68,8 @@ export const STATUT_RDV: Record<string, { t: string; c: string }> = {
   present: { t: "Présent", c: "bg-teal-soft text-teal" },
   honore: { t: "Honoré", c: "bg-green-soft text-green" },
   absent: { t: "Non honoré", c: "bg-red-soft text-red" },
+  // Demande non traitée dans les 72 h, clôturée (0101) — gris neutre.
+  expiree: { t: "Expirée", c: "bg-bg text-muted" },
 };
 
 function LigneRdv({ rdv, passe, href }: { rdv: RdvAgenda; passe?: boolean; href?: string }) {

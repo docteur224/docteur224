@@ -191,6 +191,19 @@ function rediger(ligne: LigneFile, details: DetailsRdv | null): Message {
           note: NOTE_REGLAGE,
         };
 
+      case "rdv_expiree":
+        return {
+          titre: "Votre demande de rendez-vous a expiré",
+          apercu: `${praticien} — ${quand}`,
+          paragraphes: [
+            `Votre demande de rendez-vous avec ${praticien} pour le ${quand} n’a pas été confirmée à temps et a expiré.`,
+            "Elle n’est comptée ni comme une absence ni comme une annulation de votre part. Vous pouvez en reprendre une à tout moment.",
+          ],
+          faits: faitsRdv(details),
+          bouton: { libelle: "Reprendre un rendez-vous", url: `${site()}/resultats` },
+          note: NOTE_REGLAGE,
+        };
+
       case "rdv_nouveau":
         return {
           titre: "Nouveau rendez-vous dans votre agenda",

@@ -24,6 +24,7 @@ import {
 } from "@/components/pro/CartesActivite";
 import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import { Squelette } from "@/components/ui/Squelette";
+import { estConfirmable } from "@/lib/statuts-rdv";
 
 /* Variante de pastille mobile (classes .badge de la maquette) par statut réel
    du rendez-vous — l'agenda du jour montrait « Confirmé » pour tout créneau
@@ -34,6 +35,7 @@ const BADGE_MOBILE: Record<string, string> = {
   present: "now",
   honore: "ok",
   absent: "no",
+  expiree: "muted",
 };
 
 /* Raccourcis du tableau de bord médecin (même carte que l'espace patient). */
@@ -92,8 +94,16 @@ export default function TableauDeBordMedecin() {
 
   const aujourdhui = versISO(new Date());
   const agendaJour = creneauxJour(aujourdhui).filter((c) => c.statut === "reserve");
+  /*
+   * « Demandes à confirmer » = demandes encore CONFIRMABLES, c'est-à-dire en
+   * attente ET dont l'heure n'est pas passée (estConfirmable, source unique).
+   * Une demande dont l'heure est passée quitte cette liste : elle n'est plus à
+   * confirmer dans le futur, elle est « à qualifier » puis, au-delà de 72 h,
+   * clôturée en `expiree` (migration 0101). Avant ce correctif, une demande de
+   * 12 h restait affichée « à confirmer » tout l'après-midi, et comptée.
+   */
   const demandes = rdvs
-    .filter((r) => r.statut === "en_attente" && r.date >= aujourdhui)
+    .filter((r) => estConfirmable(r))
     .map((r) => ({
       id: r.id,
       date: r.date,

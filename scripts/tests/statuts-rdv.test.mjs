@@ -33,8 +33,11 @@ test("un rendez-vous passé resté en attente ou confirmé attend d'être qualif
   assert.equal(statutAffiche({ ...passe, statut: "confirme" }, MAINTENANT), "a_qualifier");
 });
 
-test("honoré, absent, annulé restent eux-mêmes, passés ou non", () => {
-  for (const s of ["honore", "absent", "annule"]) {
+test("honoré, absent, annulé, expiré restent eux-mêmes, passés ou non", () => {
+  // `expiree` est un fait acquis (clôture 0101) : la déduction « à qualifier »
+  // ne s'applique qu'à une demande ENCORE en attente, jamais à une demande
+  // déjà clôturée.
+  for (const s of ["honore", "absent", "annule", "expiree"]) {
     assert.equal(statutAffiche({ ...passe, statut: s }, MAINTENANT), s);
     assert.equal(statutAffiche({ ...futur, statut: s }, MAINTENANT), s);
   }
@@ -45,9 +48,13 @@ test("un rendez-vous à venir encore en attente est confirmable, pas à qualifie
   assert.equal(estAQualifier({ ...futur, statut: "en_attente" }, MAINTENANT), false);
 });
 
-test("« présent » se propose tant que rien n'est tranché — jamais après", () => {
-  assert.equal(estMarquablePresent({ ...futur, statut: "en_attente" }, MAINTENANT), true);
-  assert.equal(estMarquablePresent({ ...futur, statut: "confirme" }, MAINTENANT), true);
+test("« présent » se propose tant que rien n'est tranché — jamais après, ni avant le jour", () => {
+  // « Présent » constate une ARRIVÉE à l'accueil : il ne se propose pas pour
+  // un rendez-vous encore à venir, quel que soit son statut (le bouton ne doit
+  // pas apparaître sur un rendez-vous de la semaine suivante). Ces deux
+  // assertions étaient restées à `true`, d'avant ce resserrement de la règle.
+  assert.equal(estMarquablePresent({ ...futur, statut: "en_attente" }, MAINTENANT), false);
+  assert.equal(estMarquablePresent({ ...futur, statut: "confirme" }, MAINTENANT), false);
   assert.equal(estMarquablePresent({ ...passe, statut: "en_attente" }, MAINTENANT), true); // à qualifier
   assert.equal(estMarquablePresent({ ...passe, statut: "present" }, MAINTENANT), false);
   assert.equal(estMarquablePresent({ ...passe, statut: "honore" }, MAINTENANT), false);

@@ -7,7 +7,7 @@
  * « En attente de confirmation » là — et dont aucune ne connaissait la
  * valeur `absent` ajoutée par la migration 0063.
  *
- * Sept états affichables, dont un seul n'existe pas en base :
+ * Huit états affichables, dont un seul n'existe pas en base :
  *
  *   à qualifier — un rendez-vous dont l'heure est passée et que personne n'a
  *   tranché. Ce n'est pas un statut stocké, et il ne doit pas l'être : il se
@@ -15,11 +15,25 @@
  *   de fond qui repasserait sur chaque ligne à minuit, et qui se tromperait
  *   dès qu'il ne tournerait pas.
  *
+ *   Nuance : une DEMANDE restée en attente dont l'heure est passée est « à
+ *   qualifier » pendant 72 h — le praticien peut encore trancher — puis la
+ *   plateforme la CLÔT en `expiree` (migration 0101), statut bien réel et
+ *   stocké. L'affichage n'en dépend pas pour autant : avant la bascule, la
+ *   déduction « à qualifier » fait déjà le bon rendu ; `expiree` n'ajoute que
+ *   la clôture et la notification du patient, pas une vérité d'affichage.
+ *
  * Pur TypeScript : ni React, ni Supabase. Utilisable des deux côtés.
  */
 
-/** Les six valeurs de l'enum `statut_rdv` en base. */
-export type StatutRdv = "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent";
+/** Les sept valeurs de l'enum `statut_rdv` en base. */
+export type StatutRdv =
+  | "en_attente"
+  | "confirme"
+  | "present"
+  | "annule"
+  | "honore"
+  | "absent"
+  | "expiree";
 
 /** Ce que l'écran montre — les cinq précédents, plus l'état déduit. */
 export type StatutAffiche = StatutRdv | "a_qualifier";
@@ -43,6 +57,10 @@ export const APPARENCE_STATUT: Record<StatutAffiche, Apparence> = {
   confirme: { libelle: "Confirmé", classe: "bg-teal-soft text-blue" },
   en_attente: { libelle: "En attente", classe: "bg-amber-soft text-amber" },
   a_qualifier: { libelle: "À qualifier", classe: "bg-orange-soft text-orange" },
+  // Neutre : la demande n'a pas été traitée à temps. Ni reproche au patient
+  // (ce n'est pas « Non honoré »), ni décision du cabinet (ce n'est pas
+  // « Annulé ») — le gris dit « sans suite » sans juger personne.
+  expiree: { libelle: "Expirée", classe: "bg-bg text-muted" },
 };
 
 export const libelleStatut = (s: StatutAffiche): string =>
@@ -77,8 +95,10 @@ export function statutAffiche(
 ): StatutAffiche {
   const s = rdv.statut as StatutRdv;
   // « Présent » est un fait d'accueil, au même titre qu'annulé, honoré ou
-  // absent : la date ne le transforme pas en « à qualifier ».
-  if (s === "annule" || s === "honore" || s === "absent" || s === "present") return s;
+  // absent : la date ne le transforme pas en « à qualifier ». `expiree` est
+  // lui aussi un fait acquis — la clôture d'une demande sans suite (0101).
+  if (s === "annule" || s === "honore" || s === "absent" || s === "present" || s === "expiree")
+    return s;
   return rdvPasse(rdv.date, rdv.heure, maintenant) ? "a_qualifier" : s;
 }
 
@@ -200,7 +220,11 @@ export const libelleStatutPatient = (
   maintenant = new Date()
 ): string => {
   const e = statutAffiche(rdv, maintenant);
-  return e === "a_qualifier" ? "Passé" : libelleStatut(e);
+  if (e === "a_qualifier") return "Passé";
+  // Dit au patient ce que c'est, de son point de vue : sa DEMANDE a expiré,
+  // pas « son rendez-vous » — il n'en a jamais eu de confirmé.
+  if (e === "expiree") return "Demande expirée";
+  return libelleStatut(e);
 };
 
 export const classeStatutPatient = (
