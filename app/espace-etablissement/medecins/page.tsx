@@ -479,58 +479,72 @@ export default function MedecinsEtablissement() {
           </small>
         </div>
 
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold">Inviter un médecin</h3>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Le médecin reçoit l’invitation et choisit de l’accepter ou de la refuser depuis son
-            espace. Un médecin ne peut être rattaché qu’à un seul établissement. En cas de doute
-            entre deux praticiens, son e-mail ou son numéro de téléphone le désigne sans
-            ambiguïté.
-          </p>
-          {blocInvitation}
-        </div>
+        {/*
+         * Deux colonnes : à gauche la gestion des entrées (inviter puis suivre
+         * les invitations en attente, qui vont de pair), à droite la liste des
+         * médecins déjà rattachés. `items-start` pour que les deux colonnes
+         * s'alignent en haut au lieu de s'étirer à la même hauteur.
+         */}
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {/* Colonne gauche : inviter + invitations */}
+          <div className="flex flex-col gap-4">
+            <div className="rounded-2xl border border-line bg-white p-5">
+              <h3 className="mb-2 text-[15px] font-extrabold">Inviter un médecin</h3>
+              <p className="mb-3 text-[12.5px] text-muted">
+                Le médecin reçoit l’invitation et choisit de l’accepter ou de la refuser depuis son
+                espace. Un médecin ne peut être rattaché qu’à un seul établissement. En cas de doute
+                entre deux praticiens, son e-mail ou son numéro de téléphone le désigne sans
+                ambiguïté.
+              </p>
+              {blocInvitation}
+            </div>
 
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">Invitations ({invitations.length})</h3>
-          {pagiInvitations.tranche.map(ligneInvitation)}
-          {invitations.length === 0 && (
-            <p className="py-2 text-[13px] text-muted">Aucune invitation envoyée.</p>
-          )}
-          <Pagination
-            page={pagiInvitations.page}
-            pages={pagiInvitations.pages}
-            total={pagiInvitations.total}
-            premier={pagiInvitations.premier}
-            dernier={pagiInvitations.dernier}
-            onPage={pagiInvitations.setPage}
-            libelle="invitations"
-          />
-        </div>
+            <div className="rounded-2xl border border-line bg-white p-5">
+              <h3 className="mb-1 text-[15px] font-extrabold">
+                Invitations ({invitations.length})
+              </h3>
+              {pagiInvitations.tranche.map(ligneInvitation)}
+              {invitations.length === 0 && (
+                <p className="py-2 text-[13px] text-muted">Aucune invitation envoyée.</p>
+              )}
+              <Pagination
+                page={pagiInvitations.page}
+                pages={pagiInvitations.pages}
+                total={pagiInvitations.total}
+                premier={pagiInvitations.premier}
+                dernier={pagiInvitations.dernier}
+                onPage={pagiInvitations.setPage}
+                libelle="invitations"
+              />
+            </div>
+          </div>
 
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">
-            Médecins rattachés ({chargementRattaches ? "…" : rattaches.length})
-          </h3>
-          {pagi.tranche.map(ligneRattache)}
-          {chargementRattaches ? (
-            <>
-              <Squelette className="mt-2 h-[56px] rounded-xl" />
-              <Squelette className="mt-2 h-[56px] rounded-xl" />
-            </>
-          ) : rattaches.length === 0 ? (
-            <p className="py-2 text-[13px] text-muted">
-              Aucun médecin rattaché pour l’instant : invitez-en un ci-dessus.
-            </p>
-          ) : null}
-          <Pagination
-            page={pagi.page}
-            pages={pagi.pages}
-            total={pagi.total}
-            premier={pagi.premier}
-            dernier={pagi.dernier}
-            onPage={pagi.setPage}
-            libelle="médecins"
-          />
+          {/* Colonne droite : médecins rattachés */}
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <h3 className="mb-1 text-[15px] font-extrabold">
+              Médecins rattachés ({chargementRattaches ? "…" : rattaches.length})
+            </h3>
+            {pagi.tranche.map(ligneRattache)}
+            {chargementRattaches ? (
+              <>
+                <Squelette className="mt-2 h-[56px] rounded-xl" />
+                <Squelette className="mt-2 h-[56px] rounded-xl" />
+              </>
+            ) : rattaches.length === 0 ? (
+              <p className="py-2 text-[13px] text-muted">
+                Aucun médecin rattaché pour l’instant : invitez-en un à gauche.
+              </p>
+            ) : null}
+            <Pagination
+              page={pagi.page}
+              pages={pagi.pages}
+              total={pagi.total}
+              premier={pagi.premier}
+              dernier={pagi.dernier}
+              onPage={pagi.setPage}
+              libelle="médecins"
+            />
+          </div>
         </div>
       </div>
 
