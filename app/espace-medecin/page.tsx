@@ -22,6 +22,7 @@ import {
   trierATraiter,
   STATUT_RDV,
 } from "@/components/pro/CartesActivite";
+import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import { Squelette } from "@/components/ui/Squelette";
 
 /* Variante de pastille mobile (classes .badge de la maquette) par statut réel
@@ -34,6 +35,14 @@ const BADGE_MOBILE: Record<string, string> = {
   honore: "ok",
   absent: "no",
 };
+
+/* Raccourcis du tableau de bord médecin (même carte que l'espace patient). */
+const TUILES_MEDECIN: TuileAcces[] = [
+  { href: "/espace-medecin/agenda", icone: "📅", label: "Mon agenda" },
+  { href: "/espace-medecin/patients", icone: "👥", label: "Mes patients" },
+  { href: "/espace-medecin/disponibilites", icone: "🕐", label: "Mes disponibilités" },
+  { href: "/espace-medecin/messages", icone: "💬", label: "Messages" },
+];
 
 /*
  * Tableau de bord médecin — reproduit l'écran « medecin » de la maquette web :
@@ -232,6 +241,7 @@ export default function TableauDeBordMedecin() {
               Aucun rendez-vous aujourd&apos;hui.
             </p>
           ) : null}
+          <AccesRapide tuiles={TUILES_MEDECIN} className="mt-[14px]" />
         </div>
       </div>
 
@@ -438,6 +448,7 @@ export default function TableauDeBordMedecin() {
           chargement={chargementMsg || chargementCorr}
         />
       </div>
+      <AccesRapide tuiles={TUILES_MEDECIN} className="mt-[18px]" />
       </div>
 
       {aRefuser && (

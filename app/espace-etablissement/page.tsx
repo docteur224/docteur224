@@ -11,6 +11,15 @@ import {
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { formatDateCourte } from "@/lib/dates";
 import { Squelette } from "@/components/ui/Squelette";
+import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
+
+/* Raccourcis du tableau de bord établissement (même carte que l'espace patient). */
+const TUILES_ETAB: TuileAcces[] = [
+  { href: "/espace-etablissement/medecins", icone: "👨‍⚕️", label: "Médecins" },
+  { href: "/espace-etablissement/statistiques", icone: "📈", label: "Statistiques" },
+  { href: "/espace-etablissement/informations", icone: "🏥", label: "Informations" },
+  { href: "/espace-etablissement/abonnement", icone: "💳", label: "Abonnement" },
+];
 
 /*
  * Tableau de bord établissement — reproduit l'écran « etab-dash » de la
@@ -212,6 +221,7 @@ export default function TableauDeBordEtablissement() {
           <Link href="/espace-etablissement/statistiques" className="btn ghost block">
             📊 Voir les statistiques
           </Link>
+          <AccesRapide tuiles={TUILES_ETAB} className="mt-[14px]" />
         </div>
       </div>
 
@@ -364,6 +374,7 @@ export default function TableauDeBordEtablissement() {
             rendez-vous appartient au médecin et à son patient.
           </p>
         </div>
+        <AccesRapide tuiles={TUILES_ETAB} className="mb-4" />
       </div>
     </EtablissementShell>
   );

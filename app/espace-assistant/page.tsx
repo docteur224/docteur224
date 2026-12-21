@@ -13,8 +13,17 @@ import {
   trierATraiter,
   STATUT_RDV,
 } from "@/components/pro/CartesActivite";
+import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { Squelette } from "@/components/ui/Squelette";
+
+/* Raccourcis du tableau de bord assistant(e) (même carte que l'espace patient). */
+const TUILES_ASSISTANT: TuileAcces[] = [
+  { href: "/espace-assistant/rendez-vous", icone: "📅", label: "Rendez-vous" },
+  { href: "/espace-assistant/patients", icone: "👥", label: "Patients" },
+  { href: "/espace-assistant/creneaux", icone: "🕐", label: "Créneaux" },
+  { href: "/espace-assistant/messages", icone: "💬", label: "Messages" },
+];
 
 /*
  * Tableau de bord assistant(e) — reproduit l'écran « asst-dash » de la
@@ -204,6 +213,7 @@ export default function TableauDeBordAssistant() {
               </p>
             </div>
           ) : null}
+          <AccesRapide tuiles={TUILES_ASSISTANT} className="mt-[14px]" />
         </div>
       </div>
 
@@ -339,29 +349,7 @@ export default function TableauDeBordAssistant() {
         />
       </div>
 
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Raccourcis</h3>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/espace-assistant/rendez-vous"
-            className="pointer-coarse:py-[13px] rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-          >
-            📅 Gérer les rendez-vous
-          </Link>
-          <Link
-            href="/espace-assistant/creneaux"
-            className="pointer-coarse:py-[13px] rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-          >
-            🕐 Ouvrir/fermer des créneaux
-          </Link>
-          <Link
-            href="/espace-assistant/messages"
-            className="pointer-coarse:py-[13px] rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-          >
-            💬 Répondre aux messages
-          </Link>
-        </div>
-      </div>
+      <AccesRapide tuiles={TUILES_ASSISTANT} />
       </div>
     </AssistantShell>
   );
