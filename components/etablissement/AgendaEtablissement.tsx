@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Dialogue from "@/components/site/Dialogue";
 import {
   JOURS_COURTS,
-  MOIS_LONGS,
+  MOIS_COURTS,
   capitaliser,
   depuisISO,
   formatDateLongue,
@@ -71,10 +71,10 @@ function formatPlageSemaine(debut: Date): string {
   const memeMois =
     debut.getFullYear() === fin.getFullYear() && debut.getMonth() === fin.getMonth();
   if (memeMois) {
-    return `${debut.getDate()} – ${fin.getDate()} ${MOIS_LONGS[fin.getMonth()].slice(0, 4)}. ${fin.getFullYear()}`;
+    return `${debut.getDate()} – ${fin.getDate()} ${MOIS_COURTS[fin.getMonth()]}. ${fin.getFullYear()}`;
   }
-  const g = `${debut.getDate()} ${MOIS_LONGS[debut.getMonth()].slice(0, 4)}.`;
-  const d = `${fin.getDate()} ${MOIS_LONGS[fin.getMonth()].slice(0, 4)}. ${fin.getFullYear()}`;
+  const g = `${debut.getDate()} ${MOIS_COURTS[debut.getMonth()]}.`;
+  const d = `${fin.getDate()} ${MOIS_COURTS[fin.getMonth()]}. ${fin.getFullYear()}`;
   return `${g} – ${d}`;
 }
 
@@ -531,12 +531,39 @@ export default function AgendaEtablissement({
 
       <div className="space-y-2.5">
         {barreNav}
-        {chargementMedecins ? (
-          <Squelette className="h-7 w-64 rounded-full" />
-        ) : (
-          legendeMedecins
-        )}
-        {chipsStatut}
+        {/* Grand écran : les filtres en clair, à plat. */}
+        <div className="hidden space-y-2.5 lg:block">
+          {chargementMedecins ? <Squelette className="h-7 w-64 rounded-full" /> : legendeMedecins}
+          {chipsStatut}
+        </div>
+        {/* Mobile / tablette : deux listes déroulantes compactes, pour ne pas
+            empiler une dizaine de pastilles au-dessus de l'agenda. */}
+        <div className="flex flex-wrap gap-2 lg:hidden">
+          <details className="relative">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+              Médecins
+              <span className="text-muted">
+                {medecins.length - medecinsCaches.size}/{medecins.length}
+              </span>
+              <span aria-hidden className="text-muted">▾</span>
+            </summary>
+            <div className="absolute left-0 z-20 mt-1 max-w-[82vw] rounded-xl border border-line bg-white p-2.5 shadow-lg">
+              {chargementMedecins ? <Squelette className="h-7 w-40 rounded-full" /> : legendeMedecins}
+            </div>
+          </details>
+          <details className="relative">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+              Statuts
+              <span className="text-muted">
+                {ORDRE_STATUTS.length - statutsCaches.size}/{ORDRE_STATUTS.length}
+              </span>
+              <span aria-hidden className="text-muted">▾</span>
+            </summary>
+            <div className="absolute left-0 z-20 mt-1 max-w-[82vw] rounded-xl border border-line bg-white p-2.5 shadow-lg">
+              {chipsStatut}
+            </div>
+          </details>
+        </div>
       </div>
 
       <div className="mt-3">

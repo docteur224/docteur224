@@ -7,7 +7,7 @@ import { useDisponibilites } from "@/lib/disponibilites";
 import { HEURES_JOURNEE, statutCreneau } from "@/lib/donnees";
 import {
   JOURS_COURTS,
-  MOIS_LONGS,
+  MOIS_COURTS,
   capitaliser,
   depuisISO,
   formatDateLongue,
@@ -82,7 +82,7 @@ const initiales = (nom: string) =>
 /** « 17/08/2026 à 08:00 ». */
 const quandCourt = (date: string, heure: string) => {
   const d = depuisISO(date);
-  return `${JOURS_COURTS[d.getDay()]} ${d.getDate()} ${MOIS_LONGS[d.getMonth()].slice(0, 4)}. ${d.getFullYear()} · ${heure}`;
+  return `${JOURS_COURTS[d.getDay()]} ${d.getDate()} ${MOIS_COURTS[d.getMonth()]}. ${d.getFullYear()} · ${heure}`;
 };
 
 export default function AppelsTraites() {

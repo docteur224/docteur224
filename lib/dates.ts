@@ -28,6 +28,27 @@ export const MOIS_ABREGES = [
   "DÉC",
 ];
 
+/**
+ * Mois abrégés à 3 lettres, minuscules, pour les dates courtes
+ * (« 21 déc. 2026 », « Jeu 30 jui. »). Règle tenue partout : toujours
+ * 3 lettres — ni « déce. », ni « janv. ». Juin et juillet partagent « jui. »,
+ * seul cas où 3 lettres ne départagent pas.
+ */
+export const MOIS_COURTS = [
+  "jan",
+  "fév",
+  "mar",
+  "avr",
+  "mai",
+  "jui",
+  "jui",
+  "aoû",
+  "sep",
+  "oct",
+  "nov",
+  "déc",
+];
+
 export const MOIS_LONGS = [
   "janvier",
   "février",
@@ -64,7 +85,7 @@ export function formatDateLongue(iso: string): string {
 
 /**
  * Libellé compact d'une date pour les cartes de résultats :
- * « Aujourd'hui », « Demain », sinon « Jeu 30 juil. ».
+ * « Aujourd'hui », « Demain », sinon « Jeu 30 jui. ».
  */
 export function formatDateRelative(iso: string, maintenant = new Date()): string {
   const aujourdhui = versISO(maintenant);
@@ -73,7 +94,7 @@ export function formatDateRelative(iso: string, maintenant = new Date()): string
   demain.setDate(demain.getDate() + 1);
   if (iso === versISO(demain)) return "Demain";
   const d = depuisISO(iso);
-  return `${JOURS_COURTS[d.getDay()]} ${d.getDate()} ${MOIS_LONGS[d.getMonth()].slice(0, 4)}.`;
+  return `${JOURS_COURTS[d.getDay()]} ${d.getDate()} ${MOIS_COURTS[d.getMonth()]}.`;
 }
 
 export function capitaliser(texte: string): string {
@@ -119,7 +140,7 @@ export function dispoAffichee(
       ? "Demain"
       : dans <= 6
         ? capitaliser(JOURS_LONGS[d.getDay()])
-        : `${d.getDate()} ${MOIS_ABREGES[d.getMonth()].toLowerCase()}.`;
+        : `${d.getDate()} ${MOIS_COURTS[d.getMonth()]}.`;
   return { type: "bientot", label, premiereHeure };
 }
 

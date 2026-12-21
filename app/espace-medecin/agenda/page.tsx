@@ -7,6 +7,7 @@ import DetailRdv from "@/components/medecin/DetailRdv";
 import ExporterAgenda from "@/components/medecin/ExporterAgenda";
 import {
   JOURS_COURTS,
+  MOIS_COURTS,
   MOIS_LONGS,
   capitaliser,
   depuisISO,
@@ -70,8 +71,8 @@ function formatPlageSemaine(debut: Date): string {
   if (memeMois) {
     return `${debut.getDate()} – ${fin.getDate()} ${MOIS_LONGS[fin.getMonth()]} ${fin.getFullYear()}`;
   }
-  const g = `${debut.getDate()} ${MOIS_LONGS[debut.getMonth()].slice(0, 4)}.`;
-  const d = `${fin.getDate()} ${MOIS_LONGS[fin.getMonth()].slice(0, 4)}. ${fin.getFullYear()}`;
+  const g = `${debut.getDate()} ${MOIS_COURTS[debut.getMonth()]}.`;
+  const d = `${fin.getDate()} ${MOIS_COURTS[fin.getMonth()]}. ${fin.getFullYear()}`;
   return `${g} – ${d}`;
 }
 
