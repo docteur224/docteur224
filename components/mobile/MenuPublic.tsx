@@ -23,6 +23,7 @@ const LIENS = [
   { href: "/faq", icone: "❓", label: "FAQ" },
   { href: "/conseils-sante", icone: "🌿", label: "Conseils santé" },
   { href: "/blog", icone: "📰", label: "Blog" },
+  { href: "/centre-aide", icone: "🛟", label: "Centre d’aide" },
 ];
 
 export default function MenuPublic() {
