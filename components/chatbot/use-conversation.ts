@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { creerLecteurSSE } from "@/lib/chatbot/sse";
+import type { PieceLocale } from "./pieces-client";
 import type { MessageChat, StatutConversation } from "./types";
 
 /*
@@ -46,6 +47,8 @@ export function useConversation(regarde: boolean) {
   const [brouillon, setBrouillon] = useState("");
   const [recherche, setRecherche] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  /** Un fichier est en route : c'est long sur un réseau lent, on le dit. */
+  const [televerse, setTeleverse] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [vu, setVu] = useState(() => Number(lireLocal(CLE_VU)) || 0);
 
@@ -118,11 +121,11 @@ export function useConversation(regarde: boolean) {
     return () => clearInterval(minuteur);
   }, [id, attendHumain, regarde, dernierRang, relever]);
 
-  /** Rend false si rien n'est parti : l'appelant garde le texte saisi. */
+  /** Rend false si rien n'est parti : l'appelant garde sa saisie. */
   const envoyer = useCallback(
-    async (texte: string): Promise<boolean> => {
+    async (texte: string, piece: PieceLocale | null = null): Promise<boolean> => {
       const message = texte.trim();
-      if (!message || occupe.current) return false;
+      if ((!message && !piece) || occupe.current) return false;
       occupe.current = true;
       const g = generation.current;
       const actuel = () => g === generation.current;
@@ -134,7 +137,13 @@ export function useConversation(regarde: boolean) {
 
       setErreur(null);
       setEnCours(true);
-      const rangEnvoi = local({ role: "visiteur", type: "texte", contenu: message });
+      setTeleverse(!!piece);
+      const rangEnvoi = local({
+        role: "visiteur",
+        type: "texte",
+        contenu: message,
+        piece: piece && { genre: piece.genre, nom: piece.nom, duree: piece.duree, url: piece.url },
+      });
       let fil = id;
       let ecrit = "";
       let recu = false;
@@ -145,15 +154,25 @@ export function useConversation(regarde: boolean) {
       };
 
       try {
+        const champs: Record<string, string> = {
+          message,
+          ...(id ? { conversationId: id } : {}),
+          page: window.location.pathname,
+        };
+        let corps: string | FormData = JSON.stringify(champs);
+        if (piece) {
+          corps = new FormData();
+          for (const [cle, valeur] of Object.entries(champs)) corps.append(cle, valeur);
+          if (piece.duree) corps.append("duree", String(piece.duree));
+          corps.append("fichier", piece.fichier, piece.nom);
+        }
         const rep = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message,
-            ...(id ? { conversationId: id } : {}),
-            page: window.location.pathname,
-          }),
+          // Formulaire : le navigateur pose lui-même l'en-tête et son séparateur.
+          ...(piece ? {} : { headers: { "Content-Type": "application/json" } }),
+          body: corps,
         });
+        if (actuel()) setTeleverse(false);
         if (!rep.ok || !rep.body) {
           const d = (await rep.json().catch(() => null)) as { erreur?: string } | null;
           if (actuel()) {
@@ -203,7 +222,10 @@ export function useConversation(regarde: boolean) {
       } finally {
         poserReponse();
         if (actuel()) {
-          if (recu && fil) await relever(fil, dernierRang);
+          const releve = recu && fil && (await relever(fil, dernierRang));
+          // La copie de la base a remplacé la locale.
+          if (releve && piece) URL.revokeObjectURL(piece.url);
+          setTeleverse(false);
           setRecherche(false);
           setEnCours(false);
           occupe.current = false;
@@ -222,6 +244,7 @@ export function useConversation(regarde: boolean) {
     setBrouillon("");
     setErreur(null);
     setEnCours(false);
+    setTeleverse(false);
     setRecherche(false);
     ecrireLocal(CLE_ATTENTE, null);
   }, []);
@@ -235,7 +258,7 @@ export function useConversation(regarde: boolean) {
   const nonLus = messages.filter((m) => m.role === "humain" && m.rang > vu).length;
 
   return {
-    statut, messages, brouillon, recherche, enCours, erreur, nonLus, dernierRang,
+    statut, messages, brouillon, recherche, enCours, televerse, erreur, nonLus, dernierRang,
     envoyer, recommencer, marquerVu,
   };
 }

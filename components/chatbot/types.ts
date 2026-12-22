@@ -1,3 +1,5 @@
+import type { PieceJointe } from "@/lib/chatbot/pieces";
+
 export interface ConfigChatbot {
   actif: boolean;
   accueil: string;
@@ -24,6 +26,8 @@ export interface MessageChat {
   type: "texte" | "urgence" | "escalade" | "erreur";
   contenu: string;
   cree_le?: string;
+  /** `url` : copie locale, le temps de l'envoi. */
+  piece?: (PieceJointe & { url?: string }) | null;
 }
 
 export type StatutConversation = "ia" | "attente_humain" | "humain" | "resolue";

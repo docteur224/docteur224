@@ -11,7 +11,8 @@ import VueMessages from "./VueMessages";
 
 type Vue = "accueil" | "messages" | "articles";
 
-const PLEIN_ECRAN = "(max-width: 767px)";
+/** En deçà, le panneau devient une fenêtre modale. */
+const TELEPHONE = "(max-width: 767px)";
 
 /*
  * Le panneau, chargé à la première ouverture seulement. Il reste ensuite
@@ -61,8 +62,7 @@ export default function PanneauChatbot({
     };
   }, []);
 
-  // Focus à l'ouverture, Échap, et tabulation bouclée en plein écran (le
-  // reste de la page y est caché).
+  // Focus à l'ouverture, Échap, et tabulation bouclée dans la fenêtre modale.
   useEffect(() => {
     if (!ouvert) return;
     const p = panneau.current;
@@ -78,7 +78,7 @@ export default function PanneauChatbot({
           boutonMenu.current?.focus();
         } else onFermer();
       }
-      if (e.key !== "Tab" || !window.matchMedia(PLEIN_ECRAN).matches) return;
+      if (e.key !== "Tab" || !window.matchMedia(TELEPHONE).matches) return;
       const cibles = [
         ...p.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input, textarea"),
       ].filter((c) => c.offsetParent !== null);
@@ -94,18 +94,19 @@ export default function PanneauChatbot({
     return () => document.removeEventListener("keydown", surTouche, true);
   }, [ouvert, menu, onFermer]);
 
-  // Plein écran : la page derrière ne défile pas, et le panneau suit la
+  // Fenêtre modale : la page derrière ne défile pas, et le panneau suit la
   // hauteur VISIBLE — sur iPhone le clavier ne réduit pas `100dvh` et
   // recouvrirait le champ de saisie.
   useEffect(() => {
     if (!ouvert) return;
-    const requete = window.matchMedia(PLEIN_ECRAN);
+    const requete = window.matchMedia(TELEPHONE);
     const vv = window.visualViewport;
     const racine = document.documentElement;
     const ajuster = () => {
-      racine.classList.toggle("chat-plein-ecran", requete.matches);
+      racine.classList.toggle("chat-modale", requete.matches);
       const p = panneau.current;
       if (!p) return;
+      p.setAttribute("aria-modal", String(requete.matches));
       if (requete.matches && vv) {
         p.style.setProperty("--chat-h", `${vv.height}px`);
         p.style.setProperty("--chat-haut", `${vv.offsetTop}px`);
@@ -119,7 +120,7 @@ export default function PanneauChatbot({
     vv?.addEventListener("resize", ajuster);
     vv?.addEventListener("scroll", ajuster);
     return () => {
-      racine.classList.remove("chat-plein-ecran");
+      racine.classList.remove("chat-modale");
       requete.removeEventListener("change", ajuster);
       vv?.removeEventListener("resize", ajuster);
       vv?.removeEventListener("scroll", ajuster);
@@ -128,7 +129,7 @@ export default function PanneauChatbot({
 
   // Lien suivi depuis le chat : sur téléphone, il faut voir la page.
   const surLien = useCallback(() => {
-    if (window.matchMedia(PLEIN_ECRAN).matches) onFermer();
+    if (window.matchMedia(TELEPHONE).matches) onFermer();
   }, [onFermer]);
 
   const lireArticle = (s: string) => {
@@ -193,6 +194,9 @@ export default function PanneauChatbot({
         >
           <Icone nom="points-verticaux" taille={20} epaisseur={3} />
         </button>
+        <button type="button" className="chat-rond chat-fermer" aria-label="Fermer l’assistant" onClick={onFermer}>
+          <Icone nom="croix" taille={22} />
+        </button>
         {menu && (
           <>
             <button type="button" className="chat-voile" aria-label="Fermer le menu" onClick={() => setMenu(false)} />
@@ -244,7 +248,7 @@ export default function PanneauChatbot({
             )}
             <span>
               <b>{titre}</b>
-              <small>{apparence.sousTitre || "Comment pouvons-nous vous aider ?"}</small>
+              <small>{apparence.sousTitre || "Comment pouvons-nous vous aider\u00a0?"}</small>
             </span>
           </div>
           <h2>Obtenez de l’aide</h2>

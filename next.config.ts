@@ -22,9 +22,10 @@ const ENTETES_SECURITE = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // La plateforme ne demande ni caméra, ni micro, ni paiement natif. La
-  // géolocalisation, si : la recherche « près de moi » s'appuie dessus.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), geolocation=(self)" },
+  // La plateforme ne demande ni caméra, ni paiement natif. La géolocalisation,
+  // si : la recherche « près de moi » s'appuie dessus. Le micro aussi, pour
+  // les messages vocaux du chatbot ; un site tiers en reste privé.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), payment=(), geolocation=(self)" },
   // Les espaces privés portent des dossiers médicaux : une mise en cache
   // par un proxy partagé les exposerait au poste suivant.
   { key: "X-Robots-Tag", value: "noindex, nofollow" },

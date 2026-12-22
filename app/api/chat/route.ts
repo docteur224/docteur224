@@ -7,6 +7,16 @@ import type { ArticleTrouve } from "@/lib/chatbot/consignes";
 import { detecterEscalade, equipeOuverte, type RegleEscalade } from "@/lib/chatbot/escalade";
 import { MAX_HISTORIQUE, repondre, type MessageHistorique } from "@/lib/chatbot/moteur";
 import { notifierEscalade } from "@/lib/chatbot/notifier";
+import { decrirePiece, TAILLE_MAX_PIECE } from "@/lib/chatbot/pieces";
+import {
+  CHAMPS_PIECE,
+  controlerFichier,
+  deposer,
+  plafondPieces,
+  retirer,
+  versPiece,
+  type ColonnesPiece,
+} from "@/lib/chatbot/pieces-serveur";
 import {
   compter,
   empreinteIp,
@@ -24,6 +34,9 @@ import { sourceReelle } from "@/lib/chatbot/source-donnees";
  * validation, frein, puis seulement l'écriture et l'IA. L'historique est relu
  * EN BASE : celui qu'enverrait le navigateur permettrait de faire dire à
  * l'assistant ce qu'il n'a pas dit.
+ *
+ * Corps JSON, ou formulaire si un fichier l'accompagne (photo, PDF, vocal). Le
+ * fichier est pour l'équipe : il passe la main et n'est jamais montré à l'IA.
  *
  * Évènements : conversation {id} · texte {delta} · outil {nom} ·
  * message {role, type, contenu} · attente {} · erreur {message} · fin {}.
@@ -57,12 +70,26 @@ function memeOrigine(requete: Request): boolean {
 export async function POST(requete: Request) {
   if (!memeOrigine(requete)) return refuser("Origine refusée.", 403);
 
-  const corps = (await requete.json().catch(() => null)) as Record<string, unknown> | null;
+  let corps: Record<string, unknown> | null;
+  if (requete.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    // Écarté avant lecture ; la marge couvre les autres champs.
+    if (Number(requete.headers.get("content-length")) > TAILLE_MAX_PIECE + 50_000) {
+      return refuser("Fichier trop lourd (4 Mo au plus).", 413);
+    }
+    const formulaire = await requete.formData().catch(() => null);
+    corps = formulaire && Object.fromEntries(formulaire);
+  } else {
+    corps = (await requete.json().catch(() => null)) as Record<string, unknown> | null;
+  }
+  const recu = corps?.fichier instanceof File ? corps.fichier : null;
   const message = typeof corps?.message === "string" ? corps.message.trim() : "";
-  if (!message) return refuser("Écrivez un message.", 400);
+  if (!message && !recu) return refuser("Écrivez un message.", 400);
   if (message.length > MAX_CARACTERES) {
     return refuser(`Message trop long (${MAX_CARACTERES} caractères au plus).`, 400);
   }
+
+  const fichier = recu && (await controlerFichier(recu, corps?.duree));
+  if (fichier && "erreur" in fichier) return refuser(fichier.erreur, 400);
 
   const admin = clientServiceRole();
   const reglages = await lireReglages(admin);
@@ -76,6 +103,14 @@ export async function POST(requete: Request) {
   // Frein en panne = porte fermée : cette route coûte de l'argent.
   if (erreurFrein) return refuser(INDISPONIBLE, 503);
   if (verdict !== "ok") return refuser(REFUS[verdict as string] ?? INDISPONIBLE, 429);
+
+  if (fichier) {
+    const place = await plafondPieces(admin, visiteur.hash);
+    if (place === "panne") return refuser(INDISPONIBLE, 503);
+    if (place === "atteint") {
+      return refuser("Limite d’envoi de fichiers atteinte pour aujourd’hui. Vous pouvez toujours écrire.", 429);
+    }
+  }
 
   // --- Le fil ---
   let fil: Conversation | null = null;
@@ -115,18 +150,27 @@ export async function POST(requete: Request) {
   const [{ data: anciens }, { data: regles }] = await Promise.all([
     admin
       .from("chatbot_messages")
-      .select("role, contenu")
+      .select(`role, contenu, ${CHAMPS_PIECE}`)
       .eq("conversation_id", conversation.id)
       .order("rang", { ascending: false })
       .limit(MAX_HISTORIQUE),
     admin.from("chatbot_regles_escalade").select("cle, type, mots_cles, actif, position"),
   ]);
-  const { data: ecrit, error: erreurEcriture } = await admin
-    .from("chatbot_messages")
-    .insert({ conversation_id: conversation.id, role: "visiteur", contenu: message })
-    .select("id")
-    .single();
-  if (erreurEcriture) return refuser(INDISPONIBLE, 503);
+  const depot = fichier && (await deposer(admin, conversation.id, fichier));
+  const { data: ecrit } =
+    fichier && !depot
+      ? { data: null }
+      : await admin
+          .from("chatbot_messages")
+          .insert({ conversation_id: conversation.id, role: "visiteur", contenu: message, ...depot })
+          .select("id")
+          .single();
+  if (!ecrit) {
+    if (depot) await retirer(admin, [depot.piece_path]);
+    // Un fil ouvert pour rien resterait vide dans la file de l'équipe.
+    if (nouveau) await admin.from("chatbot_conversations").delete().eq("id", conversation.id);
+    return refuser(fichier ? "Le fichier n’a pas pu être envoyé. Réessayez." : INDISPONIBLE, 503);
+  }
   if (nouveau) await compter(admin, [{ type: "conversation" }]);
 
   const encodeur = new TextEncoder();
@@ -199,6 +243,7 @@ export async function POST(requete: Request) {
         return emettre("attente");
       }
       if (regle) return await escalader(regle.cle);
+      if (fichier) return await escalader(fichier.genre === "vocal" ? "message_vocal" : "piece_jointe");
 
       const { data: articles } = await admin.rpc("chatbot_rechercher_articles", {
         p_question: message,
@@ -208,7 +253,11 @@ export async function POST(requete: Request) {
       for await (const ev of repondre({
         client: new Anthropic(),
         reglages,
-        historique: ((anciens ?? []) as MessageHistorique[]).reverse(),
+        historique: ((anciens ?? []) as (MessageHistorique & ColonnesPiece)[]).reverse().map((m) => {
+          const p = versPiece(m);
+          // L'IA sait qu'un fichier est parti à l'équipe, pas ce qu'il contient.
+          return p ? { role: m.role, contenu: `${m.contenu}\n[${decrirePiece(p)}, transmis à l’équipe]`.trim() } : m;
+        }),
         message,
         articles: (articles ?? []) as ArticleTrouve[],
         dateLongue: formatDateLongue(versISO(new Date())),

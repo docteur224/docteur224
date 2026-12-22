@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { libelleMotif } from "@/lib/chatbot/notifier";
+import { decrirePiece } from "@/lib/chatbot/pieces";
+import { CHAMPS_PIECE, versPiece, type ColonnesPiece } from "@/lib/chatbot/pieces-serveur";
 import { compter } from "@/lib/chatbot/serveur";
 import { tracerAuditServeur, verifierAdmin } from "@/lib/gardes-serveur";
 
@@ -43,10 +45,15 @@ interface Ligne {
   pris_par: string | null;
   visiteur: Personne | null;
   agent: Personne | null;
-  chatbot_messages?: { role: string; contenu: string }[];
+  chatbot_messages?: ({ role: string; contenu: string } & ColonnesPiece)[];
 }
 
 const nomDe = (p: Personne | null) => (p ? `${p.prenom ?? ""} ${p.nom ?? ""}`.trim() || "Compte connecté" : null);
+/** Le texte s'il y en a, sinon ce qui a été envoyé (« Message vocal (0:12) »). */
+const resumer = (m: NonNullable<Ligne["chatbot_messages"]>[number] | undefined): string => {
+  const piece = m && versPiece(m);
+  return m?.contenu.slice(0, 140) || (piece ? decrirePiece(piece) : "");
+};
 const presenter = (c: Ligne, moi: string, libelles: Map<string, string>) => ({
   id: c.id,
   statut: c.statut,
@@ -59,7 +66,7 @@ const presenter = (c: Ligne, moi: string, libelles: Map<string, string>) => ({
   nonLus: c.non_lus_admin,
   creeLe: c.cree_le,
   dernierLe: c.dernier_message_le,
-  apercu: c.chatbot_messages?.[0]?.contenu.slice(0, 140) ?? "",
+  apercu: resumer(c.chatbot_messages?.[0]),
   apercuDe: c.chatbot_messages?.[0]?.role ?? null,
 });
 
@@ -81,7 +88,7 @@ export async function GET(requete: Request) {
     const apres = Number(params.get("apres"));
     let lecture = admin
       .from("chatbot_messages")
-      .select("rang, role, type, contenu, outils, cree_le")
+      .select(`rang, role, type, contenu, outils, cree_le, ${CHAMPS_PIECE}`)
       .eq("conversation_id", id);
     if (Number.isSafeInteger(apres) && apres > 0) lecture = lecture.gt("rang", apres);
     const [{ data: c }, { data: messages, error }] = await Promise.all([
@@ -93,8 +100,9 @@ export async function GET(requete: Request) {
     return NextResponse.json(
       {
         conversation: presenter(c as unknown as Ligne, appelantId, libelles),
-        messages: (messages ?? []).reverse().map(({ outils, ...m }) => ({
+        messages: (messages ?? []).reverse().map(({ outils, piece_genre, piece_nom, piece_duree, ...m }) => ({
           ...m,
+          piece: versPiece({ piece_genre, piece_nom, piece_duree }),
           outils: ((outils ?? []) as { nom: string }[]).map((o) => o.nom),
         })),
       },
@@ -106,7 +114,7 @@ export async function GET(requete: Request) {
   const statuts = FILTRES[params.get("filtre") ?? ""];
   let file = admin
     .from("chatbot_conversations")
-    .select(`${CHAMPS}, chatbot_messages ( role, contenu )`, { count: "exact" });
+    .select(`${CHAMPS}, chatbot_messages ( role, contenu, ${CHAMPS_PIECE} )`, { count: "exact" });
   if (statuts) file = file.in("statut", statuts);
   const [{ data, count, error }, { count: attente }] = await Promise.all([
     file

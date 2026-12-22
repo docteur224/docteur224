@@ -74,8 +74,9 @@ export default function ProtectionDonnees() {
             qui vous sont adressées.
           </li>
           <li>
-            <b className="text-ink">Si vous utilisez l’assistant en ligne</b> : les messages que vous
-            lui écrivez et la page d’où vous écrivez. Il s’agit d’une intelligence artificielle :
+            <b className="text-ink">Si vous utilisez l’assistant en ligne</b> : les messages, photos,
+            documents et enregistrements vocaux que vous envoyez, et la page d’où vous écrivez. Le
+            micro ne s’active que lorsque vous enregistrez un message. Il s’agit d’une intelligence artificielle :
             n’y écrivez pas d’informations de santé que vous ne souhaitez pas partager.
           </li>
           <li>
@@ -137,7 +138,8 @@ export default function ProtectionDonnees() {
             <b className="text-ink">Anthropic</b>, fournisseur de l’intelligence artificielle de
             l’assistant en ligne, reçoit les messages de votre conversation avec lui afin de produire
             les réponses. Nous ne lui transmettons ni votre nom, ni vos coordonnées, ni vos
-            rendez-vous. Les conversations sont aussi lisibles par notre équipe de support.
+            rendez-vous. Vos fichiers et messages vocaux ne
+            lui sont pas transmis : seule notre équipe de support y accède, comme au reste de la conversation.
           </li>
         </ul>
         <p className="mt-2.5">
@@ -155,8 +157,8 @@ export default function ProtectionDonnees() {
         conservation qui s’imposent au praticien : ils restent accessibles de son côté même après la
         fermeture de votre compte, et n’apparaissent plus du vôtre. Les messages adressés au support
         sont conservés le temps de leur traitement, les journaux techniques quelques mois pour les
-        besoins de sécurité. Les conversations avec l’assistant en ligne sont supprimées de notre
-        base un mois après le dernier message. Vous pouvez demander la fermeture de votre compte à tout moment.
+        besoins de sécurité. Les conversations avec l’assistant en ligne, fichiers et
+        messages vocaux compris, sont supprimées un mois après le dernier message. Vous pouvez demander la fermeture de votre compte à tout moment.
       </Section>
       <Section titre="7. Sécurité" icone="🛡️">
         Les échanges avec la plateforme sont chiffrés, les mots de passe et codes PIN ne sont jamais

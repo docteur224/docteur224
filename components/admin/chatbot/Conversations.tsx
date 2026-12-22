@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import PieceMessage from "@/components/chatbot/PieceMessage";
 import TexteRiche from "@/components/chatbot/TexteRiche";
 import Icone from "@/components/site/Icone";
 import { EtatErreur, Squelette } from "@/components/ui/Squelette";
+import type { PieceJointe } from "@/lib/chatbot/pieces";
 import { formatDateIntl } from "@/lib/dates";
 import { appeler, Bouton, CHAMP, Erreur } from "./communs";
 
@@ -35,6 +37,7 @@ interface Message {
   type: string;
   contenu: string;
   outils: string[];
+  piece: PieceJointe | null;
   cree_le: string;
 }
 interface File {
@@ -324,7 +327,8 @@ function FilOuvert({ id, onFermer, onChange }: { id: string; onFermer: () => voi
                 <small className="mb-0.5 block text-[11px] font-bold text-muted">
                   {AUTEURS[m.role]} · {heure(m.cree_le)}
                 </small>
-                {equipe ? <TexteRiche texte={m.contenu} onLien={() => {}} /> : <p className="whitespace-pre-wrap">{m.contenu}</p>}
+                {m.piece && <PieceMessage piece={m.piece} url={`/api/admin/chatbot/fichier?rang=${m.rang}`} />}
+                {equipe ? <TexteRiche texte={m.contenu} onLien={() => {}} /> : m.contenu && <p className="whitespace-pre-wrap">{m.contenu}</p>}
                 {m.outils.length > 0 && (
                   <small className="mt-1.5 block text-[11px] text-muted">
                     🔎 {m.outils.map((o) => NOMS_OUTILS[o] ?? o).join(", ")}

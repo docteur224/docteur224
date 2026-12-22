@@ -17,6 +17,8 @@ const LIBELLES: Record<string, string> = {
   humain: "Le visiteur demande une personne",
   demande_humain: "Le visiteur demande une personne",
   sans_reponse: "L’assistant n’a pas su répondre",
+  piece_jointe: "Le visiteur a envoyé un fichier",
+  message_vocal: "Le visiteur a envoyé un message vocal",
   facturation: "Facturation ou remboursement",
   reclamation: "Réclamation",
   donnees_personnelles: "Données personnelles",

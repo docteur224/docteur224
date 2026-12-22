@@ -4,7 +4,7 @@ L'assistant répond aux questions sur le site à partir d'une base d'articles, c
 
 ## Mise en service
 
-1. Appliquer les migrations `0102_chatbot.sql` et `0103_chatbot_admin.sql`.
+1. Appliquer les migrations `0102_chatbot.sql`, `0103_chatbot_admin.sql` et `0104_chatbot_pieces.sql`.
 2. Ajouter `ANTHROPIC_API_KEY` dans les variables Vercel, puis redéployer.
 3. Dans **Espace admin → Chatbot** : relire les horaires, l'adresse d'alerte et les articles.
 4. **Activer / Désactiver** : allumer. L'effet est visible en une minute environ.
@@ -35,6 +35,8 @@ L'accès demande la permission « Chatbot » (Espace admin → Équipe), y compr
 3. si un conseiller a la main, l'IA se tait ;
 4. sinon, recherche des articles proches, puis réponse de Claude avec ses outils.
 
+Un message peut porter une photo, un PDF ou un vocal (2 minutes au plus). Le fichier va à l'équipe : il déclenche une escalade et n'est jamais transmis à l'IA. Limites : 4 Mo par fichier, 15 fichiers par visiteur et 300 au total sur 24 heures (`lib/chatbot/pieces-serveur.ts`). Les photos sont réduites dans le navigateur, ce qui efface aussi leur position GPS.
+
 Une escalade crée une notification pour chaque administrateur autorisé et envoie un e-mail. Aucune ne cite la conversation.
 
 | Emplacement | Contenu |
@@ -55,6 +57,7 @@ Dans `lib/chatbot/outils.ts` : décrire l'outil dans `OUTILS`, puis le traiter d
 
 - Les tables `chatbot_*` n'ont aucune policy RLS : seules les routes serveur y accèdent.
 - Une conversation est effacée un mois après son dernier message. La purge accompagne `/api/emails/drainer`.
+- Les fichiers sont dans le bucket privé `chatbot`, sans policy. Ils sont servis par `/api/chat/fichier` et `/api/admin/chatbot/fichier`, qui vérifient l'accès à chaque lecture. Quand leur message disparaît, un trigger les inscrit dans `chatbot_fichiers_a_effacer` et la purge les retire du stockage.
 - Les statistiques conservées ne contiennent aucun texte de visiteur.
 - Les messages sont transmis à Anthropic, comme l'indique la page « Protection des données ».
 

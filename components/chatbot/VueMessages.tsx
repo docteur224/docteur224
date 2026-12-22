@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Icone from "@/components/site/Icone";
 import { sansFinIncomplete } from "@/lib/chatbot/markdown";
+import ChampMessage from "./ChampMessage";
+import PieceMessage from "./PieceMessage";
 import TexteRiche from "./TexteRiche";
 import type { ConfigChatbot } from "./types";
 import type { EtatConversation } from "./use-conversation";
-
-const MAX = 2000;
 
 /** Amorces : la page blanche est ce qui fait refermer un chat. */
 const AMORCES = [
@@ -28,10 +28,8 @@ export default function VueMessages({
   visible: boolean;
   onLien: () => void;
 }) {
-  const [saisie, setSaisie] = useState("");
   const zone = useRef<HTMLDivElement>(null);
-  const champ = useRef<HTMLTextAreaElement>(null);
-  const { messages, brouillon, enCours, recherche, erreur, statut } = fil;
+  const { messages, brouillon, enCours, televerse, recherche, erreur, statut } = fil;
 
   // Suivre la conversation. Pendant l'écriture, seulement si l'on est déjà en
   // bas : on n'arrache pas sa lecture à qui remonte dans le fil.
@@ -43,17 +41,6 @@ export default function VueMessages({
     const z = zone.current;
     if (z && brouillon && z.scrollHeight - z.scrollTop - z.clientHeight < 120) z.scrollTop = z.scrollHeight;
   }, [brouillon]);
-
-  // Pas sur écran tactile : le clavier masquerait la moitié de l'accueil.
-  useEffect(() => {
-    if (visible && window.matchMedia("(hover: hover) and (pointer: fine)").matches) champ.current?.focus();
-  }, [visible]);
-
-  const envoyer = async (texte: string) => {
-    if (!texte.trim() || enCours) return;
-    setSaisie("");
-    if (!(await fil.envoyer(texte))) setSaisie((s) => s || texte);
-  };
 
   const etat =
     statut === "humain"
@@ -82,7 +69,7 @@ export default function VueMessages({
           <>
             <p className="chat-avis">
               Vous échangez avec une intelligence artificielle, qui peut se tromper et ne donne pas d’avis
-              médical. N’écrivez pas d’informations de santé que vous ne souhaitez pas partager. Échanges
+              médical. Vos fichiers et messages vocaux sont lus par notre équipe, pas par l’IA. N’écrivez pas d’informations de santé que vous ne souhaitez pas partager. Échanges
               conservés un mois.{" "}
               <Link href="/protection-donnees" onClick={onLien} prefetch={false}>
                 En savoir plus
@@ -90,7 +77,7 @@ export default function VueMessages({
             </p>
             <div className="chat-amorces">
               {AMORCES.map((a) => (
-                <button key={a} type="button" disabled={enCours} onClick={() => void envoyer(a)}>
+                <button key={a} type="button" disabled={enCours} onClick={() => void fil.envoyer(a)}>
                   {a}
                 </button>
               ))}
@@ -106,8 +93,9 @@ export default function VueMessages({
                 <Icone nom="alerte" taille={14} /> Urgence
               </small>
             )}
+            {m.piece && <PieceMessage piece={m.piece} url={m.piece.url ?? `/api/chat/fichier?rang=${m.rang}`} />}
             {m.role === "visiteur" ? (
-              <p className="brut">{m.contenu}</p>
+              m.contenu && <p className="brut">{m.contenu}</p>
             ) : (
               <TexteRiche texte={m.contenu} onLien={onLien} />
             )}
@@ -126,8 +114,8 @@ export default function VueMessages({
               <i />
               <i />
             </span>
-            <span className={recherche ? "" : "sr-only"}>
-              {recherche ? "Recherche en cours…" : "L’assistant écrit"}
+            <span className={recherche || televerse ? "" : "sr-only"}>
+              {televerse ? "Envoi du fichier…" : recherche ? "Recherche en cours…" : "L’assistant écrit"}
             </span>
           </div>
         )}
@@ -138,34 +126,7 @@ export default function VueMessages({
         )}
       </div>
 
-      <form
-        className="chat-champ"
-        onSubmit={(e) => {
-          e.preventDefault();
-          champ.current?.focus();
-          void envoyer(saisie);
-        }}
-      >
-        <textarea
-          ref={champ}
-          rows={1}
-          value={saisie}
-          maxLength={MAX}
-          placeholder="Entrez votre message…"
-          aria-label="Votre message"
-          onChange={(e) => setSaisie(e.target.value)}
-          onKeyDown={(e) => {
-            // `isComposing` : Entrée valide un mot dans certains claviers.
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void envoyer(saisie);
-            }
-          }}
-        />
-        <button type="submit" disabled={!saisie.trim() || enCours} aria-label="Envoyer">
-          <Icone nom="envoyer" taille={20} />
-        </button>
-      </form>
+      <ChampMessage visible={visible} enCours={enCours} onEnvoyer={fil.envoyer} />
     </>
   );
 }

@@ -1,10 +1,11 @@
 /*
  * Vérification du widget de l'assistant dans Chrome (CDP), ordinateur et
- * téléphone : affichage, streaming, relais humain, articles, clavier, pages
- * exclues. Trois appels réels à Claude. Captures dans le dossier affiché.
+ * téléphone : affichage, streaming, relais humain, articles, clavier, émojis,
+ * fichiers, vocal (micro factice), pages exclues. Trois appels réels à Claude. Captures dans le dossier affiché.
  *
  * Même serveur que verif-chatbot.mjs (alertes neutralisées) :
  *   APP_URL=http://localhost:3107 node scripts/verif-chatbot-widget.mjs
+ * SEULEMENT=pieces (ou ordinateur, telephone) n'en joue qu'une partie.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -128,10 +129,10 @@ const DANS_ECRAN = `(() => { const b = ${PAN}.getBoundingClientRect(); return b.
 
 const { data: avant } = await sb.from("chatbot_reglages").select("actif").eq("id", 1).single();
 const chrome = spawn(CHROME, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(ICI, "profil")}`,
-  "--headless=new", "--no-first-run", "--disable-gpu", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  "--headless=new", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--disable-audio-output", "--no-first-run", "--disable-gpu", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
 try {
   let version;
-  for (let i = 0; i < 50 && !version; i++) {
+  for (let i = 0; i < 150 && !version; i++) {
     version = await fetch(`http://127.0.0.1:${PORT}/json/version`).then((r) => r.json()).catch(() => null);
     if (!version) await sleep(200);
   }
@@ -204,6 +205,64 @@ try {
     await p.photo("web-10-sombre");
   };
 
+  const pieces = async (mobile) => {
+    const nom = mobile ? "téléphone" : "ordinateur";
+    const p = await onglet(cdp, mobile);
+    await p.aller("/centre-aide");
+    await p.attendre(BULLE);
+    await p.clic(BULLE);
+    await p.attendre(PAN);
+    await p.clic(bouton("Envoyer un message"));
+    const photo = (n) => p.photo(`${mobile ? "mob" : "web"}-piece-${n}`);
+
+    await ecrire(p, "Bonjour !");
+    await p.eval(`${PAN}.querySelector('textarea').setSelectionRange(7, 7)`);
+    await p.clic(parLabel("Insérer un émoji"));
+    await photo("1-emojis");
+    await p.clic(`[...${PAN}.querySelectorAll('.chat-emojis button')].find(b => b.textContent === '👋')`);
+    verifier(`${nom} : émoji inséré au curseur`, await p.eval(`${PAN}.querySelector('textarea').value === 'Bonjour👋 !'`));
+    await p.touche("Escape", 27);
+    verifier(`${nom} : Échap ferme la grille, pas le panneau`, await p.eval(`!${PAN}.querySelector('.chat-emojis') && !${PAN}.hidden`));
+
+    const choisir = (nomFichier, code) => p.eval(`(async () => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const x = c.getContext('2d'); x.fillStyle = '#3a8'; x.fillRect(0, 0, 3000, 2000); x.fillStyle = '#fff'; x.fillRect(900, 600, 1200, 800);
+      const contenu = ${code}; const d = new DataTransfer(); d.items.add(new File([contenu], ${JSON.stringify(nomFichier)})); const i = ${PAN}.querySelector('input[type=file]'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await choisir("virus.pdf", "'<html>pas un pdf</html>'");
+    verifier(`${nom} : faux PDF refusé`, await p.attendre(`${PAN}.querySelector('[role=alert]')?.textContent.includes('Format non accepté')`));
+    await choisir("IMG_0042.PNG", "await new Promise(r => c.toBlob(r, 'image/png'))");
+    verifier(`${nom} : aperçu de l'image`, await p.attendre(`${PAN}.querySelector('.chat-apercu img')?.naturalWidth === 1600`));
+    await photo("2-apercu");
+    await p.clic(parLabel("Envoyer"));
+    verifier(`${nom} : image transmise à l'équipe`, await p.attendre(`${PAN}.querySelector('.chat-msg.systeme') && ${PAN}.querySelector('.chat-image img')?.src.includes('/api/chat/fichier') && ${PAN}.querySelector('.chat-image img').naturalWidth === 1600`, 25000));
+    await noterFil(p);
+    await photo("3-image");
+    const url = await p.eval(`${PAN}.querySelector('.chat-image img').src`);
+    verifier(`${nom} : fichier refusé à un autre visiteur`, (await fetch(url)).status === 404);
+
+    await choisir("Résultats d'analyse.pdf", "'%PDF-1.4 essai'");
+    await p.attendre(`${PAN}.querySelector('.chat-apercu button')`);
+    await p.clic(parLabel("Envoyer"));
+    verifier(`${nom} : PDF envoyé, nom conservé`, await p.attendre(`${PAN}.querySelector('.chat-fichier[href^="/api"]')?.textContent.includes("Résultats d'analyse.pdf")`, 25000));
+
+    await p.attendre(`!${parLabel("Enregistrer un message vocal")}?.disabled`);
+    await p.clic(parLabel("Enregistrer un message vocal"));
+    await p.attendre(parLabel("Abandonner l’enregistrement"));
+    await p.clic(parLabel("Abandonner l’enregistrement"));
+    verifier(`${nom} : vocal abandonné`, await p.attendre(`${parLabel("Enregistrer un message vocal")} && !${PAN}.querySelector('.chat-apercu')`));
+    await p.clic(parLabel("Enregistrer un message vocal"));
+    await p.attendre(parLabel("Terminer l’enregistrement"));
+    await sleep(2300);
+    await photo("4-enregistre");
+    await p.clic(parLabel("Terminer l’enregistrement"));
+    verifier(`${nom} : vocal à réécouter`, await p.attendre(`${PAN}.querySelector('.chat-apercu .chat-vocal')`));
+    await photo("5-vocal-pret");
+    await p.clic(parLabel("Envoyer"));
+    verifier(`${nom} : vocal envoyé`, await p.attendre(`${PAN}.querySelector('.chat-msg .chat-vocal audio[src^="/api"]')`, 25000));
+    await p.clic(`${PAN}.querySelector('.chat-msg .chat-vocal button')`);
+    verifier(`${nom} : vocal relu depuis le serveur`, await p.attendre(`${PAN}.querySelector('.chat-msg .chat-vocal audio').currentTime > 0.3`));
+    await photo("6-fil");
+    verifier(`${nom} : rien ne déborde`, await p.eval(`${PAN}.scrollWidth <= ${PAN}.clientWidth + 1`));
+  };
+
   const articles = async () => {
     const p = await onglet(cdp, false);
     await p.aller("/faq");
@@ -231,7 +290,13 @@ try {
     await p.clic(BULLE);
     await p.attendre(PAN);
     await sleep(400);
-    verifier("téléphone : plein écran", await p.eval(`(() => { const b = ${PAN}.getBoundingClientRect(); return b.left === 0 && b.top === 0 && b.width === innerWidth && Math.abs(b.height - innerHeight) < 2; })()`));
+    verifier("téléphone : fenêtre modale, page visible autour", await p.eval(`(() => { const b = ${PAN}.getBoundingClientRect(); return b.left >= 8 && b.top >= 8 && b.right <= innerWidth - 8 && b.bottom <= innerHeight - 8 && ${PAN}.getAttribute('aria-modal') === 'true' && getComputedStyle(document.querySelector('.chat-fond')).display === 'block'; })()`));
+    await p.clic(parLabel("Fermer l’assistant"));
+    verifier("téléphone : la croix ferme et rend le focus", await p.eval(`${PAN}.hidden && !document.querySelector('.chat-fond') && document.activeElement === ${BULLE}`));
+    await p.clic(BULLE);
+    for (const type of ["mousePressed", "mouseReleased"]) await p.send("Input.dispatchMouseEvent", { type, x: 4, y: 400, button: "left", clickCount: 1 });
+    verifier("téléphone : toucher à côté ferme", await p.eval(`${PAN}.hidden`));
+    await p.clic(BULLE);
     await p.photo("mob-2-panneau");
     await p.clic(bouton("Envoyer un message"));
     await p.photo("mob-3-messages");
@@ -243,7 +308,7 @@ try {
     await p.clic(parLabel("Actions rapides"));
     verifier("téléphone : pas d'« Agrandir »", await p.eval(`!(${bouton("Agrandir la vue")})`));
     await p.clic(bouton("Minimiser le chat"));
-    verifier("minimisé : la page défile à nouveau", await p.eval(`${PAN}.hidden && !document.documentElement.classList.contains('chat-plein-ecran')`));
+    verifier("minimisé : la page défile à nouveau", await p.eval(`${PAN}.hidden && !document.documentElement.classList.contains('chat-modale')`));
 
     const { data: m } = await sb.from("medecins").select("id, etablissement_id").eq("statut", "valide").not("etablissement_id", "is", null).limit(1).single();
     for (const [nom, chemin] of [["medecin", `/medecin/${m.id}`], ["etablissement", `/etablissement/${m.etablissement_id}`]]) {
@@ -281,7 +346,16 @@ try {
     verifier("messagerie patient : pas de bulle", await p.eval(`!${BULLE}`));
   };
 
-  const issues = await Promise.allSettled([ordinateur(), articles(), telephone(), patient()]);
+  // Deux parcours à la fois : davantage sature la connexion à la base.
+  const groupes = {
+    ordinateur: [ordinateur, articles],
+    telephone: [telephone, patient],
+    pieces: [() => pieces(false), () => pieces(true)],
+  };
+  const issues = [];
+  for (const g of process.env.SEULEMENT?.split(",") ?? Object.keys(groupes)) {
+    issues.push(...(await Promise.allSettled(groupes[g].map((f) => f()))));
+  }
   for (const i of issues) if (i.status === "rejected") verifier("parcours interrompu", false, i.reason.message);
   verifier("aucune erreur JavaScript", cdp.erreurs.length === 0, cdp.erreurs.slice(0, 3));
 } finally {

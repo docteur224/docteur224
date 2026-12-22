@@ -52,10 +52,13 @@ export default function Chatbot() {
     return () => clearTimeout(t);
   }, [visible]);
 
-  const fermer = useCallback(() => {
-    setOuvert(false);
-    bulle.current?.focus();
-  }, []);
+  const fermer = useCallback(() => setOuvert(false), []);
+  // Après le rendu : sur téléphone, la bulle est masquée tant que c'est ouvert.
+  const etaitOuvert = useRef(false);
+  useEffect(() => {
+    if (etaitOuvert.current && !ouvert) bulle.current?.focus();
+    etaitOuvert.current = ouvert;
+  }, [ouvert]);
 
   if (!config || !visible) return null;
 
@@ -67,6 +70,8 @@ export default function Chatbot() {
 
   return (
     <div className={`chat-hote${position === "gauche" ? " a-gauche" : ""}`} style={style}>
+      {/* Assombrit la page sur téléphone ; la croix et Échap ferment aussi. */}
+      {ouvert && <div className="chat-fond" aria-hidden onClick={fermer} />}
       {monte && (
         <PanneauChatbot config={config} ouvert={ouvert} onFermer={fermer} onNonLus={setNonLus} />
       )}
