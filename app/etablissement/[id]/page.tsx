@@ -290,20 +290,20 @@ export default async function FicheEtablissement({
 
   const hero = (
     <section className="overflow-hidden rounded-[22px] border border-line bg-white">
-      <div className="relative h-[116px] md:h-[160px]" style={{ background: etab.gradient }}>
-        {etab.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={etab.photoUrl} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="grid h-full w-full place-items-center text-[56px] opacity-90" aria-hidden>
-            🏥
-          </div>
-        )}
+      {/* Bandeau au dégradé de l'établissement, avec un filigrane d'icône :
+          pas de photo ici (elle vit dans la section « Photos » plus bas). */}
+      <div className="relative h-[84px] overflow-hidden md:h-[104px]" style={{ background: etab.gradient }}>
+        <span
+          className="pointer-events-none absolute -right-2 -top-5 select-none text-[112px] leading-none opacity-[0.16] md:-top-6 md:text-[140px]"
+          aria-hidden
+        >
+          🏥
+        </span>
       </div>
       <div className="px-5 pb-5 md:px-7 md:pb-6">
-        {/* Le logo chevauche légèrement la couverture puis le nom passe
-            EN DESSOUS, sur sa propre ligne : évite qu'il colle à la photo ou
-            que le titre se superpose à l'image. */}
+        {/* Le logo chevauche légèrement le bandeau puis le nom passe EN DESSOUS,
+            sur sa propre ligne : il ne colle pas au bandeau et le titre ne se
+            superpose à rien. */}
         <span
           className="relative -mt-7 grid h-[64px] w-[64px] place-items-center rounded-[18px] border-[3px] border-white bg-white text-[30px] shadow-[0_6px_16px_rgba(16,59,80,.16)] md:-mt-8 md:h-[76px] md:w-[76px]"
           style={{ background: etab.gradient }}
@@ -377,6 +377,22 @@ export default async function FicheEtablissement({
           <h2 className="mb-3 text-[16px] font-extrabold">Coordonnées</h2>
           {coordonnees}
         </section>
+
+        {etab.photoUrl && (
+          <section className="mt-6">
+            <h2 className="mb-3 text-[16px] font-extrabold">Photos</h2>
+            <div className="overflow-hidden rounded-2xl border border-line bg-white p-2">
+              {/* Affichée EN ENTIER (hauteur auto, pas de recadrage) : c'est la
+                  photo que le gestionnaire a déposée, on ne la rogne pas. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={etab.photoUrl}
+                alt={`Photo de ${etab.nom}`}
+                className="h-auto w-full rounded-xl object-contain"
+              />
+            </div>
+          </section>
+        )}
 
         <section className="mt-6">
           <h2 className="mb-1 text-[16px] font-extrabold">Localisation</h2>
