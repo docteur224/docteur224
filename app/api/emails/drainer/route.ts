@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { purgerChatbot } from "@/lib/chatbot/purge";
 import { appelantLegitime } from "@/lib/drain-acces";
 import { drainerEmails } from "@/lib/emails/drain";
 import { drainerRappels } from "@/lib/rappels/drain";
@@ -59,5 +60,7 @@ export async function POST(requete: Request) {
   // dont les e-mails repartent dans cette même vidange. Rythme suffisant, et
   // sans conséquence si un passage manque — l'affichage, lui, est déduit.
   const expiration = await expirerDemandesRdv();
-  return NextResponse.json({ ...resultat, rappels, agenda, expiration });
+  // Conservation d’un mois des conversations du chatbot (migration 0102).
+  const chatbot = await purgerChatbot();
+  return NextResponse.json({ ...resultat, rappels, agenda, expiration, chatbot });
 }

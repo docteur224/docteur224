@@ -8,6 +8,7 @@ import SuivreChartePublique from "@/components/site/SuivreChartePublique";
 import RevelationAuScroll from "@/components/site/RevelationAuScroll";
 import TransitionPage from "@/components/site/TransitionPage";
 import PWAProvider from "@/components/pwa/PWAProvider";
+import Chatbot from "@/components/chatbot/Chatbot";
 
 /*
  * Splash screens iOS (apple-touch-startup-image) : plus d'écran blanc au
@@ -93,6 +94,9 @@ export default function RootLayout({
             guide iOS). Montée une seule fois, elle ne rend rien tant qu'aucune
             condition n'est réunie et n'affecte ni le thème ni la navigation. */}
         <PWAProvider />
+        {/* Assistant (bulle en bas de page). Ne rend rien tant qu'il n'est pas
+            activé dans l'admin, ni hors des pages publiques et patient. */}
+        <Chatbot />
       </body>
     </html>
   );

@@ -55,6 +55,7 @@ const LIENS = [
   { href: "/espace-admin/abonnements", icone: "🏷️", label: "Abonnements", section: "Finances" },
   // Plateforme — envois et référentiels (messagerie + `parametres`).
   { href: "/espace-admin/messagerie", icone: "💬", label: "Messagerie", section: "Plateforme" },
+  { href: "/espace-admin/chatbot", icone: "🤖", label: "Chatbot", section: "Plateforme" },
   { href: "/espace-admin/parametres", icone: "⚙️", label: "Paramètres", section: "Plateforme" },
   { href: "/espace-admin/conseils-sante", icone: "🌿", label: "Conseils santé", section: "Plateforme" },
   { href: "/espace-admin/blog", icone: "📰", label: "Blog", section: "Plateforme" },

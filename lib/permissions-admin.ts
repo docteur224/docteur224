@@ -1,5 +1,5 @@
 /*
- * Catalogue des permissions administrateur (migration 0043).
+ * Catalogue des permissions administrateur (migrations 0043 et 0103).
  *
  * Une permission par section de la console : c'est la seule granularité qui
  * se tienne à l'écran comme dans la RLS, où une policy porte sur une table
@@ -25,6 +25,7 @@ export const PERMISSIONS = [
   "parametres",
   "equipe",
   "audit",
+  "chatbot",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -96,6 +97,12 @@ export const CATALOGUE_PERMISSIONS: DefinitionPermission[] = [
     titre: "Journal d’audit",
     detail: "Consulter la trace des décisions prises",
     icone: "📜",
+  },
+  {
+    cle: "chatbot",
+    titre: "Chatbot",
+    detail: "Lire et reprendre les conversations de l’assistant, régler ses réponses",
+    icone: "🤖",
   },
 ];
 
@@ -183,6 +190,7 @@ export const PERMISSION_PAR_ROUTE: Record<string, Permission> = {
   "/espace-admin/medicaments": "parametres",
   "/espace-admin/equipe": "equipe",
   "/espace-admin/audit": "audit",
+  "/espace-admin/chatbot": "chatbot",
 };
 
 /** Le compte principal détient tout, sans que rien ne soit écrit dans sa liste. */

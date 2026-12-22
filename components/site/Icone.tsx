@@ -47,6 +47,10 @@ const TRACES = {
   camera: "M23 7l-7 5 7 5V7zM3 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
   presse_papiers:
     "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4",
+  "points-verticaux": "M12 5h.01M12 12h.01M12 19h.01",
+  livre: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M9 2v8l2.5-2L14 10V2",
+  agrandir: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
+  reduire: "M20 10h-6V4M4 14h6v6M14 10l7-7M3 21l7-7",
 } as const;
 
 export type NomIcone = keyof typeof TRACES;

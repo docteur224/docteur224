@@ -382,7 +382,7 @@ export default async function FicheEtablissement({
       </main>
 
       {/* CTA collant (mobile) */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+      <div data-barre-bas className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 px-4 py-3 backdrop-blur md:hidden">
         {telBrut ? (
           <a
             href={`tel:${telBrut}`}

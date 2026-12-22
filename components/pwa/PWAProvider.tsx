@@ -48,11 +48,21 @@ export default function PWAProvider() {
     swRef.current = sw;
     // Une nouvelle version attend : on invite, sans jamais recharger de force.
     sw.addEventListener("waiting", () => setMajDispo(true));
-    // Le nouveau SW a pris le contrôle : on recharge pour servir la MAJ.
-    sw.addEventListener("controlling", () => window.location.reload());
+    // Le nouveau SW a pris le contrôle : on recharge pour servir la MAJ. Pas à
+    // la première visite, où il n'y a rien à mettre à jour : recharger y
+    // effacerait une saisie ou couperait une réponse de l'assistant. On écoute
+    // le navigateur : « controlling » de Serwist ne se déclenche qu'une fois,
+    // et la première installation l'aurait consommé.
+    let controlee = Boolean(navigator.serviceWorker.controller);
+    const surControle = () => {
+      if (controlee) window.location.reload();
+      controlee = true;
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", surControle);
     sw.register().catch(() => {
       // Échec silencieux : le site fonctionne exactement comme avant sans SW.
     });
+    return () => navigator.serviceWorker.removeEventListener("controllerchange", surControle);
   }, []);
 
   // Signe d'engagement : au bout de ~25 s, à un défilement marqué, ou sur une
@@ -72,7 +82,7 @@ export default function PWAProvider() {
   }, [engage, pathname]);
 
   const actualiser = useCallback(() => {
-    // Passe la main au nouveau SW ; l'évènement « controlling » rechargera.
+    // Passe la main au nouveau SW ; son arrivée rechargera la page.
     swRef.current?.messageSkipWaiting();
     setMajDispo(false);
   }, []);

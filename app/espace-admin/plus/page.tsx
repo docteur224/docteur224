@@ -22,6 +22,7 @@ const TOUTES_ENTREES = [
   { href: "/espace-admin/etablissements", icone: "🏥", titre: "Établissements", sous: "Structures inscrites" },
   { href: "/espace-admin/finances", icone: "💳", titre: "Finances", sous: "Revenus et abonnements" },
   { href: "/espace-admin/abonnements", icone: "🏷️", titre: "Abonnements", sous: "Configurer les offres" },
+  { href: "/espace-admin/chatbot", icone: "🤖", titre: "Chatbot", sous: "Conversations et réglages de l’assistant" },
   { href: "/espace-admin/parametres", icone: "⚙️", titre: "Paramètres", sous: "Spécialités, villes, réglages" },
   { href: "/espace-admin/medicaments", icone: "💊", titre: "Médicaments", sous: "Base de prescription, import Excel" },
   { href: "/espace-admin/equipe", icone: "🛡️", titre: "Équipe admin", sous: "Comptes et rôles" },

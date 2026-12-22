@@ -170,6 +170,7 @@ export const GROUPES_NAV: Partial<Record<RoleMenu, GroupeMenu[]>> = {
       titre: "Plateforme",
       entrees: [
         { href: "/espace-admin/messagerie", icone: "💬", label: "Messagerie" },
+        { href: "/espace-admin/chatbot", icone: "🤖", label: "Chatbot" },
         { href: "/espace-admin/parametres", icone: "⚙️", label: "Paramètres" },
         { href: "/espace-admin/conseils-sante", icone: "🌿", label: "Conseils santé" },
         { href: "/espace-admin/blog", icone: "📰", label: "Blog" },

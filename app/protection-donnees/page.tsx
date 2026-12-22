@@ -19,7 +19,7 @@ export const metadata: Metadata = {
  */
 
 /** Date de la dernière révision, affichée en tête. */
-const DERNIERE_MISE_A_JOUR = "1er novembre 2026";
+const DERNIERE_MISE_A_JOUR = "22 décembre 2026";
 
 /** Adresse de contact pour les demandes relatives aux données. */
 const CONTACT = "contact@docteur224.com";
@@ -72,6 +72,11 @@ export default function ProtectionDonnees() {
             <b className="text-ink">Au fil de l’utilisation</b> : vos rendez-vous, vos messages
             échangés via la messagerie, vos favoris, les avis que vous déposez et les notifications
             qui vous sont adressées.
+          </li>
+          <li>
+            <b className="text-ink">Si vous utilisez l’assistant en ligne</b> : les messages que vous
+            lui écrivez et la page d’où vous écrivez. Il s’agit d’une intelligence artificielle :
+            n’y écrivez pas d’informations de santé que vous ne souhaitez pas partager.
           </li>
           <li>
             <b className="text-ink">Techniquement</b> : un cookie de session pour vous maintenir
@@ -128,6 +133,12 @@ export default function ProtectionDonnees() {
             service de stockage des images et documents, le service d’envoi des e-mails et
             l’agrégateur chargé de l’acheminement des SMS.
           </li>
+          <li>
+            <b className="text-ink">Anthropic</b>, fournisseur de l’intelligence artificielle de
+            l’assistant en ligne, reçoit les messages de votre conversation avec lui afin de produire
+            les réponses. Nous ne lui transmettons ni votre nom, ni vos coordonnées, ni vos
+            rendez-vous. Les conversations sont aussi lisibles par notre équipe de support.
+          </li>
         </ul>
         <p className="mt-2.5">
           <b className="text-ink">
@@ -144,7 +155,8 @@ export default function ProtectionDonnees() {
         conservation qui s’imposent au praticien : ils restent accessibles de son côté même après la
         fermeture de votre compte, et n’apparaissent plus du vôtre. Les messages adressés au support
         sont conservés le temps de leur traitement, les journaux techniques quelques mois pour les
-        besoins de sécurité. Vous pouvez demander la fermeture de votre compte à tout moment.
+        besoins de sécurité. Les conversations avec l’assistant en ligne sont supprimées de notre
+        base un mois après le dernier message. Vous pouvez demander la fermeture de votre compte à tout moment.
       </Section>
       <Section titre="7. Sécurité" icone="🛡️">
         Les échanges avec la plateforme sont chiffrés, les mots de passe et codes PIN ne sont jamais
@@ -169,7 +181,8 @@ export default function ProtectionDonnees() {
       <Section titre="9. Cookies" icone="🍪">
         Docteur 224 n’utilise pas de cookies publicitaires et ne mesure pas votre audience chez des
         tiers. Seuls sont déposés les cookies nécessaires au fonctionnement : le cookie de session
-        qui vous maintient connecté. Vos préférences d’affichage — thème clair ou sombre, couleurs,
+        qui vous maintient connecté et, si vous écrivez à l’assistant en ligne, un cookie d’un mois
+        qui permet de retrouver votre conversation. Vos préférences d’affichage — thème clair ou sombre, couleurs,
         menu plié — sont enregistrées dans votre navigateur et ne nous sont pas transmises. Vous
         pouvez les effacer à tout moment en vidant les données du site ; vous serez alors
         déconnecté.
