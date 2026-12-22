@@ -5,8 +5,10 @@ import TopNav from "@/components/site/TopNav";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CarteLocalisation from "@/components/site/CarteLocalisation";
 import PartageSocial from "@/components/site/PartageSocial";
-import AvatarMedecin from "@/components/site/AvatarMedecin";
 import GalerieEtablissement, { type PhotoEtab } from "@/components/site/GalerieEtablissement";
+import MedecinsEtablissement, {
+  type MedecinCarteEtab,
+} from "@/components/site/MedecinsEtablissement";
 import {
   chargerEtablissementDetail,
   chargerMedecinsDeEtablissement,
@@ -116,6 +118,24 @@ export default async function FicheEtablissement({
       aujourdhui: false,
     };
   }
+
+  // Médecins passés à l'île cliente (popup de réservation) : on ne sérialise
+  // que ce dont la carte et le panneau de réservation ont besoin.
+  const medecinsCartes: MedecinCarteEtab[] = medecins.map((m) => {
+    const d = dispoDe(m.id);
+    return {
+      id: m.id,
+      nom: nomComplet(m),
+      specialite: m.specialite,
+      photoUrl: m.photoUrl,
+      initiales: m.initiales,
+      gradient: m.gradient,
+      dispoTexte: d?.texte ?? null,
+      dispoAujourdhui: d?.aujourdhui ?? false,
+      joursFermes: m.joursFermes,
+      horizonMois: m.horizonReservationMois,
+    };
+  });
 
   /* ============================ Fragments partagés ============================ */
 
@@ -247,66 +267,6 @@ export default async function FicheEtablissement({
       </div>
     );
 
-  const listeMedecins =
-    medecins.length > 0 ? (
-      <div className="grid gap-3 sm:grid-cols-2">
-        {medecins.map((m) => {
-          const d = dispoDe(m.id);
-          return (
-            <article
-              key={m.id}
-              className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4"
-            >
-              <Link href={`/medecin/${m.id}`} className="flex items-center gap-3">
-                <AvatarMedecin
-                  photoUrl={m.photoUrl}
-                  initiales={m.initiales}
-                  gradient={m.gradient}
-                  taille={54}
-                  arrondi={16}
-                />
-                <span className="min-w-0">
-                  <b className="block truncate text-[14px] font-extrabold">{nomComplet(m)}</b>
-                  <span className="block truncate text-[12.5px] font-bold text-teal">
-                    {m.specialite}
-                  </span>
-                  {d ? (
-                    <span
-                      className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        d.aujourdhui ? "bg-green-soft text-green" : "bg-teal-soft text-blue"
-                      }`}
-                    >
-                      🕐 {d.texte}
-                    </span>
-                  ) : (
-                    <span className="mt-1 inline-block text-[11px] font-semibold text-muted">
-                      Aucun créneau en ligne
-                    </span>
-                  )}
-                </span>
-              </Link>
-              <Link
-                href={`/medecin/${m.id}/creneaux`}
-                className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-teal px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover"
-              >
-                📅 Prendre rendez-vous
-              </Link>
-            </article>
-          );
-        })}
-      </div>
-    ) : (
-      <div className="rounded-2xl border border-dashed border-line bg-white px-4 py-10 text-center">
-        <div className="mb-2 text-3xl" aria-hidden>
-          🩺
-        </div>
-        <b className="block text-[14px] font-extrabold">Aucun médecin en ligne pour le moment</b>
-        <p className="mt-1 text-[12.5px] text-muted">
-          Cet établissement n’a pas encore de praticien réservable sur Docteur 224.
-        </p>
-      </div>
-    );
-
   const hero = (
     <section className="overflow-hidden rounded-[22px] border border-line bg-white">
       {/* Bandeau au dégradé de l'établissement, avec un filigrane d'icône :
@@ -389,7 +349,7 @@ export default async function FicheEtablissement({
               <span className="text-[13px] font-bold text-muted">({medecins.length})</span>
             </h2>
           </div>
-          {listeMedecins}
+          <MedecinsEtablissement medecins={medecinsCartes} />
         </section>
 
         <section className="mt-6">
