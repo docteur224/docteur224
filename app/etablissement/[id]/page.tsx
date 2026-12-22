@@ -290,34 +290,32 @@ export default async function FicheEtablissement({
 
   const hero = (
     <section className="overflow-hidden rounded-[22px] border border-line bg-white">
-      <div className="relative h-[150px] md:h-[210px]" style={{ background: etab.gradient }}>
+      <div className="relative h-[116px] md:h-[160px]" style={{ background: etab.gradient }}>
         {etab.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={etab.photoUrl}
-            alt=""
-            className="h-full w-full object-cover"
-          />
+          <img src={etab.photoUrl} alt="" className="h-full w-full object-cover" />
         ) : (
-          <div className="grid h-full w-full place-items-center text-[64px] opacity-90" aria-hidden>
+          <div className="grid h-full w-full place-items-center text-[56px] opacity-90" aria-hidden>
             🏥
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 to-transparent" />
       </div>
-      <div className="flex flex-wrap items-end gap-4 px-5 pb-5 pt-0 md:px-7 md:pb-6">
+      <div className="px-5 pb-5 md:px-7 md:pb-6">
+        {/* Le logo chevauche légèrement la couverture puis le nom passe
+            EN DESSOUS, sur sa propre ligne : évite qu'il colle à la photo ou
+            que le titre se superpose à l'image. */}
         <span
-          className="-mt-9 grid h-[72px] w-[72px] flex-none place-items-center rounded-[20px] border-4 border-white text-[34px] shadow-[0_8px_20px_rgba(16,59,80,.18)] md:h-[84px] md:w-[84px]"
+          className="relative -mt-7 grid h-[64px] w-[64px] place-items-center rounded-[18px] border-[3px] border-white bg-white text-[30px] shadow-[0_6px_16px_rgba(16,59,80,.16)] md:-mt-8 md:h-[76px] md:w-[76px]"
           style={{ background: etab.gradient }}
           aria-hidden
         >
           🏥
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[22px] font-extrabold tracking-[-0.3px] md:text-[26px]">
+        <div className="mt-3">
+          <h1 className="text-[21px] font-extrabold leading-tight tracking-[-0.3px] md:text-[25px]">
             {etab.nom}
           </h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             {badgeType}
             <span className="inline-flex items-center gap-1 rounded-full bg-green-soft px-[11px] py-1 text-[12px] font-bold text-green">
               ✓ Vérifié
