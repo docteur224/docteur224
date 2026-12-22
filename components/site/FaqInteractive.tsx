@@ -1,6 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import type { GroupeFaq, QuestionFaq } from "@/lib/faq-data";
+
+export type { GroupeFaq, QuestionFaq };
 
 /**
  * FAQ rendue trouvable (spec « l'utilisateur trouve sa réponse »).
@@ -21,9 +24,6 @@ import { useId, useMemo, useState } from "react";
  * questions, en accordéons repliables classiques. Rien n'est caché derrière la
  * recherche.
  */
-
-export type QuestionFaq = { q: string; r: string };
-export type GroupeFaq = { rubrique: string; questions: QuestionFaq[] };
 
 /** Replie « é/è/ê » sur « e », passe en minuscules : la base de comparaison. */
 function aplatir(texte: string): string {

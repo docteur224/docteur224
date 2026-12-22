@@ -85,6 +85,12 @@ export default function TopNav({
           >
             Vous êtes médecin ?
           </Link>
+          <Link
+            href="/centre-aide"
+            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
+          >
+            Centre d’aide
+          </Link>
         </div>
       )}
       <div className={`flex items-center gap-[14px] ${minimale ? "ml-auto" : ""}`}>

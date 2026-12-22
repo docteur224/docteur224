@@ -15,6 +15,7 @@ const LIENS = [
   { href: "/blog", label: "Blog" },
   { href: "/faq", label: "FAQ" },
   { href: "/inscription/professionnel", label: "Vous êtes médecin ?" },
+  { href: "/centre-aide", label: "Centre d’aide" },
   { href: "/connexion", label: "Se connecter" },
   { href: "/conditions-utilisation", label: "Conditions d’utilisation" },
   { href: "/protection-donnees", label: "Protection des données" },

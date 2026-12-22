@@ -55,7 +55,9 @@ export default function Footer() {
           <Link href="/a-propos" className="mb-2 block text-[13px] opacity-80">
             À propos
           </Link>
-          <a className="mb-2 block cursor-pointer text-[13px] opacity-80">Centre d&apos;assistance</a>
+          <Link href="/centre-aide" className="mb-2 block text-[13px] opacity-80">
+            Centre d&apos;aide
+          </Link>
           <a className="mb-2 block cursor-pointer text-[13px] opacity-80">WhatsApp · Messenger</a>
           <a className="mb-2 block cursor-pointer text-[13px] opacity-80">Nous contacter</a>
           <Link href="/conditions-utilisation" className="mb-2 block text-[13px] opacity-80">
