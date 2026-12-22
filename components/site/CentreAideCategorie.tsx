@@ -1,8 +1,8 @@
 import Link from "next/link";
-import {
-  CentreAideFooter,
-  CentreAideHeader,
-} from "@/components/site/CentreAideChrome";
+import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import TabBarMobile from "@/components/mobile/TabBarMobile";
+import TopNav from "@/components/site/TopNav";
+import { CentreAideFooter } from "@/components/site/CentreAideChrome";
 import FaqInteractive from "@/components/site/FaqInteractive";
 import type { GroupeFaq } from "@/lib/faq-data";
 
@@ -25,10 +25,11 @@ export default function CentreAideCategorie({
   groupes: GroupeFaq[];
 }) {
   return (
-    <div className="min-h-screen bg-white">
-      <CentreAideHeader />
+    <div className="flex min-h-screen flex-col bg-white">
+      <TopNav />
+      <EnTeteMobile retour="/centre-aide" titre={titre} />
 
-      <main className="mx-auto max-w-[900px] px-4 py-8 md:px-8 md:py-10">
+      <main className="with-tabbar mx-auto w-full max-w-[900px] flex-1 px-4 py-8 md:px-8 md:py-10">
         <Link
           href="/centre-aide"
           className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-muted transition-colors hover:text-blue"
@@ -49,6 +50,7 @@ export default function CentreAideCategorie({
       </main>
 
       <CentreAideFooter />
+      <TabBarMobile role="public" />
     </div>
   );
 }

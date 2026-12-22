@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  CentreAideFooter,
-  CentreAideHeader,
-} from "@/components/site/CentreAideChrome";
+import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import TabBarMobile from "@/components/mobile/TabBarMobile";
+import TopNav from "@/components/site/TopNav";
+import { CentreAideFooter } from "@/components/site/CentreAideChrome";
 import CentreAideRecherche from "@/components/site/CentreAideRecherche";
 import { GROUPES_FAQ } from "@/lib/faq-data";
 
@@ -28,20 +28,22 @@ const jsonLd = {
 
 export default function CentreAide() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="flex min-h-screen flex-col bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Barre haute (logo + langue + « Aller au site ») */}
-      <CentreAideHeader />
+      {/* Navigation principale du site : TopNav en web, en-tête + tabbar en mobile */}
+      <TopNav />
+      <EnTeteMobile retour="/" titre="Centre d’aide" />
 
-      {/* Héros bleu (titre + recherche) + bloc « Questions fréquentes » */}
-      <CentreAideRecherche groupes={GROUPES_FAQ} />
+      <div className="with-tabbar flex-1">
+        {/* Héros bleu (titre + recherche) + bloc « Questions fréquentes » */}
+        <CentreAideRecherche groupes={GROUPES_FAQ} />
 
-      {/* ---------------- Toutes les catégories ---------------- */}
-      <section className="mx-auto mt-10 max-w-[1180px] px-4 md:px-8">
+        {/* ---------------- Toutes les catégories ---------------- */}
+        <section className="mx-auto mt-10 max-w-[1180px] px-4 md:px-8">
         <h2 className="text-[20px] font-extrabold text-ink md:text-[24px]">
           Toutes les catégories
         </h2>
@@ -61,9 +63,12 @@ export default function CentreAide() {
             texte="Compte professionnel, inscription, agenda et assistant(e)s, établissement, avis et messages."
           />
         </div>
-      </section>
+        </section>
 
-      <CentreAideFooter />
+        <CentreAideFooter />
+      </div>
+
+      <TabBarMobile role="public" />
     </div>
   );
 }

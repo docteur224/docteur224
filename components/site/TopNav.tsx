@@ -87,7 +87,7 @@ export default function TopNav({
           </Link>
           <Link
             href="/centre-aide"
-            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
+            className="ui-link hidden rounded-xl border border-line bg-white px-[14px] py-[7px] text-[14px] font-bold text-blue hover:bg-bg lg:inline-block"
           >
             Centre d’aide
           </Link>
