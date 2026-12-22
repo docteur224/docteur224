@@ -35,8 +35,8 @@ export default function TopNav({
     >
       <Logo hauteur={46} priority className="flex min-h-11 items-center" />
       {!minimale && (
-        // Six entrées : les trois éditoriales n'apparaissent qu'à partir de
-        // lg, sinon la barre déborderait sur une tablette.
+        // Les entrées éditoriales (À propos, Conseils santé, Blog) n'apparaissent
+        // qu'à partir de lg, sinon la barre déborderait sur une tablette.
         <div className="mx-auto hidden items-center gap-[22px] md:flex">
           <Link
             href="/"
@@ -61,15 +61,6 @@ export default function TopNav({
             className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
           >
             Blog
-          </Link>
-          <Link
-            href="/faq"
-            className="ui-link hidden py-3 text-[16px] font-semibold text-muted hover:text-blue lg:inline"
-          >
-            FAQ
-          </Link>
-          <Link href="/#comment-ca-marche" className="ui-link py-3 text-[16px] font-semibold text-muted hover:text-blue">
-            Comment ça marche
           </Link>
           <Link
             href="/urgences"
