@@ -10,15 +10,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
  *   1. Une vitrine — quelques établissements (ceux qui comptent le plus de
  *      praticiens d'abord), carrousel au doigt sur mobile, grille sur web.
  *   2. « Voir tous » ouvre un écran plein recherchable ; toucher une carte
- *      ouvre l'écran profil de l'établissement.
+ *      ouvre la fiche de l'établissement, /etablissement/<id>.
  *
- * « Voir les médecins » ne réinvente rien : il mène à /resultats?q=<nom>, la
- * vraie page de résultats, qui filtre déjà les médecins par établissement.
+ * La fiche établissement est désormais une VRAIE page (premium, partageable)
+ * et non plus un overlay minimal : on y arrive par navigation, pas par un
+ * dialogue local. « Voir les médecins » reste un raccourci direct vers la
+ * recherche filtrée (/resultats?q=<nom>).
  *
- * Deux absences assumées côté données : la note est factice (pas d'avis
- * d'établissement dans le modèle — on garde la pastille par cohérence avec le
- * reste du site) et il n'y a pas de coordonnées, donc pas de bouton adresse ;
- * le lieu reste en texte.
+ * La note n'est plus affichée : il n'existe pas d'avis d'établissement dans le
+ * modèle, et la valeur jusqu'ici montrée (★ 4,5) était inventée.
  *
  * Classes préfixées `etv-` : rien de commun avec le reste des styles.
  */
@@ -34,9 +34,10 @@ export interface EtablissementVedette {
 }
 
 const normaliser = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const lienMedecins = (nom: string) => `/resultats?q=${encodeURIComponent(nom)}`;
+const lienEtab = (id: string) => `/etablissement/${id}`;
 
 /* Hors du composant : un composant déclaré pendant le rendu est recréé à
    chaque fois, et React en réinitialise l'état. */
@@ -64,9 +65,6 @@ export default function EtablissementsEnVedette({
   variante: "web" | "mobile";
 }) {
   const [tousOuvert, setTousOuvert] = useState(false);
-  const [profilOuvert, setProfilOuvert] = useState(false);
-  const [etabActif, setEtabActif] = useState<EtablissementVedette | null>(null);
-  const [retourTous, setRetourTous] = useState(false);
   const [requete, setRequete] = useState("");
   const [actif, setActif] = useState(0);
   const pisteRef = useRef<HTMLDivElement>(null);
@@ -92,41 +90,19 @@ export default function EtablissementsEnVedette({
     declencheurRef.current?.focus();
   }
 
-  function ouvrirProfil(e: EtablissementVedette, depuisTous: boolean) {
-    setEtabActif(e);
-    setRetourTous(depuisTous);
-    if (depuisTous) setTousOuvert(false);
-    setProfilOuvert(true);
-  }
-  function fermerProfil() {
-    setProfilOuvert(false);
-    // Revenir à la liste si c'est de là qu'on venait, sinon rendre la main
-    // au bouton « Voir tous ».
-    if (retourTous) setTousOuvert(true);
-    else declencheurRef.current?.focus();
-    setRetourTous(false);
-  }
-
-  const unOuvert = tousOuvert || profilOuvert;
-
-  // Verrou de défilement du fond + Échap, tant qu'un écran plein est ouvert.
+  // Verrou de défilement du fond + Échap, tant que l'écran plein est ouvert.
   useEffect(() => {
-    if (!unOuvert) return;
+    if (!tousOuvert) return;
     document.body.classList.add("etv-overlay-ouvert");
     const surTouche = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (profilOuvert) fermerProfil();
-      else if (tousOuvert) fermerTous();
+      if (e.key === "Escape") fermerTous();
     };
     document.addEventListener("keydown", surTouche);
     return () => {
       document.body.classList.remove("etv-overlay-ouvert");
       document.removeEventListener("keydown", surTouche);
     };
-    // L'effet se ré-exécute à chaque changement des drapeaux d'ouverture, ce
-    // qui recapture les bons `fermer…` : pas besoin de les lister en plus.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unOuvert, profilOuvert, tousOuvert]);
+  }, [tousOuvert]);
 
   // Focus la recherche à l'ouverture de « Tous ».
   useEffect(() => {
@@ -144,60 +120,6 @@ export default function EtablissementsEnVedette({
     const index = Math.round(piste.scrollLeft / largeur);
     setActif(Math.max(0, Math.min(vedettes.length - 1, index)));
   }
-
-  const ecranProfil =
-    etabActif && profilOuvert ? (
-      <div
-        className="etv-overlay"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Établissement ${etabActif.nom}`}
-      >
-        <div className="etv-view-shell">
-          <header className="etv-view-top">
-            <button
-              type="button"
-              className="etv-view-back"
-              aria-label="Retour"
-              onClick={fermerProfil}
-            >
-              ←
-            </button>
-            <div className="etv-view-titre">
-              <h2>Établissement</h2>
-              <p>Informations et médecins disponibles</p>
-            </div>
-          </header>
-
-          <main className="etv-view-content">
-            <div className="etv-hero">
-              <div className="etv-hero-top">
-                <Logo etab={etabActif} className="etv-hero-logo" />
-                <div className="etv-hero-info">
-                  <h3>{etabActif.nom}</h3>
-                  <div className="etv-hero-type">{etabActif.type}</div>
-                  <div className="etv-hero-lieu">📍 {etabActif.lieu}</div>
-                </div>
-              </div>
-              <div className="etv-hero-stats">
-                <div className="etv-stat">
-                  <strong>{etabActif.nbMedecins}</strong>
-                  <span>Médecins</span>
-                </div>
-                <div className="etv-stat">
-                  <strong>★ {etabActif.note}</strong>
-                  <span>Note patients</span>
-                </div>
-              </div>
-            </div>
-
-            <Link href={lienMedecins(etabActif.nom)} className="etv-primary-btn">
-              Voir les médecins disponibles <span aria-hidden>→</span>
-            </Link>
-          </main>
-        </div>
-      </div>
-    ) : null;
 
   const ecranTous =
     ouvrable && tousOuvert ? (
@@ -255,20 +177,14 @@ export default function EtablissementsEnVedette({
               <div className="etv-liste">
                 {resultats.map((e) => (
                   <article key={e.id} className="etv-liste-card">
-                    <button
-                      type="button"
-                      className="etv-liste-main"
-                      onClick={() => ouvrirProfil(e, true)}
-                    >
+                    <Link href={lienEtab(e.id)} className="etv-liste-main">
                       <Logo etab={e} className="etv-liste-logo" />
                       <span className="etv-liste-info">
                         <span className="etv-liste-nom">{e.nom}</span>
                         <span className="etv-liste-type">{e.type}</span>
-                        <span className="etv-liste-lieu">
-                          📍 {e.lieu} · ★ {e.note}
-                        </span>
+                        <span className="etv-liste-lieu">📍 {e.lieu}</span>
                       </span>
-                    </button>
+                    </Link>
                     <div className="etv-liste-pied">
                       <span className="etv-count">{e.nbMedecins} médecins</span>
                       <Link href={lienMedecins(e.nom)} className="etv-medecins-btn">
@@ -314,22 +230,20 @@ export default function EtablissementsEnVedette({
       >
         {vedettes.map((e) => (
           <article key={e.id} className="etv-card">
-            <button
-              type="button"
+            <Link
+              href={lienEtab(e.id)}
               className="etv-profil-zone"
               aria-label={`Voir ${e.nom}`}
-              onClick={() => ouvrirProfil(e, false)}
             >
               <Logo etab={e} className="etv-logo" />
               <span className="etv-info">
                 <span className="etv-nom-ligne">
                   <span className="etv-nom">{e.nom}</span>
-                  <span className="etv-note">★ {e.note}</span>
                 </span>
                 <span className="etv-type">{e.type}</span>
                 <span className="etv-lieu">📍 {e.lieu}</span>
               </span>
-            </button>
+            </Link>
             <div className="etv-footer">
               <span className="etv-count">{e.nbMedecins} médecins</span>
               <Link href={lienMedecins(e.nom)} className="etv-medecins-btn">
@@ -349,7 +263,6 @@ export default function EtablissementsEnVedette({
       )}
 
       {ecranTous}
-      {ecranProfil}
     </section>
   );
 }

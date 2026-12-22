@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Etablissement, Medecin } from "@/types";
+import type { Etablissement, EtablissementDetail, Medecin } from "@/types";
 import { creneauReservable, depuisISO, versISO } from "@/lib/dates";
 import { JOURS_NOMS, horairesParJour, resumeHeures, resumeJours } from "@/lib/horaires";
 import { emojiSpecialite } from "@/lib/icones-specialites";
@@ -429,6 +429,75 @@ export async function chargerEtablissementParId(id: string): Promise<Etablisseme
     .eq("id", id)
     .maybeSingle();
   return data ? versEtablissementUI(data as unknown as LigneEtablissement) : undefined;
+}
+
+interface LigneEtablissementDetail extends LigneEtablissement {
+  description: string | null;
+  adresse: string | null;
+  telephone: string | null;
+  email: string | null;
+  site_web: string | null;
+  photo_url: string | null;
+}
+
+/**
+ * Fiche publique détaillée d'un établissement, pour la page
+ * /etablissement/[id]. Ne lit QUE les établissements validés : la policy
+ * anonyme ne doit pas exposer un dossier en attente, même avec son id.
+ */
+export async function chargerEtablissementDetail(
+  id: string
+): Promise<EtablissementDetail | undefined> {
+  if (!id) return undefined;
+  const { data } = await clientPublic()
+    .from("etablissements")
+    .select(
+      "id, nom, type, quartier, description, adresse, telephone, email, site_web, photo_url, villes ( nom ), medecins ( id )"
+    )
+    .eq("id", id)
+    .eq("statut", "valide")
+    .maybeSingle();
+  if (!data) return undefined;
+  const e = data as unknown as LigneEtablissementDetail;
+  return {
+    id: e.id,
+    nom: e.nom,
+    type: e.type,
+    quartier: e.quartier ?? "",
+    ville: e.villes?.nom ?? "",
+    adresse: e.adresse ?? "",
+    description: e.description ?? "",
+    telephone: e.telephone ?? "",
+    email: e.email ?? "",
+    siteWeb: e.site_web ?? "",
+    photoUrl: e.photo_url ?? null,
+    gradient: gradientPour(e.id),
+    nbMedecins: e.medecins?.length ?? 0,
+  };
+}
+
+/**
+ * Médecins validés rattachés à un établissement, pour sa fiche publique.
+ * Même transposition que le reste de l'annuaire (SELECTION_MEDECIN), triés
+ * par note décroissante puis nom, pour que la liste soit stable.
+ */
+export async function chargerMedecinsDeEtablissement(
+  etabId: string
+): Promise<MedecinAvecPlages[]> {
+  if (!etabId) return [];
+  const { data, error } = await clientPublic()
+    .from("medecins")
+    .select(SELECTION_MEDECIN)
+    .eq("statut", "valide")
+    .eq("etablissement_id", etabId);
+  if (error) return [];
+  return ((data ?? []) as unknown as LigneMedecin[])
+    .map(versMedecinUI)
+    .sort(
+      (a, b) =>
+        b.note - a.note ||
+        `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`, "fr")
+    );
 }
 
 /**

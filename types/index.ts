@@ -22,6 +22,34 @@ export interface Etablissement {
   gradient: string;
 }
 
+/**
+ * Fiche publique détaillée d'un établissement (page /etablissement/[id]).
+ *
+ * Reprend l'identité de `Etablissement` et y ajoute les champs renseignés
+ * par le gestionnaire (description, coordonnées, photo). Volontairement SANS
+ * `note` : il n'existe pas encore d'avis d'établissement dans le modèle, et
+ * afficher une note inventée sur une fiche premium ne se justifie pas.
+ */
+export interface EtablissementDetail {
+  id: string;
+  nom: string;
+  type: string;
+  quartier: string;
+  ville: string;
+  /** Numéro de rue / repère saisi par le gestionnaire. Peut être vide. */
+  adresse: string;
+  /** Présentation libre. Peut être vide. */
+  description: string;
+  /** Forme internationale (+224…). Vide si non renseigné. */
+  telephone: string;
+  email: string;
+  siteWeb: string;
+  /** Photo principale (Cloudinary). null → pictogramme sur dégradé. */
+  photoUrl: string | null;
+  gradient: string;
+  nbMedecins: number;
+}
+
 /** Où se déroule la consultation (migration 0024). */
 export type LieuConsultation = "cabinet" | "domicile";
 
