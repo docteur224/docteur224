@@ -213,34 +213,39 @@ export default function CentreAideRecherche({ groupes }: { groupes: GroupeFaq[] 
               </button>
             </div>
           ) : (
-            <div className="mt-5 grid grid-cols-1 content-start items-start gap-3 md:grid-cols-2">
-              {groupesFiltres.flatMap((groupe) =>
-                groupe.questions.map((item) => {
-                  const cle = `${groupe.rubrique}::${item.q}`;
-                  const estOuvert = enRecherche || ouverts.has(cle);
-                  return (
-                    <details
-                      key={cle}
-                      open={estOuvert}
-                      onToggle={(e) => basculer(cle, (e.target as HTMLDetailsElement).open)}
-                      className="group h-fit overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-teal-line"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center gap-3 p-4 text-[14px] font-extrabold text-ink md:text-[15px]">
-                        <span className="flex-1">{surligner(item.q, motif)}</span>
-                        <span
-                          aria-hidden
-                          className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-teal-soft text-[15px] font-extrabold text-blue transition-transform group-open:rotate-90"
-                        >
-                          ›
-                        </span>
-                      </summary>
-                      <p className="border-t border-line px-4 py-3.5 text-[13px] leading-relaxed text-muted md:text-[14px]">
-                        {surligner(item.r, motif)}
-                      </p>
-                    </details>
-                  );
-                }),
-              )}
+            <div className="mt-5">
+              {groupesFiltres.map((groupe) => (
+                <section key={groupe.rubrique}>
+                  <h3 className="mb-2.5 mt-7 text-[12px] font-extrabold uppercase tracking-[0.1em] text-muted first:mt-0 md:text-[13px]">
+                    {groupe.rubrique}
+                  </h3>
+                  {groupe.questions.map((item) => {
+                    const cle = `${groupe.rubrique}::${item.q}`;
+                    const estOuvert = enRecherche || ouverts.has(cle);
+                    return (
+                      <details
+                        key={cle}
+                        open={estOuvert}
+                        onToggle={(e) => basculer(cle, (e.target as HTMLDetailsElement).open)}
+                        className="group mb-2.5 overflow-hidden rounded-2xl border border-line bg-white transition-colors hover:border-teal-line"
+                      >
+                        <summary className="flex cursor-pointer list-none items-center gap-3 p-4 text-[14px] font-extrabold text-ink md:p-5 md:text-[15px]">
+                          <span className="flex-1">{surligner(item.q, motif)}</span>
+                          <span
+                            aria-hidden
+                            className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-teal-soft text-[15px] font-extrabold text-blue transition-transform group-open:rotate-45"
+                          >
+                            +
+                          </span>
+                        </summary>
+                        <p className="border-t border-line px-4 py-3.5 text-[13px] leading-relaxed text-muted md:px-5 md:py-4 md:text-[14px]">
+                          {surligner(item.r, motif)}
+                        </p>
+                      </details>
+                    );
+                  })}
+                </section>
+              ))}
             </div>
           )}
         </div>
