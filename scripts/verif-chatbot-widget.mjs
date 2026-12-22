@@ -11,6 +11,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
+// L'interrupteur basculé ici reste local : la production ne s'allume pas.
+import "./chatbot-sans-alerte.mjs";
 
 const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const APP = process.env.APP_URL ?? "http://localhost:3107";

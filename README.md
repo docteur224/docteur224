@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Docteur 224
 
-## Getting Started
+Plateforme de prise de rendez-vous médicaux en Guinée : site public, espaces patient, médecin, assistant(e) et établissement, console d'administration.
 
-First, run the development server:
+Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase (PostgreSQL, authentification, RLS). Hébergé sur Vercel : **un push sur `master` met en production**.
+
+## Démarrer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev                              # développement
+npm run build && npm run start           # version de production
+node --test "scripts/tests/*.test.mjs"   # tests unitaires
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` n'est jamais commité :
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Rôle |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accès Supabase du navigateur |
+| `SUPABASE_SERVICE_ROLE_KEY` | Accès serveur, traverse la RLS. **Secret** |
+| `SUPABASE_DB_PASSWORD` | Application des migrations, en local seulement |
+| `NEXT_PUBLIC_SITE_URL` | Adresse du site dans les e-mails |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Images |
+| `EMAIL_CLE_DRAIN` | Protège la tâche planifiée `/api/emails/drainer` |
+| `ANTHROPIC_API_KEY` | Assistant IA. **Secret**, serveur seulement |
+| `GOOGLE_AGENDA_CLIENT_ID`, `GOOGLE_AGENDA_CLIENT_SECRET`, `GOOGLE_AGENDA_CLE_CHIFFREMENT` | Synchronisation Google Agenda |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Migrations : `node scripts/migrer.mjs supabase/migrations/<fichier>.sql`, dans l'ordre des numéros. Le poste local et la production partagent la même base.
 
-## Learn More
+## Assistant IA
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Mise en service, fonctionnement et essais : [docs/chatbot.md](docs/chatbot.md).

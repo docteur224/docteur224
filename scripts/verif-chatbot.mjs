@@ -10,6 +10,8 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+// L'interrupteur basculé ici reste local : la production ne s'allume pas.
+import "./chatbot-sans-alerte.mjs";
 
 const BASE = process.argv[2] ?? "http://localhost:3107";
 const JOURNAL = process.argv[3];
