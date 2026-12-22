@@ -6,9 +6,11 @@ import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CarteLocalisation from "@/components/site/CarteLocalisation";
 import PartageSocial from "@/components/site/PartageSocial";
 import AvatarMedecin from "@/components/site/AvatarMedecin";
+import GalerieEtablissement, { type PhotoEtab } from "@/components/site/GalerieEtablissement";
 import {
   chargerEtablissementDetail,
   chargerMedecinsDeEtablissement,
+  chargerPhotosPro,
   chargerProchainesDispos,
   nomComplet,
 } from "@/lib/donnees";
@@ -65,11 +67,28 @@ export default async function FicheEtablissement({
   const etab = await chargerEtablissementDetail(id);
   if (!etab) notFound();
 
-  const medecins = await chargerMedecinsDeEtablissement(etab.id);
+  const [medecins, galerie] = await Promise.all([
+    chargerMedecinsDeEtablissement(etab.id),
+    chargerPhotosPro(etab.id, "etablissement"),
+  ]);
   const dispos = await chargerProchainesDispos(
     medecins.map((m) => m.id),
     14
   );
+
+  // Galerie affichée : la photo principale d'abord, puis les photos déposées,
+  // sans doublon d'URL (la principale est parfois aussi dans la galerie).
+  const photos: PhotoEtab[] = [];
+  const vues = new Set<string>();
+  if (etab.photoUrl) {
+    photos.push({ id: "principale", url: etab.photoUrl, legende: "" });
+    vues.add(etab.photoUrl);
+  }
+  for (const p of galerie) {
+    if (vues.has(p.url)) continue;
+    vues.add(p.url);
+    photos.push(p);
+  }
 
   const lieu = [etab.quartier, etab.ville].filter(Boolean).join(" · ");
   const adresseComplete =
@@ -378,19 +397,16 @@ export default async function FicheEtablissement({
           {coordonnees}
         </section>
 
-        {etab.photoUrl && (
+        {photos.length > 0 && (
           <section className="mt-6">
-            <h2 className="mb-3 text-[16px] font-extrabold">Photos</h2>
-            <div className="overflow-hidden rounded-2xl border border-line bg-white p-2">
-              {/* Affichée EN ENTIER (hauteur auto, pas de recadrage) : c'est la
-                  photo que le gestionnaire a déposée, on ne la rogne pas. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={etab.photoUrl}
-                alt={`Photo de ${etab.nom}`}
-                className="h-auto w-full rounded-xl object-contain"
-              />
-            </div>
+            <h2 className="mb-3 text-[16px] font-extrabold">
+              Photos{" "}
+              {photos.length > 1 && (
+                <span className="text-[13px] font-bold text-muted">({photos.length})</span>
+              )}
+            </h2>
+            {/* Vignettes recadrées de taille maîtrisée ; clic = agrandissement. */}
+            <GalerieEtablissement photos={photos} nom={etab.nom} />
           </section>
         )}
 
