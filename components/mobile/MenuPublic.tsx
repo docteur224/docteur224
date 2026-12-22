@@ -54,10 +54,14 @@ export default function MenuPublic() {
     };
   }, [ouvert, fermer]);
 
-  // Réservé aux visiteurs et aux patients : dans un espace professionnel, le
-  // tiroir du compte tient déjà ce rôle, et une quatrième action surchargerait
-  // la barre.
-  if (profil && profil.role !== "patient") return null;
+  // Offert à tout le monde — visiteur, patient comme professionnel. C'est la
+  // navigation du *site* (Accueil, Urgences, À propos, Blog, Centre d'aide),
+  // là où le tiroir de l'avatar ne porte que celle du compte. Elle manquait
+  // aux comptes pros sur les pages publiques : avec seulement leur tiroir de
+  // compte, ils n'avaient aucune porte de retour vers l'accueil ou le blog.
+  // La barre ne dépasse pas trois actions (cloche + avatar + ☰), comme chez
+  // le patient : la recherche 🔎, seule quatrième action possible, ne paraît
+  // que sur les écrans sans titre et jamais avec le ☰.
 
   return (
     <>
