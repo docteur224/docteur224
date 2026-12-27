@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { verifierAdmin } from "@/lib/gardes-serveur";
+import { tracerAuditServeur, verifierAdmin } from "@/lib/gardes-serveur";
 import { envoyerMessage, lireConfigMessagerie } from "@/lib/messagerie";
 
 /*
@@ -142,21 +142,19 @@ export async function POST(requete: Request) {
   const { error } = await admin().from("config_messagerie").update(maj).eq("id", 1);
   if (error) return NextResponse.json({ erreur: error.message }, { status: 500 });
 
-  await admin().rpc("ecrire_audit", {
-    p_action: "A modifié la configuration de messagerie",
-    p_cible_type: null,
-    p_cible_id: null,
-    // Les secrets ne sont jamais tracés : on note qu'ils ont changé, pas leur
-    // valeur — un journal d'audit se lit à plusieurs.
-    p_details: {
-      champs: Object.keys(maj)
-        .filter((c) => c !== "maj_le" && c !== "maj_par")
-        .map((c) =>
-          c === "sms_cle" || c === "whatsapp_jeton" || c === "email_cle" ? `${c} (modifié)` : c
-        )
-        .join(", "),
-    },
-  });
+  // Pas la fonction SQL `ecrire_audit` : appelée avec la service_role, elle ne
+  // connaît pas l'administrateur et signait « Système ».
+  // Les secrets ne sont jamais tracés : on note qu'ils ont changé, pas leur
+  // valeur — un journal d'audit se lit à plusieurs.
+  await tracerAuditServeur(
+    admin(),
+    ctx.utilisateurId!,
+    "A modifié la configuration de messagerie",
+    Object.keys(maj)
+      .filter((c) => c !== "maj_le" && c !== "maj_par")
+      .map((c) => (c === "sms_cle" || c === "whatsapp_jeton" || c === "email_cle" ? `${c} (modifié)` : c))
+      .join(", ")
+  );
 
   return NextResponse.json({ ok: true });
 }

@@ -695,6 +695,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 /* Cases à cocher sur une même ligne. */
 .vt .vt-rangee-aeree { gap: 0 var(--space-6); }
 .vt .vt-champ-etroit { max-width: 520px; }
+/* Adresses et identifiants longs : trois champs par ligne au plus. */
+.vt .vt-grille-large { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 /* Adresse et téléphone, l'un sous l'autre. */
 .vt .vt-coordonnees { display: grid; justify-items: start; }
 .vt .vt-coordonnees a { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 32px; }
@@ -718,7 +720,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 @media (max-width: 767px) {
   .vt .vt-tableau td:has(.vt-saisie) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   /* La barre collante recouvre le bas de l'écran : la saisie remonte au-dessus. */
-  .vt .vt-main .vt-pile:has(> .vt-barre-enregistrer) .vt-carte :is(input, button) { scroll-margin-bottom: calc(172px + env(safe-area-inset-bottom)); }
+  .vt .vt-main .vt-pile:has(> .vt-barre-enregistrer) .vt-carte :is(input, button, select, textarea) { scroll-margin-bottom: calc(172px + env(safe-area-inset-bottom)); }
   .vt .vt-barre-enregistrer { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); font-weight: 600; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifierAdmin } from "@/lib/gardes-serveur";
+import { tracerAuditServeur, verifierAdmin } from "@/lib/gardes-serveur";
 import { supprimerCompte } from "@/lib/suppression-compte";
 import { versTelephoneInternational } from "@/lib/telephone";
 
@@ -59,12 +59,9 @@ export async function POST(requete: Request) {
     .eq("id", 1);
   if (error) return NextResponse.json({ erreur: error.message }, { status: 500 });
 
-  await g.admin.rpc("ecrire_audit", {
-    p_action: actif ? "A activé le numéro de test" : "A désactivé le numéro de test",
-    p_cible_type: null,
-    p_cible_id: null,
-    p_details: { numero },
-  });
+  await tracerAuditServeur(
+    g.admin, g.appelantId, actif ? "A activé le numéro de test" : "A désactivé le numéro de test", numero
+  );
   return NextResponse.json({ ok: true });
 }
 
@@ -85,11 +82,8 @@ export async function DELETE() {
 
   const { erreur } = await supprimerCompte(g.admin, ident.utilisateur_id, "patient");
   if (erreur) return NextResponse.json({ erreur }, { status: 500 });
-  await g.admin.rpc("ecrire_audit", {
-    p_action: "A fermé le compte du numéro de test",
-    p_cible_type: "utilisateur",
-    p_cible_id: ident.utilisateur_id,
-    p_details: { numero: test.numero },
-  });
+  await tracerAuditServeur(
+    g.admin, g.appelantId, "A fermé le compte du numéro de test", test.numero, ident.utilisateur_id
+  );
   return NextResponse.json({ ok: true });
 }
