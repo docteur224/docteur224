@@ -234,13 +234,10 @@ export interface EtablissementInscrit {
  * clinique passée à 18 médecins doit relever du palier hôpital, et c'est à
  * l'admin de la basculer.
  */
-export function useEtablissementsInscrits(): {
-  etablissements: EtablissementInscrit[];
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<EtablissementInscrit[]>([], async () => {
+export function useEtablissementsInscrits(): { etablissements: EtablissementInscrit[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<EtablissementInscrit[]>([], async () => {
     const supabase = creerClientNavigateur();
-    const [{ data: etabs }, { data: tarifs }] = await Promise.all([
+    const [{ data: etabs }, { data: tarifs }] = (await Promise.all([
       supabase
         .from("etablissements")
         .select("id, nom, type, statut, gestionnaire_id, villes ( nom ), medecins ( id )")
@@ -251,7 +248,7 @@ export function useEtablissementsInscrits(): {
         .select("formule, medecins_min, medecins_max")
         .not("medecins_min", "is", null)
         .order("medecins_min"),
-    ]);
+    ])).map(exiger);
     type L = {
       id: string;
       nom: string;
@@ -267,7 +264,7 @@ export function useEtablissementsInscrits(): {
     // L'abonnement est porté par le gestionnaire, pas par la structure.
     const gestionnaires = liste.map((e) => e.gestionnaire_id).filter((g): g is string => !!g);
     const { data: abos } = gestionnaires.length
-      ? await supabase.from("abonnements").select("titulaire_id, formule").in("titulaire_id", gestionnaires)
+      ? exiger(await supabase.from("abonnements").select("titulaire_id, formule").in("titulaire_id", gestionnaires))
       : { data: [] };
 
     const bornes = (tarifs ?? []) as { formule: string; medecins_min: number; medecins_max: number | null }[];
@@ -315,7 +312,7 @@ export function useEtablissementsInscrits(): {
       };
     });
   });
-  return { etablissements: donnees, recharger };
+  return { etablissements: donnees, ...etat };
 }
 
 export function useEtablissementsEnAttente(): { dossiers: DossierValidation[] } & EtatLecture {
@@ -609,11 +606,21 @@ export async function demanderComplement(
 
 /* ===== Modération ===== */
 
+/*
+ * Une écriture écartée par les droits ne remonte aucune erreur : elle touche
+ * zéro ligne. Sans ce compte, l'écran annonçait une décision jamais prise.
+ */
+const nonEcrit = ({ error, count }: { error: unknown; count: number | null }) => Boolean(error) || count === 0;
+const ERREUR_DECISION =
+  "La décision n’a pas pu être enregistrée. Vérifiez votre connexion et vos droits, puis réessayez.";
+
 export interface Signalement {
   id: string;
+  /** Motif choisi par la personne qui signale. Repris au journal d'audit. */
   titre: string;
-  detail: string;
-  sanction: "Suspendre" | "Avertir";
+  /** Ce qui est signalé : « avis », « medecin »… */
+  cible: string;
+  creeLe: string;
 }
 
 export function useSignalements(): { signalements: Signalement[] } & EtatLecture {
@@ -627,32 +634,37 @@ export function useSignalements(): { signalements: Signalement[] } & EtatLecture
     return (data ?? []).map((s) => ({
       id: s.id,
       titre: s.motif,
-      detail: `${s.cible_type} · signalé le ${new Date(s.cree_le).toLocaleDateString("fr-FR")}`,
-      sanction: "Avertir" as const,
+      cible: s.cible_type,
+      creeLe: s.cree_le,
     }));
   });
   return { signalements: donnees, ...etat };
 }
 
+/** « averti » consigne la décision : aucun message ne part à la personne. */
 export async function traiterSignalement(
   signalement: Signalement,
-  decision: "examiné" | "suspendu" | "averti"
-): Promise<void> {
-  await creerClientNavigateur()
+  decision: "examiné" | "averti"
+): Promise<{ erreur?: string }> {
+  const reponse = await creerClientNavigateur()
     .from("signalements")
-    .update({ statut: "traite", decision })
+    .update({ statut: "traite", decision }, { count: "exact" })
     .eq("id", signalement.id);
+  if (nonEcrit(reponse)) return { erreur: ERREUR_DECISION };
   const actions = {
     examiné: "A classé un signalement après examen",
-    suspendu: "A suspendu un compte",
     averti: "A averti un utilisateur",
   } as const;
   await tracerAudit(actions[decision], signalement.titre);
+  return {};
 }
 
 export interface AvisAModerer {
   id: string;
+  /** Forme inscrite au journal d'audit. */
   titre: string;
+  note: number;
+  medecin: string;
   etiquette: "Signalé" | "Suspect";
   extrait: string;
 }
@@ -665,26 +677,26 @@ export interface AvisAModerer {
  * les avis **signalés**. On remonte les deux, avec une étiquette distincte
  * pour que l'admin sache pourquoi la ligne est là.
  */
-export function useAvisAModerer(): { avis: AvisAModerer[]; chargement: boolean; recharger: () => void } {
-  const { donnees, chargement, recharger } = useRequete<AvisAModerer[]>([], async () => {
+export function useAvisAModerer(): { avis: AvisAModerer[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<AvisAModerer[]>([], async () => {
     const supabase = creerClientNavigateur();
 
     // Avis visés par un signalement encore ouvert.
-    const { data: signales } = await supabase
+    const { data: signales } = exiger(await supabase
       .from("signalements")
       .select("cible_id")
       .eq("cible_type", "avis")
-      .in("statut", ["nouveau", "en_cours"]);
+      .in("statut", ["nouveau", "en_cours"]));
     const idsSignales = new Set(((signales ?? []) as { cible_id: string }[]).map((s) => s.cible_id));
 
-    const { data } = await supabase
+    const { data } = exiger(await supabase
       .from("avis")
       .select("id, note, commentaire, statut, medecins ( civilite, utilisateurs ( nom, prenom ) )")
       .or(
         idsSignales.size
           ? `statut.eq.en_attente,id.in.(${[...idsSignales].join(",")})`
           : "statut.eq.en_attente"
-      );
+      ));
     type L = {
       id: string;
       note: number;
@@ -692,6 +704,7 @@ export function useAvisAModerer(): { avis: AvisAModerer[]; chargement: boolean; 
       statut: string;
       medecins: { civilite: string; utilisateurs: { nom: string | null; prenom: string | null } | null } | null;
     };
+    deposerCompteur("avis", data?.length ?? 0);
     return ((data ?? []) as unknown as L[]).map((a) => {
       const m = a.medecins;
       const nomMedecin = m
@@ -700,27 +713,29 @@ export function useAvisAModerer(): { avis: AvisAModerer[]; chargement: boolean; 
       return {
         id: a.id,
         titre: `${"★".repeat(a.note)}${"☆".repeat(5 - a.note)} — sur ${nomMedecin}`,
+        note: a.note,
+        medecin: nomMedecin,
         etiquette: idsSignales.has(a.id) ? ("Signalé" as const) : ("Suspect" as const),
         extrait: a.commentaire ? `« ${a.commentaire} »` : "(sans commentaire)",
       };
     });
   });
-  return { avis: donnees, chargement, recharger };
+  return { avis: donnees, ...etat };
 }
 
 export async function modererAvis(
   avis: AvisAModerer,
   decision: "conservé" | "masqué" | "supprimé"
-): Promise<void> {
+): Promise<{ erreur?: string }> {
   const supabase = creerClientNavigateur();
-  if (decision === "supprimé") {
-    await supabase.from("avis").delete().eq("id", avis.id);
-  } else {
-    await supabase.from("avis").update({ statut: decision === "conservé" ? "publie" : "rejete" }).eq("id", avis.id);
-  }
+  const table = supabase.from("avis");
+  const reponse = await (decision === "supprimé"
+    ? table.delete({ count: "exact" }).eq("id", avis.id)
+    : table.update({ statut: decision === "conservé" ? "publie" : "rejete" }, { count: "exact" }).eq("id", avis.id));
+  if (nonEcrit(reponse)) return { erreur: ERREUR_DECISION };
   // La décision clôt aussi le signalement qui avait fait remonter l'avis :
   // sinon la ligne resterait indéfiniment dans la file.
-  await supabase
+  const { error } = await supabase
     .from("signalements")
     .update({ statut: "traite", decision })
     .eq("cible_type", "avis")
@@ -732,6 +747,7 @@ export async function modererAvis(
     supprimé: "A supprimé un avis",
   } as const;
   await tracerAudit(actions[decision], avis.titre);
+  return error ? { erreur: "La décision est prise, mais le signalement est resté ouvert dans la file." } : {};
 }
 
 /* ===== Indicateurs d'avis (migration 0012) ===== */
@@ -774,9 +790,9 @@ const STATS_VIDES: StatsAvis = {
   signalementsOuverts: 0,
 };
 
-export function useStatsAvis(): { stats: StatsAvis; recharger: () => void } {
-  const { donnees, recharger } = useRequete<StatsAvis>(STATS_VIDES, async () => {
-    const { data } = await creerClientNavigateur().rpc("avis_stats_globales");
+export function useStatsAvis(): { stats: StatsAvis } & EtatLecture {
+  const { donnees, ...etat } = useRequete<StatsAvis>(STATS_VIDES, async () => {
+    const { data } = exiger(await creerClientNavigateur().rpc("avis_stats_globales"));
     const l = (data ?? [])[0];
     if (!l) return STATS_VIDES;
     return {
@@ -795,19 +811,19 @@ export function useStatsAvis(): { stats: StatsAvis; recharger: () => void } {
       signalementsOuverts: Number(l.signalements_ouverts) || 0,
     };
   });
-  return { stats: donnees, recharger };
+  return { stats: donnees, ...etat };
 }
 
 /** Répartition 5★ → 1★ des avis publiés. */
-export function useRepartitionAvis(): { etoiles: number; nb: number }[] {
-  const { donnees } = useRequete<{ etoiles: number; nb: number }[]>([], async () => {
-    const { data } = await creerClientNavigateur().rpc("avis_repartition");
+export function useRepartitionAvis(): { repartition: { etoiles: number; nb: number }[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<{ etoiles: number; nb: number }[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur().rpc("avis_repartition"));
     return ((data ?? []) as { etoiles: number; nb: number }[]).map((l) => ({
       etoiles: Number(l.etoiles),
       nb: Number(l.nb),
     }));
   });
-  return donnees;
+  return { repartition: donnees, ...etat };
 }
 
 export type OrdreClassement = "meilleurs" | "moins_bons" | "plus_avis" | "sans_avis";
@@ -835,22 +851,24 @@ export interface LigneClassement {
 export function useClassementMedecins(
   ordre: OrdreClassement,
   limite: number
-): { lignes: LigneClassement[]; chargement: boolean } {
+): { lignes: LigneClassement[] } & EtatLecture {
   // La clé de la requête vit dans l'état : tant que le résultat stocké ne
   // correspond pas à la demande courante, on est en chargement. Changer
   // d'onglet repasse donc bien en chargement, sans setState en tête d'effet
   // (que le linter React interdit).
-  const [resultat, setResultat] = useState<{ cle: string; lignes: LigneClassement[] } | null>(null);
-  const cle = `${ordre}#${limite}`;
+  const [resultat, setResultat] = useState<{ cle: string; lignes: LigneClassement[]; erreur: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${ordre}#${limite}#${version}`;
 
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("avis_classement_medecins", { p_ordre: ordre, p_limite: limite })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           cle,
+          erreur: Boolean(error),
           lignes: ((data ?? []) as Record<string, unknown>[]).map((l) => ({
             medecinId: String(l.medecin_id),
             nomComplet: String(l.nom_complet ?? ""),
@@ -870,7 +888,12 @@ export function useClassementMedecins(
   }, [ordre, limite, cle]);
 
   const aJour = resultat?.cle === cle;
-  return { lignes: aJour ? resultat.lignes : [], chargement: !aJour };
+  return {
+    lignes: aJour ? resultat.lignes : [],
+    chargement: !aJour,
+    erreur: aJour && resultat.erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /** Seuil d'avis à partir duquel une moyenne est jugée représentative. */
@@ -1197,12 +1220,66 @@ export interface Vedette {
   actif: boolean;
 }
 
-export function useVedettes(): { vedettes: Vedette[]; recharger: () => void } {
-  const { donnees, recharger } = useRequete<Vedette[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+/** Nombre de médecins validés d'une ville ou d'une spécialité. */
+export interface Couverture {
+  id: string;
+  nom: string;
+  medecins: number;
+}
+
+export interface CouvertureVille extends Couverture {
+  /** Rendez-vous pris sur 30 jours : la demande. */
+  rdv: number;
+}
+
+const JOURS_DEMANDE = 30;
+
+/**
+ * Couverture du pays : médecins validés par ville et par spécialité, et
+ * rendez-vous pris par ville. Les rendez-vous sont comptés par la base, aucun
+ * n'est lu : la console n'a pas à voir qui consulte qui.
+ */
+export function useCouverture(): { villes: CouvertureVille[]; specialites: Couverture[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<{ villes: CouvertureVille[]; specialites: Couverture[] }>(
+    { villes: [], specialites: [] },
+    async () => {
+      const supabase = creerClientNavigateur();
+      type Referentiel = { id: string; nom: string };
+      const [villes, specialites, medecins] = await Promise.all([
+        supabase.from("villes").select("id, nom").order("nom"),
+        supabase.from("specialites").select("id, nom").order("nom"),
+        supabase.from("medecins").select("ville_id, specialite_id").eq("statut", "valide").limit(PLAFOND_LECTURE),
+      ]);
+      const lignes = (exiger(medecins).data ?? []) as { ville_id: string | null; specialite_id: string | null }[];
+      const compter = (liste: Referentiel[], cle: "ville_id" | "specialite_id") =>
+        liste
+          .map((r) => ({ id: r.id, nom: r.nom, medecins: lignes.filter((m) => m[cle] === r.id).length }))
+          .sort((a, b) => b.medecins - a.medecins);
+      const depuis = new Date(Date.now() - JOURS_DEMANDE * 86_400_000).toISOString();
+      const parVille = await Promise.all(
+        compter((exiger(villes).data ?? []) as Referentiel[], "ville_id").map(async (v) => {
+          // Sans médecin, une ville ne peut pas avoir de rendez-vous.
+          if (v.medecins === 0) return { ...v, rdv: 0 };
+          const { count } = exiger(await supabase
+            .from("rendez_vous")
+            .select("id, medecins!inner ( ville_id )", { count: "exact", head: true })
+            .eq("medecins.ville_id", v.id)
+            .gte("cree_le", depuis));
+          return { ...v, rdv: count ?? 0 };
+        })
+      );
+      return { villes: parVille, specialites: compter((exiger(specialites).data ?? []) as Referentiel[], "specialite_id") };
+    }
+  );
+  return { ...donnees, ...etat };
+}
+
+export function useVedettes(): { vedettes: Vedette[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<Vedette[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("medecins")
       .select("id, civilite, en_vedette, utilisateurs ( nom, prenom ), specialites ( nom ), villes ( nom )")
-      .eq("statut", "valide");
+      .eq("statut", "valide"));
     type L = {
       id: string;
       civilite: string;
@@ -1214,16 +1291,21 @@ export function useVedettes(): { vedettes: Vedette[]; recharger: () => void } {
     return ((data ?? []) as unknown as L[]).map((m) => ({
       id: m.id,
       nom: `${m.civilite === "Pr" ? "Pr" : "Dr"} ${m.utilisateurs?.prenom ?? ""} ${m.utilisateurs?.nom ?? ""}`.trim(),
-      detail: [m.specialites?.nom, m.villes?.nom].filter(Boolean).join(" · "),
+      detail: [m.specialites?.nom, m.villes?.nom].filter(Boolean).join(", "),
       actif: m.en_vedette,
     }));
   });
-  return { vedettes: donnees, recharger };
+  return { vedettes: donnees, ...etat };
 }
 
-export async function basculerVedette(id: string, actif: boolean): Promise<void> {
-  await creerClientNavigateur().from("medecins").update({ en_vedette: actif }).eq("id", id);
+export async function basculerVedette(id: string, actif: boolean): Promise<{ erreur?: string }> {
+  const reponse = await creerClientNavigateur()
+    .from("medecins")
+    .update({ en_vedette: actif }, { count: "exact" })
+    .eq("id", id);
+  if (nonEcrit(reponse)) return { erreur: ERREUR_DECISION };
   await tracerAudit(actif ? "A mis un médecin en vedette" : "A retiré un médecin des vedettes", id);
+  return {};
 }
 
 /* ===== Annonces ===== */

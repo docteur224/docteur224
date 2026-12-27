@@ -650,6 +650,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-carte-tete + .vt-carte-corps { padding-top: 0; }
 .vt .vt-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
 /* Quatre chiffres : deux par deux plutôt que trois et un orphelin. */
+@media (min-width: 768px) { .vt .vt-indicateurs:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1199px) { .vt .vt-indicateurs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vt .vt-indicateur { position: relative; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); }
 .vt .vt-indicateur dt { padding-right: 28px; font-weight: 500; }
@@ -659,11 +660,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-indicateur dd small { margin-left: var(--space-1); color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 600; }
 @media (max-width: 767px) {
   .vt .vt-indicateurs { gap: var(--space-2); }
-  .vt .vt-indicateurs:has(> :nth-child(4):last-child) .vt-indicateur { padding: var(--space-3); }
-  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dt svg { display: none; }
-  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dt { padding: 0; }
-  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dd:not(.vt-indicateur-precision) { font-size: 20px; line-height: 28px; }
-  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dd small { display: block; margin: 0; font-size: 12px; line-height: 16px; }
+  .vt .vt-indicateurs:has(> :nth-child(6):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) .vt-indicateur { padding: var(--space-3); }
+  .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt svg { display: none; }
+  .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt { padding: 0; }
+  .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd:not(.vt-indicateur-precision) { font-size: 20px; line-height: 28px; }
+  .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd small { display: block; margin: 0; font-size: 12px; line-height: 16px; }
   .vt .vt-indicateurs-serres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .vt .vt-indicateurs-serres .vt-indicateur { padding: var(--space-3); }
   .vt .vt-indicateurs-serres .vt-indicateur dt { padding: 0; order: 2; font-size: 12px; line-height: 16px; color: var(--muted); }
@@ -679,7 +681,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-ligne-suite { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 @media (max-width: 767px) {
   .vt .vt-file { flex-wrap: wrap; align-items: flex-start; }
-  .vt .vt-file .vt-ligne-suite { width: 100%; padding-left: 32px; justify-content: space-between; }
+  .vt .vt-file .vt-ligne-suite > .vt-btn { flex: none; }
+  .vt .vt-file .vt-ligne-suite { flex-wrap: wrap; width: 100%; padding-left: 32px; justify-content: space-between; }
 }
 
 /* Deux colonnes : le travail à gauche, le récapitulatif reste en vue à droite. */
@@ -689,6 +692,16 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-colonnes { grid-template-columns: minmax(0, 1fr) 304px; }
   .vt .vt-colonnes > aside { position: sticky; top: 88px; }
 }
+/* Répartition : libellé, barre, nombre. */
+.vt .vt-repartition { display: grid; gap: var(--space-3); }
+.vt .vt-repartition > div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: var(--space-3); }
+.vt .vt-repartition dd { display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.vt .vt-repartition dd > :last-child { text-align: right; }
+.vt .vt-note { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vt .vt-note { vertical-align: bottom; }
+.vt .vt-note svg { width: 16px; height: 16px; color: var(--accent); fill: currentColor; }
+/* Lien seul dans une cellule : zone d'appui à la taille du doigt. */
+.vt .vt-tableau td > .vt-lien { display: inline-flex; align-items: center; min-height: 32px; margin-block: -6px; }
 /* Deux cartes côte à côte dès que la place le permet. */
 .vt .vt-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4); align-items: start; }
 /* Saisies dans un tableau : montants à droite, largeur du nombre. */
@@ -761,7 +774,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-tableau .vt-droite { text-align: right; }
 .vt .vt-tableau td:is(.vt-droite, .vt-coin) { font-variant-numeric: tabular-nums; }
 .vt .vt-details .vt-tableau { max-width: 420px; }
-.vt .vt-details td.vt-coin { text-align: right; }
+.vt .vt-tableau td.vt-coin:last-child { text-align: right; }
 .vt .vt-tableau td.vt-actions > div { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
 .vt .vt-identite { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .vt .vt-identite b { min-width: 0; font-weight: 600; overflow-wrap: break-word; }
@@ -1016,4 +1029,5 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-btn-icone { min-width: 44px; }
   .vt .vt-choix { min-height: 44px; align-items: center; }
   .vt .vt-details summary { min-height: 44px; }
+  .vt .vt-tableau td > .vt-lien { min-height: 44px; margin-block: -12px; }
 }
