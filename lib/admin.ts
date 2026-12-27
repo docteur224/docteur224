@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
+import { deposerCompteur } from "@/lib/compteurs-admin";
+import { MOIS_LONGS, versISO } from "@/lib/dates";
 import {
   devinerEmojiSpecialite,
   emojiDeSecours,
@@ -33,20 +35,47 @@ function useRequete<T>(defaut: T, requete: () => Promise<T>, deps: unknown[] = [
      écrans s'en servent pour montrer un squelette plutôt que les valeurs par
      défaut (des « 0 ») tant que rien n'est revenu de la base. */
   const [chargement, setChargement] = useState(true);
+  /* Dernière lecture en échec : l'écran doit le dire au lieu de montrer les
+     valeurs par défaut, qu'on prendrait pour de vrais zéros. Les données déjà
+     affichées restent en place si c'est un rechargement qui échoue. */
+  const [erreur, setErreur] = useState(false);
   useEffect(() => {
     let actif = true;
-    requete().then((d) => {
-      if (actif) {
+    requete()
+      .then((d) => {
+        if (!actif) return;
         setDonnees(d);
-        setChargement(false);
-      }
-    });
+        setErreur(false);
+      })
+      .catch(() => {
+        if (actif) setErreur(true);
+      })
+      .finally(() => {
+        if (actif) setChargement(false);
+      });
     return () => {
       actif = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, ...deps]);
-  return { donnees, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { donnees, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
+}
+
+/**
+ * Transforme l'échec d'une lecture en exception, pour que `useRequete` le
+ * signale. Supabase rend l'erreur à côté de données vides : ignorée, une
+ * coupure réseau ressemblait à une liste sans résultat.
+ */
+function exiger<R extends { error: unknown }>(reponse: R): R {
+  if (reponse.error) throw reponse.error;
+  return reponse;
+}
+
+/** Ce que rend tout hook de lecture, en plus de ses données. */
+interface EtatLecture {
+  chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
 }
 
 /** Trace une action sensible dans journal_audit (fonction SECURITY DEFINER). */
@@ -132,10 +161,10 @@ export function ancienneteDossier(depotLe: string | null): string {
   return `en attente depuis ${jours} jours`;
 }
 
-export function useMedecinsEnAttente(): { dossiers: DossierValidation[]; chargement: boolean; recharger: () => void } {
-  const { donnees, chargement, recharger } = useRequete<DossierValidation[]>([], async () => {
+export function useMedecinsEnAttente(): { dossiers: DossierValidation[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<DossierValidation[]>([], async () => {
     const supabase = creerClientNavigateur();
-    const { data } = await supabase
+    const { data } = exiger(await supabase
       .from("medecins")
       .select(
         "id, civilite, etape_inscription, utilisateurs ( nom, prenom, cree_le ), specialites ( nom ), villes ( nom )"
@@ -143,7 +172,7 @@ export function useMedecinsEnAttente(): { dossiers: DossierValidation[]; chargem
       .eq("statut", "en_attente")
       // Un parcours d'inscription inachevé n'est pas un dossier à examiner :
       // le professionnel n'a pas fini de le déposer (ni profil ni pièces).
-      .is("etape_inscription", null);
+      .is("etape_inscription", null));
     type L = {
       id: string;
       civilite: string;
@@ -152,6 +181,7 @@ export function useMedecinsEnAttente(): { dossiers: DossierValidation[]; chargem
       villes: { nom: string } | null;
     };
     const medecins = (data ?? []) as unknown as L[];
+    deposerCompteur("medecins", medecins.length);
     if (medecins.length === 0) return [];
     const { data: docs } = await supabase
       .from("documents_validation")
@@ -173,7 +203,7 @@ export function useMedecinsEnAttente(): { dossiers: DossierValidation[]; chargem
       };
     });
   });
-  return { dossiers: donnees, chargement, recharger };
+  return { dossiers: donnees, ...etat };
 }
 
 export interface EtablissementInscrit {
@@ -286,14 +316,14 @@ export function useEtablissementsInscrits(): {
   return { etablissements: donnees, recharger };
 }
 
-export function useEtablissementsEnAttente(): { dossiers: DossierValidation[]; chargement: boolean; recharger: () => void } {
-  const { donnees, chargement, recharger } = useRequete<DossierValidation[]>([], async () => {
+export function useEtablissementsEnAttente(): { dossiers: DossierValidation[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<DossierValidation[]>([], async () => {
     const supabase = creerClientNavigateur();
-    const { data } = await supabase
+    const { data } = exiger(await supabase
       .from("etablissements")
       .select("id, nom, type, cree_le, gestionnaire_id, villes ( nom )")
       .eq("statut", "en_attente")
-      .is("etape_inscription", null);
+      .is("etape_inscription", null));
     type L = {
       id: string;
       nom: string;
@@ -303,6 +333,7 @@ export function useEtablissementsEnAttente(): { dossiers: DossierValidation[]; c
       villes: { nom: string } | null;
     };
     const etabs = (data ?? []) as unknown as L[];
+    deposerCompteur("etablissements", etabs.length);
     if (etabs.length === 0) return [];
     // Les pièces d'un établissement sont déposées par son gestionnaire.
     const gestionnaires = etabs.map((e) => e.gestionnaire_id).filter((g): g is string => !!g);
@@ -324,7 +355,7 @@ export function useEtablissementsEnAttente(): { dossiers: DossierValidation[]; c
         .map((d) => ({ id: d.id, type: d.type, statut: d.statut, fichierPath: d.fichier_path })),
     }));
   });
-  return { dossiers: donnees, chargement, recharger };
+  return { dossiers: donnees, ...etat };
 }
 
 /* ----- Détail d'un dossier soumis à validation ----- */
@@ -584,13 +615,14 @@ export interface Signalement {
   sanction: "Suspendre" | "Avertir";
 }
 
-export function useSignalements(): { signalements: Signalement[]; chargement: boolean; recharger: () => void } {
-  const { donnees, chargement, recharger } = useRequete<Signalement[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useSignalements(): { signalements: Signalement[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<Signalement[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("signalements")
       .select("id, motif, cible_type, cree_le, statut")
       .in("statut", ["nouveau", "en_cours"])
-      .order("cree_le", { ascending: false });
+      .order("cree_le", { ascending: false }));
+    deposerCompteur("signalements", data?.length ?? 0);
     return (data ?? []).map((s) => ({
       id: s.id,
       titre: s.motif,
@@ -598,7 +630,7 @@ export function useSignalements(): { signalements: Signalement[]; chargement: bo
       sanction: "Avertir" as const,
     }));
   });
-  return { signalements: donnees, chargement, recharger };
+  return { signalements: donnees, ...etat };
 }
 
 export async function traiterSignalement(
@@ -2083,14 +2115,14 @@ export interface CompteursAdmin {
   rdvCeMois: number;
 }
 
-export function useCompteursAdmin(): CompteursAdmin & { chargement: boolean } {
-  const { donnees, chargement } = useRequete<CompteursAdmin>(
+export function useCompteursAdmin(): CompteursAdmin & EtatLecture {
+  const { donnees, ...etat } = useRequete<CompteursAdmin>(
     { medecinsEnAttente: 0, etablissementsEnAttente: 0, signalements: 0, avisAModerer: 0, utilisateurs: 0, medecinsValides: 0, rdvCeMois: 0 },
     async () => {
       const supabase = creerClientNavigateur();
-      const debutMois = new Date();
-      debutMois.setDate(1);
-      const debutMoisISO = debutMois.toISOString().slice(0, 10);
+      const jour = new Date();
+      const debutMoisISO = versISO(new Date(jour.getFullYear(), jour.getMonth(), 1));
+      const moisSuivantISO = versISO(new Date(jour.getFullYear(), jour.getMonth() + 1, 1));
       const [m, e, s, a, avisSignales, u, mv, rdv] = await Promise.all([
         supabase.from("medecins").select("id", { count: "exact", head: true }).eq("statut", "en_attente"),
         supabase.from("etablissements").select("id", { count: "exact", head: true }).eq("statut", "en_attente"),
@@ -2107,8 +2139,13 @@ export function useCompteursAdmin(): CompteursAdmin & { chargement: boolean } {
           .in("statut", ["nouveau", "en_cours"]),
         supabase.from("utilisateurs").select("id", { count: "exact", head: true }),
         supabase.from("medecins").select("id", { count: "exact", head: true }).eq("statut", "valide"),
-        supabase.from("rendez_vous").select("id", { count: "exact", head: true }).gte("date", debutMoisISO),
+        supabase.from("rendez_vous").select("id", { count: "exact", head: true })
+          // Bornée des deux côtés : sans la seconde, « ce mois » comptait aussi
+          // les rendez-vous déjà pris pour les mois suivants.
+          .gte("date", debutMoisISO)
+          .lt("date", moisSuivantISO),
       ]);
+      [m, e, s, a, avisSignales, u, mv, rdv].forEach(exiger);
       return {
         medecinsEnAttente: m.count ?? 0,
         etablissementsEnAttente: e.count ?? 0,
@@ -2120,30 +2157,38 @@ export function useCompteursAdmin(): CompteursAdmin & { chargement: boolean } {
       };
     }
   );
-  return { ...donnees, chargement };
+  return { ...donnees, ...etat };
 }
 
 /** Nombre d'inscriptions par mois sur les 6 derniers mois (croissance). */
 export interface MoisCroissance {
+  /** Abrégé, pour l'axe : « Déc. » */
   mois: string;
+  /** En toutes lettres : « décembre 2026 » */
+  libelle: string;
   total: number;
 }
 
-export function useCroissanceInscriptions(): { mois: MoisCroissance[]; chargement: boolean } {
-  const { donnees, chargement } = useRequete<MoisCroissance[]>([], async () => {
+export function useCroissanceInscriptions(): { mois: MoisCroissance[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<MoisCroissance[]>([], async () => {
     const debut = new Date();
     debut.setMonth(debut.getMonth() - 5, 1);
     debut.setHours(0, 0, 0, 0);
-    const { data } = await creerClientNavigateur()
+    const { data } = exiger(await creerClientNavigateur()
       .from("utilisateurs")
       .select("cree_le")
-      .gte("cree_le", debut.toISOString());
-    const noms = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sept", "Oct", "Nov", "Déc"];
+      .gte("cree_le", debut.toISOString()));
+    // Pas MOIS_COURTS : juin et juillet s'y abrègent pareil, et se suivent ici.
+    const noms = ["Jan.", "Fév.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
     const mois: MoisCroissance[] = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
       d.setMonth(d.getMonth() - i, 1);
-      mois.push({ mois: noms[d.getMonth()], total: 0 });
+      mois.push({
+        mois: noms[d.getMonth()],
+        libelle: `${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}`,
+        total: 0,
+      });
     }
     for (const u of data ?? []) {
       const d = new Date(u.cree_le);
@@ -2156,7 +2201,7 @@ export function useCroissanceInscriptions(): { mois: MoisCroissance[]; chargemen
     }
     return mois;
   });
-  return { mois: donnees, chargement };
+  return { mois: donnees, ...etat };
 }
 
 /* ===== Utilisateurs (liste) ===== */
@@ -2167,17 +2212,25 @@ export interface UtilisateurAdmin {
   email: string;
   role: string;
   statut: string;
+  /** Date ISO : la mise en forme appartient à l'écran. */
   creeLe: string;
 }
 
-export function useUtilisateurs(): { utilisateurs: UtilisateurAdmin[]; chargement: boolean; recharger: () => void } {
-  const { donnees, chargement, recharger } = useRequete<UtilisateurAdmin[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+/** Plafond d'une lecture (celui de l'API). Au-delà, l'écran le dit. */
+const PLAFOND_UTILISATEURS = 1000;
+
+export function useUtilisateurs(): {
+  utilisateurs: UtilisateurAdmin[];
+  /** Nombre de comptes en base, y compris ceux que la liste ne montre pas. */
+  total: number;
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete({ liste: [] as UtilisateurAdmin[], total: 0 }, async () => {
+    const { data, count } = exiger(await creerClientNavigateur()
       .from("utilisateurs")
-      .select("id, nom, prenom, email, telephone, role, statut, cree_le")
+      .select("id, nom, prenom, email, telephone, role, statut, cree_le", { count: "exact" })
       .order("cree_le", { ascending: false })
-      .limit(200);
-    return (data ?? []).map((u) => ({
+      .limit(PLAFOND_UTILISATEURS));
+    const liste = (data ?? []).map((u) => ({
       id: u.id,
       nom: `${u.prenom ?? ""} ${u.nom ?? ""}`.trim() || u.email || u.telephone || "",
       // Un patient inscrit par téléphone peut ne pas avoir d'e-mail
@@ -2186,10 +2239,11 @@ export function useUtilisateurs(): { utilisateurs: UtilisateurAdmin[]; chargemen
       email: u.email || u.telephone || "",
       role: u.role,
       statut: u.statut,
-      creeLe: new Date(u.cree_le).toLocaleDateString("fr-FR"),
+      creeLe: u.cree_le,
     }));
+    return { liste, total: count ?? liste.length };
   });
-  return { utilisateurs: donnees, chargement, recharger };
+  return { utilisateurs: donnees.liste, total: donnees.total, ...etat };
 }
 
 /**
