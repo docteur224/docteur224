@@ -125,3 +125,53 @@ export function GrapheLigne({ titre, points, colonne, mesure, exact, abrege }: {
     </>
   );
 }
+
+/**
+ * Deux séries empilées par jour. Au-delà de dix colonnes, une date sur sept est
+ * écrite sous le tracé ; toutes se lisent au survol et dans le tableau.
+ */
+export function GrapheEmpile({ titre, points, series, colonne }: {
+  titre: string;
+  points: { libelle: string; valeurs: [number, number] }[];
+  series: [string, string];
+  colonne: string;
+}) {
+  const echelle = graduations(Math.max(...points.map((p) => p.valeurs[0] + p.valeurs[1])));
+  const haut = echelle[echelle.length - 1];
+  const texte = (p: (typeof points)[number]) => `${p.libelle} : ${series.map((s, i) => `${s} ${p.valeurs[i]}`).join(", ")}`;
+  const pas = points.length > 10 ? 7 : 1;
+  return (
+    <>
+      <ul className="vt-legendes" aria-hidden="true">
+        {series.map((s, i) => <li key={s} data-serie={i + 1}>{s}</li>)}
+      </ul>
+      <div className={`vt-graphe vt-graphe-empile${pas === 1 ? " vt-graphe-alterne" : ""}`} role="img" aria-label={`${titre}. ${points.map(texte).join(". ")}.`}>
+        <div className="vt-graphe-axe">
+          {echelle.map((g) => <span key={g} style={{ bottom: `${(g / haut) * 100}%` }}>{g.toLocaleString("fr-FR")}</span>)}
+        </div>
+        <div className="vt-graphe-trace">
+          {echelle.map((g) => <i key={g} style={{ bottom: `${(g / haut) * 100}%` }} />)}
+          {points.map((p, i) => (
+            <div key={p.libelle} className="vt-graphe-colonne" data-infobulle={texte(p)}>
+              {p.valeurs[1] > 0 && <span className="vt-graphe-barre" data-serie={2} style={{ height: `${(p.valeurs[1] / haut) * 100}%` }} />}
+              {p.valeurs[0] > 0 && <span className="vt-graphe-barre" data-serie={1} style={{ height: `${(p.valeurs[0] / haut) * 100}%` }} />}
+              {(points.length - 1 - i) % pas === 0 && <small>{p.libelle}</small>}
+            </div>
+          ))}
+        </div>
+      </div>
+      <details className="vt-details">
+        <summary>Voir les valeurs en tableau</summary>
+        <Tableau legende={titre} colonnes={[{ titre: colonne }, { titre: series[0], droite: true }, { titre: series[1], droite: true }]}>
+          {points.map((p) => (
+            <Ligne key={p.libelle}>
+              <Cellule genre="principale">{p.libelle}</Cellule>
+              <Cellule genre="droite" titre={series[0]}>{p.valeurs[0].toLocaleString("fr-FR")}</Cellule>
+              <Cellule genre="droite" titre={series[1]}>{p.valeurs[1].toLocaleString("fr-FR")}</Cellule>
+            </Ligne>
+          ))}
+        </Tableau>
+      </details>
+    </>
+  );
+}

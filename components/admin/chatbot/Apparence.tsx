@@ -1,117 +1,105 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Icone from "@/components/site/Icone";
-import { appeler, BarreEnregistrer, Bouton, Carte, CHAMP, Champ, Erreur, useEnregistrement, type LectureReglages } from "./communs";
-
-const SANS_CHOIX = "var(--blue)";
+import { Bouton, Carte, Message } from "@/components/vitalis/base";
+import { Champ, Choix } from "@/components/vitalis/champs";
+import { MessageCircle, RotateCcw, Upload } from "@/components/vitalis/icones";
+import { CHARTE_DEFAUT } from "@/lib/charte-couleurs";
+import { appeler, BarreEnregistrer, useFormulaire, type LectureReglages } from "./communs";
 
 export default function Apparence({ reglages, onEnregistre }: LectureReglages & { onEnregistre: () => void }) {
-  const [a, setA] = useState(() => ({
+  const f = useFormulaire(() => ({
     titre: "", sousTitre: "", couleur: "", logo: "", position: "droite",
     ...reglages.apparence,
-  }));
+  }), (apparence) => ({ apparence }), onEnregistre);
+  const a = f.valeurs;
   const [envoi, setEnvoi] = useState(false);
   const [erreurLogo, setErreurLogo] = useState<string | null>(null);
   const fichier = useRef<HTMLInputElement>(null);
-  const etat = useEnregistrement();
-  const couleur = a.couleur || SANS_CHOIX;
+  const couleur = a.couleur || CHARTE_DEFAUT.principale;
 
-  const televerser = async (f: File) => {
+  const televerser = async (image: File) => {
     setEnvoi(true);
     setErreurLogo(null);
     const donnees = new FormData();
-    donnees.set("image", f);
+    donnees.set("image", image);
     const r = await appeler<{ url: string }>("logo", "POST", donnees);
     setEnvoi(false);
     if (r.erreur) return setErreurLogo(r.erreur);
-    setA((x) => ({ ...x, logo: r.donnees!.url }));
+    f.changer({ logo: r.donnees!.url });
   };
 
   return (
-    <div className="grid max-w-[1000px] gap-4 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-4">
-        <Carte titre="Textes">
-          <Champ libelle="Titre">
-            <input value={a.titre} maxLength={40} placeholder="Docteur 224" onChange={(e) => setA({ ...a, titre: e.target.value })} className={CHAMP} />
-          </Champ>
-          <Champ libelle="Sous-titre">
-            <input value={a.sousTitre} maxLength={80} placeholder="Comment pouvons-nous vous aider ?" onChange={(e) => setA({ ...a, sousTitre: e.target.value })} className={CHAMP} />
-          </Champ>
-        </Carte>
-        <Carte titre="Couleur et logo">
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="color"
-              aria-label="Couleur principale"
-              value={a.couleur || "#15506b"}
-              onChange={(e) => setA({ ...a, couleur: e.target.value })}
-              className="h-11 w-16 cursor-pointer rounded-lg border border-line bg-white p-1"
-            />
-            <span className="text-[13px] text-muted">{a.couleur || "Couleur du site (suit les campagnes)"}</span>
-            {a.couleur && <Bouton onClick={() => setA({ ...a, couleur: "" })}>Couleur du site</Bouton>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Bouton disabled={envoi} onClick={() => fichier.current?.click()}>
-              {envoi ? "Envoi…" : a.logo ? "Changer le logo" : "Téléverser un logo"}
-            </Bouton>
-            {a.logo && <Bouton onClick={() => setA({ ...a, logo: "" })}>Logo du site</Bouton>}
-            <input
-              ref={fichier}
-              type="file"
-              hidden
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (f) void televerser(f);
-              }}
-            />
-          </div>
-          <Erreur texte={erreurLogo} />
-        </Carte>
-        <Carte titre="Position de la bulle">
-          <div role="radiogroup" aria-label="Position de la bulle" className="flex gap-5">
-            {(["droite", "gauche"] as const).map((p) => (
-              <label key={p} className="flex min-h-[32px] items-center gap-2 text-[13.5px]">
+    <div className="vt-pile">
+      <div className="vt-colonnes">
+        <div className="vt-pile">
+          <Carte titre="Textes">
+            <div className="vt-grille vt-grille-large">
+              <Champ libelle="Titre" value={a.titre} maxLength={40} placeholder="Docteur 224" onChange={(e) => f.changer({ titre: e.target.value })} />
+              <Champ libelle="Sous-titre" value={a.sousTitre} maxLength={80} placeholder="Comment pouvons-nous vous aider ?" onChange={(e) => f.changer({ sousTitre: e.target.value })} />
+            </div>
+          </Carte>
+          <Carte titre="Couleur et logo">
+            <div className="vt-pile">
+              <div className="vt-rangee">
                 <input
-                  type="radio"
-                  name="position"
-                  checked={a.position === p}
-                  onChange={() => setA({ ...a, position: p })}
-                  className="h-[18px] w-[18px] accent-teal"
+                  type="color" className="vt-couleur" aria-label="Couleur principale" value={couleur}
+                  onChange={(e) => f.changer({ couleur: e.target.value })}
                 />
-                En bas à {p}
-              </label>
-            ))}
-          </div>
-        </Carte>
-        <BarreEnregistrer etat={etat} onClick={async () => (await etat.enregistrer({ apparence: a })) && onEnregistre()} />
-      </div>
-
-      <Carte titre="Aperçu">
-        <div aria-hidden className="rounded-2xl bg-bg p-3">
-          <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
-            <div className="mb-4 flex items-center justify-center gap-1 text-[12.5px] font-bold">
-              <span className="rounded-full px-3 py-1.5 text-white" style={{ background: couleur }}>Messages</span>
-              <span className="px-3 py-1.5">Articles</span>
+                <span>{a.couleur || "Couleur du site (suit les campagnes)"}</span>
+                {a.couleur && <Bouton niveau="tertiaire" icone={RotateCcw} onClick={() => f.changer({ couleur: "" })}>Couleur du site</Bouton>}
+              </div>
+              <div className="vt-rangee">
+                <Bouton icone={Upload} enCours={envoi} onClick={() => fichier.current?.click()}>
+                  {a.logo ? "Changer le logo" : "Téléverser un logo"}
+                </Bouton>
+                {a.logo && <Bouton niveau="tertiaire" icone={RotateCcw} onClick={() => f.changer({ logo: "" })}>Logo du site</Bouton>}
+                <input
+                  ref={fichier} type="file" hidden accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const choisi = e.target.files?.[0];
+                    e.target.value = "";
+                    if (choisi) void televerser(choisi);
+                  }}
+                />
+              </div>
+              {erreurLogo && <Message ton="danger" annonce>{erreurLogo}</Message>}
             </div>
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'une adresse réglable */}
-              <img src={a.logo || "/Favicon_Docteur224_Transparent.png"} alt="" className="h-10 w-10 object-contain" />
-              <span className="min-w-0">
-                <b className="block truncate text-[14px]">{a.titre || "Docteur 224"}</b>
-                <small className="text-[12px] text-muted">{a.sousTitre || "Comment pouvons-nous vous aider ?"}</small>
-              </span>
+          </Carte>
+          <Carte titre="Position de la bulle">
+            <div role="radiogroup" aria-label="Position de la bulle" className="vt-rangee vt-rangee-aeree">
+              {(["droite", "gauche"] as const).map((p) => (
+                <Choix key={p} type="radio" name="position" checked={a.position === p} onChange={() => f.changer({ position: p })}>
+                  En bas à {p}
+                </Choix>
+              ))}
             </div>
-          </div>
-          <div className={`mt-3 flex ${a.position === "gauche" ? "" : "justify-end"}`}>
-            <span className="grid h-12 w-12 place-items-center rounded-full text-white" style={{ background: couleur }}>
-              <Icone nom="message" taille={22} />
-            </span>
-          </div>
+          </Carte>
         </div>
-      </Carte>
+
+        <aside>
+          <Carte titre="Aperçu">
+            <div aria-hidden="true" className="vt-apercu-bulle">
+              <div>
+                <p className="vt-rangee">
+                  <b style={{ background: couleur }}>Messages</b>
+                  <span>Articles</span>
+                </p>
+                <p className="vt-identite">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'une adresse réglable */}
+                  <img src={a.logo || "/Favicon_Docteur224_Transparent.png"} alt="" />
+                  <span>
+                    <b>{a.titre || "Docteur 224"}</b>
+                    <span className="vt-meta vt-bloc">{a.sousTitre || "Comment pouvons-nous vous aider ?"}</span>
+                  </span>
+                </p>
+              </div>
+              <i data-cote={a.position} style={{ background: couleur }}><MessageCircle taille={20} /></i>
+            </div>
+          </Carte>
+        </aside>
+      </div>
+      <BarreEnregistrer formulaire={f} />
     </div>
   );
 }

@@ -207,6 +207,12 @@ export function Onglets<C extends string>({ libelle, onglets, valeur, onChange, 
     return () => observateur.disconnect();
   }, [valeur, onglets]);
 
+  // Sur téléphone la rangée défile : l'onglet ouvert doit y être visible.
+  useLayoutEffect(() => {
+    const actif = barre.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (actif && barre.current) barre.current.scrollLeft = actif.offsetLeft - (barre.current.clientWidth - actif.offsetWidth) / 2;
+  }, [valeur]);
+
   const auClavier = (e: KeyboardEvent) => {
     const i = onglets.findIndex((o) => o.cle === valeur);
     const cible = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: onglets.length - 1 }[e.key];

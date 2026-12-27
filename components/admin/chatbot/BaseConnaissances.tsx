@@ -1,10 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Dialogue from "@/components/site/Dialogue";
+import { usePagination } from "@/components/site/Pagination";
+import { Bouton, BoutonIcone, Carte, Cellule, EtatVide, Ligne, Message, PiedPagination, Tableau } from "@/components/vitalis/base";
+import { Champ, Interrupteur, Liste, Recherche, ZoneTexte } from "@/components/vitalis/champs";
+import { BoutonFermer, Confirmation, Fenetre } from "@/components/vitalis/fenetres";
+import { Menu } from "@/components/vitalis/flottants";
+import { BookOpen, Ellipsis, Pencil, Plus, Trash2, Upload } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import { lireArticles, type ArticleImporte } from "@/lib/chatbot/import-articles";
 import { normaliser } from "@/lib/chatbot/texte";
-import { appeler, Bouton, Carte, CHAMP, Champ, Charge, Erreur, Interrupteur, useLecture } from "./communs";
+import { appeler, Charge, useLecture } from "./communs";
 
 interface Article {
   id: string;
@@ -16,34 +22,50 @@ interface Article {
 }
 const VIDE = { titre: "", audience: "patient" as const, categorie: "", contenu: "", publie: true };
 const AUDIENCES = { patient: "Patients", pro: "Professionnels", tous: "Tous" };
+const COLONNES = [{ titre: "Article" }, { titre: "Catégorie" }, { titre: "Public" }, { titre: "En ligne" }, { titre: "Actions", droite: true }];
+
+type Methode = "POST" | "PATCH" | "DELETE";
+const ecrire = (methode: Methode, corps: unknown) => appeler<{ crees?: number; ignores?: number }>("articles", methode, corps);
 
 export default function BaseConnaissances() {
   const lecture = useLecture<{ articles: Article[] }>("articles");
-  const [q, setQ] = useState("");
   const [edite, setEdite] = useState<Article | typeof VIDE | null>(null);
+  const [aSupprimer, setASupprimer] = useState<Article | null>(null);
   const [importes, setImportes] = useState<ArticleImporte[] | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const fichier = useRef<HTMLInputElement>(null);
 
-  const agir = async (methode: "POST" | "PATCH" | "DELETE", corps: unknown, succes: string) => {
+  const publier = async (a: Article, publie: boolean) => {
+    setOccupe(true);
+    const r = await ecrire("PATCH", { id: a.id, publie });
+    setOccupe(false);
+    if (r.erreur) return notifier(r.erreur, "erreur");
+    notifier(publie ? "Article publié." : "Article dépublié.");
+    lecture.recharger();
+  };
+  const supprimer = async (a: Article) => {
+    const r = await ecrire("DELETE", { id: a.id });
+    if (r.erreur) return r.erreur;
+    notifier("Article supprimé.");
+    lecture.recharger();
+  };
+  const importer = async (articles: ArticleImporte[]) => {
     setOccupe(true);
     setErreur(null);
-    setMessage(null);
-    const r = await appeler<{ crees?: number; ignores?: number }>("articles", methode, corps);
+    const r = await ecrire("POST", { articles });
     setOccupe(false);
-    if (r.erreur) {
-      setErreur(r.erreur);
-      return null;
-    }
-    setMessage(succes);
+    if (r.erreur) return setErreur(r.erreur);
+    setImportes(null);
+    const { crees = 0, ignores = 0 } = r.donnees ?? {};
+    notifier(
+      `${crees} article${crees > 1 ? "s importés" : " importé"} en brouillon` +
+      (ignores ? `, ${ignores} déjà présent${ignores > 1 ? "s ignorés" : " ignoré"}.` : "."),
+    );
     lecture.recharger();
-    return r.donnees ?? {};
   };
 
   const lire = async (f: File) => {
-    setMessage(null);
     if (f.size > 2_000_000) return setErreur("Fichier trop lourd (2 Mo au plus).");
     const { articles, erreur: e } = lireArticles(f.name, await f.text());
     setErreur(e ?? null);
@@ -51,205 +73,195 @@ export default function BaseConnaissances() {
   };
 
   return (
-    <div className="space-y-4">
-      <Carte aide="L’assistant répond à partir de ces articles, et uniquement d’eux pour tout ce qui concerne le fonctionnement du site. Les articles publiés apparaissent aussi dans l’onglet « Articles » du chat.">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher un article…"
-            aria-label="Rechercher un article"
-            className={`${CHAMP} max-w-[320px]`}
-          />
-          <Bouton style="principal" onClick={() => setEdite(VIDE)}>
-            Nouvel article
-          </Bouton>
-          <Bouton onClick={() => fichier.current?.click()}>Importer un fichier</Bouton>
-          <input
-            ref={fichier}
-            type="file"
-            accept=".csv,.md,.txt"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (f) void lire(f);
-            }}
-          />
-        </div>
-        <p className="text-[12px] text-muted">
+    <div className="vt-pile">
+      <Carte
+        titre="Articles"
+        description="L’assistant répond à partir de ces articles, et uniquement d’eux pour tout ce qui concerne le fonctionnement du site. Les articles publiés apparaissent aussi dans l’onglet « Articles » du chat."
+        action={
+          <div className="vt-rangee">
+            <Bouton icone={Upload} onClick={() => fichier.current?.click()}>Importer un fichier</Bouton>
+            <Bouton niveau="principal" icone={Plus} onClick={() => setEdite(VIDE)}>Nouvel article</Bouton>
+          </div>
+        }
+      >
+        <p className="vt-meta">
           Import : CSV avec les colonnes titre, contenu, audience, categorie, ou fichier Markdown avec un titre « # » par article.
         </p>
-        {!edite && !importes && <Erreur texte={erreur} />}
-        {message && <p role="status" className="text-[12.5px] font-semibold text-green">{message}</p>}
+        <input
+          ref={fichier} type="file" accept=".csv,.md,.txt" hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void lire(f);
+          }}
+        />
+        {erreur && !importes && <div className="vt-bloc-suivant"><Message ton="danger" annonce>{erreur}</Message></div>}
       </Carte>
 
       <Charge lecture={lecture}>
-        {({ articles }) => {
-          const terme = normaliser(q);
-          const visibles = articles.filter((a) => normaliser(`${a.titre} ${a.categorie} ${a.contenu}`).includes(terme));
-          return visibles.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-white px-5 py-10 text-center text-[13px] text-muted">Aucun article.</p>
-          ) : (
-            <ul className="overflow-hidden rounded-2xl border border-line bg-white">
-              {visibles.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
-                  <div className="min-w-[220px] flex-1">
-                    <b className="block text-[13.5px]">{a.titre}</b>
-                    <small className="text-[12px] text-muted">
-                      {a.categorie} · {AUDIENCES[a.audience]}
-                      {a.publie ? "" : " · Brouillon"}
-                    </small>
-                  </div>
-                  <Interrupteur
-                    actif={a.publie}
-                    libelle={`Publier « ${a.titre} »`}
-                    disabled={occupe}
-                    onChange={(publie) => void agir("PATCH", { id: a.id, publie }, publie ? "Article publié." : "Article dépublié.")}
-                  />
-                  <Bouton onClick={() => setEdite(a)}>Modifier</Bouton>
-                  <Bouton
-                    style="danger"
-                    disabled={occupe}
-                    onClick={() => {
-                      if (window.confirm(`Supprimer définitivement « ${a.titre} » ?`)) {
-                        void agir("DELETE", { id: a.id }, "Article supprimé.");
-                      }
-                    }}
-                  >
-                    Supprimer
-                  </Bouton>
-                </li>
-              ))}
-            </ul>
-          );
-        }}
+        {({ articles }) => (
+          <ListeArticles
+            articles={articles} occupe={occupe} onPublier={publier}
+            onModifier={setEdite} onSupprimer={setASupprimer}
+          />
+        )}
       </Charge>
 
       {edite && (
         <EditeurArticle
-          initial={edite}
-          occupe={occupe}
-          erreur={erreur}
-          onFermer={() => {
+          initial={edite} onFermer={() => setEdite(null)}
+          onEnregistre={() => {
             setEdite(null);
-            setErreur(null);
-          }}
-          onEnregistrer={async (article) => {
-            const id = "id" in edite ? edite.id : null;
-            if (await agir(id ? "PATCH" : "POST", { id, article }, "Article enregistré.")) setEdite(null);
+            notifier("Article enregistré.");
+            lecture.recharger();
           }}
         />
       )}
+      {aSupprimer && (
+        <Confirmation
+          destructif icone={Trash2} titre={`Supprimer « ${aSupprimer.titre} » ?`} action="Supprimer l’article"
+          onConfirmer={() => supprimer(aSupprimer)} onFermer={() => setASupprimer(null)}
+        >
+          La suppression est définitive. L’assistant ne s’appuiera plus sur cet article.
+        </Confirmation>
+      )}
       {importes && (
-        <Dialogue
+        <Fenetre
           titre={`Importer ${importes.length} article${importes.length > 1 ? "s" : ""}`}
-          icone="📥"
           sousTitre="Ils arrivent en brouillon : relisez-les, puis publiez-les."
+          bloquee={occupe}
           onFermer={() => {
             setImportes(null);
             setErreur(null);
           }}
           pied={
-            <Bouton
-              style="principal"
-              disabled={occupe}
-              onClick={async () => {
-                const r = await agir("POST", { articles: importes }, "");
-                if (!r) return;
-                setImportes(null);
-                setMessage(`${r.crees} importé(s) en brouillon${r.ignores ? `, ${r.ignores} déjà présent(s) ignoré(s)` : ""}.`);
-              }}
-            >
-              {occupe ? "Import…" : "Importer"}
-            </Bouton>
+            <>
+              <BoutonFermer disabled={occupe} />
+              <Bouton niveau="principal" icone={Upload} enCours={occupe} onClick={() => void importer(importes)}>Importer</Bouton>
+            </>
           }
         >
-          <div className="space-y-2 p-4">
-            <Erreur texte={erreur} />
-            <ul className="list-disc space-y-1 pl-5 text-[13px]">
-              {importes.map((a, i) => (
-                <li key={i}>{a.titre || "(sans titre)"}</li>
-              ))}
+          <div className="vt-pile">
+            {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+            <ul className="vt-puces">
+              {importes.map((a, i) => <li key={i}>{a.titre || "(sans titre)"}</li>)}
             </ul>
           </div>
-        </Dialogue>
+        </Fenetre>
       )}
     </div>
   );
 }
 
-function EditeurArticle({
-  initial,
-  occupe,
-  erreur,
-  onFermer,
-  onEnregistrer,
-}: {
-  initial: Article | typeof VIDE;
+function ListeArticles({ articles, occupe, onPublier, onModifier, onSupprimer }: {
+  articles: Article[];
   occupe: boolean;
-  erreur: string | null;
+  onPublier: (a: Article, publie: boolean) => void;
+  onModifier: (a: Article) => void;
+  onSupprimer: (a: Article) => void;
+}) {
+  const [recherche, setRecherche] = useState("");
+  const terme = normaliser(recherche);
+  const visibles = articles.filter((a) => normaliser(`${a.titre} ${a.categorie} ${a.contenu}`).includes(terme));
+  const { tranche, setPage, ...pagination } = usePagination(visibles, 20);
+  const chercher = (valeur: string) => {
+    setRecherche(valeur);
+    setPage(0);
+  };
+  return (
+    <Carte corps={false}>
+      <div className="vt-filtres">
+        <Recherche libelle="Rechercher un article" valeur={recherche} onChange={chercher} />
+      </div>
+      {visibles.length === 0 ? (
+        <EtatVide
+          icone={BookOpen} titre={articles.length ? "Aucun article ne correspond" : "Aucun article"}
+          action={terme && <Bouton onClick={() => chercher("")}>Afficher tous les articles</Bouton>}
+        />
+      ) : (
+        <Tableau large legende="Articles de la base de connaissances" colonnes={COLONNES}>
+          {tranche.map((a) => (
+            <Ligne key={a.id}>
+              <Cellule genre="principale"><b className="vt-fort">{a.titre}</b></Cellule>
+              <Cellule titre="Catégorie">{a.categorie}</Cellule>
+              <Cellule titre="Public">{AUDIENCES[a.audience]}</Cellule>
+              <Cellule titre="En ligne">
+                <span className="vt-rangee">
+                  <Interrupteur libelle={`En ligne : ${a.titre}`} actif={a.publie} disabled={occupe} onChange={(publie) => onPublier(a, publie)} />
+                  <span className="vt-meta" aria-hidden="true">{a.publie ? "Publié" : "Brouillon"}</span>
+                </span>
+              </Cellule>
+              <Cellule genre="actions">
+                <Bouton petit icone={Pencil} aria-label={`Modifier ${a.titre}`} onClick={() => onModifier(a)}>Modifier</Bouton>
+                <Menu
+                  libelle={`Autres actions : ${a.titre}`}
+                  entrees={[{ libelle: "Supprimer", icone: Trash2, danger: true, desactive: occupe, action: () => onSupprimer(a) }]}
+                  declencheur={(props) => <BoutonIcone petit libelle={`Autres actions : ${a.titre}`} icone={Ellipsis} {...props} />}
+                />
+              </Cellule>
+            </Ligne>
+          ))}
+        </Tableau>
+      )}
+      <PiedPagination {...pagination} onPage={setPage} libelle="articles" />
+    </Carte>
+  );
+}
+
+function EditeurArticle({ initial, onFermer, onEnregistre }: {
+  initial: Article | typeof VIDE;
   onFermer: () => void;
-  onEnregistrer: (a: Omit<Article, "id">) => void;
+  onEnregistre: () => void;
 }) {
   const [a, setA] = useState<Omit<Article, "id">>(initial);
-  // Dialogue rattache ses écouteurs quand `onFermer` change : on le garde stable
-  // pour que le focus ne quitte pas le champ à chaque frappe.
-  const [fermer] = useState(() => onFermer);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const id = "id" in initial ? initial.id : null;
+
+  const enregistrer = async () => {
+    setOccupe(true);
+    setErreur(null);
+    const r = await ecrire(id ? "PATCH" : "POST", { id, article: a });
+    setOccupe(false);
+    if (r.erreur) setErreur(r.erreur);
+    else onEnregistre();
+  };
+
   return (
-    <Dialogue
-      titre={"id" in initial ? "Modifier l’article" : "Nouvel article"}
-      icone="📖"
-      largeur="680px"
-      onFermer={fermer}
+    <Fenetre
+      format="large" titre={id ? "Modifier l’article" : "Nouvel article"} onFermer={onFermer} onEnvoyer={() => void enregistrer()}
+      bloquee={occupe} modifiee={JSON.stringify(a) !== JSON.stringify(initial)}
       pied={
-        <Bouton style="principal" disabled={occupe} onClick={() => onEnregistrer(a)}>
-          {occupe ? "Enregistrement…" : "Enregistrer"}
-        </Bouton>
+        <>
+          <BoutonFermer disabled={occupe} />
+          <Bouton type="submit" niveau="principal" enCours={occupe}>Enregistrer l’article</Bouton>
+        </>
       }
     >
-      <div className="space-y-3.5 p-4">
-        <Erreur texte={erreur} />
-        <Champ libelle="Titre" aide="Formulez-le comme la question que poserait le visiteur.">
-          <input value={a.titre} maxLength={200} onChange={(e) => setA({ ...a, titre: e.target.value })} className={CHAMP} />
-        </Champ>
-        <div className="grid gap-3.5 md:grid-cols-2">
-          <Champ libelle="Public">
-            <select
-              value={a.audience}
-              onChange={(e) => setA({ ...a, audience: e.target.value as Article["audience"] })}
-              className={CHAMP}
-            >
-              {Object.entries(AUDIENCES).map(([cle, nom]) => (
-                <option key={cle} value={cle}>{nom}</option>
-              ))}
-            </select>
-          </Champ>
-          <Champ libelle="Catégorie">
-            <input
-              value={a.categorie}
-              maxLength={60}
-              placeholder="Général"
-              onChange={(e) => setA({ ...a, categorie: e.target.value })}
-              className={CHAMP}
-            />
-          </Champ>
+      <div className="vt-pile">
+        <Champ
+          libelle="Titre" aide="Formulez-le comme la question que poserait le visiteur." maxLength={200}
+          value={a.titre} onChange={(e) => setA({ ...a, titre: e.target.value })}
+        />
+        <div className="vt-grille">
+          <Liste libelle="Public" value={a.audience} onChange={(e) => setA({ ...a, audience: e.target.value as Article["audience"] })}>
+            {Object.entries(AUDIENCES).map(([cle, nom]) => <option key={cle} value={cle}>{nom}</option>)}
+          </Liste>
+          <Champ libelle="Catégorie" maxLength={60} placeholder="Général" value={a.categorie} onChange={(e) => setA({ ...a, categorie: e.target.value })} />
         </div>
-        <Champ libelle="Contenu" aide="Gras : **texte**. Liste : une ligne par « - ». Lien interne : [texte](/page).">
-          <textarea
-            rows={10}
-            value={a.contenu}
-            maxLength={20000}
-            onChange={(e) => setA({ ...a, contenu: e.target.value })}
-            className={CHAMP}
-          />
-        </Champ>
-        <div className="flex items-center gap-3 text-[13px] font-semibold">
-          <Interrupteur actif={a.publie} libelle="Publier l’article" onChange={(publie) => setA({ ...a, publie })} />
-          {a.publie ? "Publié" : "Brouillon : ni l’IA ni les visiteurs ne le voient"}
+        <ZoneTexte
+          libelle="Contenu" aide="Gras : **texte**. Liste : une ligne par « - ». Lien interne : [texte](/page)." rows={10} maxLength={20000}
+          value={a.contenu} onChange={(e) => setA({ ...a, contenu: e.target.value })}
+        />
+        <div className="vt-reglage">
+          <div>
+            <p className="vt-fort">En ligne</p>
+            <p className="vt-meta">{a.publie ? "Publié : l’IA et les visiteurs le voient." : "Brouillon : ni l’IA ni les visiteurs ne le voient."}</p>
+          </div>
+          <Interrupteur libelle="En ligne" actif={a.publie} onChange={(publie) => setA({ ...a, publie })} />
         </div>
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
       </div>
-    </Dialogue>
+    </Fenetre>
   );
 }
