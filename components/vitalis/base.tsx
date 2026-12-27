@@ -307,7 +307,7 @@ export function PiedPagination({ page, pages, total, premier, dernier, onPage, l
       <div className="vt-rangee">
         <Bouton icone={ChevronLeft} disabled={page === 0} onClick={() => onPage(page - 1)}>Précédent</Bouton>
         <span>{page + 1} sur {pages}</span>
-        <Bouton icone={ChevronRight} disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Suivant</Bouton>
+        <Bouton icone={ChevronRight} className="vt-suivant" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Suivant</Bouton>
       </div>
     </nav>
   );

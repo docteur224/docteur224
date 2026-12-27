@@ -361,6 +361,14 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-barre .vt-nav-titre::after { opacity: 1; }
 }
 
+/* Un élément atteint au clavier ne reste pas caché derrière l'en-tête ou la
+   barre d'onglets du téléphone. */
+.vt .vt-main :is(a, button, input, select, textarea, summary) { scroll-margin-block: 80px 24px; }
+@media (max-width: 767px) {
+  .vt .vt-main :is(a, button, input, select, textarea, summary) { scroll-margin-bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
+.vt .vt-main dialog :is(a, button, input, select, textarea, summary) { scroll-margin-block: 0; }
+
 .vt .vt-entete {
   position: sticky;
   top: 0;
@@ -681,6 +689,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-tableau td.vt-actions > div { justify-content: flex-start; gap: var(--space-2); }
   .vt .vt-tableau td.vt-actions > div > .vt-btn:first-child { flex: 1; border-color: var(--control); }
 }
+.vt .vt-pagination .vt-suivant { flex-direction: row-reverse; }
 .vt .vt-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .vt .vt-fiche { display: grid; }
