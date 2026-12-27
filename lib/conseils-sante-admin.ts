@@ -13,10 +13,13 @@
  * ne pas casser un lien déjà partagé.
  */
 
+import { tracerAudit } from "@/lib/admin";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { COLONNES_CONSEIL, creerSlug, type ConseilSante } from "@/lib/conseils-sante";
 
 const TABLE = "conseils_sante";
+/** Refusé par la base, ou zéro ligne touchée : la RLS n'en dit pas plus. */
+const REFUS = "L’enregistrement a échoué. Vérifiez votre connexion et vos droits, puis réessayez.";
 
 /** Les champs qu'un administrateur rédige. Le reste (id, slug, dates) est géré ici. */
 export type BrouillonConseil = {
@@ -88,8 +91,11 @@ export async function creerConseil(b: BrouillonConseil): Promise<{ ok: boolean; 
         ? creerSlug(champs.titre)
         : `${creerSlug(champs.titre)}-${Math.random().toString(36).slice(2, 6)}`;
     const { error } = await supabase.from(TABLE).insert({ ...champs, slug, position });
-    if (!error) return { ok: true };
-    if (error.code !== "23505") return { ok: false, erreur: error.message };
+    if (!error) {
+      await tracerAudit("A créé un conseil santé", champs.titre);
+      return { ok: true };
+    }
+    if (error.code !== "23505") return { ok: false, erreur: REFUS };
   }
   return { ok: false, erreur: "Impossible de générer une adresse unique pour cette fiche." };
 }
@@ -104,26 +110,34 @@ export async function modifierConseil(
   if (!champs.titre || !champs.resume) {
     return { ok: false, erreur: "Le titre et le résumé sont obligatoires." };
   }
-  const { error } = await supabase
+  const { error, count } = await supabase
     .from(TABLE)
-    .update({ ...champs, maj_le: new Date().toISOString() })
+    .update({ ...champs, maj_le: new Date().toISOString() }, { count: "exact" })
     .eq("id", id);
-  if (error) return { ok: false, erreur: error.message };
+  if (error || count === 0) return { ok: false, erreur: REFUS };
+  await tracerAudit("A modifié un conseil santé", champs.titre);
   return { ok: true };
 }
 
 /** Bascule un drapeau (publié / vedette) sans ouvrir le formulaire. */
 export async function basculerDrapeau(
-  id: string,
+  conseil: ConseilSante,
   champ: "publie" | "vedette",
   valeur: boolean
 ): Promise<boolean> {
   const supabase = creerClientNavigateur();
-  const { error } = await supabase
+  const { error, count } = await supabase
     .from(TABLE)
-    .update({ [champ]: valeur, maj_le: new Date().toISOString() })
-    .eq("id", id);
-  return !error;
+    .update({ [champ]: valeur, maj_le: new Date().toISOString() }, { count: "exact" })
+    .eq("id", conseil.id);
+  if (error || count === 0) return false;
+  await tracerAudit(
+    champ === "publie"
+      ? valeur ? "A publié un conseil santé" : "A dépublié un conseil santé"
+      : valeur ? "A mis un conseil santé à la une" : "A retiré un conseil santé de la une",
+    conseil.titre
+  );
+  return true;
 }
 
 /** Échange la position de deux fiches (flèches monter / descendre). */
@@ -131,14 +145,17 @@ export async function echangerPositions(a: ConseilSante, b: ConseilSante): Promi
   const supabase = creerClientNavigateur();
   const { error: e1 } = await supabase.from(TABLE).update({ position: b.position }).eq("id", a.id);
   const { error: e2 } = await supabase.from(TABLE).update({ position: a.position }).eq("id", b.id);
-  return !e1 && !e2;
+  if (e1 || e2) return false;
+  await tracerAudit("A réordonné les conseils santé", a.titre);
+  return true;
 }
 
 /** Supprime une fiche, puis l'image Cloudinary qui ne sert plus à personne. */
 export async function supprimerConseil(conseil: ConseilSante): Promise<boolean> {
   const supabase = creerClientNavigateur();
-  const { error } = await supabase.from(TABLE).delete().eq("id", conseil.id);
-  if (error) return false;
+  const { error, count } = await supabase.from(TABLE).delete({ count: "exact" }).eq("id", conseil.id);
+  if (error || count === 0) return false;
+  await tracerAudit("A supprimé un conseil santé", conseil.titre);
   if (conseil.image_id) {
     await fetch(`/api/admin/conseils-sante/image?public_id=${encodeURIComponent(conseil.image_id)}`, {
       method: "DELETE",

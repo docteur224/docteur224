@@ -768,6 +768,34 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-reglage-bloc + .vt-reglage-bloc { border-top: 1px solid var(--line); }
 .vt .vt-reglage-bloc > .vt-encadre { margin-bottom: var(--space-4); }
 
+/* Fiches et articles publiés sur le site. */
+.vt .vt-vignette { display: grid; place-items: center; flex: none; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--tint); color: var(--accent); font-size: 22px; line-height: 1; }
+.vt .vt-vignette img { width: 100%; height: 100%; object-fit: cover; }
+.vt .vt-vignette-grande { width: 108px; height: 72px; }
+.vt .vt-vignette-large { width: 128px; height: 72px; }
+.vt .vt-champ-image { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-1); }
+.vt ul > .vt-publication:first-child { border-top: 0; }
+.vt .vt-carte-tete + ul > .vt-publication:first-child { border-top: 1px solid var(--line); }
+.vt .vt-publication .vt-ligne-texte { display: grid; gap: var(--space-1); }
+@media (max-width: 767px) {
+  .vt .vt-publication { flex-wrap: wrap; align-items: flex-start; }
+  .vt .vt-publication > .vt-ligne-suite { width: 100%; justify-content: flex-start; }
+  .vt .vt-publication > .vt-ligne-suite > .vt-ancre { margin-left: auto; }
+}
+.vt .vt-redaction { width: 100%; max-width: 820px; }
+.vt .vt-geste { gap: var(--space-1); }
+.vt .vt-reseau { display: flex; align-items: flex-end; gap: var(--space-3); }
+.vt .vt-reseau > span { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius-sm); color: #fff; }
+.vt .vt-reseau > .vt-champ { flex: 1; min-width: 0; }
+.vt .vt-editeur { margin-top: var(--space-1); border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); }
+.vt .vt-editeur:focus-within { border-color: var(--focus); }
+.vt .vt-editeur > [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: var(--space-1); border-bottom: 1px solid var(--line); }
+.vt .vt-editeur .vt-liste { width: 116px; margin-left: var(--space-1); }
+.vt .vt-editeur select { height: 32px; }
+.vt .vt-editeur > [role="textbox"] { min-height: 220px; padding: var(--space-3) var(--space-4); border-radius: 0 0 var(--radius-sm) var(--radius-sm); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.vt .vt-editeur > [role="textbox"]:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+.vt .vt-editeur > [role="textbox"]:empty::before { color: var(--muted); }
+
 /* Conversations : la file et le fil ouvert, l'un ou l'autre sous 1024 px. */
 .vt .vt-fils { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .vt .vt-fils > * { min-width: 0; }

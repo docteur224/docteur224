@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import BarreEnregistrer from "@/components/admin/BarreEnregistrer";
 import { Bouton, Carte, Message, Statut } from "@/components/vitalis/base";
 import { Champ, Interrupteur, ZoneTexte } from "@/components/vitalis/champs";
 import { Confirmation } from "@/components/vitalis/fenetres";
@@ -8,7 +9,7 @@ import { Plus, Save, Trash2, TriangleAlert } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { TEXTES_REGLAGES } from "@/lib/chatbot/validation";
 import { JOURS_LONGS } from "@/lib/dates";
-import { appeler, BarreEnregistrer, Charge, useFormulaire, useLecture, type LectureReglages } from "./communs";
+import { appeler, Charge, useFormulaire, useLecture, type LectureReglages } from "./communs";
 
 interface Regle {
   id: string;

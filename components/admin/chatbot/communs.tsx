@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Attente, Bouton, Carte, EtatErreur, Message } from "@/components/vitalis/base";
-import { Save } from "@/components/vitalis/icones";
+import { Attente, Carte, EtatErreur } from "@/components/vitalis/base";
 import { notifier } from "@/components/vitalis/notifications";
 
 /* Briques partagées par les onglets de la console « Chatbot ». */
@@ -83,26 +82,6 @@ export function useFormulaire<T extends object>(depart: () => T, envoyer: (v: T)
     changer: (partie: Partial<T>) => setValeurs((v) => ({ ...v, ...partie })),
     modifie: JSON.stringify(valeurs) !== JSON.stringify(enregistre),
   };
-}
-
-/** Dernier enfant direct d'une `.vt-pile` : la barre suit le bas de l'écran. */
-export function BarreEnregistrer({ formulaire: f, objet = "" }: {
-  formulaire: { modifie: boolean; enCours: boolean; erreur: string | null; enregistrer: () => Promise<void> };
-  /** Quand l'onglet a aussi d'autres boutons « Enregistrer ». */
-  objet?: string;
-}) {
-  const etat = f.modifie ? "modifications à enregistrer" : "aucune modification";
-  return (
-    <>
-      {f.erreur && <Message ton="danger" annonce>{f.erreur}</Message>}
-      <div className={`vt-barre-enregistrer vt-barre-fixe${f.modifie ? "" : " vt-md"}`}>
-        <p aria-live="polite">{objet ? `${objet} : ${etat}` : etat.charAt(0).toUpperCase() + etat.slice(1)}</p>
-        <Bouton niveau="principal" icone={Save} enCours={f.enCours} disabled={!f.modifie} onClick={() => void f.enregistrer()}>
-          Enregistrer
-        </Bouton>
-      </div>
-    </>
-  );
 }
 
 export interface Reglages {

@@ -1,10 +1,11 @@
 "use client";
 
+import BarreEnregistrer from "@/components/admin/BarreEnregistrer";
 import { Carte } from "@/components/vitalis/base";
 import { Champ, Choix, Liste, ZoneTexte } from "@/components/vitalis/champs";
 import { MODELES_CHATBOT } from "@/lib/chatbot/modeles";
 import { LANGUES_CHATBOT, PLAFONDS_REGLAGES, TEXTES_REGLAGES } from "@/lib/chatbot/validation";
-import { BarreEnregistrer, useFormulaire, type LectureReglages } from "./communs";
+import { useFormulaire, type LectureReglages } from "./communs";
 
 const EFFORTS = [
   { cle: "low", libelle: "Rapide" },

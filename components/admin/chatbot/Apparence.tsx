@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import BarreEnregistrer from "@/components/admin/BarreEnregistrer";
 import { Bouton, Carte, Message } from "@/components/vitalis/base";
 import { Champ, Choix } from "@/components/vitalis/champs";
 import { MessageCircle, RotateCcw, Upload } from "@/components/vitalis/icones";
 import { CHARTE_DEFAUT } from "@/lib/charte-couleurs";
-import { appeler, BarreEnregistrer, useFormulaire, type LectureReglages } from "./communs";
+import { appeler, useFormulaire, type LectureReglages } from "./communs";
 
 export default function Apparence({ reglages, onEnregistre }: LectureReglages & { onEnregistre: () => void }) {
   const f = useFormulaire(() => ({

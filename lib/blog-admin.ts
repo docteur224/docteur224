@@ -17,6 +17,7 @@
  * ne pas casser un lien déjà partagé.
  */
 
+import { tracerAudit } from "@/lib/admin";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import {
   COLONNES_ARTICLE,
@@ -31,6 +32,8 @@ import {
 const T_ARTICLES = "blog_articles";
 const T_CATEGORIES = "blog_categories";
 const T_RESEAUX = "blog_reseaux";
+/** Refusé par la base, ou zéro ligne touchée : la RLS n'en dit pas plus. */
+const REFUS = "L’enregistrement a échoué. Vérifiez votre connexion et vos droits, puis réessayez.";
 
 /** Les champs qu'un administrateur rédige pour un article. */
 export type BrouillonArticle = {
@@ -103,10 +106,11 @@ export async function creerArticle(
         : `${creerSlug(champs.titre)}-${Math.random().toString(36).slice(2, 6)}`;
     const { error } = await supabase.from(T_ARTICLES).insert({ ...champs, slug });
     if (!error) {
+      await tracerAudit("A créé un article du blog", champs.titre);
       await revaliderBlog();
       return { ok: true };
     }
-    if (error.code !== "23505") return { ok: false, erreur: error.message };
+    if (error.code !== "23505") return { ok: false, erreur: REFUS };
   }
   return { ok: false, erreur: "Impossible de générer une adresse unique pour cet article." };
 }
@@ -126,13 +130,14 @@ export async function modifierArticle(
     .eq("id", id)
     .select("slug")
     .maybeSingle();
-  if (error) return { ok: false, erreur: error.message };
+  if (error || !data) return { ok: false, erreur: REFUS };
+  await tracerAudit("A modifié un article du blog", champs.titre);
   await revaliderBlog((data as { slug?: string } | null)?.slug);
   return { ok: true };
 }
 
 export async function basculerDrapeauArticle(
-  id: string,
+  article: ArticleBlog,
   champ: "publie" | "vedette",
   valeur: boolean
 ): Promise<boolean> {
@@ -140,17 +145,25 @@ export async function basculerDrapeauArticle(
   const { data, error } = await supabase
     .from(T_ARTICLES)
     .update({ [champ]: valeur, maj_le: new Date().toISOString() })
-    .eq("id", id)
+    .eq("id", article.id)
     .select("slug")
     .maybeSingle();
-  if (!error) await revaliderBlog((data as { slug?: string } | null)?.slug);
-  return !error;
+  if (error || !data) return false;
+  await tracerAudit(
+    champ === "publie"
+      ? valeur ? "A publié un article du blog" : "A dépublié un article du blog"
+      : valeur ? "A mis un article du blog à la une" : "A retiré un article du blog de la une",
+    article.titre
+  );
+  await revaliderBlog((data as { slug?: string }).slug);
+  return true;
 }
 
 export async function supprimerArticle(article: ArticleBlog): Promise<boolean> {
   const supabase = creerClientNavigateur();
-  const { error } = await supabase.from(T_ARTICLES).delete().eq("id", article.id);
-  if (error) return false;
+  const { error, count } = await supabase.from(T_ARTICLES).delete({ count: "exact" }).eq("id", article.id);
+  if (error || count === 0) return false;
+  await tracerAudit("A supprimé un article du blog", article.titre);
   if (article.couverture_id) {
     await fetch(
       `/api/admin/blog/image?public_id=${encodeURIComponent(article.couverture_id)}`,
@@ -221,10 +234,11 @@ export async function creerCategorie(
       position,
     });
     if (!error) {
+      await tracerAudit("A créé une catégorie du blog", nom);
       await revaliderBlog();
       return { ok: true };
     }
-    if (error.code !== "23505") return { ok: false, erreur: error.message };
+    if (error.code !== "23505") return { ok: false, erreur: REFUS };
   }
   return { ok: false, erreur: "Impossible de générer une adresse unique pour cette catégorie." };
 }
@@ -236,16 +250,17 @@ export async function modifierCategorie(
   const supabase = creerClientNavigateur();
   const nom = b.nom.trim();
   if (!nom) return { ok: false, erreur: "Le nom de la catégorie est obligatoire." };
-  const { error } = await supabase
+  const { error, count } = await supabase
     .from(T_CATEGORIES)
     .update({
       nom,
       description: b.description.trim() || null,
       emoji: b.emoji.trim() || null,
       maj_le: new Date().toISOString(),
-    })
+    }, { count: "exact" })
     .eq("id", id);
-  if (error) return { ok: false, erreur: error.message };
+  if (error || count === 0) return { ok: false, erreur: REFUS };
+  await tracerAudit("A modifié une catégorie du blog", nom);
   await revaliderBlog();
   return { ok: true };
 }
@@ -254,11 +269,13 @@ export async function modifierCategorie(
  * Supprime une catégorie. Les articles qui la portaient ne sont pas supprimés :
  * la contrainte `on delete set null` les laisse « sans catégorie ».
  */
-export async function supprimerCategorie(id: string): Promise<boolean> {
+export async function supprimerCategorie(categorie: CategorieBlog): Promise<boolean> {
   const supabase = creerClientNavigateur();
-  const { error } = await supabase.from(T_CATEGORIES).delete().eq("id", id);
-  if (!error) await revaliderBlog();
-  return !error;
+  const { error, count } = await supabase.from(T_CATEGORIES).delete({ count: "exact" }).eq("id", categorie.id);
+  if (error || count === 0) return false;
+  await tracerAudit("A supprimé une catégorie du blog", categorie.nom);
+  await revaliderBlog();
+  return true;
 }
 
 export async function echangerPositionsCategorie(
@@ -268,8 +285,10 @@ export async function echangerPositionsCategorie(
   const supabase = creerClientNavigateur();
   const { error: e1 } = await supabase.from(T_CATEGORIES).update({ position: b.position }).eq("id", a.id);
   const { error: e2 } = await supabase.from(T_CATEGORIES).update({ position: a.position }).eq("id", b.id);
-  if (!e1 && !e2) await revaliderBlog();
-  return !e1 && !e2;
+  if (e1 || e2) return false;
+  await tracerAudit("A réordonné les catégories du blog", a.nom);
+  await revaliderBlog();
+  return true;
 }
 
 /* ------------------------------- Réseaux -------------------------------- */
@@ -299,11 +318,12 @@ export async function remplacerReseaux(
 
   // Purge totale (filtre toujours vrai) puis réinsertion.
   const { error: eDel } = await supabase.from(T_RESEAUX).delete().not("id", "is", null);
-  if (eDel) return { ok: false, erreur: eDel.message };
+  if (eDel) return { ok: false, erreur: REFUS };
   if (propres.length) {
     const { error: eIns } = await supabase.from(T_RESEAUX).insert(propres);
-    if (eIns) return { ok: false, erreur: eIns.message };
+    if (eIns) return { ok: false, erreur: "Les anciens liens ont été retirés, mais les nouveaux n’ont pas pu être enregistrés. Réessayez." };
   }
+  await tracerAudit("A modifié les réseaux sociaux du blog", propres.map((p) => p.reseau).join(", ") || "Aucun lien");
   await revaliderBlog();
   return { ok: true };
 }
