@@ -1,49 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import AdminShell from "@/components/admin/AdminShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import FenetreMotif from "@/components/admin/FenetreMotif";
 import RevenuMensuel from "@/components/admin/RevenuMensuel";
-import { formatDateIntl } from "@/lib/dates";
-import Pagination, { usePagination } from "@/components/site/Pagination";
-import { formatGNF } from "@/lib/format";
+import { usePagination } from "@/components/site/Pagination";
 import {
-  confirmerPaiement,
-  refuserPaiement,
-  rembourserPaiement,
-  resilierAbonnement,
-  useAbonnementsAdmin,
-  useComptesEncaissement,
-  useHistoriqueFinances,
-  useKpiFinances,
-  usePaiementsARapprocher,
-  type AbonnementAdmin,
-  type LigneFinance,
-  type PaiementARapprocher,
+  Attente, Avatar, Bouton, Cellule, EnTetePage, EtatErreur, EtatVide, Indicateur, Indicateurs, Ligne,
+  LignesAttente, Message, PiedPagination, Statut, Tableau, type Ton,
+} from "@/components/vitalis/base";
+import { Champ, Onglets, Recherche, Segments } from "@/components/vitalis/champs";
+import { Confirmation } from "@/components/vitalis/fenetres";
+import {
+  Ban, Calendar, Check, CircleCheck, Clock, Inbox, RefreshCw, Save, Undo2, Wallet, X, type Icone,
+} from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
+import {
+  confirmerPaiement, refuserPaiement, rembourserPaiement, resilierAbonnement, useAbonnementsAdmin,
+  useComptesEncaissement, useHistoriqueFinances, useKpiFinances, usePaiementsARapprocher, type AbonnementAdmin,
+  type CompteEncaissement, type EtatLecture, type LigneFinance, type PaiementARapprocher,
 } from "@/lib/admin";
+import { formatDateIntl } from "@/lib/dates";
+import { formatGNF } from "@/lib/format";
 
 /*
- * Finances — ce que la plateforme encaisse, ce qu'elle doit encore vérifier,
+ * Finances : ce que la plateforme encaisse, ce qu'elle doit encore vérifier,
  * ce qu'elle a rendu.
  *
- * Quatre onglets plutôt qu'une page qui déroule : « À rapprocher » est une
- * FILE DE TRAVAIL (on y vient pour vider une liste), les trois autres sont
- * des REGISTRES (on y vient pour chercher). Mélanger les deux fait perdre la
- * file au milieu de l'historique dès la centième transaction.
- *
- * Les indicateurs restent au-dessus des onglets : ils ne dépendent d'aucun
- * filtre, et c'est la première chose qu'on vient lire.
+ * « À rapprocher » est une FILE DE TRAVAIL (on y vient pour vider une liste) ;
+ * les autres onglets sont des REGISTRES (on y vient pour chercher). La file
+ * passe avant le graphique : c'est elle qui fait attendre un professionnel.
  */
 
-const ONGLETS = [
-  { cle: "file", libelle: "À rapprocher" },
-  { cle: "historique", libelle: "Historique" },
-  { cle: "abonnements", libelle: "Abonnements" },
-  { cle: "encaissement", libelle: "Encaissement" },
-] as const;
-type Onglet = (typeof ONGLETS)[number]["cle"];
+type Onglet = "file" | "historique" | "abonnements" | "encaissement";
 
-/* Filtres de l'historique. « Tous » d'abord : on arrive sans idée précise. */
 const FILTRES_PAIEMENT = [
   { cle: "tous", libelle: "Tous" },
   { cle: "confirme", libelle: "Encaissés" },
@@ -51,7 +41,7 @@ const FILTRES_PAIEMENT = [
   { cle: "rembourse", libelle: "Remboursés" },
   { cle: "refuse", libelle: "Refusés" },
   { cle: "annule", libelle: "Annulés" },
-] as const;
+];
 
 const FILTRES_ABONNEMENT = [
   { cle: "tous", libelle: "Tous" },
@@ -59,865 +49,531 @@ const FILTRES_ABONNEMENT = [
   { cle: "essai", libelle: "En essai" },
   { cle: "expire", libelle: "Expirés" },
   { cle: "annule", libelle: "Résiliés" },
-] as const;
+];
 
-const LIBELLE_MOYEN: Record<string, string> = {
+const MOYENS: Record<string, string> = {
   orange_money: "Orange Money",
   mtn_momo: "MTN MoMo",
   carte: "Carte bancaire",
 };
 
-const TEINTE_STATUT: Record<string, string> = {
-  confirme: "bg-green-soft text-green",
-  actif: "bg-green-soft text-green",
-  en_attente: "bg-amber-soft text-amber",
-  essai: "bg-teal-soft text-blue",
-  refuse: "bg-red-soft text-red",
-  expire: "bg-red-soft text-red",
-  rembourse: "bg-amber-soft text-amber",
-  annule: "bg-bg text-muted",
+const STATUTS: Record<string, [libelle: string, ton: Ton, icone?: Icone]> = {
+  confirme: ["Encaissé", "succes"],
+  actif: ["Actif", "succes"],
+  en_attente: ["En attente", "attente"],
+  essai: ["Essai", "info", Clock],
+  refuse: ["Refusé", "danger"],
+  expire: ["Expiré", "danger", Clock],
+  rembourse: ["Remboursé", "attente", Undo2],
+  annule: ["Annulé", "neutre", Ban],
 };
 
-const LIBELLE_STATUT: Record<string, string> = {
-  confirme: "Encaissé",
-  en_attente: "En attente",
-  refuse: "Refusé",
-  annule: "Annulé",
-  rembourse: "Remboursé",
-  actif: "Actif",
-  essai: "Essai",
-  expire: "Expiré",
-};
+const TITULAIRES: Record<string, string> = { medecin: "Médecin", etablissement: "Établissement" };
 
+/* Motifs envoyés tels quels au professionnel et au journal : ne pas les reformuler. */
 const MOTIFS_REFUS = [
-  "Sélectionner un motif…",
   "Aucun versement reçu à cette référence",
   "Montant reçu différent du montant dû",
   "Identifiant de transaction introuvable chez l'opérateur",
   "Doublon d'un paiement déjà confirmé",
-  "Autre motif (à préciser)",
 ];
-
 const MOTIFS_REMBOURSEMENT = [
-  "Sélectionner un motif…",
   "Double versement du professionnel",
   "Service non rendu",
   "Erreur de montant",
   "Résiliation anticipée",
   "Geste commercial",
-  "Autre motif (à préciser)",
 ];
-
 const MOTIFS_RESILIATION = [
-  "Sélectionner un motif…",
   "Demande du professionnel",
   "Cessation d'activité",
   "Impayé",
   "Manquement aux conditions d'utilisation",
-  "Autre motif (à préciser)",
 ];
 
-const dateCourte = (iso: string) =>
-  iso ? formatDateIntl(iso, { day: "2-digit", month: "short", year: "2-digit" }) : "—";
+const jour = (iso: string) => (iso ? formatDateIntl(iso, { day: "numeric", month: "long", year: "numeric" }) : "—");
+const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
+/** Au milieu d'une phrase, sans toucher aux sigles : « recharge 100 SMS ». */
+const minuscule = (texte: string) => texte.charAt(0).toLowerCase() + texte.slice(1);
+const pluriel = (n: number) => (n > 1 ? "s" : "");
 
-/**
- * Dialogue de décision : un motif obligatoire, et pour un remboursement un
- * montant. Le montant est pré-rempli au reste dû — c'est le cas courant, et
- * le serveur refuse de toute façon tout ce qui dépasse.
- */
-function DialogueDecision({
-  titre,
-  detail,
-  motifs,
-  montant,
-  libelleAction,
-  onFermer,
-  onConfirmer,
-}: {
-  titre: string;
-  detail: string;
-  motifs: string[];
-  /** Fourni = remboursement : un champ de montant apparaît. */
-  montant?: number;
-  libelleAction: string;
-  onFermer: () => void;
-  onConfirmer: (motif: string, montant: number) => void;
-}) {
-  const [choix, setChoix] = useState(motifs[0]);
-  const [libre, setLibre] = useState("");
-  const [somme, setSomme] = useState(String(montant ?? 0));
-  const libreChoisi = choix === motifs[motifs.length - 1];
-  const retenu = choix === motifs[0] ? "" : libreChoisi ? libre.trim() : choix;
-  const valeur = Number(somme.replace(/\s/g, ""));
-  const sommeValide = montant === undefined || (valeur > 0 && valeur <= montant);
+function StatutFinance({ statut }: { statut: string }) {
+  const [libelle, ton, icone] = STATUTS[statut] ?? [statut, "neutre"];
+  return <Statut ton={ton} icone={icone}>{libelle}</Statut>;
+}
+
+type Decision =
+  | { type: "confirmer" | "refuser"; paiement: PaiementARapprocher }
+  | { type: "rembourser"; ligne: LigneFinance }
+  | { type: "resilier"; abonnement: AbonnementAdmin };
+
+export default function FinancesAdmin() {
+  const indicateurs = useKpiFinances();
+  const file = usePaiementsARapprocher();
+  const historique = useHistoriqueFinances();
+  const portefeuille = useAbonnementsAdmin();
+  const [onglet, setOnglet] = useState<Onglet>("file");
+  const [recherche, setRecherche] = useState("");
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const { kpi } = indicateurs;
+  const fermer = () => setDecision(null);
+
+  /** Rend le message d'échec, ou annonce le résultat et relit les chiffres. */
+  async function trancher(operation: Promise<{ erreur?: string }>, succes: string) {
+    const { erreur } = await operation;
+    if (erreur) return erreur;
+    notifier(succes);
+    [indicateurs, file, historique, portefeuille].forEach((lecture) => lecture.recharger());
+  }
+
+  /** Une donnée illisible n'est pas un zéro. */
+  const chiffre = (valeur: number, precision: string) => ({
+    chargement: indicateurs.chargement,
+    valeur: indicateurs.erreur ? null : valeur,
+    precision: indicateurs.erreur ? "Donnée indisponible" : precision,
+  });
+  const actifs = kpi.abonnements.actif ?? 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={titre}
-      className="ui-overlay-in fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 md:items-center md:p-4"
-    >
-      <div className="ui-modal-in w-full max-w-[440px] rounded-t-2xl bg-white p-5 md:rounded-2xl">
-        <h3 className="text-[15px] font-extrabold">{titre}</h3>
-        <p className="mb-3 mt-1 text-[12.5px] text-muted">{detail}</p>
-
-        {montant !== undefined && (
-          <>
-            <div className="mb-1.5 text-[12px] font-bold">
-              Montant à rendre <span className="text-muted">(maximum {formatGNF(montant)})</span>
-            </div>
-            <input
-              className="mb-3 w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal"
-              inputMode="numeric"
-              aria-label="Montant à rembourser"
-              value={somme}
-              onChange={(e) => setSomme(e.target.value)}
-            />
-          </>
+    <AdminShell permission="finance" refondu>
+      <EnTetePage titre="Finances" description="Encaissements, abonnements et remboursements" />
+      <div className="vt-pile">
+        {indicateurs.erreur && (
+          <Message ton="danger" action={<Bouton petit onClick={indicateurs.recharger}>Réessayer</Bouton>}>
+            Les indicateurs n’ont pas pu être lus.
+          </Message>
         )}
+        <Indicateurs>
+          <Indicateur
+            libelle="Versements à rapprocher" icone={Clock}
+            {...chiffre(kpi.attenteNb, kpi.attenteNb > 0 ? `${formatGNF(kpi.attenteMontant)}, à vérifier avant activation` : "Rien en attente")}
+          />
+          <Indicateur
+            libelle="Revenu net" icone={Wallet} unite="GNF"
+            {...chiffre(kpi.revenuMois, `Ce mois-ci${kpi.rembourseMois > 0 ? `, ${formatGNF(kpi.rembourseMois)} remboursés déduits` : ""}`)}
+          />
+          <Indicateur
+            libelle="Revenu récurrent" icone={RefreshCw} unite="GNF par mois"
+            {...chiffre(kpi.mrr, "Annuel ramené au douzième")}
+          />
+          <Indicateur
+            libelle="Échéances" icone={Calendar} unite="sous 30 jours"
+            {...chiffre(kpi.echeances30j, actifs ? `${actifs} abonnement${pluriel(actifs)} actif${pluriel(actifs)}` : "Aucun abonnement actif")}
+          />
+        </Indicateurs>
 
-        <select
-          value={choix}
-          onChange={(e) => setChoix(e.target.value)}
-          aria-label="Motif"
-          className="w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal"
-        >
-          {motifs.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-        {libreChoisi && (
-          <textarea
-            rows={3}
-            value={libre}
-            onChange={(e) => setLibre(e.target.value)}
-            placeholder="Précisez…"
-            aria-label="Motif libre"
-            className="mt-2 w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal"
+        <section className="vt-carte">
+          <Onglets
+            libelle="Vues des finances" idPanneau="panneau-finances" valeur={onglet} onChange={setOnglet}
+            onglets={[
+              { cle: "file", libelle: "À rapprocher", nombre: file.paiements.length || undefined },
+              { cle: "historique", libelle: "Historique" },
+              { cle: "abonnements", libelle: "Abonnements" },
+              { cle: "encaissement", libelle: "Encaissement" },
+            ]}
+          />
+          <div id="panneau-finances" role="tabpanel" aria-label="Contenu de l’onglet">
+            {/* Masqués plutôt que démontés : chaque onglet garde son filtre et sa page. */}
+            <div hidden={onglet !== "file"}><FileVersements {...file} onDecider={setDecision} /></div>
+            <div hidden={onglet !== "historique"}>
+              <Historique {...historique} recherche={recherche} onRecherche={setRecherche} onDecider={setDecision} />
+            </div>
+            <div hidden={onglet !== "abonnements"}>
+              <Portefeuille {...portefeuille} recherche={recherche} onRecherche={setRecherche} onDecider={setDecision} />
+            </div>
+            <div hidden={onglet !== "encaissement"}><Encaissement /></div>
+          </div>
+        </section>
+
+        {!indicateurs.erreur && !indicateurs.chargement && (
+          <RevenuMensuel
+            serie={kpi.serie}
+            onVoirFile={() => {
+              setOnglet("file");
+              document.getElementById("panneau-finances")?.scrollIntoView({ block: "center" });
+            }}
           />
         )}
-
-        <div className="mt-4 flex justify-end gap-[9px]">
-          <button
-            type="button"
-            onClick={onFermer}
-            className="rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirmer(retenu, valeur)}
-            disabled={!retenu || !sommeValide}
-            className="rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {libelleAction}
-          </button>
-        </div>
       </div>
-    </div>
+
+      {decision?.type === "confirmer" && (
+        <Confirmation
+          icone={CircleCheck} titre={`Confirmer le versement de ${decision.paiement.nom} ?`} action="Confirmer le versement"
+          onFermer={fermer}
+          onConfirmer={() =>
+            trancher(
+              confirmerPaiement(decision.paiement),
+              `Versement ${decision.paiement.reference} confirmé : ${minuscule(decision.paiement.objet)} activé.`
+            )
+          }
+        >
+          <div className="vt-pile">
+            <p className="vt-fort">{formatGNF(decision.paiement.montantGnf)}, {minuscule(decision.paiement.objet)}</p>
+            <p>
+              Vérifiez d’abord la réception sur le compte marchand.{" "}
+              {decision.paiement.famille === "abonnement" ? "L’abonnement est activé" : "Les SMS sont crédités"} immédiatement.
+            </p>
+          </div>
+        </Confirmation>
+      )}
+      {decision?.type === "refuser" && (
+        <FenetreMotif
+          destructif titre={`Refuser le versement de ${decision.paiement.nom} ?`} action="Refuser le versement"
+          motifs={MOTIFS_REFUS} exemple="le versement vient d’un autre numéro." onFermer={fermer}
+          onConfirmer={(motif) =>
+            trancher(
+              refuserPaiement(decision.paiement, motif),
+              `Versement ${decision.paiement.reference} refusé. Le professionnel est prévenu.`
+            )
+          }
+        >
+          {formatGNF(decision.paiement.montantGnf)}, référence {decision.paiement.reference || "non précisée"}. Le motif
+          est notifié au professionnel ; rien n’est activé.
+        </FenetreMotif>
+      )}
+      {decision?.type === "rembourser" && (
+        <Remboursement
+          ligne={decision.ligne} onFermer={fermer}
+          // Ce qui a déjà été rendu sur CE versement ; le serveur revérifie.
+          dejaRendu={historique.lignes
+            .filter((l) => l.famille === "remboursement" && l.sourceId === decision.ligne.id)
+            .reduce((t, l) => t + l.montantGnf, 0)}
+          onConfirmer={(montant, motif) =>
+            trancher(rembourserPaiement(decision.ligne, montant, motif), `${formatGNF(montant)} remboursés à ${decision.ligne.nom}.`)
+          }
+        />
+      )}
+      {decision?.type === "resilier" && (
+        <FenetreMotif
+          destructif titre={`Résilier l’abonnement de ${decision.abonnement.nom} ?`} action="Résilier l’abonnement"
+          motifs={MOTIFS_RESILIATION} exemple="le cabinet a changé de titulaire." onFermer={fermer}
+          onConfirmer={(motif) =>
+            trancher(resilierAbonnement(decision.abonnement, motif), `Abonnement de ${decision.abonnement.nom} résilié.`)
+          }
+        >
+          Formule {decision.abonnement.formule}. L’échéance en cours n’est pas tronquée : le professionnel a payé
+          jusque-là.
+        </FenetreMotif>
+      )}
+    </AdminShell>
   );
 }
 
-export default function FinancesAdmin() {
-  const { kpi, recharger: rechargerKpi } = useKpiFinances();
-  const { paiements, recharger: rechargerFile } = usePaiementsARapprocher();
-  const { lignes, recharger: rechargerHistorique } = useHistoriqueFinances();
-  const { abonnements, recharger: rechargerAbonnements } = useAbonnementsAdmin();
-  const { comptes, enregistrer } = useComptesEncaissement();
+/* ===== À rapprocher ===== */
 
-  const [onglet, setOnglet] = useState<Onglet>("file");
-  const [filtrePaiement, setFiltrePaiement] = useState<string>("tous");
-  const [filtreAbonnement, setFiltreAbonnement] = useState<string>("tous");
-  const [recherche, setRecherche] = useState("");
-  const [message, setMessage] = useState("");
-  const [enCours, setEnCours] = useState("");
-  const [numeros, setNumeros] = useState<Record<string, string>>({});
-  const [aRefuser, setARefuser] = useState<PaiementARapprocher | null>(null);
-  const [aRembourser, setARembourser] = useState<LigneFinance | null>(null);
-  const [aResilier, setAResilier] = useState<AbonnementAdmin | null>(null);
-
-  function toutRecharger() {
-    rechargerKpi();
-    rechargerFile();
-    rechargerHistorique();
-    rechargerAbonnements();
+function FileVersements({ paiements, chargement, erreur, recharger, onDecider }: {
+  paiements: PaiementARapprocher[];
+  onDecider: (d: Decision) => void;
+} & EtatLecture) {
+  const { tranche, setPage, ...pagination } = usePagination(paiements, 25);
+  if (erreur && paiements.length === 0) return <EtatErreur titre="Les versements n’ont pas pu être lus" reessayer={recharger} />;
+  if (chargement) return <div className="vt-carte-corps vt-pile"><Attente hauteur={40} /><Attente hauteur={40} /></div>;
+  if (paiements.length === 0) {
+    return (
+      <EtatVide icone={CircleCheck} titre="Rien en attente de vérification">
+        Les versements déclarés par les professionnels s’afficheront ici.
+      </EtatVide>
+    );
   }
+  return (
+    <>
+      <div className="vt-carte-corps">
+        <Message titre="Vérifiez la réception sur le compte marchand">
+          Confirmer active l’abonnement ou crédite les SMS immédiatement.
+        </Message>
+      </div>
+      <div className="vt-lignes">
+        {tranche.map((p) => (
+          <div key={p.id} className="vt-ligne">
+            <Avatar nom={p.nom} />
+            <div className="vt-ligne-texte">
+              <p className="vt-fort">{p.nom}, {minuscule(p.objet)}</p>
+              <p className="vt-meta vt-coupable">
+                {[
+                  (MOYENS[p.moyen] ?? p.moyen) || "Moyen non précisé",
+                  `réf. ${p.reference || "—"}`,
+                  jour(p.creeLe),
+                  p.numeroPayeur ? `depuis le ${p.numeroPayeur}` : "numéro non précisé",
+                  p.referenceOperateur ? `transaction ${p.referenceOperateur}` : "transaction non déclarée",
+                ].join(", ")}
+              </p>
+            </div>
+            <div className="vt-ligne-suite">
+              <span className="vt-montant">{formatGNF(p.montantGnf)}</span>
+              <Bouton icone={X} aria-label={`Refuser le versement de ${p.nom}`} onClick={() => onDecider({ type: "refuser", paiement: p })}>
+                Refuser
+              </Bouton>
+              <Bouton
+                niveau="principal" icone={Check} aria-label={`Confirmer le versement de ${p.nom}`}
+                onClick={() => onDecider({ type: "confirmer", paiement: p })}
+              >
+                Confirmer le versement
+              </Bouton>
+            </div>
+          </div>
+        ))}
+      </div>
+      <PiedPagination {...pagination} onPage={setPage} libelle="versements" />
+    </>
+  );
+}
 
-  /* --- Décisions --- */
-  async function confirmer(p: PaiementARapprocher) {
-    setEnCours(p.id);
-    setMessage("");
-    const res = await confirmerPaiement(p);
-    setEnCours("");
-    setMessage(res.erreur ? `⚠️ ${res.erreur}` : `✓ ${p.reference} confirmé — ${p.objet} activé.`);
-    if (!res.erreur) toutRecharger();
-  }
+/* ===== Registres : historique et portefeuille ===== */
 
-  async function refuser(p: PaiementARapprocher, motif: string) {
-    setARefuser(null);
-    setEnCours(p.id);
-    setMessage("");
-    const res = await refuserPaiement(p, motif);
-    setEnCours("");
-    setMessage(res.erreur ? `⚠️ ${res.erreur}` : `✓ ${p.reference} refusé — le professionnel est prévenu.`);
-    if (!res.erreur) toutRecharger();
-  }
-
-  async function rembourser(ligne: LigneFinance, motif: string, montant: number) {
-    setARembourser(null);
-    setEnCours(ligne.id);
-    setMessage("");
-    const res = await rembourserPaiement(ligne, montant, motif);
-    setEnCours("");
-    setMessage(res.erreur ? `⚠️ ${res.erreur}` : `✓ ${formatGNF(montant)} remboursés à ${ligne.nom}.`);
-    if (!res.erreur) toutRecharger();
-  }
-
-  async function resilier(a: AbonnementAdmin, motif: string) {
-    setAResilier(null);
-    setEnCours(a.id);
-    setMessage("");
-    const res = await resilierAbonnement(a, motif);
-    setEnCours("");
-    setMessage(res.erreur ? `⚠️ ${res.erreur}` : `✓ Abonnement de ${a.nom} résilié.`);
-    if (!res.erreur) toutRecharger();
-  }
-
-  async function enregistrerNumero(code: string) {
-    setEnCours(code);
-    setMessage("");
-    const res = await enregistrer(code, numeros[code] ?? "");
-    setEnCours("");
-    setMessage(res.erreur ? `⚠️ ${res.erreur}` : "✓ Coordonnées enregistrées.");
-  }
-
-  /* --- Listes filtrées --- */
+/** Recherche, filtre avec compteurs, tableau, pagination : même gabarit pour les deux. */
+function Registre<T extends { statut: string }>({
+  lignes, trouve, filtres, recherche, onRecherche, colonnes, legende, libelle, vide, note, chargement, erreur, recharger, ligne,
+}: {
+  lignes: T[];
+  trouve: (l: T, terme: string) => boolean;
+  filtres: { cle: string; libelle: string }[];
+  recherche: string;
+  onRecherche: (valeur: string) => void;
+  colonnes: { titre: string; droite?: boolean }[];
+  legende: string;
+  libelle: string;
+  vide: string;
+  note?: ReactNode;
+  ligne: (l: T) => ReactNode;
+} & EtatLecture) {
+  const [filtre, setFiltre] = useState("tous");
   const terme = recherche.trim().toLowerCase();
-  const historique = lignes.filter(
-    (l) =>
-      (filtrePaiement === "tous" || l.statut === filtrePaiement) &&
-      (terme === "" ||
-        l.nom.toLowerCase().includes(terme) ||
-        l.reference.toLowerCase().includes(terme) ||
-        l.objet.toLowerCase().includes(terme))
+  const retenues = lignes.filter((l) => (filtre === "tous" || l.statut === filtre) && (terme === "" || trouve(l, terme)));
+  const { tranche, setPage, ...pagination } = usePagination(retenues, 25);
+
+  if (erreur && lignes.length === 0) return <EtatErreur titre="Cette liste n’a pas pu être lue" reessayer={recharger} />;
+  return (
+    <>
+      <div className="vt-filtres">
+        <Recherche
+          libelle="Nom ou référence" valeur={recherche}
+          onChange={(valeur) => { onRecherche(valeur); setPage(0); }}
+        />
+        <Segments
+          libelle="Filtrer par état" valeur={filtre} onChange={(cle) => { setFiltre(cle); setPage(0); }}
+          options={filtres.map((f) => ({
+            ...f, nombre: chargement ? undefined : f.cle === "tous" ? lignes.length : lignes.filter((l) => l.statut === f.cle).length,
+          }))}
+        />
+      </div>
+      {note}
+      {!chargement && retenues.length === 0 ? (
+        <EtatVide icone={Inbox} titre={vide}>{terme ? "Vérifiez le nom ou la référence recherchés." : null}</EtatVide>
+      ) : (
+        <Tableau large legende={legende} colonnes={colonnes}>
+          {chargement ? <LignesAttente colonnes={colonnes.length} /> : tranche.map(ligne)}
+        </Tableau>
+      )}
+      <PiedPagination {...pagination} onPage={setPage} libelle={libelle} />
+    </>
   );
-  const portefeuille = abonnements.filter(
-    (a) =>
-      (filtreAbonnement === "tous" || a.statut === filtreAbonnement) &&
-      (terme === "" || a.nom.toLowerCase().includes(terme) || a.formule.includes(terme))
-  );
-  const pagiHistorique = usePagination(historique, 25);
-  const pagiAbonnements = usePagination(portefeuille, 25);
-  const pagiFile = usePagination(paiements, 25);
+}
 
-  // Une autre recherche ou un autre filtre se lit depuis le début de la liste.
-  const chercher = (valeur: string) => {
-    setRecherche(valeur);
-    pagiHistorique.setPage(0);
-    pagiAbonnements.setPage(0);
-  };
-  const filtrerPaiements = (statut: string) => {
-    setFiltrePaiement(statut);
-    pagiHistorique.setPage(0);
-  };
-  const filtrerAbonnements = (statut: string) => {
-    setFiltreAbonnement(statut);
-    pagiAbonnements.setPage(0);
-  };
-
-  /** Ce qui a déjà été rendu sur CE versement — le serveur revérifie. */
-  const dejaRembourse = (ligne: LigneFinance) =>
-    lignes
-      .filter((l) => l.famille === "remboursement" && l.sourceId === ligne.id)
-      .reduce((t, l) => t + l.montantGnf, 0);
-
-  const manquants = comptes.filter((c) => c.code !== "carte" && !c.numeroMarchand);
-
-  /* --- Indicateurs --- */
-  const CARTES = [
-    {
-      icone: "💰",
-      valeur: formatGNF(kpi.revenuMois),
-      label: "Revenu net ce mois-ci",
-      couleur: "text-green",
-      note: kpi.rembourseMois > 0 ? `dont ${formatGNF(kpi.rembourseMois)} remboursés` : "",
-    },
-    {
-      icone: "🔁",
-      valeur: formatGNF(kpi.mrr),
-      label: "Revenu récurrent mensuel",
-      couleur: "text-blue",
-      note: "annuel ramené au douzième",
-    },
-    {
-      icone: "⏳",
-      valeur: String(kpi.attenteNb),
-      label: "Versements à rapprocher",
-      couleur: "text-amber",
-      note: kpi.attenteMontant > 0 ? formatGNF(kpi.attenteMontant) : "",
-    },
-    {
-      icone: "📅",
-      valeur: String(kpi.echeances30j),
-      label: "Échéances sous 30 jours",
-      couleur: "text-blue",
-      note: `${kpi.abonnements.actif ?? 0} abonnement(s) actif(s)`,
-    },
-  ];
-
-  const onglets = (
-    <div role="tablist" aria-label="Vues des finances" className="mb-4 flex flex-wrap gap-2">
-      {ONGLETS.map((o) => (
-        <button
-          key={o.cle}
-          type="button"
-          role="tab"
-          aria-selected={onglet === o.cle}
-          onClick={() => setOnglet(o.cle)}
-          className={`rounded-[10px] border-[1.5px] px-[14px] py-2 text-[12.5px] font-bold transition-colors ${
-            onglet === o.cle
-              ? "border-teal bg-teal-soft text-blue"
-              : "border-line bg-white text-muted hover:bg-bg"
-          }`}
-        >
-          {o.libelle}
-          {o.cle === "file" && paiements.length > 0 && (
-            <span className="ml-1.5 rounded-full bg-amber px-[7px] py-[1px] text-[10.5px] font-extrabold text-white">
-              {paiements.length}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
-
-  const champRecherche = (
-    <input
-      className="mb-3 w-full rounded-[11px] border border-line bg-white px-[13px] py-2.5 text-[13px] outline-none focus:border-teal"
-      placeholder="Rechercher un nom, une référence…"
-      aria-label="Rechercher"
-      value={recherche}
-      onChange={(e) => chercher(e.target.value)}
+function Historique({ lignes, incomplet, onDecider, ...reste }: {
+  lignes: LigneFinance[];
+  incomplet: boolean;
+  recherche: string;
+  onRecherche: (valeur: string) => void;
+  onDecider: (d: Decision) => void;
+} & EtatLecture) {
+  return (
+    <Registre
+      {...reste} lignes={lignes} filtres={FILTRES_PAIEMENT} legende="Historique des mouvements" libelle="mouvements"
+      vide="Aucun mouvement pour ce filtre"
+      trouve={(l, terme) => [l.nom, l.reference, l.objet].some((v) => v.toLowerCase().includes(terme))}
+      note={incomplet && (
+        <div className="vt-carte-corps">
+          <Message ton="attente">Seuls les mouvements les plus récents sont affichés. Les plus anciens restent enregistrés.</Message>
+        </div>
+      )}
+      colonnes={[
+        { titre: "Professionnel" }, { titre: "Objet" }, { titre: "Référence" }, { titre: "État" },
+        { titre: "Date", droite: true }, { titre: "Montant (GNF)", droite: true }, { titre: "Actions", droite: true },
+      ]}
+      ligne={(l) => (
+        <Ligne key={`${l.famille}-${l.id}`}>
+          <Cellule genre="principale"><b className="vt-fort">{l.nom}</b></Cellule>
+          <Cellule>{l.objet}{l.motif && <span className="vt-meta vt-bloc">{l.motif}</span>}</Cellule>
+          <Cellule genre="longue">
+            {l.reference || "—"}{l.moyen && <span className="vt-meta vt-bloc">{MOYENS[l.moyen] ?? l.moyen}</span>}
+          </Cellule>
+          <Cellule genre="coin"><StatutFinance statut={l.statut} /></Cellule>
+          <Cellule genre="droite" titre="Date">{jour(l.date)}</Cellule>
+          <Cellule genre="droite" titre="Montant (GNF)">
+            <span className="vt-fort">{l.famille === "remboursement" ? "− " : ""}{l.montantGnf.toLocaleString("fr-FR")}</span>
+          </Cellule>
+          <Cellule genre="actions">
+            {/* Rembourser n'a de sens que sur un versement réellement encaissé :
+                ni une demande en attente, ni un refus, ni un remboursement. */}
+            {l.statut === "confirme" && l.famille !== "remboursement" && (
+              <Bouton petit aria-label={`Rembourser ${l.nom}, ${l.objet}`} onClick={() => onDecider({ type: "rembourser", ligne: l })}>
+                Rembourser
+              </Bouton>
+            )}
+          </Cellule>
+        </Ligne>
+      )}
     />
   );
+}
 
-  const filtres = (
-    liste: readonly { cle: string; libelle: string }[],
-    actif: string,
-    poser: (c: string) => void,
-    compte: (c: string) => number
-  ) => (
-    <div className="mb-3 flex flex-wrap gap-1.5">
-      {liste.map((f) => (
-        <button
-          key={f.cle}
-          type="button"
-          aria-pressed={actif === f.cle}
-          onClick={() => poser(f.cle)}
-          className={`rounded-full border px-[11px] py-[5px] text-[11.5px] font-bold transition-colors ${
-            actif === f.cle
-              ? "border-blue bg-blue text-white"
-              : "border-line bg-white text-muted hover:bg-bg"
-          }`}
-        >
-          {f.libelle} <span className="opacity-70">{compte(f.cle)}</span>
-        </button>
-      ))}
-    </div>
-  );
-
-  const puce = (statut: string) => (
-    <span
-      className={`rounded-lg px-[9px] py-1 text-[11px] font-bold ${TEINTE_STATUT[statut] ?? "bg-bg text-muted"}`}
-    >
-      {LIBELLE_STATUT[statut] ?? statut}
-    </span>
-  );
-
+function Portefeuille({ abonnements, total, onDecider, ...reste }: {
+  abonnements: AbonnementAdmin[];
+  total: number;
+  recherche: string;
+  onRecherche: (valeur: string) => void;
+  onDecider: (d: Decision) => void;
+} & EtatLecture) {
   return (
-    <AdminShell permission="finance">
-      {/* ===== Version mobile ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-admin/plus" titre="Finances" />
-        <div className="pad">
-          <div className="statcards inpad two">
-            <div className="sc b1">
-              <b>{formatGNF(kpi.revenuMois)}</b>
-              <small>Revenu net ce mois</small>
-            </div>
-            <div className="sc b2">
-              <b>{kpi.attenteNb}</b>
-              <small>À rapprocher</small>
-            </div>
-            <div className="sc b3">
-              <b>{formatGNF(kpi.mrr)}</b>
-              <small>Revenu récurrent</small>
-            </div>
-            <div className="sc b4">
-              <b>{kpi.abonnements.actif ?? 0}</b>
-              <small>Abonnements actifs</small>
-            </div>
-          </div>
-
-          {message && (
-            <p style={{ fontSize: 12.5, fontWeight: 700, color: "var(--blue)", marginTop: 10 }}>
-              {message}
-            </p>
-          )}
-
-          <div className="card2" style={{ marginTop: 12 }}>
-            <h4>À rapprocher · {paiements.length}</h4>
-            {paiements.length === 0 && (
-              <p className="muted" style={{ fontSize: 12.5 }}>
-                ✅ Aucun versement en attente de vérification.
-              </p>
-            )}
-            {pagiFile.tranche.map((p) => (
-              <div key={p.id} className="setrow">
-                <div>
-                  <b>
-                    {p.nom} · {formatGNF(p.montantGnf)}
-                  </b>
-                  <small>
-                    {p.objet} · {(LIBELLE_MOYEN[p.moyen] ?? p.moyen) || "moyen non précisé"} · réf.{" "}
-                    {p.reference || "—"} · {dateCourte(p.creeLe)}
-                  </small>
-                </div>
-                <span style={{ display: "flex", gap: 6 }}>
-                  <button type="button" className="btnm" disabled={enCours === p.id} onClick={() => confirmer(p)}>
-                    Confirmer
-                  </button>
-                  <button type="button" className="btnm gh" disabled={enCours === p.id} onClick={() => setARefuser(p)}>
-                    Refuser
-                  </button>
-                </span>
-              </div>
-            ))}
-            <Pagination
-              page={pagiFile.page}
-              pages={pagiFile.pages}
-              total={pagiFile.total}
-              premier={pagiFile.premier}
-              dernier={pagiFile.dernier}
-              onPage={pagiFile.setPage}
-              libelle="versements"
-            />
-          </div>
-
-          <div className="card2">
-            <h4>Historique · {historique.length}</h4>
-            {filtres(FILTRES_PAIEMENT, filtrePaiement, filtrerPaiements, (c) =>
-              c === "tous" ? lignes.length : lignes.filter((l) => l.statut === c).length
-            )}
-            {pagiHistorique.tranche.map((l) => (
-              <div key={`${l.famille}-${l.id}`} className="setrow">
-                <div>
-                  <b>
-                    {l.nom} · {formatGNF(l.montantGnf)}
-                  </b>
-                  <small>
-                    {l.objet} · {dateCourte(l.date)}
-                    {l.reference ? ` · ${l.reference}` : ""}
-                    {l.motif ? ` · ${l.motif}` : ""}
-                  </small>
-                </div>
-                {puce(l.statut)}
-              </div>
-            ))}
-            <Pagination
-              page={pagiHistorique.page}
-              pages={pagiHistorique.pages}
-              total={pagiHistorique.total}
-              premier={pagiHistorique.premier}
-              dernier={pagiHistorique.dernier}
-              onPage={pagiHistorique.setPage}
-              libelle="mouvements"
-            />
-          </div>
-
-          <div className="card2">
-            <h4>Abonnements · {portefeuille.length}</h4>
-            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, filtrerAbonnements, (c) =>
-              c === "tous" ? abonnements.length : abonnements.filter((a) => a.statut === c).length
-            )}
-            {pagiAbonnements.tranche.map((a) => (
-              <div key={a.id} className="setrow">
-                <div>
-                  <b>
-                    {a.nom} · {a.formule}
-                  </b>
-                  <small>
-                    {a.periode === "annuel" ? "Annuel" : "Mensuel"} ·{" "}
-                    {a.dateFin ? `jusqu’au ${dateCourte(a.dateFin)}` : "sans échéance"}
-                  </small>
-                </div>
-                {puce(a.statut)}
-              </div>
-            ))}
-            <Pagination
-              page={pagiAbonnements.page}
-              pages={pagiAbonnements.pages}
-              total={pagiAbonnements.total}
-              premier={pagiAbonnements.premier}
-              dernier={pagiAbonnements.dernier}
-              onPage={pagiAbonnements.setPage}
-              libelle="abonnements"
-            />
-          </div>
+    <Registre
+      {...reste} lignes={abonnements} filtres={FILTRES_ABONNEMENT} legende="Abonnements" libelle="abonnements"
+      vide="Aucun abonnement pour ce filtre"
+      trouve={(a, terme) => a.nom.toLowerCase().includes(terme) || a.formule.includes(terme)}
+      note={total > abonnements.length && (
+        <div className="vt-carte-corps">
+          <Message ton="attente">
+            Les {abonnements.length.toLocaleString("fr-FR")} abonnements les plus récents sont affichés, sur{" "}
+            {total.toLocaleString("fr-FR")}.
+          </Message>
         </div>
+      )}
+      colonnes={[
+        { titre: "Professionnel" }, { titre: "Formule" }, { titre: "État" }, { titre: "Depuis", droite: true },
+        { titre: "Échéance", droite: true }, { titre: "Actions", droite: true },
+      ]}
+      ligne={(a) => (
+        <Ligne key={a.id}>
+          <Cellule genre="principale">
+            <b className="vt-fort">{a.nom}</b><span className="vt-meta vt-bloc">{TITULAIRES[a.role] ?? a.role}</span>
+          </Cellule>
+          <Cellule>
+            {majuscule(a.formule)}<span className="vt-meta vt-bloc">{a.periode === "annuel" ? "Annuel" : "Mensuel"}</span>
+          </Cellule>
+          <Cellule genre="coin">
+            {/* Résilié, et non « Annulé » : le même mot que le filtre. */}
+            {a.statut === "annule" ? <Statut ton="neutre" icone={Ban}>Résilié</Statut> : <StatutFinance statut={a.statut} />}
+          </Cellule>
+          <Cellule genre="droite" titre="Depuis">{jour(a.dateDebut)}</Cellule>
+          <Cellule genre="droite" titre="Échéance">
+            {a.dateFin ? jour(a.dateFin) : "Sans échéance"}
+            {a.echeanceProche && <span className="vt-meta vt-bloc vt-texte-attente">Sous 30 jours</span>}
+          </Cellule>
+          <Cellule genre="actions">
+            {a.statut !== "annule" && (
+              <Bouton petit aria-label={`Résilier l’abonnement de ${a.nom}`} onClick={() => onDecider({ type: "resilier", abonnement: a })}>
+                Résilier
+              </Bouton>
+            )}
+          </Cellule>
+        </Ligne>
+      )}
+    />
+  );
+}
+
+/** Le montant est pré-rempli au reste dû, le cas courant ; le serveur refuse tout dépassement. */
+function Remboursement({ ligne, dejaRendu, onConfirmer, onFermer }: {
+  ligne: LigneFinance;
+  dejaRendu: number;
+  onConfirmer: (montant: number, motif: string) => Promise<string | undefined>;
+  onFermer: () => void;
+}) {
+  const maximum = Math.max(0, ligne.montantGnf - dejaRendu);
+  const [somme, setSomme] = useState(String(maximum));
+  const lire = (texte: string) => Number(texte.replace(/\s/g, ""));
+  const valable = (texte: string) => lire(texte) > 0 && lire(texte) <= maximum;
+  const constat = (texte: string) =>
+    valable(texte) ? null
+      : maximum === 0 ? "Ce versement a déjà été entièrement remboursé."
+      : `Indiquez un montant de 1 à ${maximum.toLocaleString("fr-FR")}.`;
+  return (
+    <FenetreMotif
+      destructif titre={`Rembourser ${ligne.nom} ?`} action="Rembourser" motifs={MOTIFS_REMBOURSEMENT}
+      exemple="le service a été interrompu dix jours." bloque={!valable(somme)} onFermer={onFermer}
+      onConfirmer={(motif) => onConfirmer(lire(somme), motif)}
+      champs={(tente) => (
+        <Champ
+          libelle="Montant à rendre" required suffixe="GNF" inputMode="numeric" value={somme} valider={constat}
+          aide={`Maximum ${formatGNF(maximum)}`} erreur={tente ? constat(somme) : null}
+          onChange={(e) => setSomme(e.target.value)}
+        />
+      )}
+    >
+      {ligne.objet}, versement de {formatGNF(ligne.montantGnf)}
+      {ligne.reference && `, référence ${ligne.reference}`}. Un remboursement intégral résilie l’abonnement ou retire les
+      crédits SMS.
+    </FenetreMotif>
+  );
+}
+
+/* ===== Coordonnées d'encaissement ===== */
+
+function Encaissement() {
+  const { comptes, chargement, erreur, recharger, enregistrer } = useComptesEncaissement();
+  const [numeros, setNumeros] = useState<Record<string, string>>({});
+  const [aConfirmer, setAConfirmer] = useState<CompteEncaissement | null>(null);
+  // La carte bancaire n'a pas de numéro marchand : elle passe par un lien.
+  const mobiles = comptes.filter((c) => c.code !== "carte");
+  const manquants = mobiles.filter((c) => !c.numeroMarchand);
+  const saisi = (c: CompteEncaissement) => numeros[c.code] ?? c.numeroMarchand;
+
+  if (erreur && comptes.length === 0) return <EtatErreur titre="Les numéros marchands n’ont pas pu être lus" reessayer={recharger} />;
+  return (
+    <div className="vt-carte-corps vt-pile">
+      <div>
+        <h2 className="vt-fort">Où les professionnels versent</h2>
+        <p className="vt-meta">
+          Ces numéros s’affichent dans les instructions de paiement. Tant qu’ils sont vides, l’écran du professionnel
+          n’annonce aucun numéro : il ne montre pas un numéro faux.
+        </p>
       </div>
-
-      {/* ===== Version web ===== */}
-      <div className="hidden md:block">
-        <div className="mb-5">
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Finances</h2>
-          <small className="text-[13px] text-muted">
-            Encaissements, abonnements et remboursements
-          </small>
-        </div>
-
-        <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {CARTES.map((c) => (
-            <div key={c.label} className="rounded-2xl border border-line bg-white p-[18px]">
-              <span className="text-lg" aria-hidden>
-                {c.icone}
-              </span>
-              <b className={`mt-2 block text-[22px] font-extrabold tracking-[-0.6px] ${c.couleur}`}>
-                {c.valeur}
-              </b>
-              <small className="block text-xs font-semibold text-muted">{c.label}</small>
-              {c.note && <small className="mt-0.5 block text-[11px] text-muted">{c.note}</small>}
-            </div>
-          ))}
-        </div>
-
-        <div className="mb-4">
-          <RevenuMensuel serie={kpi.serie} />
-        </div>
-
-        {message && (
-          <p className="mb-3 text-[12.5px] font-bold text-blue" role="status">
-            {message}
-          </p>
-        )}
-
-        {onglets}
-
-        {/* ---- File de rapprochement ---- */}
-        {onglet === "file" && (
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <h3 className="mb-1 text-[15px] font-extrabold">
-              Versements à rapprocher · {paiements.length}
-            </h3>
-            <p className="mb-2 text-[12.5px] text-muted">
-              Vérifiez la réception sur le compte marchand avant de confirmer : « Confirmer »
-              active l’abonnement ou crédite les SMS immédiatement.
-            </p>
-            {paiements.length === 0 && (
-              <p className="py-3 text-[12.5px] text-muted">✅ Rien en attente de vérification.</p>
-            )}
-            {pagiFile.tranche.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-wrap items-center gap-[13px] border-b border-line py-[14px] last:border-b-0"
-              >
-                <div className="min-w-0 flex-1">
-                  <b className="block text-sm font-extrabold">
-                    {p.nom} · {p.objet}
-                  </b>
-                  <small className="text-xs text-muted">
-                    {(LIBELLE_MOYEN[p.moyen] ?? p.moyen) || "moyen non précisé"} · réf.{" "}
-                    <b>{p.reference || "—"}</b> · {dateCourte(p.creeLe)}
-                    {p.numeroPayeur ? ` · depuis le ${p.numeroPayeur}` : " · numéro non précisé"}
-                    {p.referenceOperateur
-                      ? ` · transaction ${p.referenceOperateur}`
-                      : " · transaction non déclarée"}
-                  </small>
-                </div>
-                <b className="flex-none text-sm font-extrabold text-blue">{formatGNF(p.montantGnf)}</b>
-                <button
-                  type="button"
-                  onClick={() => confirmer(p)}
-                  disabled={enCours === p.id}
-                  className="rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover disabled:opacity-50"
-                >
-                  {enCours === p.id ? "…" : "✓ Confirmer"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setARefuser(p)}
-                  disabled={enCours === p.id}
-                  className="rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft disabled:opacity-50"
-                >
-                  ✕ Refuser
-                </button>
-              </div>
-            ))}
-            <Pagination
-              page={pagiFile.page}
-              pages={pagiFile.pages}
-              total={pagiFile.total}
-              premier={pagiFile.premier}
-              dernier={pagiFile.dernier}
-              onPage={pagiFile.setPage}
-              libelle="versements"
+      {!chargement && manquants.length > 0 && (
+        <Message ton="attente">{manquants.map((c) => c.libelle).join(", ")} : numéro marchand non renseigné.</Message>
+      )}
+      <div className="vt-grille">
+        {chargement ? <Attente hauteur={88} /> : mobiles.map((c) => (
+          <form
+            key={c.code} className="vt-champ-action"
+            onSubmit={(e) => { e.preventDefault(); if (saisi(c).trim() !== c.numeroMarchand) setAConfirmer(c); }}
+          >
+            <Champ
+              libelle={`Numéro marchand ${c.libelle}`} inputMode="numeric" autoComplete="off" aide={`Code à composer : ${c.codeUssd || "—"}`}
+              value={saisi(c)} onChange={(e) => setNumeros({ ...numeros, [c.code]: e.target.value })}
             />
-          </div>
-        )}
-
-        {/* ---- Historique ---- */}
-        {onglet === "historique" && (
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <h3 className="mb-2 text-[15px] font-extrabold">
-              Historique des mouvements · {historique.length}
-            </h3>
-            {champRecherche}
-            {filtres(FILTRES_PAIEMENT, filtrePaiement, filtrerPaiements, (c) =>
-              c === "tous" ? lignes.length : lignes.filter((l) => l.statut === c).length
-            )}
-            {historique.length === 0 && (
-              <p className="py-3 text-[12.5px] text-muted">Aucun mouvement pour ce filtre.</p>
-            )}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.04em] text-muted">
-                    <th className="py-2 pr-3 font-bold">Date</th>
-                    <th className="py-2 pr-3 font-bold">Professionnel</th>
-                    <th className="py-2 pr-3 font-bold">Objet</th>
-                    <th className="py-2 pr-3 font-bold">Référence</th>
-                    <th className="py-2 pr-3 text-right font-bold">Montant</th>
-                    <th className="py-2 pr-3 font-bold">État</th>
-                    <th className="py-2 font-bold" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagiHistorique.tranche.map((l) => (
-                    <tr key={`${l.famille}-${l.id}`} className="border-b border-line last:border-b-0">
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">{dateCourte(l.date)}</td>
-                      <td className="py-2.5 pr-3 font-bold">{l.nom}</td>
-                      <td className="py-2.5 pr-3">
-                        {l.objet}
-                        {l.motif && <span className="block text-[11px] text-muted">{l.motif}</span>}
-                      </td>
-                      <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                        {l.reference || "—"}
-                        {l.moyen && (
-                          <span className="block text-[11px]">{LIBELLE_MOYEN[l.moyen] ?? l.moyen}</span>
-                        )}
-                      </td>
-                      <td
-                        className={`py-2.5 pr-3 text-right font-extrabold whitespace-nowrap ${
-                          l.famille === "remboursement" ? "text-amber" : "text-blue"
-                        }`}
-                      >
-                        {l.famille === "remboursement" ? "− " : ""}
-                        {formatGNF(l.montantGnf)}
-                      </td>
-                      <td className="py-2.5 pr-3">{puce(l.statut)}</td>
-                      <td className="py-2.5 text-right">
-                        {/* Rembourser n'a de sens que sur un versement
-                            réellement encaissé : ni une demande en attente,
-                            ni un refus, ni un remboursement lui-même. */}
-                        {l.statut === "confirme" && l.famille !== "remboursement" && (
-                          <button
-                            type="button"
-                            onClick={() => setARembourser(l)}
-                            disabled={enCours === l.id}
-                            className="whitespace-nowrap rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:bg-bg disabled:opacity-50"
-                          >
-                            Rembourser
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <Pagination
-              page={pagiHistorique.page}
-              pages={pagiHistorique.pages}
-              total={pagiHistorique.total}
-              premier={pagiHistorique.premier}
-              dernier={pagiHistorique.dernier}
-              onPage={pagiHistorique.setPage}
-              libelle="mouvements"
-            />
-          </div>
-        )}
-
-        {/* ---- Portefeuille d'abonnements ---- */}
-        {onglet === "abonnements" && (
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <h3 className="mb-2 text-[15px] font-extrabold">
-              Abonnements · {portefeuille.length}
-            </h3>
-            {champRecherche}
-            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, filtrerAbonnements, (c) =>
-              c === "tous" ? abonnements.length : abonnements.filter((a) => a.statut === c).length
-            )}
-            {portefeuille.length === 0 && (
-              <p className="py-3 text-[12.5px] text-muted">Aucun abonnement pour ce filtre.</p>
-            )}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.04em] text-muted">
-                    <th className="py-2 pr-3 font-bold">Professionnel</th>
-                    <th className="py-2 pr-3 font-bold">Formule</th>
-                    <th className="py-2 pr-3 font-bold">Depuis</th>
-                    <th className="py-2 pr-3 font-bold">Échéance</th>
-                    <th className="py-2 pr-3 font-bold">État</th>
-                    <th className="py-2 font-bold" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagiAbonnements.tranche.map((a) => {
-                    const bientot = a.echeanceProche;
-                    return (
-                      <tr key={a.id} className="border-b border-line last:border-b-0">
-                        <td className="py-2.5 pr-3 font-bold">
-                          {a.nom}
-                          <span className="block text-[11px] font-semibold text-muted">{a.role}</span>
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          {a.formule}
-                          <span className="block text-[11px] text-muted">
-                            {a.periode === "annuel" ? "annuel" : "mensuel"}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pr-3 whitespace-nowrap text-muted">
-                          {dateCourte(a.dateDebut)}
-                        </td>
-                        <td
-                          className={`py-2.5 pr-3 whitespace-nowrap ${bientot ? "font-bold text-amber" : "text-muted"}`}
-                        >
-                          {a.dateFin ? dateCourte(a.dateFin) : "sans échéance"}
-                        </td>
-                        <td className="py-2.5 pr-3">{puce(a.statut)}</td>
-                        <td className="py-2.5 text-right">
-                          {a.statut !== "annule" && (
-                            <button
-                              type="button"
-                              onClick={() => setAResilier(a)}
-                              disabled={enCours === a.id}
-                              className="whitespace-nowrap rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:bg-bg disabled:opacity-50"
-                            >
-                              Résilier
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <Pagination
-              page={pagiAbonnements.page}
-              pages={pagiAbonnements.pages}
-              total={pagiAbonnements.total}
-              premier={pagiAbonnements.premier}
-              dernier={pagiAbonnements.dernier}
-              onPage={pagiAbonnements.setPage}
-              libelle="abonnements"
-            />
-          </div>
-        )}
-
-        {/* ---- Coordonnées d'encaissement ---- */}
-        {onglet === "encaissement" && (
-          <>
-            <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-              <h3 className="mb-1 text-[15px] font-extrabold">Où les professionnels versent</h3>
-              <p className="mb-3 text-[12.5px] text-muted">
-                Ces numéros s’affichent dans les instructions de paiement. Tant qu’ils sont vides,
-                l’écran du professionnel n’annonce aucun numéro — il ne montre pas un numéro faux.
-              </p>
-              {manquants.length > 0 && (
-                <p className="mb-3 rounded-lg bg-amber-soft px-3 py-2 text-[12.5px] font-semibold text-amber">
-                  ⚠️ {manquants.map((c) => c.libelle).join(", ")} : numéro marchand non renseigné.
-                </p>
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {comptes
-                  .filter((c) => c.code !== "carte")
-                  .map((c) => (
-                    <div key={c.code} className="rounded-xl border border-line p-[13px]">
-                      <b className="block text-[13px] font-extrabold">{c.libelle}</b>
-                      <small className="mb-2 block text-[11.5px] text-muted">
-                        Code à composer : {c.codeUssd || "—"}
-                      </small>
-                      <div className="flex gap-2">
-                        <input
-                          className="min-w-0 flex-1 rounded-[9px] border border-line bg-white px-3 py-2 text-[12.5px] outline-none focus:border-teal"
-                          inputMode="numeric"
-                          placeholder="Numéro marchand"
-                          aria-label={`Numéro marchand ${c.libelle}`}
-                          value={numeros[c.code] ?? c.numeroMarchand}
-                          onChange={(e) => setNumeros({ ...numeros, [c.code]: e.target.value })}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => enregistrerNumero(c.code)}
-                          disabled={enCours === c.code}
-                          className="flex-none rounded-[9px] border-[1.5px] border-line bg-white px-3 py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg disabled:opacity-50"
-                        >
-                          💾
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-white p-5">
-              <h3 className="mb-1 text-[15px] font-extrabold">Paiement des consultations</h3>
-              <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-                La consultation se règle <b>sur place, chez le médecin</b> : aucune somme patient ne
-                transite par la plateforme, il n’y a donc rien à réconcilier de ce côté. Seuls les
-                abonnements et les recharges SMS passent par la caisse de Docteur 224.
-              </p>
-            </div>
-          </>
-        )}
+            <Bouton type="submit" icone={Save} disabled={saisi(c).trim() === c.numeroMarchand} aria-label={`Enregistrer le numéro marchand ${c.libelle}`}>
+              Enregistrer
+            </Bouton>
+          </form>
+        ))}
       </div>
-
-      {/* Dialogues montés une seule fois : l'écran rend les deux versions. */}
-      {aRefuser && (
-        <DialogueDecision
-          titre={`Refuser — ${aRefuser.reference || aRefuser.objet}`}
-          detail={`${aRefuser.nom} · ${formatGNF(aRefuser.montantGnf)}. Le motif lui est notifié ; rien n’est activé.`}
-          motifs={MOTIFS_REFUS}
-          libelleAction="✕ Confirmer le refus"
-          onFermer={() => setARefuser(null)}
-          onConfirmer={(motif) => refuser(aRefuser, motif)}
-        />
+      <Message ton="neutre" titre="Paiement des consultations">
+        La consultation se règle sur place, chez le médecin : aucune somme patient ne transite par la plateforme, il n’y a
+        donc rien à réconcilier de ce côté. Seuls les abonnements et les recharges SMS passent par la caisse de Docteur 224.
+      </Message>
+      {aConfirmer && (
+        <Confirmation
+          titre={saisi(aConfirmer).trim() ? `Changer le numéro marchand ${aConfirmer.libelle} ?` : `Retirer le numéro marchand ${aConfirmer.libelle} ?`}
+          action={saisi(aConfirmer).trim() ? "Changer le numéro" : "Retirer le numéro"} onFermer={() => setAConfirmer(null)}
+          onConfirmer={async () => {
+            const res = await enregistrer(aConfirmer, saisi(aConfirmer));
+            if (res.erreur) return res.erreur;
+            notifier("Coordonnées enregistrées.");
+          }}
+        >
+          <div className="vt-pile">
+            <dl className="vt-recap">
+              <div><dt>Actuel</dt><dd>{aConfirmer.numeroMarchand || "Aucun"}</dd></div>
+              <div><dt>Nouveau</dt><dd className="vt-fort">{saisi(aConfirmer).trim() || "Aucun"}</dd></div>
+            </dl>
+            <p>
+              {saisi(aConfirmer).trim()
+                ? "Les professionnels verseront à ce numéro dès maintenant."
+                : "Les professionnels ne verront plus de numéro où verser."}{" "}
+              Le changement est inscrit au journal d’audit.
+            </p>
+          </div>
+        </Confirmation>
       )}
-      {aRembourser && (
-        <DialogueDecision
-          titre={`Rembourser — ${aRembourser.reference || aRembourser.objet}`}
-          detail={`${aRembourser.nom} · versement de ${formatGNF(aRembourser.montantGnf)}. Un remboursement intégral résilie l’abonnement ou retire les crédits SMS.`}
-          motifs={MOTIFS_REMBOURSEMENT}
-          montant={Math.max(0, aRembourser.montantGnf - dejaRembourse(aRembourser))}
-          libelleAction="↩ Confirmer le remboursement"
-          onFermer={() => setARembourser(null)}
-          onConfirmer={(motif, montant) => rembourser(aRembourser, motif, montant)}
-        />
-      )}
-      {aResilier && (
-        <DialogueDecision
-          titre={`Résilier — ${aResilier.nom}`}
-          detail={`Formule ${aResilier.formule}. L’échéance en cours n’est pas tronquée : le professionnel a payé jusque-là.`}
-          motifs={MOTIFS_RESILIATION}
-          libelleAction="✕ Confirmer la résiliation"
-          onFermer={() => setAResilier(null)}
-          onConfirmer={(motif) => resilier(aResilier, motif)}
-        />
-      )}
-    </AdminShell>
+    </div>
   );
 }

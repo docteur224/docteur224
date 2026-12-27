@@ -235,6 +235,19 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .vt .vt-pile-serree { display: grid; gap: var(--space-2); }
 .vt .vt-coupable { overflow-wrap: anywhere; }
+.vt .vt-montant { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vt .vt-texte-attente { color: var(--warning); font-weight: 600; }
+/* Champ et son bouton sur une ligne : le bouton s'aligne sur la saisie. */
+.vt .vt-champ-action { display: flex; align-items: flex-start; gap: var(--space-2); }
+.vt .vt-champ-action > .vt-champ { flex: 1; min-width: 0; }
+.vt .vt-champ-action > .vt-btn { flex: none; margin-top: 24px; }
+@media (max-width: 479px) {
+  .vt .vt-champ-action { flex-direction: column; align-items: stretch; }
+  .vt .vt-champ-action > .vt-btn { margin-top: 0; }
+}
+.vt .vt-texte-libre { max-width: 72ch; white-space: pre-line; overflow-wrap: anywhere; }
+.vt .vt-etiquettes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vt .vt-etiquette { padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--bg); font-size: 12px; line-height: 20px; font-weight: 500; }
 .vt .vt-rangee { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .vt a.vt-lien, .vt button.vt-lien {
   color: var(--primary);
@@ -636,6 +649,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-carte-corps { padding: var(--space-4); }
 .vt .vt-carte-tete + .vt-carte-corps { padding-top: 0; }
 .vt .vt-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
+/* Quatre chiffres : deux par deux plutôt que trois et un orphelin. */
+@media (max-width: 1199px) { .vt .vt-indicateurs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vt .vt-indicateur { position: relative; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); }
 .vt .vt-indicateur dt { padding-right: 28px; font-weight: 500; }
 .vt .vt-indicateur dt svg { position: absolute; top: var(--space-4); right: var(--space-4); color: var(--accent); }
@@ -644,6 +659,11 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-indicateur dd small { margin-left: var(--space-1); color: var(--muted); font-size: 14px; line-height: 20px; font-weight: 600; }
 @media (max-width: 767px) {
   .vt .vt-indicateurs { gap: var(--space-2); }
+  .vt .vt-indicateurs:has(> :nth-child(4):last-child) .vt-indicateur { padding: var(--space-3); }
+  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dt svg { display: none; }
+  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dt { padding: 0; }
+  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dd:not(.vt-indicateur-precision) { font-size: 20px; line-height: 28px; }
+  .vt .vt-indicateurs:has(> :nth-child(4):last-child) dd small { display: block; margin: 0; font-size: 12px; line-height: 16px; }
   .vt .vt-indicateurs-serres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .vt .vt-indicateurs-serres .vt-indicateur { padding: var(--space-3); }
   .vt .vt-indicateurs-serres .vt-indicateur dt { padding: 0; order: 2; font-size: 12px; line-height: 16px; color: var(--muted); }
@@ -668,6 +688,23 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 @media (min-width: 1024px) {
   .vt .vt-colonnes { grid-template-columns: minmax(0, 1fr) 304px; }
   .vt .vt-colonnes > aside { position: sticky; top: 88px; }
+}
+/* Deux cartes côte à côte dès que la place le permet. */
+.vt .vt-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4); align-items: start; }
+/* Saisies dans un tableau : montants à droite, largeur du nombre. */
+.vt .vt-tableau .vt-saisie { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
+.vt .vt-tableau .vt-saisie-courte { width: 56px; padding-inline: var(--space-2); }
+.vt .vt-bornes { display: inline-flex; align-items: center; gap: var(--space-2); }
+.vt .vt-barre-enregistrer { display: none; }
+@media (max-width: 767px) {
+  .vt .vt-tableau td:has(.vt-saisie) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  /* La barre collante recouvre le bas de l'écran : la saisie remonte au-dessus. */
+  .vt .vt-main .vt-pile:has(> .vt-barre-enregistrer) .vt-carte :is(input, button) { scroll-margin-bottom: calc(172px + env(safe-area-inset-bottom)); }
+  .vt .vt-barre-enregistrer { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); font-weight: 600; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .vt .vt-tableau-large tr:has(.vt-saisie) td { display: grid; gap: var(--space-1); align-content: start; justify-items: start; }
+  .vt .vt-tableau-large tr:has(.vt-saisie) td.vt-principale { grid-column: 1 / -1; }
 }
 .vt .vt-recap > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
 .vt .vt-recap dt { flex: none; color: var(--muted); }
@@ -763,6 +800,31 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-tableau td.vt-actions > div { justify-content: flex-start; gap: var(--space-2); }
   .vt .vt-tableau td.vt-actions > div > .vt-btn:first-child { flex: 1; border-color: var(--control); }
 }
+/* Six colonnes et plus : les mêmes fiches jusqu'à 1023 px, où la colonne
+   d'actions, collante, recouvrirait les dernières. À tenir jumeau du bloc
+   précédent. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .vt .vt-tableau-large { overflow: visible; }
+  .vt .vt-tableau-large :is(table, tbody) { display: block; }
+  .vt .vt-tableau-large thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vt .vt-tableau-large tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+  .vt .vt-tableau-large tbody tr:hover { background: none; }
+  .vt .vt-tableau-large td { display: block; height: auto; padding: 0; border: 0; grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .vt .vt-tableau-large td.vt-droite { text-align: left; }
+  .vt .vt-tableau-large td[data-titre]::before { content: attr(data-titre) " : "; color: var(--muted); }
+  .vt .vt-tableau-large td.vt-coin { grid-column: 2; grid-row: 1; align-self: center; }
+  .vt .vt-tableau-large td.vt-principale { grid-column: 1; grid-row: 1; }
+  .vt .vt-tableau-large td.vt-actions:not(:empty) { margin-top: var(--space-2); }
+  .vt .vt-tableau-large td.vt-actions > div { justify-content: flex-start; gap: var(--space-2); }
+  .vt .vt-tableau-large td.vt-actions > div > .vt-btn:first-child { flex: 1; border-color: var(--control); }
+  .vt .vt-tableau-large tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vt .vt-tableau-large td { grid-column: auto; }
+  .vt .vt-tableau-large td.vt-principale { grid-column: 1 / 3; }
+  .vt .vt-tableau-large td.vt-coin { grid-column: 3; justify-self: end; }
+  .vt .vt-tableau-large td.vt-actions { position: static; grid-column: 1 / -1; }
+  .vt .vt-tableau-large td.vt-actions > div > .vt-btn:first-child { flex: none; }
+  .vt .vt-tableau-large :is(td, td:first-child, td:last-child) { padding: 0; }
+}
 .vt .vt-pagination .vt-suivant { flex-direction: row-reverse; }
 .vt .vt-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -771,10 +833,15 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-fiche > div + div { border-top: 1px solid var(--line); }
 .vt .vt-fiche dt { margin-bottom: var(--space-1); color: var(--muted); font-size: 12px; line-height: 16px; }
 .vt .vt-fiche dd { overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .vt .vt-fiche-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
+  .vt .vt-fiche-colonnes > div:nth-child(2) { border-top: 0; }
+}
 
 /* ---- 11. Onglets et filtres ---------------------------------------------------- */
 .vt .vt-onglets { position: relative; display: flex; gap: var(--space-6); overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
-.vt .vt-onglets [role="tab"] { display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; color: var(--muted); font-weight: 600; white-space: nowrap; transition: color var(--vite) ease-out; }
+.vt .vt-carte > .vt-onglets { padding-inline: var(--space-4); }
+.vt .vt-onglets [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; color: var(--muted); font-weight: 600; white-space: nowrap; transition: color var(--vite) ease-out; }
 .vt .vt-onglets [role="tab"]:hover, .vt .vt-onglets [aria-selected="true"] { color: var(--ink); }
 .vt .vt-onglets [role="tab"]:focus-visible { outline-offset: -2px; }
 .vt .vt-onglets-trait { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--primary); transform-origin: 0 0; transition: transform var(--moyen) ease-out; }
@@ -857,13 +924,20 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-fenetre.vt-ferme { animation-duration: var(--vite); animation-direction: reverse; animation-fill-mode: forwards; }
 .vt .vt-fenetre.vt-ferme::backdrop { opacity: 0; transition: opacity var(--vite) ease-out; }
 .vt .vt-fenetre-tete { flex: none; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); }
-.vt .vt-fenetre-tete h2 { font-size: 18px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.vt .vt-fenetre-tete h2 { font-size: 18px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
 .vt .vt-fenetre-tete > div { flex: 1; min-width: 0; align-self: center; }
 .vt .vt-fenetre-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-4); }
+@media (max-width: 479px) {
+  /* Trois actions ou plus : rangées pleines plutôt qu'un escalier. */
+  .vt .vt-fenetre-pied:has(> :nth-child(3)) { display: grid; grid-template-columns: auto 1fr; }
+  .vt .vt-fenetre-pied:has(> :nth-child(3)) > :nth-child(n + 3) { grid-column: 1 / -1; }
+}
 .vt .vt-fenetre-pied { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+.vt .vt-centre { max-width: 1120px; margin-inline: auto; }
+.vt .vt-plein .vt-colonnes > aside { top: 0; }
 .vt .vt-formulaire { display: contents; }
 .vt .vt-confirmation .vt-fenetre-tete { border-bottom: 0; padding-bottom: 0; }
-.vt .vt-fenetre-titre { font-size: 18px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.vt .vt-fenetre-titre { font-size: 18px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
 .vt .vt-confirmation-icone { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; }
 
 /* ---- 14. Messages, chargement, vide ----------------------------------------------------- */
@@ -872,10 +946,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-message-compact { gap: var(--space-1); width: fit-content; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); font-size: 12px; line-height: 16px; font-weight: 500; }
 .vt .vt-message-compact > svg { margin-top: 1px; }
 .vt .vt-message > div { flex: 1; min-width: 0; color: var(--ink); }
-.vt .vt-notifications { position: fixed; top: calc(72px + env(safe-area-inset-top)); right: var(--space-4); z-index: 60; display: grid; gap: var(--space-2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
-.vt .vt-notification { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: auto; animation: vt-entre-droite-court var(--lent) ease-out; }
+/* Sur l'en-tête : plus bas, l'avis couvrirait l'action principale de la page. */
+.vt .vt-notifications { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: var(--space-4); z-index: 60; display: grid; gap: var(--space-2); width: min(380px, calc(100vw - 32px)); pointer-events: none; }
+.vt .vt-notification { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); animation: vt-entre-droite-court var(--lent) ease-out; }
 .vt .vt-notification > svg { flex: none; }
 .vt .vt-notification > p { flex: 1; min-width: 0; }
+.vt .vt-notification > button { pointer-events: auto; }
 .vt .vt-notification-succes > svg { color: var(--success); }
 .vt .vt-notification-erreur > svg { color: var(--danger); }
 .vt .vt-squelette { display: block; border-radius: var(--radius-xs); background: var(--line); animation: vt-paraitre 1ms 300ms both, vt-pulse 1.5s 300ms ease-in-out infinite; }
@@ -895,8 +971,19 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-graphe-colonne { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
 .vt .vt-graphe-barre { width: min(24px, 60%); border-radius: 4px 4px 0 0; background: var(--chart-1); transform-origin: 50% 100%; animation: vt-pousse 400ms ease-out; transition: background-color var(--vite) ease-out; }
 .vt .vt-graphe-colonne:hover .vt-graphe-barre { background: var(--seq-5); }
-.vt .vt-graphe-colonne b { position: absolute; margin-bottom: var(--space-1); font-weight: 600; }
+.vt .vt-graphe-colonne b { position: absolute; margin-bottom: var(--space-1); font-weight: 600; white-space: nowrap; }
 .vt .vt-graphe-colonne small { position: absolute; top: 100%; margin-top: var(--space-1); color: var(--muted); font-size: 12px; }
+.vt .vt-graphe-ligne .vt-graphe-axe { width: 44px; }
+.vt .vt-graphe-trace > .vt-graphe-zero { border-color: var(--control); }
+.vt .vt-graphe-trace svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.vt .vt-graphe-trace polyline { fill: none; stroke: var(--chart-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vt .vt-graphe-point { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--chart-1); box-shadow: 0 0 0 2px var(--surface); transform: translateY(50%); }
+/* Fond opaque : l'étiquette reste lisible quand la courbe passe derrière. */
+.vt .vt-graphe-ligne .vt-graphe-colonne b { z-index: 1; margin-bottom: 8px; padding: 0 2px; background: var(--surface); }
+.vt .vt-graphe-ligne .vt-graphe-colonne:last-child b { right: 0; }
+.vt .vt-graphe-ligne .vt-graphe-colonne:hover { background: linear-gradient(var(--line), var(--line)) 50% 0 / 1px 100% no-repeat; }
+.vt .vt-graphe-ligne .vt-graphe-colonne:hover .vt-graphe-point { width: 10px; height: 10px; }
+@media (max-width: 479px) { .vt .vt-graphe-ligne .vt-graphe-colonne:nth-last-of-type(even) small { display: none; } }
 .vt .vt-details summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary); font-weight: 600; cursor: pointer; }
 
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
@@ -928,4 +1015,5 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt :is(.vt-btn, .vt-saisie:not(textarea), .vt-nav-lien, .vt-menu-entree, .vt-segments button, .vt-valeur) { min-height: 44px; }
   .vt .vt-btn-icone { min-width: 44px; }
   .vt .vt-choix { min-height: 44px; align-items: center; }
+  .vt .vt-details summary { min-height: 44px; }
 }

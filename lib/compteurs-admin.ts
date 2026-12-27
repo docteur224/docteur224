@@ -11,12 +11,13 @@ import { useSyncExternalStore } from "react";
  * relue.
  */
 
-type File = "medecins" | "etablissements" | "signalements";
+type File = "medecins" | "etablissements" | "signalements" | "versements";
 
 const ROUTE: Record<File, string> = {
   medecins: "/espace-admin/validations",
   etablissements: "/espace-admin/validations",
   signalements: "/espace-admin/moderation",
+  versements: "/espace-admin/finances",
 };
 
 const VIDE: Record<string, number> = {};

@@ -244,13 +244,15 @@ export function EtatErreur({ titre, reessayer }: { titre: string; reessayer: () 
 
 /* Sous 768 px les lignes deviennent des fiches (display: grid), ce qui efface
    la structure de tableau pour un lecteur d'écran : les rôles la rétablissent. */
-export function Tableau({ legende, colonnes, children }: {
+export function Tableau({ legende, colonnes, large, children }: {
   legende: string;
+  /** Six colonnes et plus : les lignes deviennent des fiches dès 1023 px. */
+  large?: boolean;
   colonnes: { titre: string; droite?: boolean }[];
   children: ReactNode;
 }) {
   return (
-    <div className="vt-tableau">
+    <div className={`vt-tableau${large ? " vt-tableau-large" : ""}`}>
       <table role="table">
         <caption className="vt-cache">{legende}</caption>
         <thead role="rowgroup">

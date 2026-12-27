@@ -71,8 +71,11 @@ function exiger<R extends { error: unknown }>(reponse: R): R {
   return reponse;
 }
 
+/** Plafond d'une lecture (celui de l'API). Au-delà, l'écran le dit. */
+const PLAFOND_LECTURE = 1000;
+
 /** Ce que rend tout hook de lecture, en plus de ses données. */
-interface EtatLecture {
+export interface EtatLecture {
   chargement: boolean;
   erreur: boolean;
   recharger: () => void;
@@ -136,7 +139,6 @@ export interface DossierValidation {
   id: string;
   nom: string;
   detail: string;
-  initiales: string;
   etablissement: boolean;
   /** Dépôt du dossier — pour afficher l'ancienneté réelle, pas une date écrite en dur. */
   depotLe: string | null;
@@ -183,18 +185,18 @@ export function useMedecinsEnAttente(): { dossiers: DossierValidation[] } & Etat
     const medecins = (data ?? []) as unknown as L[];
     deposerCompteur("medecins", medecins.length);
     if (medecins.length === 0) return [];
-    const { data: docs } = await supabase
+    // Exigée elle aussi : une lecture en échec ferait croire à un dossier sans pièce.
+    const { data: docs } = exiger(await supabase
       .from("documents_validation")
       .select("id, professionnel_id, type, statut, fichier_path")
-      .in("professionnel_id", medecins.map((m) => m.id));
+      .in("professionnel_id", medecins.map((m) => m.id)));
     return medecins.map((m) => {
       const prenom = m.utilisateurs?.prenom ?? "";
       const nom = m.utilisateurs?.nom ?? "";
       return {
         id: m.id,
         nom: `${m.civilite === "Pr" ? "Pr" : "Dr"} ${prenom} ${nom}`.trim(),
-        detail: [m.specialites?.nom, m.villes?.nom].filter(Boolean).join(" · "),
-        initiales: `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase() || "DR",
+        detail: [m.specialites?.nom, m.villes?.nom].filter(Boolean).join(", "),
         etablissement: false,
         depotLe: m.utilisateurs?.cree_le ?? null,
         documents: (docs ?? [])
@@ -338,16 +340,15 @@ export function useEtablissementsEnAttente(): { dossiers: DossierValidation[] } 
     // Les pièces d'un établissement sont déposées par son gestionnaire.
     const gestionnaires = etabs.map((e) => e.gestionnaire_id).filter((g): g is string => !!g);
     const { data: docs } = gestionnaires.length
-      ? await supabase
+      ? exiger(await supabase
           .from("documents_validation")
           .select("id, professionnel_id, type, statut, fichier_path")
-          .in("professionnel_id", gestionnaires)
+          .in("professionnel_id", gestionnaires))
       : { data: [] };
     return etabs.map((e) => ({
       id: e.id,
       nom: e.nom,
-      detail: [e.type, e.villes?.nom].filter(Boolean).join(" · "),
-      initiales: "🏥",
+      detail: [e.type, e.villes?.nom].filter(Boolean).join(", "),
       etablissement: true,
       depotLe: e.cree_le,
       documents: (docs ?? [])
@@ -385,9 +386,8 @@ const gnfOuVide = (n: number | null) =>
  */
 export function useDetailDossier(dossier: DossierValidation | null): {
   detail: DetailDossier | null;
-  chargement: boolean;
-} {
-  const { donnees } = useRequete<{ cle: string; detail: DetailDossier | null }>(
+} & EtatLecture {
+  const { donnees, erreur, recharger } = useRequete<{ cle: string; detail: DetailDossier | null }>(
     { cle: "", detail: null },
     async () => {
       const cle = dossier ? `${dossier.etablissement ? "e" : "m"}:${dossier.id}` : "";
@@ -395,13 +395,13 @@ export function useDetailDossier(dossier: DossierValidation | null): {
       const supabase = creerClientNavigateur();
 
       if (!dossier.etablissement) {
-        const { data } = await supabase
+        const { data } = exiger(await supabase
           .from("medecins")
           .select(
             "civilite, quartier, tarif_consultation, presentation, soins_et_actes, diplomes, parcours, langues, annees_experience, telephone_secretariat, localisation, utilisateurs ( nom, prenom, email, telephone ), specialites ( nom ), villes ( nom ), horaires_types ( jour_semaine, heure_debut, heure_fin )"
           )
           .eq("id", dossier.id)
-          .maybeSingle();
+          .maybeSingle());
         if (!data) return { cle, detail: null };
         type M = {
           civilite: string;
@@ -445,16 +445,16 @@ export function useDetailDossier(dossier: DossierValidation | null): {
               {
                 label: "Diplômes",
                 valeur: (m.diplomes ?? [])
-                  .map((d) => [d.titre, d.lieu].filter(Boolean).join(" — "))
+                  .map((d) => [d.titre, d.lieu].filter(Boolean).join(", "))
                   .filter(Boolean)
-                  .join(" · "),
+                  .join(" ; "),
               },
               {
                 label: "Parcours",
                 valeur: (m.parcours ?? [])
-                  .map((p) => [p.lieu, p.duree].filter(Boolean).join(" — "))
+                  .map((p) => [p.lieu, p.duree].filter(Boolean).join(", "))
                   .filter(Boolean)
-                  .join(" · "),
+                  .join(" ; "),
               },
             ],
             textes: [{ label: "Présentation", valeur: m.presentation ?? "" }],
@@ -473,13 +473,13 @@ export function useDetailDossier(dossier: DossierValidation | null): {
         };
       }
 
-      const { data } = await supabase
+      const { data } = exiger(await supabase
         .from("etablissements")
         .select(
           "nom, type, description, adresse, quartier, telephone, email, services, horaires, villes ( nom ), utilisateurs!etablissements_gestionnaire_id_fkey ( nom, prenom, email, telephone )"
         )
         .eq("id", dossier.id)
-        .maybeSingle();
+        .maybeSingle());
       if (!data) return { cle, detail: null };
       type E = {
         nom: string;
@@ -524,7 +524,8 @@ export function useDetailDossier(dossier: DossierValidation | null): {
   const cleAttendue = dossier ? `${dossier.etablissement ? "e" : "m"}:${dossier.id}` : "";
   // Clé portée dans l'état plutôt qu'un setChargement en tête d'effet, que le
   // linter interdit (react-hooks/set-state-in-effect).
-  return { detail: donnees.cle === cleAttendue ? donnees.detail : null, chargement: donnees.cle !== cleAttendue };
+  const recu = donnees.cle === cleAttendue;
+  return { detail: recu ? donnees.detail : null, chargement: !recu && !erreur, erreur: !recu && erreur, recharger };
 }
 
 /** URL signée (5 min) vers une pièce du bucket privé `validation`. */
@@ -1544,11 +1545,14 @@ export interface ConsommationSmsFormule {
  * La vue `consommation_sms_mois` applique la RLS de l'appelant : un admin sans
  * le sous-rôle Finance ne verra rien, ce qui est voulu (spec C.7.10).
  */
-export function useConsommationSms(): { formules: ConsommationSmsFormule[]; total: ConsommationSmsFormule } {
-  const { donnees } = useRequete<ConsommationSmsFormule[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useConsommationSms(): {
+  formules: ConsommationSmsFormule[];
+  total: ConsommationSmsFormule;
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete<ConsommationSmsFormule[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("consommation_sms_mois")
-      .select("formule, quota_sms, consommes, cout_gnf");
+      .select("formule, quota_sms, consommes, cout_gnf"));
     const lignes = (data ?? []) as { formule: string; quota_sms: number; consommes: number; cout_gnf: number }[];
     const parFormule = new Map<string, ConsommationSmsFormule>();
     for (const l of lignes) {
@@ -1572,7 +1576,7 @@ export function useConsommationSms(): { formules: ConsommationSmsFormule[]; tota
     }),
     { formule: "Total", abonnes: 0, quotaTotal: 0, consommes: 0, coutGnf: 0 }
   );
-  return { formules: donnees, total };
+  return { formules: donnees, total, ...etat };
 }
 
 export interface LigneTarif {
@@ -1597,10 +1601,9 @@ export interface LigneTarif {
 export function useConfigAbonnements(): {
   tarifs: LigneTarif[];
   enregistrer: (formule: string, d: Partial<LigneTarif>) => Promise<{ erreur?: string }>;
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<LigneTarif[]>([], async () => {
-    const { data } = await creerClientNavigateur().from("tarifs_plateforme").select("*").order("prix_mensuel");
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete<LigneTarif[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur().from("tarifs_plateforme").select("*").order("prix_mensuel"));
     return (data ?? []).map((t) => ({
       formule: t.formule,
       prixMensuel: t.prix_mensuel,
@@ -1634,11 +1637,11 @@ export function useConfigAbonnements(): {
     // l'a pas, l'UPDATE touche 0 ligne SANS remonter d'erreur. Sans ce
     // contrôle l'écran annonçait « ✓ Enregistré » alors que rien n'était écrit.
     if (!data?.length) return { erreur: await messageRefus() };
-    recharger();
+    etat.recharger();
     return {};
   }
 
-  return { tarifs: donnees, enregistrer, recharger };
+  return { tarifs: donnees, enregistrer, ...etat };
 }
 
 /*
@@ -1678,16 +1681,13 @@ export interface PaiementARapprocher {
  * vers `utilisateurs` (`decide_par`, `valide_par`), et PostgREST renverrait
  * alors PGRST201 — l'écran afficherait une file vide sans la moindre erreur.
  */
-export function usePaiementsARapprocher(): {
-  paiements: PaiementARapprocher[];
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<PaiementARapprocher[]>([], async () => {
+export function usePaiementsARapprocher(): { paiements: PaiementARapprocher[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<PaiementARapprocher[]>([], async () => {
     const supabase = creerClientNavigateur();
     const nomDe = (u: { nom?: string; prenom?: string } | null) =>
       `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim() || "Compte supprimé";
 
-    const [{ data: abonnements }, { data: recharges }] = await Promise.all([
+    const reponses = await Promise.all([
       supabase
         .from("paiements_abonnement")
         .select(
@@ -1701,6 +1701,8 @@ export function usePaiementsARapprocher(): {
         )
         .eq("statut", "en_attente"),
     ]);
+    reponses.forEach(exiger);
+    const [{ data: abonnements }, { data: recharges }] = reponses;
 
     const lignes: PaiementARapprocher[] = [
       ...(abonnements ?? []).map((p) => ({
@@ -1733,9 +1735,10 @@ export function usePaiementsARapprocher(): {
         };
       }),
     ];
+    deposerCompteur("versements", lignes.length);
     return lignes.sort((a, b) => a.creeLe.localeCompare(b.creeLe));
   });
-  return { paiements: donnees, recharger };
+  return { paiements: donnees, ...etat };
 }
 
 /**
@@ -1789,14 +1792,13 @@ export interface CompteEncaissement {
  */
 export function useComptesEncaissement(): {
   comptes: CompteEncaissement[];
-  enregistrer: (code: string, numeroMarchand: string) => Promise<{ erreur?: string }>;
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<CompteEncaissement[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+  enregistrer: (compte: CompteEncaissement, numeroMarchand: string) => Promise<{ erreur?: string }>;
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete<CompteEncaissement[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("comptes_encaissement")
       .select("code, libelle, numero_marchand, code_ussd")
-      .order("ordre");
+      .order("ordre"));
     return (data ?? []).map((c) => ({
       code: c.code,
       libelle: c.libelle,
@@ -1805,7 +1807,7 @@ export function useComptesEncaissement(): {
     }));
   });
 
-  async function enregistrer(code: string, numeroMarchand: string): Promise<{ erreur?: string }> {
+  async function enregistrer({ code, libelle }: CompteEncaissement, numeroMarchand: string): Promise<{ erreur?: string }> {
     const { data, error } = await creerClientNavigateur()
       .from("comptes_encaissement")
       .update({ numero_marchand: numeroMarchand.trim() || null })
@@ -1815,11 +1817,13 @@ export function useComptesEncaissement(): {
     // Même piège que les tarifs : un UPDATE refusé par la RLS ne renvoie ni
     // erreur ni ligne, et l'écran annoncerait « enregistré » sans rien changer.
     if (!data?.length) return { erreur: await messageRefus() };
-    recharger();
+    // C'est là que les professionnels versent : tout changement laisse une trace.
+    await tracerAudit("A modifié un numéro marchand", `${libelle} · ${numeroMarchand.trim() || "numéro retiré"}`);
+    etat.recharger();
     return {};
   }
 
-  return { comptes: donnees, enregistrer, recharger };
+  return { comptes: donnees, enregistrer, ...etat };
 }
 
 /* ===== Historique financier ===== */
@@ -1854,37 +1858,47 @@ const nomUtilisateur = (u: { nom?: string; prenom?: string } | null) =>
 /**
  * Tout l'historique des mouvements, du plus récent au plus ancien.
  *
- * Les trois requêtes sont bornées à 300 lignes chacune et fusionnées ici : à
+ * Les trois requêtes sont bornées à 1 000 lignes chacune (le plafond de l'API)
+ * et fusionnées ici ; `incomplet` dit si l'une d'elles en contient davantage. À
  * l'échelle où se trouve la plateforme, c'est un aller-retour contre trois
  * écrans à recouper. Le jour où le volume l'exigera, c'est cette fonction —
  * et elle seule — qui deviendra une vue paginée en SQL.
  */
-export function useHistoriqueFinances(): { lignes: LigneFinance[]; recharger: () => void } {
-  const { donnees, recharger } = useRequete<LigneFinance[]>([], async () => {
+export function useHistoriqueFinances(): {
+  lignes: LigneFinance[];
+  /** Il existe des mouvements plus anciens que ceux de la liste. */
+  incomplet: boolean;
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete({ lignes: [] as LigneFinance[], incomplet: false }, async () => {
     const supabase = creerClientNavigateur();
-    const [{ data: abos }, { data: sms }, { data: rembours }] = await Promise.all([
+    const reponses = await Promise.all([
       supabase
         .from("paiements_abonnement")
         .select(
-          "id, formule, periode, montant_gnf, moyen, reference, statut, motif_refus, cree_le, decide_le, utilisateurs!paiements_abonnement_titulaire_id_fkey ( nom, prenom )"
+          "id, formule, periode, montant_gnf, moyen, reference, statut, motif_refus, cree_le, decide_le, utilisateurs!paiements_abonnement_titulaire_id_fkey ( nom, prenom )",
+          { count: "exact" }
         )
         .order("cree_le", { ascending: false })
-        .limit(300),
+        .limit(PLAFOND_LECTURE),
       supabase
         .from("achats_sms")
         .select(
-          "id, segments, prix_gnf, moyen_paiement, reference, statut, motif_refus, cree_le, valide_le, utilisateurs!achats_sms_titulaire_id_fkey ( nom, prenom )"
+          "id, segments, prix_gnf, moyen_paiement, reference, statut, motif_refus, cree_le, valide_le, utilisateurs!achats_sms_titulaire_id_fkey ( nom, prenom )",
+          { count: "exact" }
         )
         .order("cree_le", { ascending: false })
-        .limit(300),
+        .limit(PLAFOND_LECTURE),
       supabase
         .from("remboursements")
         .select(
-          "id, montant_gnf, motif, cree_le, paiement_id, achat_sms_id, utilisateurs!remboursements_titulaire_id_fkey ( nom, prenom )"
+          "id, montant_gnf, motif, cree_le, paiement_id, achat_sms_id, utilisateurs!remboursements_titulaire_id_fkey ( nom, prenom )",
+          { count: "exact" }
         )
         .order("cree_le", { ascending: false })
-        .limit(300),
+        .limit(PLAFOND_LECTURE),
     ]);
+    reponses.forEach(exiger);
+    const [{ data: abos }, { data: sms }, { data: rembours }] = reponses;
 
     const lignes: LigneFinance[] = [
       ...(abos ?? []).map((p) => ({
@@ -1930,9 +1944,12 @@ export function useHistoriqueFinances(): { lignes: LigneFinance[]; recharger: ()
         sourceId: (r.paiement_id ?? r.achat_sms_id) as string,
       })),
     ];
-    return lignes.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    return {
+      lignes: lignes.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")),
+      incomplet: reponses.some((r) => (r.count ?? 0) > (r.data?.length ?? 0)),
+    };
   });
-  return { lignes: donnees, recharger };
+  return { ...donnees, ...etat };
 }
 
 /* ===== Abonnements en portefeuille ===== */
@@ -1955,16 +1972,21 @@ export interface AbonnementAdmin {
   echeanceProche: boolean;
 }
 
-export function useAbonnementsAdmin(): { abonnements: AbonnementAdmin[]; recharger: () => void } {
-  const { donnees, recharger } = useRequete<AbonnementAdmin[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useAbonnementsAdmin(): {
+  abonnements: AbonnementAdmin[];
+  /** Nombre d'abonnements en base, y compris ceux que la liste ne montre pas. */
+  total: number;
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete({ liste: [] as AbonnementAdmin[], total: 0 }, async () => {
+    const { data, count } = exiger(await creerClientNavigateur()
       .from("abonnements")
       .select(
-        "id, titulaire_id, formule, periode, statut, date_debut, date_fin, type_titulaire, utilisateurs!abonnements_titulaire_id_fkey ( nom, prenom )"
+        "id, titulaire_id, formule, periode, statut, date_debut, date_fin, type_titulaire, utilisateurs!abonnements_titulaire_id_fkey ( nom, prenom )",
+        { count: "exact" }
       )
       .order("date_debut", { ascending: false })
-      .limit(500);
-    return (data ?? []).map((a) => ({
+      .limit(PLAFOND_LECTURE));
+    const liste = (data ?? []).map((a) => ({
       id: a.id,
       titulaireId: a.titulaire_id,
       nom: nomUtilisateur(a.utilisateurs as unknown as { nom?: string; prenom?: string } | null),
@@ -1979,8 +2001,9 @@ export function useAbonnementsAdmin(): { abonnements: AbonnementAdmin[]; recharg
         a.date_fin !== null &&
         new Date(a.date_fin).getTime() - Date.now() < 30 * 86400000,
     }));
+    return { liste, total: count ?? liste.length };
   });
-  return { abonnements: donnees, recharger };
+  return { abonnements: donnees.liste, total: donnees.total, ...etat };
 }
 
 /* ===== Indicateurs ===== */
@@ -2012,9 +2035,9 @@ const KPI_VIDE: KpiFinances = {
   serie: [],
 };
 
-export function useKpiFinances(): { kpi: KpiFinances; recharger: () => void } {
-  const { donnees, recharger } = useRequete<KpiFinances>(KPI_VIDE, async () => {
-    const { data } = await creerClientNavigateur().rpc("kpi_finances");
+export function useKpiFinances(): { kpi: KpiFinances } & EtatLecture {
+  const { donnees, ...etat } = useRequete<KpiFinances>(KPI_VIDE, async () => {
+    const { data } = exiger(await creerClientNavigateur().rpc("kpi_finances"));
     if (!data) return KPI_VIDE;
     const k = data as Record<string, unknown>;
     return {
@@ -2030,7 +2053,7 @@ export function useKpiFinances(): { kpi: KpiFinances; recharger: () => void } {
       serie: (k.serie as { mois: string; revenu: number }[]) ?? [],
     };
   });
-  return { kpi: donnees, recharger };
+  return { kpi: donnees, ...etat };
 }
 
 /* ===== Remboursement et résiliation ===== */
@@ -2077,13 +2100,20 @@ export async function resilierAbonnement(
   return {};
 }
 
-/** Lecture/écriture de réglages booléens arbitraires (parametres_plateforme). */
-export async function lireReglagesBool(cles: string[]): Promise<Record<string, boolean>> {
-  const { data } = await creerClientNavigateur()
-    .from("parametres_plateforme")
-    .select("cle, valeur")
-    .in("cle", cles);
-  return Object.fromEntries((data ?? []).map((r) => [r.cle, r.valeur]));
+/**
+ * Lecture de réglages booléens arbitraires (parametres_plateforme). Une clé
+ * absente de la base manque au résultat : à l'écran d'appliquer sa valeur par
+ * défaut. Un échec se signale, pour ne pas enregistrer ensuite ces défauts.
+ */
+export function useReglagesBool(cles: readonly string[]): { reglages: Record<string, boolean> } & EtatLecture {
+  const { donnees, ...etat } = useRequete<Record<string, boolean>>({}, async () => {
+    const { data } = exiger(await creerClientNavigateur()
+      .from("parametres_plateforme")
+      .select("cle, valeur")
+      .in("cle", cles));
+    return Object.fromEntries((data ?? []).map((r) => [r.cle, r.valeur]));
+  });
+  return { reglages: donnees, ...etat };
 }
 
 export async function ecrireReglageBool(cle: string, valeur: boolean): Promise<{ erreur?: string }> {
@@ -2207,9 +2237,6 @@ export interface UtilisateurAdmin {
   creeLe: string;
 }
 
-/** Plafond d'une lecture (celui de l'API). Au-delà, l'écran le dit. */
-const PLAFOND_UTILISATEURS = 1000;
-
 export function useUtilisateurs(): {
   utilisateurs: UtilisateurAdmin[];
   /** Nombre de comptes en base, y compris ceux que la liste ne montre pas. */
@@ -2220,7 +2247,7 @@ export function useUtilisateurs(): {
       .from("utilisateurs")
       .select("id, nom, prenom, email, telephone, role, statut, cree_le", { count: "exact" })
       .order("cree_le", { ascending: false })
-      .limit(PLAFOND_UTILISATEURS));
+      .limit(PLAFOND_LECTURE));
     const liste = (data ?? []).map((u) => ({
       id: u.id,
       nom: `${u.prenom ?? ""} ${u.nom ?? ""}`.trim() || u.email || u.telephone || "",
