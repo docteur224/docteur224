@@ -692,6 +692,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-colonnes { grid-template-columns: minmax(0, 1fr) 304px; }
   .vt .vt-colonnes > aside { position: sticky; top: 88px; }
 }
+/* Cases à cocher sur une même ligne. */
+.vt .vt-rangee-aeree { gap: 0 var(--space-6); }
+.vt .vt-champ-etroit { max-width: 520px; }
+/* Adresse et téléphone, l'un sous l'autre. */
+.vt .vt-coordonnees { display: grid; justify-items: start; }
+.vt .vt-coordonnees a { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 32px; }
 /* Répartition : libellé, barre, nombre. */
 .vt .vt-repartition { display: grid; gap: var(--space-3); }
 .vt .vt-repartition > div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: var(--space-3); }
@@ -1030,4 +1036,5 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-choix { min-height: 44px; align-items: center; }
   .vt .vt-details summary { min-height: 44px; }
   .vt .vt-tableau td > .vt-lien { min-height: 44px; margin-block: -12px; }
+  .vt .vt-coordonnees a { min-height: 44px; }
 }

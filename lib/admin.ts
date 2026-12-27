@@ -1313,24 +1313,31 @@ export async function basculerVedette(id: string, actif: boolean): Promise<{ err
 export interface Annonce {
   id: string;
   message: string;
-  detail: string;
+  /** Destinataires, ville comprise : « Tous les patients · Kindia ». */
+  segment: string;
+  canaux: string[];
+  /** Date d'enregistrement : aucun envoi n'est branché sur cette table. */
+  date: string | null;
 }
 
-export function useAnnonces(): { annonces: Annonce[]; recharger: () => void } {
-  const { donnees, recharger } = useRequete<Annonce[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useAnnonces(): { annonces: Annonce[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<Annonce[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("annonces")
       .select("id, message, segment, canaux, date_envoi, statut")
-      .order("cree_le", { ascending: false });
+      .order("cree_le", { ascending: false }));
     return (data ?? []).map((a) => ({
       id: a.id,
       message: a.message,
-      detail: `${a.segment} · ${a.date_envoi ? new Date(a.date_envoi).toLocaleDateString("fr-FR") : a.statut} · ${(a.canaux ?? []).join(" + ")}`,
+      segment: a.segment,
+      canaux: a.canaux ?? [],
+      date: a.date_envoi,
     }));
   });
-  return { annonces: donnees, recharger };
+  return { annonces: donnees, ...etat };
 }
 
+/** Consigne une annonce. Rien ne la diffuse encore : personne ne la reçoit. */
 export async function envoyerAnnonce(message: string, segment: string, canaux: string[]): Promise<{ erreur?: string }> {
   const { error } = await creerClientNavigateur().from("annonces").insert({
     message,
@@ -2415,31 +2422,23 @@ export function useDemandesConseiller(vue: VueConseiller): {
   demandes: DemandeConseiller[];
   nouvelles: number;
   emailNotification: string;
-  chargement: boolean;
-  recharger: () => void;
-} {
-  const { donnees, chargement, recharger } = useRequete<{
+} & EtatLecture {
+  const { donnees, ...etat } = useRequete<{
     demandes: DemandeConseiller[];
     nouvelles: number;
     emailNotification: string;
   }>(
     { demandes: [], nouvelles: 0, emailNotification: "" },
     async () => {
-      const reponse = await fetch(`/api/admin/conseiller?vue=${vue}`).catch(() => null);
-      if (!reponse || !reponse.ok) return { demandes: [], nouvelles: 0, emailNotification: "" };
-      return reponse
-        .json()
-        .catch(() => ({ demandes: [], nouvelles: 0, emailNotification: "" }));
+      const reponse = await fetch(`/api/admin/conseiller?vue=${vue}`);
+      if (!reponse.ok) throw new Error(`Lecture refusée (${reponse.status})`);
+      const file = await reponse.json();
+      deposerCompteur("conseiller", file.nouvelles);
+      return file;
     },
     [vue]
   );
-  return {
-    demandes: donnees.demandes,
-    nouvelles: donnees.nouvelles,
-    emailNotification: donnees.emailNotification,
-    chargement,
-    recharger,
-  };
+  return { ...donnees, ...etat };
 }
 
 /** Change l'adresse qui reçoit l'e-mail « nouvelle demande conseiller ». */
