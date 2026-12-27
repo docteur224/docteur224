@@ -162,7 +162,10 @@ export default function DemandesConseillerAdmin() {
           type="button"
           role="tab"
           aria-selected={vue === v.cle}
-          onClick={() => setVue(v.cle)}
+          onClick={() => {
+            setVue(v.cle);
+            pagi.setPage(0);
+          }}
           className={`rounded-full border-[1.5px] px-[15px] py-[8px] text-[12.5px] font-bold transition-colors ${
             vue === v.cle
               ? "border-teal bg-teal-soft text-blue"

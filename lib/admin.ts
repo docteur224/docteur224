@@ -2171,35 +2171,26 @@ export interface MoisCroissance {
 
 export function useCroissanceInscriptions(): { mois: MoisCroissance[] } & EtatLecture {
   const { donnees, ...etat } = useRequete<MoisCroissance[]>([], async () => {
-    const debut = new Date();
-    debut.setMonth(debut.getMonth() - 5, 1);
-    debut.setHours(0, 0, 0, 0);
-    const { data } = exiger(await creerClientNavigateur()
-      .from("utilisateurs")
-      .select("cree_le")
-      .gte("cree_le", debut.toISOString()));
+    const supabase = creerClientNavigateur();
+    const jour = new Date();
     // Pas MOIS_COURTS : juin et juillet s'y abrègent pareil, et se suivent ici.
     const noms = ["Jan.", "Fév.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
-    const mois: MoisCroissance[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i, 1);
-      mois.push({
-        mois: noms[d.getMonth()],
-        libelle: `${MOIS_LONGS[d.getMonth()]} ${d.getFullYear()}`,
-        total: 0,
-      });
-    }
-    for (const u of data ?? []) {
-      const d = new Date(u.cree_le);
-      const idx = mois.findIndex((m, i) => {
-        const ref = new Date();
-        ref.setMonth(ref.getMonth() - (5 - i), 1);
-        return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
-      });
-      if (idx >= 0) mois[idx].total++;
-    }
-    return mois;
+    // La base compte, mois par mois : lire les lignes plafonnait à 1000
+    // inscriptions pour les six mois réunis.
+    return Promise.all([5, 4, 3, 2, 1, 0].map(async (i): Promise<MoisCroissance> => {
+      const debut = new Date(jour.getFullYear(), jour.getMonth() - i, 1);
+      const suivant = new Date(jour.getFullYear(), jour.getMonth() - i + 1, 1);
+      const { count } = exiger(await supabase
+        .from("utilisateurs")
+        .select("id", { count: "exact", head: true })
+        .gte("cree_le", debut.toISOString())
+        .lt("cree_le", suivant.toISOString()));
+      return {
+        mois: noms[debut.getMonth()],
+        libelle: `${MOIS_LONGS[debut.getMonth()]} ${debut.getFullYear()}`,
+        total: count ?? 0,
+      };
+    }));
   });
   return { mois: donnees, ...etat };
 }

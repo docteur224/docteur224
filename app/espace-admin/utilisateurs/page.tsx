@@ -68,6 +68,10 @@ export default function UtilisateursAdmin() {
 
   const fermer = () => setFenetre(null);
 
+  // Une autre recherche ou un autre filtre se lit depuis le début de la liste.
+  const chercher = (valeur: string) => { setRecherche(valeur); setPage(0); };
+  const filtrer = (cle: typeof filtre) => { setFiltre(cle); setPage(0); };
+
   async function suspendre(compte: UtilisateurAdmin) {
     const res = await majStatutUtilisateur(compte.id, "suspendu");
     if (res.erreur) return res.erreur;
@@ -100,7 +104,7 @@ export default function UtilisateursAdmin() {
         titre="Utilisateurs"
         description={chargement || illisible ? "Comptes de la plateforme" : `${total.toLocaleString("fr-FR")} comptes au total`}
       >
-        <Recherche libelle="Rechercher un utilisateur" valeur={recherche} onChange={setRecherche} />
+        <Recherche libelle="Rechercher un utilisateur" valeur={recherche} onChange={chercher} />
       </EnTetePage>
 
       {total > utilisateurs.length && (
@@ -117,7 +121,7 @@ export default function UtilisateursAdmin() {
 
       <Carte corps={false}>
         <div className="vt-filtres">
-          <Segments libelle="Filtrer par rôle" options={FILTRES} valeur={filtre} onChange={setFiltre} />
+          <Segments libelle="Filtrer par rôle" options={FILTRES} valeur={filtre} onChange={filtrer} />
         </div>
         {illisible ? (
           <EtatErreur titre="Les comptes n’ont pas pu être lus" reessayer={recharger} />
@@ -125,7 +129,7 @@ export default function UtilisateursAdmin() {
           <EtatVide
             icone={Users} titre="Aucun compte ne correspond"
             action={(terme || filtre !== "tous") && (
-              <Bouton onClick={() => { setRecherche(""); setFiltre("tous"); }}>Afficher tous les comptes</Bouton>
+              <Bouton onClick={() => { chercher(""); filtrer("tous"); }}>Afficher tous les comptes</Bouton>
             )}
           >
             {terme ? `Aucun nom, e-mail ou téléphone ne contient « ${recherche.trim()} ».` : "Aucun compte n’a encore ce rôle."}

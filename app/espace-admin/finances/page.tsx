@@ -312,6 +312,21 @@ export default function FinancesAdmin() {
   const pagiAbonnements = usePagination(portefeuille, 25);
   const pagiFile = usePagination(paiements, 25);
 
+  // Une autre recherche ou un autre filtre se lit depuis le début de la liste.
+  const chercher = (valeur: string) => {
+    setRecherche(valeur);
+    pagiHistorique.setPage(0);
+    pagiAbonnements.setPage(0);
+  };
+  const filtrerPaiements = (statut: string) => {
+    setFiltrePaiement(statut);
+    pagiHistorique.setPage(0);
+  };
+  const filtrerAbonnements = (statut: string) => {
+    setFiltreAbonnement(statut);
+    pagiAbonnements.setPage(0);
+  };
+
   /** Ce qui a déjà été rendu sur CE versement — le serveur revérifie. */
   const dejaRembourse = (ligne: LigneFinance) =>
     lignes
@@ -384,7 +399,7 @@ export default function FinancesAdmin() {
       placeholder="Rechercher un nom, une référence…"
       aria-label="Rechercher"
       value={recherche}
-      onChange={(e) => setRecherche(e.target.value)}
+      onChange={(e) => chercher(e.target.value)}
     />
   );
 
@@ -493,7 +508,7 @@ export default function FinancesAdmin() {
 
           <div className="card2">
             <h4>Historique · {historique.length}</h4>
-            {filtres(FILTRES_PAIEMENT, filtrePaiement, setFiltrePaiement, (c) =>
+            {filtres(FILTRES_PAIEMENT, filtrePaiement, filtrerPaiements, (c) =>
               c === "tous" ? lignes.length : lignes.filter((l) => l.statut === c).length
             )}
             {pagiHistorique.tranche.map((l) => (
@@ -524,7 +539,7 @@ export default function FinancesAdmin() {
 
           <div className="card2">
             <h4>Abonnements · {portefeuille.length}</h4>
-            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, setFiltreAbonnement, (c) =>
+            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, filtrerAbonnements, (c) =>
               c === "tous" ? abonnements.length : abonnements.filter((a) => a.statut === c).length
             )}
             {pagiAbonnements.tranche.map((a) => (
@@ -659,7 +674,7 @@ export default function FinancesAdmin() {
               Historique des mouvements · {historique.length}
             </h3>
             {champRecherche}
-            {filtres(FILTRES_PAIEMENT, filtrePaiement, setFiltrePaiement, (c) =>
+            {filtres(FILTRES_PAIEMENT, filtrePaiement, filtrerPaiements, (c) =>
               c === "tous" ? lignes.length : lignes.filter((l) => l.statut === c).length
             )}
             {historique.length === 0 && (
@@ -741,7 +756,7 @@ export default function FinancesAdmin() {
               Abonnements · {portefeuille.length}
             </h3>
             {champRecherche}
-            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, setFiltreAbonnement, (c) =>
+            {filtres(FILTRES_ABONNEMENT, filtreAbonnement, filtrerAbonnements, (c) =>
               c === "tous" ? abonnements.length : abonnements.filter((a) => a.statut === c).length
             )}
             {portefeuille.length === 0 && (

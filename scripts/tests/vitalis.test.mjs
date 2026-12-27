@@ -91,3 +91,13 @@ test("les graduations d'un axe sont rondes et couvrent le maximum", () => {
     assert.ok(g.at(-1) >= max && g.length <= 5 && g.every(Number.isInteger), `${max} → ${g}`);
   }
 });
+
+test("chaque page du menu allume son onglet, jamais « Accueil » par défaut", () => {
+  const racine = fileURLToPath(new URL("../../", import.meta.url));
+  const menu = readFileSync(racine + "components/admin/menu-admin.ts", "utf8");
+  const barre = readFileSync(racine + "components/mobile/TabBarMobile.tsx", "utf8").replace(/\r\n/g, "\n");
+  const onglets = barre.slice(barre.indexOf("\n  admin: ["), barre.indexOf("\n};", barre.indexOf("\n  admin: [")));
+  const pages = [...menu.matchAll(/href: "(\/espace-admin\/[\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(pages.length >= 20, "le menu n'a pas été lu");
+  assert.deepEqual(pages.filter((p) => !onglets.includes(`"${p}"`)), []);
+});
