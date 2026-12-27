@@ -90,6 +90,8 @@ export interface EntreeFlottante {
   icone?: Icone;
   danger?: boolean;
   desactive?: boolean;
+  /** Sous le libellé, par exemple pourquoi l'entrée est désactivée. */
+  detail?: string;
   href?: string;
   action?: () => void;
 }
@@ -124,9 +126,14 @@ export function Menu({ libelle, entrees, entete, declencheur }: {
         <div ref={panneau} className="vt-menu">
           {entete}
           <div role="menu" aria-label={libelle} onKeyDown={auClavier}>
-            {entrees.map(({ libelle: nom, icone: Pictogramme, danger, desactive, href, action }) => {
+            {entrees.map(({ libelle: nom, icone: Pictogramme, danger, desactive, detail, href, action }) => {
               const commun = { role: "menuitem", tabIndex: -1, className: `vt-menu-entree${danger ? " vt-danger" : ""}` };
-              const contenu = <>{Pictogramme && <Pictogramme taille={16} trait={2} />}{nom}</>;
+              const contenu = (
+                <>
+                  {Pictogramme && <Pictogramme taille={16} trait={2} />}
+                  {detail ? <span>{nom}<span className="vt-meta vt-bloc">{detail}</span></span> : nom}
+                </>
+              );
               return href ? (
                 <Link key={nom} href={href} {...commun} onClick={() => fermer()}>{contenu}</Link>
               ) : (

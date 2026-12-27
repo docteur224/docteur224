@@ -95,9 +95,11 @@ const ICONE_MESSAGE: Record<Ton, Icone> = {
 };
 
 export function Message({
-  ton = "info", titre, action, annonce, children,
+  ton = "info", titre, action, annonce, compact, children,
 }: {
   ton?: Ton;
+  /** Précision courte à l'intérieur d'une ligne ou d'un champ. */
+  compact?: boolean;
   titre?: string;
   action?: ReactNode;
   /** À poser quand le message apparaît après une action : il est alors lu. */
@@ -106,8 +108,8 @@ export function Message({
 }) {
   const Pictogramme = ICONE_MESSAGE[ton];
   return (
-    <div className={`vt-message vt-ton-${ton}`} role={annonce ? (ton === "danger" ? "alert" : "status") : undefined}>
-      <Pictogramme />
+    <div className={`vt-message vt-ton-${ton}${compact ? " vt-message-compact" : ""}`} role={annonce ? (ton === "danger" ? "alert" : "status") : undefined}>
+      <Pictogramme taille={compact ? 14 : 20} />
       <div>
         {titre && <p className="vt-fort">{titre}</p>}
         {children}
@@ -122,8 +124,14 @@ export function Message({
 const initiales = (nom: string) =>
   nom.split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m.charAt(0)).join("").toUpperCase() || "?";
 
-export function Avatar({ nom }: { nom: string }) {
-  return <span className="vt-avatar" aria-hidden="true">{initiales(nom)}</span>;
+export function Avatar({ nom, photo }: { nom: string; photo?: string | null }) {
+  return (
+    <span className="vt-avatar" aria-hidden="true">
+      {/* Image déjà réduite à l'envoi (400 × 400) : next/image n'apporterait rien. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo ? <img src={photo} alt="" loading="lazy" /> : initiales(nom)}
+    </span>
+  );
 }
 
 export function Carte({

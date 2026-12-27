@@ -143,7 +143,10 @@ export function Fenetre({
           noValidate
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
-            if (!bloquee) onEnvoyer();
+            if (bloquee) return;
+            onEnvoyer();
+            // Envoi refusé par la saisie : le curseur va au premier champ à corriger.
+            requestAnimationFrame(() => dialogue.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
           }}
         >
           {contenu}

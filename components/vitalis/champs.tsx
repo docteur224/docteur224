@@ -4,7 +4,7 @@ import {
   useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode,
 } from "react";
 import { BoutonIcone } from "@/components/vitalis/base";
-import { ChevronDown, CircleX, Search, X } from "@/components/vitalis/icones";
+import { ChevronDown, CircleX, Search, X, type Icone } from "@/components/vitalis/icones";
 
 /*
  * Saisie, filtres et onglets.
@@ -15,6 +15,8 @@ import { ChevronDown, CircleX, Search, X } from "@/components/vitalis/icones";
  */
 
 interface Commun {
+  /** Seulement pour y amener le focus depuis la page. */
+  id?: string;
   libelle: string;
   aide?: ReactNode;
   /** Erreur connue de la page, par exemple au retour du serveur. */
@@ -22,8 +24,9 @@ interface Commun {
   valider?: (valeur: string) => string | null;
 }
 
-function Cadre({ libelle, aide, erreur, valider, requis, children }: Commun & {
+function Cadre({ id: impose, libelle, aide, erreur, valider, requis, compact, children }: Commun & {
   requis?: boolean;
+  compact?: boolean;
   children: (props: {
     id: string;
     "aria-invalid": boolean | undefined;
@@ -31,12 +34,13 @@ function Cadre({ libelle, aide, erreur, valider, requis, children }: Commun & {
     controler: (valeur: string) => void;
   }) => ReactNode;
 }) {
-  const id = useId();
+  const automatique = useId();
+  const id = impose ?? automatique;
   const [constat, setConstat] = useState<string | null>(null);
   const message = erreur ?? constat;
   return (
     <div className="vt-champ">
-      <label htmlFor={id}>{libelle}{!requis || <span aria-hidden="true"> *</span>}</label>
+      <label htmlFor={id} className={compact ? "vt-cache" : undefined}>{libelle}{!requis || <span aria-hidden="true"> *</span>}</label>
       {children({
         id,
         "aria-invalid": message ? true : undefined,
@@ -49,19 +53,31 @@ function Cadre({ libelle, aide, erreur, valider, requis, children }: Commun & {
   );
 }
 
-export function Champ({ libelle, aide, erreur, valider, onBlur, ...reste }: Commun & ComponentProps<"input">) {
+export function Champ({
+  id, libelle, aide, erreur, valider, onBlur, icone: Pictogramme, prefixe, suffixe, ...reste
+}: Commun & ComponentProps<"input"> & {
+  icone?: Icone;
+  /** Partie fixe de la valeur : indicatif, unité. */
+  prefixe?: string;
+  suffixe?: string;
+}) {
   return (
-    <Cadre {...{ libelle, aide, erreur, valider }} requis={reste.required}>
+    <Cadre {...{ id, libelle, aide, erreur, valider }} requis={reste.required}>
       {({ controler, ...props }) => (
-        <input className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }} />
+        <span className="vt-champ-ligne">
+          {Pictogramme && <Pictogramme taille={16} />}
+          {prefixe && <span className="vt-champ-fixe">{prefixe}</span>}
+          <input className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }} />
+          {suffixe && <span className="vt-champ-fixe">{suffixe}</span>}
+        </span>
       )}
     </Cadre>
   );
 }
 
-export function ZoneTexte({ libelle, aide, erreur, valider, onBlur, ...reste }: Commun & ComponentProps<"textarea">) {
+export function ZoneTexte({ id, libelle, aide, erreur, valider, onBlur, ...reste }: Commun & ComponentProps<"textarea">) {
   return (
-    <Cadre {...{ libelle, aide, erreur, valider }} requis={reste.required}>
+    <Cadre {...{ id, libelle, aide, erreur, valider }} requis={reste.required}>
       {({ controler, ...props }) => (
         <textarea className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }} />
       )}
@@ -69,9 +85,12 @@ export function ZoneTexte({ libelle, aide, erreur, valider, onBlur, ...reste }: 
   );
 }
 
-export function Liste({ libelle, aide, erreur, valider, onBlur, children, ...reste }: Commun & ComponentProps<"select">) {
+export function Liste({ id, libelle, aide, erreur, valider, onBlur, compacte, children, ...reste }: Commun & ComponentProps<"select"> & {
+  /** Dans une barre de filtres : la valeur parle d'elle-même, l'étiquette est seulement lue. */
+  compacte?: boolean;
+}) {
   return (
-    <Cadre {...{ libelle, aide, erreur, valider }} requis={reste.required}>
+    <Cadre {...{ id, libelle, aide, erreur, valider }} requis={reste.required} compact={compacte}>
       {({ controler, ...props }) => (
         <span className="vt-liste">
           <select className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }}>
@@ -112,6 +131,15 @@ export function Choix({ children, type = "checkbox", ...reste }: ComponentProps<
       <input type={type} {...reste} />
       <span>{children}</span>
     </label>
+  );
+}
+
+/** Valeur à choisir parmi quelques-unes affichées : jour, créneau, lieu, soin. */
+export function Valeur({ actif, className, children, ...reste }: ComponentProps<"button"> & { actif: boolean }) {
+  return (
+    <button type="button" aria-pressed={actif} className={`vt-valeur${className ? ` ${className}` : ""}`} {...reste}>
+      {children}
+    </button>
   );
 }
 

@@ -1,92 +1,67 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import AvatarMedecin from "@/components/site/AvatarMedecin";
-import { useDisponibilites } from "@/lib/disponibilites";
-import { HEURES_JOURNEE, statutCreneau } from "@/lib/donnees";
-import type { MedecinAvecPlages } from "@/lib/donnees";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  calculerAge,
-  capitaliser,
-  creneauPasse,
-  formatDateCourte,
-  formatDateLongue,
-  formatDateRelative,
+  Attente, Avatar, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, Statut,
+} from "@/components/vitalis/base";
+import { Champ, Choix, Liste, Valeur, ZoneTexte } from "@/components/vitalis/champs";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import {
+  Check, Clock, House, ListChecks, Phone, Plus, Search, Stethoscope,
+} from "@/components/vitalis/icones";
+import {
+  MOIS_COURTS, calculerAge, capitaliser, creneauPasse, depuisISO, formatDateCourte, formatDateLongue, formatDateRelative,
   prochainsJours,
 } from "@/lib/dates";
+import { useDisponibilites } from "@/lib/disponibilites";
+import { HEURES_JOURNEE, statutCreneau, type MedecinAvecPlages } from "@/lib/donnees";
 import { formatGNF, formatNote } from "@/lib/format";
 import {
-  chiffresTelephone,
-  formaterTelephoneGN,
-  telephoneGuineenValide,
-  versTelephoneInternational,
-} from "@/lib/telephone";
-import {
-  JOURS_DISPO,
-  LIBELLE_TYPE_FICHE,
-  LONGUEUR_RECHERCHE_MINI,
-  creerRdvCentreAppel,
-  resumeEnvoi,
-  useAnnuaireMedecins,
-  useCommunesDeLaVille,
-  useMedecinsFiltres,
-  useProchainesDispos,
-  useRdvRecents,
-  useRecherchePatients,
-  type DispoMedecin,
-  type EnvoiConfirmation,
-  type FichePatient,
+  JOURS_DISPO, LIBELLE_TYPE_FICHE, LONGUEUR_RECHERCHE_MINI, creerRdvCentreAppel, resumeEnvoi, tonEnvoi,
+  useAnnuaireMedecins, useCommunesDeLaVille, useMedecinsFiltres, useProchainesDispos, useRdvRecents,
+  useRecherchePatients, type DispoMedecin, type EnvoiConfirmation, type FichePatient,
 } from "@/lib/rdv-centre-appel";
+import { chiffresTelephone, formaterTelephoneGN, telephoneGuineenValide, versTelephoneInternational } from "@/lib/telephone";
 
 /*
- * « Prise de rendez-vous · centre d'appel » — l'écran que le bouton
- * « + RDV pour un patient » du tableau de bord admin appelait sans qu'il
- * existe (il pointait sur /espace-medecin/nouveau-rdv, que la garde de rôle
- * de MedecinShell referme aussitôt sur un administrateur).
+ * Prise de rendez-vous au téléphone, au nom d'un patient qui appelle.
  *
- * Il ne pouvait pas être le même écran que celui du praticien : celui-ci
- * réserve sur SON agenda, l'opérateur du centre d'appel doit d'abord trouver
- * l'appelant dans toute la plateforme, puis choisir le praticien. D'où quatre
- * temps, dans l'ordre où la conversation téléphonique se déroule :
+ * L'écran du praticien réserve sur SON agenda ; l'opérateur doit d'abord
+ * trouver l'appelant dans toute la plateforme, puis choisir le praticien.
+ * D'où quatre étapes, dans l'ordre de la conversation :
  *
- *   1 · Qui appelle ?      recherche unifiée (comptes, proches, fiches)
- *   2 · Quel praticien ?   annuaire filtrable, classé par « le plus tôt »
- *   3 · Quel créneau ?     agenda réel du praticien retenu
- *   4 · Pourquoi ?         soin de sa grille tarifaire, cabinet ou domicile
+ *   1. Qui appelle ?      recherche unifiée (comptes, proches, fiches)
+ *   2. Quel praticien ?   annuaire filtrable, classé par « le plus tôt »
+ *   3. Quel créneau ?     agenda réel du praticien retenu
+ *   4. Motif et lieu      soin de sa grille tarifaire, cabinet ou domicile
  *
- * La colonne de droite tient la « fiche d'appel » : elle se remplit au fur et
- * à mesure et fournit, une fois le rendez-vous posé, la phrase exacte à lire
- * à l'appelant. C'est ce que l'opérateur regarde, pas le formulaire.
+ * La fiche d'appel, à droite, se remplit au fur et à mesure ; une fois le
+ * rendez-vous posé, l'écran donne la phrase exacte à relire à l'appelant.
  *
- * Un seul rendu pour le web et le mobile — comme NouveauRdvDelegue, dont cet
- * écran est le pendant côté console. Les blocs se replient en une colonne
- * sous `lg`, aucun tableau n'est utilisé.
+ * Au clavier, chaque choix mène au titre de l'étape suivante (`allerA`).
  */
 
-const CHAMP =
-  "w-full rounded-[11px] border border-line bg-white px-[13px] py-2.5 text-[13.5px] outline-none focus:border-teal";
-const CARTE = "rounded-[16px] border border-line bg-white p-[18px]";
-const BTN_PRIMAIRE =
-  "rounded-[10px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-50";
-const BTN_LEGER =
-  "rounded-[10px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg pointer-coarse:py-[13px]";
+interface NouvelleFiche {
+  nom: string;
+  prenom: string;
+  telephone: string;
+}
 
-const initiales = (prenom: string, nom: string) =>
-  `${prenom.charAt(0)}${nom.charAt(0)}`.toUpperCase() || "?";
+/** « mardi 18 août à 09:30 » : la forme lue au téléphone. */
+const quandLisible = (dateISO: string, heure: string) => `${formatDateLongue(dateISO)} à ${heure}`;
+const nomMedecin = (m: MedecinAvecPlages) => `${m.civilite} ${m.prenom} ${m.nom}`;
+const pluriel = (n: number) => (n > 1 ? "s" : "");
 
-/** « mardi 18 août à 09:30 » — la forme lue au téléphone. */
-const quandLisible = (dateISO: string, heure: string) =>
-  `${formatDateLongue(dateISO)} à ${heure}`;
+/** Après le rendu : le bouton cliqué a souvent disparu avec son étape. */
+const allerA = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
 
 export default function PriseRdvCentreAppel() {
-  /* ----- 1 · l'appelant ----- */
+  /* ----- 1. L'appelant ----- */
   const [saisiePatient, setSaisiePatient] = useState("");
   const [recherchePatient, setRecherchePatient] = useState("");
-  const { fiches, chargement: chargementFiches, erreur: erreurRecherche } =
-    useRecherchePatients(recherchePatient);
+  const { fiches, chargement: chargementFiches, erreur: erreurRecherche } = useRecherchePatients(recherchePatient);
   const [patient, setPatient] = useState<FichePatient | null>(null);
-  const [nouveau, setNouveau] = useState({ nom: "", prenom: "", telephone: "" });
+  const [nouveau, setNouveau] = useState<NouvelleFiche | null>(null);
   const [creationOuverte, setCreationOuverte] = useState(false);
 
   // Frappe temporisée : une requête par caractère saturerait la base, et
@@ -96,8 +71,9 @@ export default function PriseRdvCentreAppel() {
     return () => clearTimeout(minuteur);
   }, [saisiePatient]);
 
-  /* ----- 2 · le praticien ----- */
-  const { medecins, chargement: chargementAnnuaire } = useAnnuaireMedecins();
+  /* ----- 2. Le praticien ----- */
+  const annuaire = useAnnuaireMedecins();
+  const { medecins } = annuaire;
   const [rechercheMedecin, setRechercheMedecin] = useState("");
   const [specialite, setSpecialite] = useState("");
   const [ville, setVille] = useState("");
@@ -107,73 +83,39 @@ export default function PriseRdvCentreAppel() {
   const [medecin, setMedecin] = useState<MedecinAvecPlages | null>(null);
 
   const idsMedecins = useMemo(() => medecins.map((m) => m.id), [medecins]);
-  const { dispos, recharger: rechargerDispos } = useProchainesDispos(idsMedecins);
+  const lectureDispos = useProchainesDispos(idsMedecins);
+  const { dispos } = lectureDispos;
   const communes = useCommunesDeLaVille(medecins, ville);
-  /*
-   * Changer de ville périme la commune retenue. On la neutralise AU RENDU
-   * plutôt que de la remettre à zéro dans un effet : le linter React interdit
-   * setState dans un effet, et une commune conservée en mémoire redevient
-   * valable si l'opérateur revient à la ville précédente.
-   */
+  // Changer de ville périme la commune retenue. Elle est neutralisée au rendu
+  // plutôt que remise à zéro dans un effet, que le linter React interdit.
   const communeActive = communes.some((c) => c.cle === commune) ? commune : "";
   const resultatsMedecins = useMedecinsFiltres(
     medecins,
-    {
-      recherche: rechercheMedecin,
-      specialite,
-      ville,
-      commune: communeActive,
-      domicile: domicileSeulement,
-    },
+    { recherche: rechercheMedecin, specialite, ville, commune: communeActive, domicile: domicileSeulement },
     dispos,
     tri
   );
+  const valeursDe = (lire: (m: MedecinAvecPlages) => string) =>
+    [...new Set(medecins.map(lire).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
 
-  const specialites = useMemo(
-    () => [...new Set(medecins.map((m) => m.specialite).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
-    [medecins]
-  );
-  const villes = useMemo(
-    () => [...new Set(medecins.map((m) => m.ville).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")),
-    [medecins]
-  );
-
-  /* ----- 3 et 4 · créneau, motif ----- */
+  /* ----- 3 et 4. Créneau, motif ----- */
   const [creneau, setCreneau] = useState<{ date: string; heure: string } | null>(null);
   const [lieu, setLieu] = useState<"cabinet" | "domicile">("cabinet");
   const [soin, setSoin] = useState("");
   const [precision, setPrecision] = useState("");
   const [adresse, setAdresse] = useState("");
 
-  /* ----- envoi ----- */
+  /* ----- Envoi ----- */
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState("");
-  const [confirme, setConfirme] = useState<{
-    patient: string;
-    medecin: string;
-    date: string;
-    heure: string;
-    lieu: "cabinet" | "domicile";
-    adresse: string;
-    motif: string;
-    montant: number | null;
-    envoi: EnvoiConfirmation | null;
-  } | null>(null);
-  const { rdvs: recents, recharger: rechargerRecents } = useRdvRecents();
+  const [confirme, setConfirme] = useState<RendezVousPose | null>(null);
+  const recents = useRdvRecents();
 
-  const telephoneNouveau = chiffresTelephone(nouveau.telephone);
-  const nouveauPret =
-    nouveau.nom.trim() !== "" &&
-    nouveau.prenom.trim() !== "" &&
-    telephoneGuineenValide(telephoneNouveau);
-  const patientPret = patient !== null || (creationOuverte && nouveauPret);
-  const nomPatient = patient
-    ? patient.nomComplet
-    : `${nouveau.prenom} ${nouveau.nom}`.trim() || "—";
+  const patientPret = patient !== null || nouveau !== null;
+  const nomPatient = patient?.nomComplet ?? (nouveau ? `${nouveau.prenom} ${nouveau.nom}`.trim() : null);
 
-  // Soins proposés au lieu retenu — « tous » vaut pour les deux. La grille
-  // tarifaire du praticien est la seule liste de ses actes (migration 0027) :
-  // proposer autre chose reviendrait à inventer une prestation.
+  // Soins proposés au lieu retenu ; « tous » vaut pour les deux. La grille
+  // tarifaire du praticien est la seule liste de ses actes (migration 0027).
   const soins = (medecin?.tarifs ?? []).filter((t) => t.lieu === lieu || t.lieu === "tous");
   const soinRetenu = soins.find((t) => t.libelle === soin) ?? null;
   // Trois cas distincts, qu'un `??` confondrait : aucun soin retenu → tarif de
@@ -182,13 +124,21 @@ export default function PriseRdvCentreAppel() {
 
   const adresseValide = lieu === "cabinet" || adresse.trim() !== "";
   const complet = patientPret && medecin !== null && creneau !== null && adresseValide;
+  const manque = !patientPret
+    ? "Identifiez d’abord l’appelant."
+    : !medecin
+      ? "Choisissez un praticien."
+      : !creneau
+        ? "Choisissez un créneau."
+        : !adresseValide
+          ? "Renseignez l’adresse de la visite."
+          : null;
 
   function nouvelAppel() {
     setSaisiePatient("");
     setRecherchePatient("");
     setPatient(null);
-    setNouveau({ nom: "", prenom: "", telephone: "" });
-    setCreationOuverte(false);
+    setNouveau(null);
     setMedecin(null);
     setCreneau(null);
     setLieu("cabinet");
@@ -197,6 +147,7 @@ export default function PriseRdvCentreAppel() {
     setAdresse("");
     setErreur("");
     setConfirme(null);
+    allerA("recherche-appelant");
   }
 
   function choisirMedecin(m: MedecinAvecPlages) {
@@ -207,6 +158,7 @@ export default function PriseRdvCentreAppel() {
     // « domicile » fait sur le précédent : le trigger de la base le refuserait.
     if (!m.visiteDomicile) setLieu("cabinet");
     setErreur("");
+    allerA("etape-3");
   }
 
   async function enregistrer() {
@@ -222,13 +174,8 @@ export default function PriseRdvCentreAppel() {
       lieu,
       adresseDomicile: adresse.trim(),
       patientCle: patient?.cle,
-      nouvelleFiche: patient
-        ? undefined
-        : {
-            nom: nouveau.nom.trim(),
-            prenom: nouveau.prenom.trim(),
-            telephone: versTelephoneInternational(telephoneNouveau),
-          },
+      nouvelleFiche:
+        patient || !nouveau ? undefined : { ...nouveau, telephone: versTelephoneInternational(nouveau.telephone) },
     });
     setEnCours(false);
     if (res.erreur) {
@@ -236,803 +183,502 @@ export default function PriseRdvCentreAppel() {
       return;
     }
     setConfirme({
-      patient: nomPatient,
-      medecin: `${medecin.civilite} ${medecin.prenom} ${medecin.nom}`,
-      date: creneau.date,
-      heure: creneau.heure,
+      patient: nomPatient ?? "—",
+      medecin: nomMedecin(medecin),
+      ...creneau,
       lieu,
       adresse: adresse.trim(),
       motif: motif || "Consultation",
       montant,
       envoi: res.envoi ?? null,
     });
-    rechargerDispos();
-    rechargerRecents();
+    lectureDispos.recharger();
+    recents.recharger();
+    allerA("rdv-enregistre");
   }
 
-  /* ===== Confirmation ===== */
-  if (confirme) {
-    return (
-      <div className="mx-auto max-w-[720px] px-[18px] py-8 md:px-0">
-        <div className="text-center">
-          <div className="mx-auto mb-5 grid h-[86px] w-[86px] place-items-center rounded-full bg-green-soft">
-            <span className="grid h-[62px] w-[62px] place-items-center rounded-full bg-green text-[30px] text-white">
-              ✓
-            </span>
-          </div>
-          <h2 className="text-[23px] font-extrabold tracking-[-0.4px]">
-            Rendez-vous enregistré
-          </h2>
-          <p className="mt-1.5 text-[13.5px] text-muted">
-            Le praticien voit le rendez-vous dans son agenda.
-          </p>
-          {/* Ce qui est VRAIMENT parti, canal par canal. En mode simulé, le
-              patient ne reçoit rien : le taire ferait raccrocher l'opérateur
-              en croyant le contraire. */}
-          {confirme.envoi && (
-            <p
-              className={`mx-auto mt-3 inline-flex max-w-[520px] items-start gap-2 rounded-xl px-[14px] py-2.5 text-left text-[12.5px] font-semibold leading-relaxed ${
-                confirme.envoi.canalTelephone || confirme.envoi.emailEnvoye
-                  ? confirme.envoi.simule
-                    ? "bg-amber-soft text-amber"
-                    : "bg-green-soft text-green"
-                  : "bg-red-soft text-red"
-              }`}
-            >
-              <span aria-hidden>
-                {confirme.envoi.canalTelephone || confirme.envoi.emailEnvoye
-                  ? confirme.envoi.simule
-                    ? "⚠️"
-                    : "📨"
-                  : "⚠️"}
-              </span>
-              <span>
-                {resumeEnvoi(confirme.envoi)}
-                {confirme.envoi.telephone && ` (${confirme.envoi.telephone}`}
-                {confirme.envoi.telephone && confirme.envoi.email && ` · ${confirme.envoi.email}`}
-                {confirme.envoi.telephone && ")"}
-              </span>
-            </p>
-          )}
-        </div>
+  if (confirme) return <RendezVousEnregistre rdv={confirme} onNouvelAppel={nouvelAppel} />;
 
-        {/* Ce que l'opérateur relit à l'appelant avant de raccrocher : c'est la
-            seule chose qui compte à cet instant, elle est donc mise en avant. */}
-        <div className="mt-6 rounded-[16px] border-[1.5px] border-teal bg-teal-soft p-5">
-          <div className="mb-2 text-[11.5px] font-extrabold uppercase tracking-wide text-blue">
-            📞 À relire à l’appelant
-          </div>
-          <p className="text-[15px] font-semibold leading-[1.7] text-blue">
-            « C’est noté&nbsp;: <b>{confirme.patient}</b> a rendez-vous avec{" "}
-            <b>{confirme.medecin}</b> le <b>{quandLisible(confirme.date, confirme.heure)}</b>
-            {confirme.lieu === "domicile" ? (
-              <>
-                , en <b>visite à domicile</b> au <b>{confirme.adresse}</b>
-              </>
-            ) : (
-              " au cabinet"
-            )}
-            . Motif&nbsp;: {confirme.motif}.
-            {confirme.montant !== null && confirme.montant > 0 && (
-              <>
-                {" "}
-                La consultation coûte <b>{formatGNF(confirme.montant)}</b>, à régler sur place.
-              </>
-            )}{" "}
-            La réservation, elle, est gratuite. »
-          </p>
-        </div>
+  const dispoDe = (m: MedecinAvecPlages) => (
+    <Disponibilite dispo={dispos.get(m.id)} chargement={lectureDispos.chargement} erreur={lectureDispos.erreur} />
+  );
 
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={nouvelAppel} className={BTN_PRIMAIRE}>
-            📞 Nouvel appel
-          </button>
-          <Link href="/espace-admin" className={BTN_LEGER}>
-            Retour au tableau de bord
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  /* ===== Formulaire ===== */
   return (
-    <div className="px-[18px] pb-6 pt-3 md:px-0 md:pt-0">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">
-            Prise de rendez-vous · centre d’appel
-          </h2>
-          <small className="text-[13px] text-muted">
-            Réserver au nom d’un patient qui appelle la plateforme
-          </small>
-        </div>
-        {/* Masqué sous md : la barre haute mobile porte déjà son propre
-            retour, deux flèches côte à côte ne servent à rien. */}
-        <Link href="/espace-admin" className={`${BTN_LEGER} hidden md:inline-block`}>
-          ← Tableau de bord
-        </Link>
-      </div>
+    <>
+      <EnTetePage titre="Prise de rendez-vous" description="Réserver au nom d’un patient qui appelle la plateforme">
+        <BoutonLien icone={ListChecks} href="/espace-admin/nouveau-rdv?vue=appels">Appels traités</BoutonLien>
+      </EnTetePage>
 
-      <div className="grid items-start gap-[18px] lg:grid-cols-[1fr_330px]">
-        <div className="grid gap-[18px]">
-          {/* ===== 1 · Qui appelle ? ===== */}
-          <section className={CARTE}>
-            <EnTeteEtape numero={1} titre="Qui appelle ?" fait={patientPret} />
-            <p className="mb-3 text-[12.5px] leading-relaxed text-muted">
-              Cherchez par <b>nom</b> ou par <b>numéro de téléphone</b> — comptes patients, proches
-              déclarés et fiches créées au cabinet sont interrogés ensemble.
-            </p>
-
+      <div className="vt-colonnes">
+        <div className="vt-pile">
+          <Etape numero={1} titre="Qui appelle ?" faite={patientPret}>
             {patient ? (
-              <FicheChoisie fiche={patient} onChanger={() => setPatient(null)} />
+              <LigneFiche fiche={patient} choisie>
+                <Bouton onClick={() => { setPatient(null); allerA("recherche-appelant"); }}>Changer</Bouton>
+              </LigneFiche>
+            ) : nouveau ? (
+              <div className="vt-ligne vt-ligne-choisie">
+                <Avatar nom={nomPatient!} />
+                <div className="vt-ligne-texte">
+                  <p className="vt-fort">{nomPatient}</p>
+                  <p className="vt-meta">Nouvelle fiche, +224 {formaterTelephoneGN(nouveau.telephone)}</p>
+                </div>
+                <div className="vt-ligne-suite">
+                  <Bouton niveau="tertiaire" onClick={() => { setNouveau(null); allerA("recherche-appelant"); }}>Annuler la création</Bouton>
+                  <Bouton onClick={() => setCreationOuverte(true)}>Modifier</Bouton>
+                </div>
+              </div>
             ) : (
               <>
-                <input
-                  className={CHAMP}
-                  placeholder="Ex. Mariama Camara, ou 622 00 00 00"
-                  value={saisiePatient}
-                  aria-label="Rechercher un patient"
-                  onChange={(e) => setSaisiePatient(e.target.value)}
-                />
-                {erreurRecherche && (
-                  <p role="alert" className="mt-2 text-[12px] font-semibold text-red">
-                    {erreurRecherche}
-                  </p>
-                )}
-                {chargementFiches && (
-                  <p className="mt-2 text-[12.5px] text-muted">Recherche…</p>
-                )}
-                {!chargementFiches &&
-                  recherchePatient.length >= LONGUEUR_RECHERCHE_MINI &&
-                  fiches.length === 0 && (
-                    <p className="mt-2 text-[12.5px] text-muted">
-                      Personne de ce nom sur la plateforme — créez une fiche ci-dessous.
+                <div className="vt-carte-corps vt-recherche-patient">
+                  <Champ
+                    id="recherche-appelant" libelle="Nom ou numéro de téléphone" icone={Search} type="search" autoComplete="off"
+                    placeholder="Exemple : 622 00 00 00" value={saisiePatient} erreur={erreurRecherche || null}
+                    aide="Comptes patients, proches déclarés et fiches créées au cabinet."
+                    onChange={(e) => setSaisiePatient(e.target.value)}
+                  />
+                  <Bouton icone={Plus} onClick={() => setCreationOuverte(true)}>Créer une fiche patient</Bouton>
+                </div>
+                <div aria-live="polite">
+                  {chargementFiches && <div className="vt-ligne"><Attente largeur="60%" /></div>}
+                  {!chargementFiches && !erreurRecherche && recherchePatient.length >= LONGUEUR_RECHERCHE_MINI && fiches.length === 0 && (
+                    <p className="vt-ligne vt-meta">Personne de ce nom sur la plateforme. Créez une fiche patient.</p>
+                  )}
+                </div>
+                {fiches.map((f) => (
+                  <LigneFiche key={f.cle} fiche={f}>
+                    <Bouton
+                      aria-label={`Choisir ${f.nomComplet}`}
+                      onClick={() => { setPatient(f); allerA(medecin ? "etape-3" : "etape-2"); }}
+                    >
+                      Choisir
+                    </Bouton>
+                  </LigneFiche>
+                ))}
+              </>
+            )}
+          </Etape>
+
+          <Etape numero={2} titre="Quel praticien ?" faite={medecin !== null}>
+            {medecin ? (
+              <LigneMedecin medecin={medecin} dispo={dispoDe(medecin)} choisi>
+                <Bouton onClick={() => { setMedecin(null); setCreneau(null); allerA("etape-2"); }}>Changer</Bouton>
+              </LigneMedecin>
+            ) : (
+              <>
+                <div className="vt-carte-corps vt-pile">
+                  <div className="vt-grille">
+                    <Champ
+                      libelle="Praticien" icone={Search} type="search" placeholder="Nom" value={rechercheMedecin}
+                      onChange={(e) => setRechercheMedecin(e.target.value)}
+                    />
+                    <Liste libelle="Spécialité" value={specialite} onChange={(e) => setSpecialite(e.target.value)}>
+                      <option value="">Toutes</option>
+                      {valeursDe((m) => m.specialite).map((s) => <option key={s} value={s}>{s}</option>)}
+                    </Liste>
+                    <Liste libelle="Ville" value={ville} onChange={(e) => setVille(e.target.value)}>
+                      <option value="">Toutes</option>
+                      {valeursDe((m) => m.ville).map((v) => <option key={v} value={v}>{v}</option>)}
+                    </Liste>
+                    {/* Sans ville, la liste n'aurait aucun sens : les mêmes noms
+                        de quartier se répètent d'une ville à l'autre. */}
+                    <Liste
+                      libelle="Commune" value={communeActive} disabled={!ville || communes.length === 0}
+                      onChange={(e) => setCommune(e.target.value)}
+                    >
+                      <option value="">
+                        {!ville ? "Choisissez une ville" : communes.length === 0 ? "Aucune commune renseignée" : "Toutes"}
+                      </option>
+                      {communes.map((c) => <option key={c.cle} value={c.cle}>{c.libelle} ({c.nb})</option>)}
+                    </Liste>
+                    <Liste libelle="Trier par" value={tri} onChange={(e) => setTri(e.target.value === "note" ? "note" : "plus_tot")}>
+                      <option value="plus_tot">Disponible le plus tôt</option>
+                      <option value="note">Mieux notés</option>
+                    </Liste>
+                    <div className="vt-case-alignee">
+                      <Choix checked={domicileSeulement} onChange={(e) => setDomicileSeulement(e.target.checked)}>
+                        Se déplace à domicile
+                      </Choix>
+                    </div>
+                  </div>
+                  {!annuaire.chargement && !annuaire.erreur && (
+                    <p className="vt-meta" aria-live="polite">
+                      {resultatsMedecins.length} praticien{pluriel(resultatsMedecins.length)}. Disponibilités calculées
+                      sur {JOURS_DISPO} jours.
                     </p>
                   )}
-                <div className="mt-2 grid gap-2">
-                  {fiches.map((f) => (
-                    <LigneFiche key={f.cle} fiche={f} onChoisir={() => setPatient(f)} />
-                  ))}
                 </div>
-
-                <div className="my-3 flex items-center gap-3 text-[11.5px] font-semibold text-muted">
-                  <span className="h-px flex-1 bg-line" />
-                  ou nouveau patient
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-
-                {creationOuverte ? (
-                  <div className="rounded-[13px] border-[1.5px] border-line bg-card p-[14px]">
-                    <p className="mb-3 flex items-start gap-2 text-[12px] font-semibold leading-relaxed text-blue">
-                      <span aria-hidden>ℹ️</span>
-                      <span>
-                        Le patient <b>n’a pas besoin de compte</b> : une fiche minimale suffit, il
-                        pourra la réclamer plus tard.
-                      </span>
-                    </p>
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      <label className="block">
-                        <span className="mb-1 block text-[12px] font-bold">Nom *</span>
-                        <input
-                          className={CHAMP}
-                          value={nouveau.nom}
-                          onChange={(e) => setNouveau({ ...nouveau, nom: e.target.value })}
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 block text-[12px] font-bold">Prénom *</span>
-                        <input
-                          className={CHAMP}
-                          value={nouveau.prenom}
-                          onChange={(e) => setNouveau({ ...nouveau, prenom: e.target.value })}
-                        />
-                      </label>
-                    </div>
-                    <div className="mt-2.5">
-                      <span className="mb-1 block text-[12px] font-bold">Téléphone *</span>
-                      <div className="flex gap-2">
-                        <span className="flex flex-none items-center rounded-[11px] border border-line bg-card px-[13px] text-[13px] font-bold">
-                          🇬🇳 +224
-                        </span>
-                        <input
-                          className={CHAMP}
-                          placeholder="6XX XX XX XX"
-                          inputMode="numeric"
-                          aria-label="Téléphone du nouveau patient"
-                          value={formaterTelephoneGN(telephoneNouveau)}
-                          onChange={(e) =>
-                            setNouveau({ ...nouveau, telephone: chiffresTelephone(e.target.value) })
-                          }
-                        />
-                      </div>
-                      {telephoneNouveau.length > 0 && !telephoneGuineenValide(telephoneNouveau) && (
-                        <p role="alert" className="mt-1.5 text-[11.5px] font-semibold text-red">
-                          Le numéro doit comporter 9 chiffres et commencer par 6.
-                        </p>
-                      )}
-                      <p className="mt-1.5 text-[11.5px] text-muted">
-                        C’est sur ce numéro que part la confirmation par SMS.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={`${BTN_LEGER} mt-3`}
-                      onClick={() => {
-                        setCreationOuverte(false);
-                        setNouveau({ nom: "", prenom: "", telephone: "" });
-                      }}
-                    >
-                      Annuler la création
-                    </button>
+                {annuaire.erreur ? (
+                  <EtatErreur titre="L’annuaire n’a pas pu être lu" reessayer={annuaire.recharger} />
+                ) : annuaire.chargement ? (
+                  [0, 1, 2].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={32} /></div>)
+                ) : resultatsMedecins.length === 0 ? (
+                  <EtatVide icone={Stethoscope} titre="Aucun praticien ne correspond à ces critères">
+                    Élargissez la ville ou la spécialité.
+                  </EtatVide>
+                ) : (
+                  <div className="vt-lignes-hautes">
+                    {resultatsMedecins.map((m) => (
+                      <LigneMedecin key={m.id} medecin={m} dispo={dispoDe(m)}>
+                        <Bouton aria-label={`Choisir ${nomMedecin(m)}`} onClick={() => choisirMedecin(m)}>Choisir</Bouton>
+                      </LigneMedecin>
+                    ))}
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    className={BTN_LEGER}
-                    onClick={() => setCreationOuverte(true)}
-                  >
-                    + Créer une fiche patient
-                  </button>
                 )}
               </>
             )}
-          </section>
+          </Etape>
 
-          {/* ===== 2 · Quel praticien ? ===== */}
-          <section className={CARTE}>
-            <EnTeteEtape numero={2} titre="Quel praticien ?" fait={medecin !== null} />
-            {medecin ? (
-              <MedecinChoisi
-                medecin={medecin}
-                dispo={dispos.get(medecin.id)}
-                onChanger={() => {
-                  setMedecin(null);
-                  setCreneau(null);
-                }}
-              />
-            ) : (
-              <>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <input
-                    className={CHAMP}
-                    placeholder="Nom du praticien…"
-                    aria-label="Rechercher un praticien"
-                    value={rechercheMedecin}
-                    onChange={(e) => setRechercheMedecin(e.target.value)}
-                  />
-                  <select
-                    className={CHAMP}
-                    aria-label="Spécialité"
-                    value={specialite}
-                    onChange={(e) => setSpecialite(e.target.value)}
-                  >
-                    <option value="">Toutes les spécialités</option>
-                    {specialites.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className={CHAMP}
-                    aria-label="Ville"
-                    value={ville}
-                    onChange={(e) => setVille(e.target.value)}
-                  >
-                    <option value="">Toutes les villes</option>
-                    {villes.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                  {/* La commune dépend de la ville : sans ville choisie, la
-                      liste n'aurait aucun sens (les mêmes noms de quartier se
-                      répètent d'une ville à l'autre). Le compte de praticiens
-                      est affiché pour que l'opérateur voie tout de suite où il
-                      a le choix. */}
-                  <select
-                    className={CHAMP}
-                    aria-label="Commune"
-                    value={communeActive}
-                    disabled={!ville || communes.length === 0}
-                    onChange={(e) => setCommune(e.target.value)}
-                  >
-                    <option value="">
-                      {!ville
-                        ? "Commune — choisissez d’abord une ville"
-                        : communes.length === 0
-                          ? "Aucune commune renseignée ici"
-                          : "Toutes les communes"}
-                    </option>
-                    {communes.map((c) => (
-                      <option key={c.cle} value={c.cle}>
-                        {c.libelle} ({c.nb})
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className={CHAMP}
-                    aria-label="Classement"
-                    value={tri}
-                    onChange={(e) => setTri(e.target.value === "note" ? "note" : "plus_tot")}
-                  >
-                    <option value="plus_tot">Disponible le plus tôt</option>
-                    <option value="note">Mieux notés</option>
-                  </select>
-                </div>
-                <label className="mt-2.5 flex items-center gap-2 text-[12.5px] font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={domicileSeulement}
-                    onChange={(e) => setDomicileSeulement(e.target.checked)}
-                  />
-                  🏠 Se déplace à domicile
-                </label>
-
-                {chargementAnnuaire ? (
-                  <p className="mt-3 text-[12.5px] text-muted">Chargement de l’annuaire…</p>
-                ) : (
-                  <>
-                    <p className="mt-3 text-[11.5px] font-semibold text-muted">
-                      {resultatsMedecins.length} praticien
-                      {resultatsMedecins.length > 1 ? "s" : ""} · disponibilités calculées sur{" "}
-                      {JOURS_DISPO} jours
-                    </p>
-                    <div className="mt-2 grid max-h-[420px] gap-2 overflow-y-auto pr-1">
-                      {resultatsMedecins.map((m) => (
-                        <LigneMedecin
-                          key={m.id}
-                          medecin={m}
-                          dispo={dispos.get(m.id)}
-                          onChoisir={() => choisirMedecin(m)}
-                        />
-                      ))}
-                      {resultatsMedecins.length === 0 && (
-                        <p className="text-[12.5px] text-muted">
-                          Aucun praticien ne correspond à ces critères.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </>
-            )}
-          </section>
-
-          {/* ===== 3 · Quel créneau ? ===== */}
           {medecin && (
-            <section className={CARTE}>
-              <EnTeteEtape numero={3} titre="Quel créneau ?" fait={creneau !== null} />
-              <ChoixCreneau
-                medecin={medecin}
-                choisi={creneau}
-                dispo={dispos.get(medecin.id)}
-                onChoisir={(date, heure) => {
-                  setCreneau({ date, heure });
-                  setErreur("");
-                }}
-              />
-            </section>
+            <Etape numero={3} titre="Quel créneau ?" faite={creneau !== null}>
+              <div className="vt-carte-corps">
+                <ChoixCreneau
+                  medecin={medecin} choisi={creneau} dispo={dispos.get(medecin.id)}
+                  onChoisir={(date, heure) => { setCreneau({ date, heure }); setErreur(""); }}
+                />
+              </div>
+            </Etape>
           )}
 
-          {/* ===== 4 · Motif et lieu ===== */}
           {medecin && creneau && (
-            <section className={CARTE}>
-              <EnTeteEtape numero={4} titre="Motif et lieu" fait />
-              {medecin.visiteDomicile ? (
-                <div className="mb-3 grid gap-2 sm:grid-cols-2">
-                  {(["cabinet", "domicile"] as const).map((valeur) => (
-                    <button
-                      key={valeur}
-                      type="button"
-                      aria-pressed={lieu === valeur}
-                      onClick={() => {
-                        setLieu(valeur);
-                        setSoin("");
-                      }}
-                      className={`rounded-[13px] border-[1.5px] px-[14px] py-3 text-left text-[13px] font-bold transition-colors ${
-                        lieu === valeur ? "border-teal bg-teal-soft text-blue" : "border-line bg-white"
-                      }`}
-                    >
-                      {valeur === "cabinet" ? "🏥 Au cabinet" : "🏠 À domicile"}
-                      <small className="mt-0.5 block text-[11.5px] font-semibold text-muted">
-                        {valeur === "cabinet"
-                          ? [medecin.quartier, medecin.commune, medecin.ville]
-                              .filter(Boolean)
-                              .join(" · ") || "Adresse du praticien"
-                          : medecin.zoneDomicile || "Zone de déplacement non précisée"}
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="mb-3 text-[12.5px] text-muted">
-                  🏥 Consultation au cabinet — ce praticien ne se déplace pas à domicile.
-                </p>
-              )}
-
-              {lieu === "domicile" && (
-                <label className="mb-3 block">
-                  <span className="mb-1 block text-[12px] font-bold">Adresse de la visite *</span>
-                  <input
-                    className={CHAMP}
-                    placeholder="Quartier, repère, indications d’accès…"
-                    value={adresse}
-                    onChange={(e) => setAdresse(e.target.value)}
+            <Etape numero={4} titre="Motif et lieu" faite={adresseValide}>
+              <div className="vt-carte-corps vt-pile">
+                {medecin.visiteDomicile ? (
+                  <div className="vt-grille" role="group" aria-label="Lieu de la consultation">
+                    {(["cabinet", "domicile"] as const).map((l) => (
+                      <Valeur key={l} actif={lieu === l} onClick={() => { setLieu(l); setSoin(""); }}>
+                        {l === "cabinet" ? "Au cabinet" : "À domicile"}
+                        <small className="vt-bloc">
+                          {l === "cabinet"
+                            ? [medecin.quartier, medecin.commune, medecin.ville].filter(Boolean).join(", ") || "Adresse du praticien"
+                            : medecin.zoneDomicile || "Zone de déplacement non précisée"}
+                        </small>
+                      </Valeur>
+                    ))}
+                  </div>
+                ) : (
+                  <Message compact>Consultation au cabinet : ce praticien ne se déplace pas à domicile.</Message>
+                )}
+                {lieu === "domicile" && (
+                  <Champ
+                    libelle="Adresse de la visite" required placeholder="Quartier, repère, indications d’accès"
+                    aide="Demandez un repère à l’appelant : le praticien s’y rend sans autre indication."
+                    valider={(v) => (v.trim() ? null : "Indiquez où se rendre. Exemple : Kipé, face à la pharmacie.")}
+                    value={adresse} onChange={(e) => setAdresse(e.target.value)}
                   />
-                  <span className="mt-1.5 block text-[11.5px] text-muted">
-                    Demandez un repère à l’appelant : le praticien s’y rend sans autre indication.
-                  </span>
-                </label>
-              )}
-
-              <span className="mb-1.5 block text-[12px] font-bold">Motif de la consultation</span>
-              {soins.length === 0 ? (
-                <p className="text-[12.5px] text-muted">
-                  Ce praticien n’a pas encore publié de grille tarifaire pour ce lieu — précisez le
-                  motif en clair ci-dessous.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {soins.map((t) => (
-                    <button
-                      key={t.libelle}
-                      type="button"
-                      aria-pressed={soin === t.libelle}
-                      onClick={() => setSoin(soin === t.libelle ? "" : t.libelle)}
-                      className={`rounded-[10px] border-[1.5px] px-3 py-2 text-[12.5px] font-bold transition-colors ${
-                        soin === t.libelle
-                          ? "border-teal bg-teal-soft text-blue"
-                          : "border-line bg-white"
-                      }`}
-                    >
-                      {t.libelle}
-                      <span className="ml-1.5 font-semibold text-muted">
-                        {t.montant === null ? "sur demande" : formatGNF(t.montant)}
-                      </span>
-                    </button>
-                  ))}
+                )}
+                <div role="group" aria-labelledby="motif-consultation">
+                  <p id="motif-consultation" className="vt-legende">Motif de la consultation</p>
+                  {soins.length === 0 ? (
+                    <p className="vt-meta">
+                      Ce praticien n’a pas encore publié de grille tarifaire pour ce lieu. Précisez le motif en clair ci-dessous.
+                    </p>
+                  ) : (
+                    <div className="vt-valeurs vt-bloc-suivant">
+                      {soins.map((t) => (
+                        <Valeur key={t.libelle} actif={soin === t.libelle} onClick={() => setSoin(soin === t.libelle ? "" : t.libelle)}>
+                          {t.libelle} <small>{t.montant === null ? "sur demande" : formatGNF(t.montant)}</small>
+                        </Valeur>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-
-              <label className="mt-3 block">
-                <span className="mb-1 block text-[12px] font-bold">Précisions (facultatif)</span>
-                <textarea
-                  rows={2}
-                  className="w-full resize-none rounded-xl border border-line bg-white p-[13px] text-[13.5px] outline-none focus:border-teal"
+                <ZoneTexte
+                  libelle="Précisions (facultatif)" rows={2} value={precision} onChange={(e) => setPrecision(e.target.value)}
                   placeholder="Ce que dit l’appelant : fièvre depuis 3 jours, suivi de grossesse…"
-                  value={precision}
-                  onChange={(e) => setPrecision(e.target.value)}
                 />
-              </label>
-            </section>
+              </div>
+            </Etape>
           )}
         </div>
 
-        {/* ===== Fiche d'appel ===== */}
-        <aside className="grid gap-[18px] lg:sticky lg:top-[26px]">
-          <div className={CARTE}>
-            <h3 className="mb-1 text-[15px] font-extrabold">Fiche d’appel</h3>
-            <p className="mb-3 text-[11.5px] text-muted">
-              Réservation gratuite · consultation réglée sur place
-            </p>
-            <Recap libelle="Patient" valeur={patientPret ? nomPatient : null} />
-            <Recap
-              libelle="Praticien"
-              valeur={medecin ? `${medecin.civilite} ${medecin.prenom} ${medecin.nom}` : null}
-              detail={medecin ? `${medecin.specialite} · ${medecin.ville}` : ""}
-            />
-            <Recap
-              libelle="Rendez-vous"
-              valeur={creneau ? capitaliser(quandLisible(creneau.date, creneau.heure)) : null}
-            />
-            <Recap
-              libelle="Lieu"
-              valeur={
-                medecin
-                  ? lieu === "domicile"
-                    ? `À domicile${adresse.trim() ? ` · ${adresse.trim()}` : ""}`
-                    : "Au cabinet"
-                  : null
-              }
-            />
-            <Recap
-              libelle="Motif"
-              valeur={
-                soinRetenu?.libelle ||
-                (precision.trim() ? precision.trim() : null) ||
-                (creneau ? "Consultation" : null)
-              }
-              detail={
-                montant !== null && montant > 0 && creneau
-                  ? `${formatGNF(montant)} à régler sur place`
-                  : ""
-              }
-            />
-
-            {erreur && (
-              <p
-                role="alert"
-                className="mt-3 rounded-xl border border-red-line bg-red-soft px-3 py-2.5 text-[12.5px] font-bold text-red"
+        <aside className="vt-pile">
+          <Carte titre="Fiche d’appel" description="Réservation gratuite, consultation réglée sur place">
+            <dl className="vt-recap">
+              <Recap libelle="Patient" valeur={nomPatient} />
+              <Recap
+                libelle="Praticien" valeur={medecin && nomMedecin(medecin)}
+                detail={medecin && [medecin.specialite, medecin.ville].filter(Boolean).join(", ")}
+              />
+              <Recap libelle="Rendez-vous" valeur={creneau && capitaliser(quandLisible(creneau.date, creneau.heure))} />
+              <Recap
+                libelle="Lieu" valeur={medecin && (lieu === "domicile" ? "À domicile" : "Au cabinet")}
+                detail={lieu === "domicile" ? adresse.trim() : null}
+              />
+              <Recap
+                libelle="Motif" valeur={soinRetenu?.libelle || precision.trim() || (creneau ? "Consultation" : null)}
+                detail={montant !== null && montant > 0 && creneau ? `${formatGNF(montant)} à régler sur place` : null}
+              />
+            </dl>
+            <div className="vt-pile vt-bloc-suivant">
+              {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+              <Bouton
+                niveau="principal" icone={Check} disabled={!complet} enCours={enCours} aria-describedby="fiche-manque"
+                onClick={enregistrer}
               >
-                ⚠️ {erreur}
+                {enCours ? "Enregistrement…" : "Enregistrer le rendez-vous"}
+              </Bouton>
+              <p id="fiche-manque" className="vt-meta">
+                {manque && <><b className="vt-fort">{manque}</b> </>}
+                Le rendez-vous est tracé « pris par l’administration, téléphone » et inscrit au journal d’audit.
               </p>
-            )}
-
-            <button
-              type="button"
-              onClick={enregistrer}
-              disabled={!complet || enCours}
-              className="mt-3 w-full rounded-[11px] bg-green px-[18px] py-3 text-[13.5px] font-bold text-white transition-colors hover:bg-green disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {enCours ? "Enregistrement…" : "✅ Enregistrer le rendez-vous"}
-            </button>
-            {!complet && (
-              <p className="mt-2 text-center text-[11.5px] text-muted">
-                {!patientPret
-                  ? "Identifiez d’abord l’appelant."
-                  : !medecin
-                    ? "Choisissez un praticien."
-                    : !creneau
-                      ? "Choisissez un créneau."
-                      : "Renseignez l’adresse de la visite."}
-              </p>
-            )}
-            <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
-              Le rendez-vous est tracé <b>« pris par l’administration · téléphone »</b> et inscrit
-              au journal d’audit.
-            </p>
-          </div>
-
-          <div className={CARTE}>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-[15px] font-extrabold">Derniers appels traités</h3>
-              <Link
-                href="/espace-admin/nouveau-rdv?vue=appels"
-                className="text-[11.5px] font-bold text-blue underline"
-              >
-                Tout voir
-              </Link>
             </div>
-            {recents.length === 0 ? (
-              <p className="text-[12.5px] text-muted">
-                Aucun rendez-vous encore pris depuis la console.
-              </p>
-            ) : (
-              <div className="grid gap-2">
-                {recents.map((r) => (
-                  <div key={r.id} className="rounded-[11px] bg-card px-3 py-2.5">
-                    <b className="block text-[12.5px]">{r.patient}</b>
-                    <small className="block text-[11.5px] text-muted">
-                      {r.medecin} · {formatDateRelative(r.date)} {r.heure}
-                    </small>
-                    <small className="block text-[11px] text-muted">
-                      Par {r.prisPar || "un administrateur"}
-                      {r.statut === "annule" ? " · annulé" : ""}
-                    </small>
-                  </div>
-                ))}
+          </Carte>
+
+          <Carte titre="Derniers appels traités" corps={false}>
+            {recents.erreur ? (
+              <div className="vt-carte-corps">
+                <Message ton="danger" action={<Bouton petit onClick={recents.recharger}>Réessayer</Bouton>}>Liste non lue.</Message>
               </div>
+            ) : recents.chargement ? (
+              <div className="vt-ligne"><Attente hauteur={32} /></div>
+            ) : recents.rdvs.length === 0 ? (
+              <p className="vt-ligne vt-meta">Aucun rendez-vous encore pris depuis la console.</p>
+            ) : (
+              recents.rdvs.map((r) => (
+                <div key={r.id} className="vt-ligne">
+                  <div className="vt-ligne-texte">
+                    <p className="vt-fort">{r.patient}</p>
+                    <p className="vt-meta">{r.medecin}, {formatDateRelative(r.date)} {r.heure}</p>
+                    <p className="vt-meta">Par {r.prisPar || "un administrateur"}{r.statut === "annule" ? ", annulé" : ""}</p>
+                  </div>
+                </div>
+              ))
             )}
-          </div>
+            <div className="vt-ligne">
+              <BoutonLien niveau="tertiaire" petit href="/espace-admin/nouveau-rdv?vue=appels">Tout voir</BoutonLien>
+            </div>
+          </Carte>
         </aside>
       </div>
-    </div>
-  );
-}
 
-/* ===== Sous-composants ===== */
-
-function EnTeteEtape({ numero, titre, fait }: { numero: number; titre: string; fait: boolean }) {
-  return (
-    <div className="mb-3 flex items-center gap-2.5">
-      <span
-        aria-hidden
-        className={`grid h-7 w-7 flex-none place-items-center rounded-full text-[12.5px] font-extrabold ${
-          fait ? "bg-green text-white" : "bg-teal-soft text-blue"
-        }`}
-      >
-        {fait ? "✓" : numero}
-      </span>
-      <h3 className="text-[15px] font-extrabold">{titre}</h3>
-    </div>
-  );
-}
-
-function Recap({
-  libelle,
-  valeur,
-  detail = "",
-}: {
-  libelle: string;
-  valeur: string | null;
-  detail?: string;
-}) {
-  return (
-    <div className="border-b border-line py-2 last:border-b-0">
-      <small className="block text-[11px] font-bold uppercase tracking-wide text-muted">
-        {libelle}
-      </small>
-      {valeur ? (
-        <>
-          <b className="block text-[13px]">{valeur}</b>
-          {detail && <small className="block text-[11.5px] text-muted">{detail}</small>}
-        </>
-      ) : (
-        <span className="text-[13px] text-muted">—</span>
+      {creationOuverte && (
+        <CreationFiche
+          depart={nouveau ?? { nom: "", prenom: "", telephone: "" }}
+          onValider={(fiche) => {
+            setNouveau(fiche);
+            setCreationOuverte(false);
+            if (!medecin) allerA("etape-2");
+          }}
+          onFermer={() => setCreationOuverte(false)}
+        />
       )}
+    </>
+  );
+}
+
+/* ===== Rendez-vous posé ===== */
+
+interface RendezVousPose {
+  patient: string;
+  medecin: string;
+  date: string;
+  heure: string;
+  lieu: "cabinet" | "domicile";
+  adresse: string;
+  motif: string;
+  montant: number | null;
+  envoi: EnvoiConfirmation | null;
+}
+
+function RendezVousEnregistre({ rdv, onNouvelAppel }: { rdv: RendezVousPose; onNouvelAppel: () => void }) {
+  const { envoi } = rdv;
+  const destinataires = envoi?.telephone ? [envoi.telephone, envoi.email].filter(Boolean).join(", ") : "";
+  return (
+    <>
+      <EnTetePage titre="Rendez-vous enregistré" description="Le praticien voit le rendez-vous dans son agenda.">
+        <BoutonLien href="/espace-admin">Retour au tableau de bord</BoutonLien>
+        <Bouton niveau="principal" icone={Phone} onClick={onNouvelAppel}>Nouvel appel</Bouton>
+      </EnTetePage>
+      {/* Ce qui est VRAIMENT parti, canal par canal. En mode simulé, le patient
+          ne reçoit rien : le taire ferait raccrocher l'opérateur en croyant le
+          contraire. */}
+      {envoi && (
+        <Message ton={tonEnvoi(envoi)} annonce>
+          {resumeEnvoi(envoi)}{destinataires && ` (${destinataires})`}
+        </Message>
+      )}
+      {/* Ce que l'opérateur relit avant de raccrocher : la seule chose qui
+          compte à cet instant. */}
+      <section className="vt-carte vt-a-relire">
+        <h2 id="rdv-enregistre" tabIndex={-1} className="vt-fort"><Phone taille={16} trait={2} />À relire à l’appelant</h2>
+        <p>
+          « C’est noté&nbsp;: <b>{rdv.patient}</b> a rendez-vous avec <b>{rdv.medecin}</b> le{" "}
+          <b>{quandLisible(rdv.date, rdv.heure)}</b>
+          {rdv.lieu === "domicile" ? <>, en <b>visite à domicile</b> au <b>{rdv.adresse}</b></> : " au cabinet"}. Motif&nbsp;:{" "}
+          {rdv.motif}.
+          {rdv.montant !== null && rdv.montant > 0 && (
+            <> La consultation coûte <b>{formatGNF(rdv.montant)}</b>, à régler sur place.</>
+          )}{" "}
+          La réservation, elle, est gratuite. »
+        </p>
+      </section>
+    </>
+  );
+}
+
+/* ===== Nouvelle fiche ===== */
+
+/** La fiche n'est créée en base qu'avec le rendez-vous, en une seule écriture. */
+function CreationFiche({ depart, onValider, onFermer }: {
+  depart: NouvelleFiche;
+  onValider: (fiche: NouvelleFiche) => void;
+  onFermer: () => void;
+}) {
+  const [fiche, setFiche] = useState(depart);
+  const [tente, setTente] = useState(false);
+  const poser = (champ: keyof NouvelleFiche) => (valeur: string) => setFiche({ ...fiche, [champ]: valeur });
+  const erreurNom = (v: string) => (v.trim() ? null : "Indiquez le nom. Exemple : Camara.");
+  const erreurPrenom = (v: string) => (v.trim() ? null : "Indiquez le prénom. Exemple : Mariama.");
+  const erreurTelephone = (v: string) =>
+    telephoneGuineenValide(chiffresTelephone(v))
+      ? null
+      : "Le numéro doit comporter 9 chiffres et commencer par 6. Exemple : 622 00 00 00.";
+  const valide = !erreurNom(fiche.nom) && !erreurPrenom(fiche.prenom) && !erreurTelephone(fiche.telephone);
+
+  return (
+    <Fenetre
+      titre="Créer une fiche patient" onFermer={onFermer}
+      modifiee={fiche.nom !== depart.nom || fiche.prenom !== depart.prenom || fiche.telephone !== depart.telephone}
+      onEnvoyer={() => {
+        if (valide) onValider({ nom: fiche.nom.trim(), prenom: fiche.prenom.trim(), telephone: fiche.telephone });
+        else setTente(true);
+      }}
+      pied={
+        <>
+          <BoutonFermer />
+          <Bouton niveau="principal" type="submit">Utiliser cette fiche</Bouton>
+        </>
+      }
+    >
+      <div className="vt-pile">
+        <Message>
+          Le patient n’a pas besoin de compte : une fiche minimale suffit, il pourra la réclamer plus tard.
+        </Message>
+        <Champ
+          libelle="Nom" required autoComplete="off" value={fiche.nom} valider={erreurNom}
+          erreur={tente ? erreurNom(fiche.nom) : null} onChange={(e) => poser("nom")(e.target.value)}
+        />
+        <Champ
+          libelle="Prénom" required autoComplete="off" value={fiche.prenom} valider={erreurPrenom}
+          erreur={tente ? erreurPrenom(fiche.prenom) : null} onChange={(e) => poser("prenom")(e.target.value)}
+        />
+        <Champ
+          libelle="Téléphone" required prefixe="+224" inputMode="numeric" autoComplete="off" placeholder="6XX XX XX XX"
+          aide="C’est sur ce numéro que part la confirmation par SMS."
+          value={formaterTelephoneGN(fiche.telephone)} valider={erreurTelephone}
+          erreur={tente ? erreurTelephone(fiche.telephone) : null}
+          onChange={(e) => poser("telephone")(chiffresTelephone(e.target.value))}
+        />
+      </div>
+    </Fenetre>
+  );
+}
+
+/* ===== Éléments ===== */
+
+function Etape({ numero, titre, faite, children }: { numero: number; titre: string; faite: boolean; children: ReactNode }) {
+  return (
+    <section className="vt-carte" aria-labelledby={`etape-${numero}`}>
+      <div className="vt-etape-tete">
+        <span className={`vt-etape-numero${faite ? " vt-faite" : ""}`} aria-hidden="true">
+          {faite ? <Check taille={16} trait={2} /> : numero}
+        </span>
+        <h2 id={`etape-${numero}`} tabIndex={-1}>
+          <span className="vt-cache">Étape {numero}{faite ? ", remplie" : ""} : </span>{titre}
+        </h2>
+      </div>
+      <div className="vt-lignes">{children}</div>
+    </section>
+  );
+}
+
+function Recap({ libelle, valeur, detail }: { libelle: string; valeur: string | null; detail?: string | null }) {
+  return (
+    <div>
+      <dt>{libelle}</dt>
+      <dd>
+        {valeur ? <b className="vt-fort">{valeur}</b> : "—"}
+        {valeur && detail && <span className="vt-meta vt-bloc">{detail}</span>}
+      </dd>
     </div>
   );
 }
 
-/** Détail affiché sous le nom d'une fiche patient (âge, ville, titulaire…). */
+/** Détail sous le nom d'une fiche patient : âge, ville, titulaire… */
 function detailFiche(f: FichePatient): string {
   const morceaux = [LIBELLE_TYPE_FICHE[f.type]];
   if (f.type === "proche" && f.titulaire) morceaux.push(`${f.lien} de ${f.titulaire}`);
   if (f.dateNaissance) morceaux.push(`${calculerAge(f.dateNaissance)} ans`);
   if (f.ville) morceaux.push(f.ville);
-  return morceaux.join(" · ");
+  return morceaux.join(", ");
 }
 
-function LigneFiche({ fiche, onChoisir }: { fiche: FichePatient; onChoisir: () => void }) {
+function LigneFiche({ fiche, choisie, children }: { fiche: FichePatient; choisie?: boolean; children: ReactNode }) {
+  const { prochainRdv, nbRdv } = fiche;
   return (
-    <div className="flex flex-wrap items-center gap-[11px] rounded-[13px] border-[1.5px] border-line bg-white p-3">
-      <span
-        aria-hidden
-        className="grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[13px] font-extrabold text-white"
-        style={{ background: fiche.gradient }}
-      >
-        {initiales(fiche.prenom, fiche.nom)}
-      </span>
-      <span className="min-w-[150px] flex-1">
-        <b className="block text-[13.5px]">{fiche.nomComplet}</b>
-        <small className="block text-[11.5px] text-muted">{detailFiche(fiche)}</small>
-        <small className="block text-[11.5px] font-semibold text-blue">
-          {fiche.telephone || "Aucun numéro"}
-        </small>
+    <div className={`vt-ligne${choisie ? " vt-ligne-choisie" : ""}`}>
+      <Avatar nom={fiche.nomComplet} />
+      <div className="vt-ligne-texte">
+        <p className="vt-fort">{fiche.nomComplet}</p>
+        <p className="vt-meta">{detailFiche(fiche)}</p>
+        <p className="vt-meta vt-num">{fiche.telephone || "Aucun numéro"}</p>
         {/* Le doublon le plus fréquent au téléphone : l'appelant a déjà un
-            rendez-vous et rappelle pour le confirmer. Le dire évite d'en
-            créer un second. */}
-        {fiche.prochainRdv && (
-          <small className="mt-1 block rounded-lg bg-amber-soft px-2 py-1 text-[11px] font-bold text-amber">
-            ⚠️ A déjà un RDV le {formatDateCourte(fiche.prochainRdv.date)} à{" "}
-            {fiche.prochainRdv.heure} · {fiche.prochainRdv.medecin}
-            {fiche.nbRdv > 1 ? ` (+${fiche.nbRdv - 1} autre${fiche.nbRdv > 2 ? "s" : ""})` : ""}
-          </small>
+            rendez-vous et rappelle pour le confirmer. */}
+        {!choisie && prochainRdv && (
+          <Message compact ton="attente">
+            Déjà un rendez-vous le {formatDateCourte(prochainRdv.date)} à {prochainRdv.heure}, {prochainRdv.medecin}
+            {nbRdv > 1 ? ` (+${nbRdv - 1} autre${pluriel(nbRdv - 1)})` : ""}
+          </Message>
         )}
-        {fiche.statutCompte === "suspendu" && (
-          <small className="mt-1 block text-[11px] font-bold text-red">
-            Compte suspendu — le patient ne peut plus réserver lui-même.
-          </small>
+        {!choisie && fiche.statutCompte === "suspendu" && (
+          <Message compact ton="danger">Compte suspendu : le patient ne peut plus réserver lui-même.</Message>
         )}
-      </span>
-      <button type="button" onClick={onChoisir} className={BTN_PRIMAIRE}>
-        Choisir
-      </button>
+      </div>
+      <div className="vt-ligne-suite">{children}</div>
     </div>
   );
 }
 
-function FicheChoisie({ fiche, onChanger }: { fiche: FichePatient; onChanger: () => void }) {
+/** Première disponibilité : le repère que l'opérateur lit en premier. */
+function Disponibilite({ dispo, chargement, erreur }: { dispo?: DispoMedecin; chargement: boolean; erreur: boolean }) {
+  if (chargement) return <Attente largeur={150} hauteur={24} />;
+  if (erreur) return <Statut ton="danger">Disponibilités non lues</Statut>;
+  if (!dispo) return <Statut ton="neutre">Aucun créneau sous {JOURS_DISPO} jours</Statut>;
   return (
-    <div className="flex flex-wrap items-center gap-[11px] rounded-[13px] border-[1.5px] border-teal bg-teal-soft p-3">
-      <span
-        aria-hidden
-        className="grid h-10 w-10 flex-none place-items-center rounded-[11px] text-[13px] font-extrabold text-white"
-        style={{ background: fiche.gradient }}
-      >
-        {initiales(fiche.prenom, fiche.nom)}
-      </span>
-      <span className="min-w-[150px] flex-1">
-        <b className="block text-[13.5px]">{fiche.nomComplet}</b>
-        <small className="block text-[11.5px] text-muted">{detailFiche(fiche)}</small>
-        <small className="block text-[11.5px] font-semibold text-blue">{fiche.telephone}</small>
-      </span>
-      <button type="button" onClick={onChanger} className={BTN_LEGER}>
-        Changer
-      </button>
-    </div>
+    <Statut ton="succes" icone={Clock}>
+      {formatDateRelative(dispo.date)} {dispo.heure}, {dispo.libresCeJour} libre{pluriel(dispo.libresCeJour)}
+    </Statut>
   );
 }
 
-/** Pastille de première disponibilité — le repère que l'opérateur lit en premier. */
-function BadgeDispo({ dispo }: { dispo: DispoMedecin | undefined }) {
-  if (!dispo) {
-    return (
-      <span className="rounded-lg bg-bg px-2 py-1 text-[11px] font-bold text-muted">
-        Aucun créneau sous {JOURS_DISPO} jours
-      </span>
-    );
-  }
-  return (
-    <span className="rounded-lg bg-green-soft px-2 py-1 text-[11px] font-bold text-green">
-      {formatDateRelative(dispo.date)} {dispo.heure} · {dispo.libresCeJour} libre
-      {dispo.libresCeJour > 1 ? "s" : ""}
-    </span>
-  );
-}
-
-function LigneMedecin({
-  medecin,
-  dispo,
-  onChoisir,
-}: {
+function LigneMedecin({ medecin, dispo, choisi, children }: {
   medecin: MedecinAvecPlages;
-  dispo: DispoMedecin | undefined;
-  onChoisir: () => void;
+  dispo: ReactNode;
+  choisi?: boolean;
+  children: ReactNode;
 }) {
+  const adresse = choisi ? [medecin.quartier, medecin.commune, medecin.ville] : [medecin.commune, medecin.ville];
   return (
-    <div className="flex flex-wrap items-center gap-[11px] rounded-[13px] border-[1.5px] border-line bg-white p-3">
-      <AvatarMedecin
-        photoUrl={medecin.photoUrl}
-        initiales={medecin.initiales}
-        gradient={medecin.gradient}
-        taille={42}
-        arrondi={12}
-      />
-      <span className="min-w-[170px] flex-1">
-        <b className="block text-[13.5px]">
-          {medecin.civilite} {medecin.prenom} {medecin.nom}
-        </b>
-        <small className="block text-[11.5px] text-muted">
-          {medecin.specialite} · {[medecin.commune, medecin.ville].filter(Boolean).join(", ")}
-          {medecin.tarifConsultation > 0 && ` · ${formatGNF(medecin.tarifConsultation)}`}
-        </small>
-        <small className="mt-1 flex flex-wrap items-center gap-1.5">
-          <BadgeDispo dispo={dispo} />
-          {medecin.nbAvis > 0 && (
-            <span className="text-[11px] font-bold text-amber">
-              ★ {formatNote(medecin.note)} ({medecin.nbAvis})
+    <div className={`vt-ligne${choisi ? " vt-ligne-choisie" : ""}`}>
+      <Avatar nom={`${medecin.prenom} ${medecin.nom}`} photo={medecin.photoUrl} />
+      <div className="vt-ligne-texte">
+        <p className="vt-fort">{nomMedecin(medecin)}</p>
+        <p className="vt-meta">{[medecin.specialite, ...adresse].filter(Boolean).join(", ")}</p>
+        {medecin.visiteDomicile && <p className="vt-meta vt-avec-icone"><House taille={14} />Se déplace à domicile</p>}
+      </div>
+      <div className="vt-ligne-suite">
+        {dispo}
+        {!choisi && (
+          <>
+            <span className="vt-meta vt-num">
+              {medecin.nbAvis > 0 ? `${formatNote(medecin.note)} (${medecin.nbAvis} avis)` : "Aucun avis"}
             </span>
-          )}
-          {medecin.visiteDomicile && (
-            <span className="rounded-lg bg-teal-soft px-2 py-1 text-[11px] font-bold text-blue">
-              🏠 Domicile
-            </span>
-          )}
-        </small>
-      </span>
-      <button type="button" onClick={onChoisir} className={BTN_PRIMAIRE}>
-        Choisir
-      </button>
-    </div>
-  );
-}
-
-function MedecinChoisi({
-  medecin,
-  dispo,
-  onChanger,
-}: {
-  medecin: MedecinAvecPlages;
-  dispo: DispoMedecin | undefined;
-  onChanger: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-[11px] rounded-[13px] border-[1.5px] border-teal bg-teal-soft p-3">
-      <AvatarMedecin
-        photoUrl={medecin.photoUrl}
-        initiales={medecin.initiales}
-        gradient={medecin.gradient}
-        taille={42}
-        arrondi={12}
-      />
-      <span className="min-w-[170px] flex-1">
-        <b className="block text-[13.5px]">
-          {medecin.civilite} {medecin.prenom} {medecin.nom}
-        </b>
-        <small className="block text-[11.5px] text-muted">
-          {medecin.specialite} · {[medecin.quartier, medecin.commune, medecin.ville].filter(Boolean).join(", ")}
-        </small>
-        <small className="mt-1 block">
-          <BadgeDispo dispo={dispo} />
-        </small>
-      </span>
-      <button type="button" onClick={onChanger} className={BTN_LEGER}>
-        Changer
-      </button>
+            {medecin.tarifConsultation > 0 && <span className="vt-fort vt-num">{formatGNF(medecin.tarifConsultation)}</span>}
+          </>
+        )}
+        {children}
+      </div>
     </div>
   );
 }
@@ -1041,22 +687,14 @@ function MedecinChoisi({
  * Agenda réel du praticien retenu.
  *
  * Monté seulement une fois le praticien choisi : `useDisponibilites` part en
- * requête dès son montage, et l'appeler avec un identifiant vide lèverait une
- * erreur côté base.
+ * requête dès son montage.
  *
- * Nuance assumée par rapport au parcours patient : le délai de prévenance de
- * deux heures n'est PAS appliqué ici. Un appel à 14 h pour une consultation à
- * 15 h est exactement ce que traite un centre d'appel ; seuls les créneaux
- * réellement passés disparaissent. La base applique la même règle
- * (`creer_rdv_centre_appel`), l'écran ne fait donc pas de promesse qu'elle
- * refuserait.
+ * Le délai de prévenance du parcours patient n'est PAS appliqué ici : « je
+ * peux venir tout de suite ? » est une demande courante au téléphone. Seuls
+ * les créneaux réellement passés disparaissent (`creneauPasse`), et la base
+ * applique la même règle (`creer_rdv_centre_appel`).
  */
-function ChoixCreneau({
-  medecin,
-  choisi,
-  dispo,
-  onChoisir,
-}: {
+function ChoixCreneau({ medecin, choisi, dispo, onChoisir }: {
   medecin: MedecinAvecPlages;
   choisi: { date: string; heure: string } | null;
   dispo: DispoMedecin | undefined;
@@ -1066,122 +704,66 @@ function ChoixCreneau({
   const [jourVoulu, setJourVoulu] = useState<string | null>(null);
 
   const joursOuverts = new Set(plages.map((p) => p.jour_semaine));
-  const joursFermes = [0, 1, 2, 3, 4, 5, 6].filter((j) => !joursOuverts.has(j));
-  // Même bandeau que le parcours patient : les sept jours de la semaine, les
-  // jours fermés du praticien simplement grisés.
-  const jours = prochainsJours(joursFermes, 14);
+  const jours = prochainsJours([0, 1, 2, 3, 4, 5, 6].filter((j) => !joursOuverts.has(j)), 14);
   // Le jour affiché suit la première disponibilité tant que l'opérateur n'a
-  // rien choisi : dérivé au rendu, jamais posé par un effet (le linter
-  // interdit setState dans un effet, et `dispo` arrive de façon asynchrone).
+  // rien choisi : dérivé au rendu, `dispo` arrivant de façon asynchrone.
   const jour = jourVoulu ?? choisi?.date ?? dispo?.date ?? jours[0].iso;
 
-  /* `creneauPasse` et non `creneauReservable` : cette dernière refuserait en
-     plus tout ce qui commence dans moins de deux heures — la règle du parcours
-     patient, pas celle du centre d'appel, où « je peux venir tout de suite ? »
-     est une demande courante. Fonction de module (lib/dates) et non expression
-     de rendu : React 19 refuse un appel impur dans le corps d'un composant. */
-  const creneaux = HEURES_JOURNEE.map((heure) => ({
-    heure,
-    statut: statutCreneau(plages, etats, jour, heure),
-  })).filter((c) => c.statut !== "ferme" && !creneauPasse(jour, c.heure));
-  const ouverts = creneaux.filter((c) => c.statut === "ouvert");
-
-  /*
-   * Un jour est grisé (non cliquable) s'il est fermé par le praticien, ou —
-   * une fois les disponibilités lues — s'il ne reste plus aucun créneau à
-   * proposer. On réutilise la règle de la grille ci-dessus (`creneauPasse`,
-   * SANS délai de prévenance) : le centre d'appel réserve « tout de suite »,
-   * donc un jour n'est éteint que lorsqu'il ne reste vraiment rien. On ne
-   * grise jamais pendant le chargement, sinon tout le bandeau s'éteindrait le
-   * temps de lire les disponibilités.
-   */
-  const sansCreneau = (iso: string) =>
-    !HEURES_JOURNEE.some(
-      (heure) =>
-        statutCreneau(plages, etats, iso, heure) !== "ferme" && !creneauPasse(iso, heure)
-    );
-  const indisponible = (j: { iso: string; ferme: boolean }) =>
-    j.ferme || (!chargement && sansCreneau(j.iso));
+  const creneauxDu = (iso: string) =>
+    HEURES_JOURNEE.map((heure) => ({ heure, statut: statutCreneau(plages, etats, iso, heure) }))
+      .filter((c) => c.statut !== "ferme" && !creneauPasse(iso, c.heure));
+  const creneaux = creneauxDu(jour);
+  const libres = creneaux.filter((c) => c.statut === "ouvert").length;
 
   return (
-    <>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {/* Défilement horizontal plutôt que retour à la ligne : quinze jours
-            ne tiennent jamais sur une rangée, et une rangée orpheline d'un
+    <div className="vt-pile">
+      <div className="vt-jours-ligne">
+        {/* Défilement plutôt que retour à la ligne : une rangée orpheline d'un
             seul jour se lit comme une erreur de mise en page. */}
-        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
-          {jours.map((j) => {
-            const inactif = indisponible(j);
-            return (
-            <button
-              key={j.iso}
-              type="button"
-              disabled={inactif}
-              aria-pressed={j.iso === jour}
+        <div className="vt-jours" role="group" aria-label="Jour du rendez-vous">
+          {jours.map((j) => (
+            <Valeur
+              key={j.iso} actif={j.iso === jour} aria-label={formatDateLongue(j.iso)}
+              // Jour fermé par le praticien ou, une fois l'agenda lu, sans plus
+              // rien à proposer. Jamais grisé pendant la lecture.
+              disabled={j.ferme || (!chargement && creneauxDu(j.iso).length === 0)}
               onClick={() => setJourVoulu(j.iso)}
-              className={`min-w-[52px] flex-none rounded-[11px] border-[1.5px] px-2 py-1.5 text-center transition-colors ${
-                j.iso === jour
-                  ? "border-teal bg-teal-soft text-blue"
-                  : inactif
-                    ? "border-line bg-card text-muted opacity-60"
-                    : "border-line bg-white"
-              }`}
             >
-              <small className="block text-[10.5px] font-bold uppercase">{j.labelJour}</small>
-              <b className="block text-[13px]">{j.numero}</b>
-              <small className="block text-[10px] text-muted">{j.mois.slice(0, 4)}</small>
-            </button>
-            );
-          })}
+              <small>{j.labelJour}</small>
+              <span>{j.numero}</span>
+              <small>{MOIS_COURTS[depuisISO(j.iso).getMonth()]}.</small>
+            </Valeur>
+          ))}
         </div>
         {dispo && dispo.date !== jour && (
-          <button type="button" className={BTN_LEGER} onClick={() => setJourVoulu(dispo.date)}>
-            ⏱ Premier créneau libre
-          </button>
+          <Bouton icone={Clock} onClick={() => setJourVoulu(dispo.date)}>Premier créneau libre</Bouton>
         )}
       </div>
-
-      <div className="mb-2 text-[12.5px] font-bold">
-        {capitaliser(formatDateLongue(jour))}
-        <span className="ml-2 font-semibold text-muted">
-          {ouverts.length} créneau{ouverts.length > 1 ? "x" : ""} libre
-          {ouverts.length > 1 ? "s" : ""}
-        </span>
-      </div>
-
+      <p aria-live="polite">
+        <b className="vt-fort">{capitaliser(formatDateLongue(jour))}</b>{" "}
+        {!chargement && <span className="vt-meta">{libres} créneau{libres > 1 ? "x" : ""} libre{pluriel(libres)}</span>}
+      </p>
       {chargement ? (
-        <p className="text-[12.5px] text-muted">Lecture de l’agenda…</p>
+        <Attente hauteur={40} />
       ) : creneaux.length === 0 ? (
-        <p className="text-[12.5px] text-muted">
-          Rien d’ouvert ce jour-là chez ce praticien — choisissez une autre date.
-        </p>
+        <Message ton="neutre">Rien d’ouvert ce jour-là chez ce praticien. Choisissez une autre date.</Message>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="vt-valeurs" role="group" aria-label="Heure du rendez-vous">
           {creneaux.map((c) => {
             const pris = c.statut === "reserve";
-            const actif = choisi?.date === jour && choisi.heure === c.heure;
             return (
-              <button
-                key={c.heure}
-                type="button"
-                disabled={pris}
-                aria-pressed={actif}
-                title={pris ? "Créneau déjà réservé" : undefined}
+              <Valeur
+                key={c.heure} actif={choisi?.date === jour && choisi.heure === c.heure} disabled={pris}
+                className={pris ? "vt-pris" : undefined} title={pris ? "Créneau déjà réservé" : undefined}
+                aria-label={pris ? `${c.heure}, déjà réservé` : undefined}
                 onClick={() => onChoisir(jour, c.heure)}
-                className={`rounded-[11px] border-[1.5px] px-[13px] py-2.5 text-[12.5px] font-bold transition-colors ${
-                  actif
-                    ? "border-teal bg-teal-soft text-blue"
-                    : pris
-                      ? "cursor-not-allowed border-line bg-card text-muted line-through"
-                      : "border-line bg-white hover:border-teal"
-                }`}
               >
                 {c.heure}
-              </button>
+              </Valeur>
             );
           })}
         </div>
       )}
-    </>
+    </div>
   );
 }
