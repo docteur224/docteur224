@@ -934,13 +934,16 @@ const LIBELLES_REGLAGES: Record<CleBool, string> = {
   mfaAdminObligatoire: "2FA administrateurs obligatoire",
 };
 
+const ERREUR_REGLAGE = "Le réglage n’a pas pu être enregistré. Vérifiez votre connexion et vos droits, puis réessayez.";
+
 export function useReglagesPlateforme(): {
   reglages: ReglagesPlateforme;
-  basculer: (cle: CleBool, valeur: boolean) => Promise<void>;
+  /** Rend un message d'erreur, ou `null` si le réglage a changé. */
+  basculer: (cle: CleBool, valeur: boolean) => Promise<string | null>;
   /** Rend un message d'erreur, ou `null` si l'enregistrement a réussi. */
   enregistrerMaintenance: (message: string, jusqua: string) => Promise<string | null>;
-} {
-  const { donnees, recharger } = useRequete<ReglagesPlateforme>(
+} & EtatLecture {
+  const { donnees, recharger, ...etat } = useRequete<ReglagesPlateforme>(
     {
       inscriptionsOuvertes: true,
       paiementEnLigne: true,
@@ -954,7 +957,7 @@ export function useReglagesPlateforme(): {
       // Vercel précède l'application de la migration 0062, les colonnes
       // message/jusqua peuvent manquer un court instant — on lit alors ce
       // qui existe sans faire échouer tout l'écran de réglages.
-      const { data } = await creerClientNavigateur().from("parametres_plateforme").select("*");
+      const { data } = exiger(await creerClientNavigateur().from("parametres_plateforme").select("*"));
       const lignes = (data ?? []) as { cle: string; valeur: boolean; message?: string | null; jusqua?: string | null }[];
       const map = new Map(lignes.map((r) => [r.cle, r]));
       const maintenance = map.get("mode_maintenance");
@@ -969,30 +972,32 @@ export function useReglagesPlateforme(): {
     }
   );
 
-  async function basculer(cle: CleBool, valeur: boolean) {
-    await creerClientNavigateur()
+  async function basculer(cle: CleBool, valeur: boolean): Promise<string | null> {
+    const reponse = await creerClientNavigateur()
       .from("parametres_plateforme")
-      .update({ valeur })
+      .update({ valeur }, { count: "exact" })
       .eq("cle", CLES_REGLAGES[cle]);
+    if (nonEcrit(reponse)) return ERREUR_REGLAGE;
     await tracerAudit("A modifié un réglage", `${LIBELLES_REGLAGES[cle]} · ${valeur ? "ON" : "OFF"}`);
     recharger();
+    return null;
   }
 
   /** Persiste le message et l'échéance du compte à rebours de la maintenance. */
   async function enregistrerMaintenance(message: string, jusqua: string): Promise<string | null> {
-    const { error } = await creerClientNavigateur()
+    const reponse = await creerClientNavigateur()
       .from("parametres_plateforme")
-      .update({ message: message.trim() || null, jusqua: jusqua || null })
+      .update({ message: message.trim() || null, jusqua: jusqua || null }, { count: "exact" })
       .eq("cle", "mode_maintenance");
     // Sans ce contrôle, un échec (colonne absente, droit refusé) passait pour
     // un succès : l'écran affichait « Enregistré » mais rien n'était écrit.
-    if (error) return error.message;
+    if (nonEcrit(reponse)) return ERREUR_REGLAGE;
     await tracerAudit("A modifié un réglage", "Message de maintenance");
     recharger();
     return null;
   }
 
-  return { reglages: donnees, basculer, enregistrerMaintenance };
+  return { reglages: donnees, basculer, enregistrerMaintenance, recharger, ...etat };
 }
 
 /* ===== Référentiels (spécialités, villes, assurances) ===== */
@@ -1005,13 +1010,13 @@ const COLONNE_LIBELLE: Record<CleListeContenu, string> = {
   assurances: "libelle",
 };
 
-export function useListeContenu(cle: CleListeContenu): { liste: string[]; recharger: () => void } {
-  const { donnees, recharger } = useRequete<string[]>([], async () => {
+export function useListeContenu(cle: CleListeContenu): { liste: string[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<string[]>([], async () => {
     const colonne = COLONNE_LIBELLE[cle];
-    const { data } = await creerClientNavigateur().from(cle).select(colonne).order(colonne);
+    const { data } = exiger(await creerClientNavigateur().from(cle).select(colonne).order(colonne));
     return ((data ?? []) as unknown as Record<string, string>[]).map((r) => r[colonne]);
   }, [cle]);
-  return { liste: donnees, recharger };
+  return { liste: donnees, ...etat };
 }
 
 /**
@@ -1086,21 +1091,18 @@ export interface SpecialiteAdmin {
  * d'administration affiche la vignette telle que les patients la verront sur
  * l'accueil, ce qu'une simple liste de noms ne permettait pas.
  */
-export function useSpecialitesAdmin(): {
-  specialites: SpecialiteAdmin[];
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<SpecialiteAdmin[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useSpecialitesAdmin(): { specialites: SpecialiteAdmin[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<SpecialiteAdmin[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur()
       .from("specialites")
       .select("id, nom, emoji")
-      .order("nom");
+      .order("nom"));
     return ((data ?? []) as { id: string; nom: string; emoji: string | null }[]).map((s) => ({
       ...s,
       emoji: s.emoji ?? emojiSpecialite(s.nom),
     }));
   });
-  return { specialites: donnees, recharger };
+  return { specialites: donnees, ...etat };
 }
 
 /**
@@ -1156,24 +1158,30 @@ export interface CommuneAdmin {
   nom: string;
 }
 
-export function useCommunesAdmin(villeId: string | undefined): {
-  communes: CommuneAdmin[];
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<CommuneAdmin[]>(
+/** Villes, avec l'identifiant auquel les communes se rattachent. */
+export function useVillesAdmin(): { villes: CommuneAdmin[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<CommuneAdmin[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur().from("villes").select("id, nom").order("nom"));
+    return data ?? [];
+  });
+  return { villes: donnees, ...etat };
+}
+
+export function useCommunesAdmin(villeId: string | undefined): { communes: CommuneAdmin[] } & EtatLecture {
+  const { donnees, ...etat } = useRequete<CommuneAdmin[]>(
     [],
     async () => {
       if (!villeId) return [];
-      const { data } = await creerClientNavigateur()
+      const { data } = exiger(await creerClientNavigateur()
         .from("communes")
         .select("id, nom")
         .eq("ville_id", villeId)
-        .order("nom");
+        .order("nom"));
       return data ?? [];
     },
     [villeId]
   );
-  return { communes: donnees, recharger };
+  return { communes: donnees, ...etat };
 }
 
 export async function ajouterCommune(
