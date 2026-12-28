@@ -50,3 +50,8 @@ apercus-email/
 # audits et scripts d'investigation jetables — jamais sur le dépôt public
 /AUDIT-AUTHENTIFICATION.md
 /scripts/_audit/
+
+# charte graphique et cahier des charges de la console : gardés en local
+/docs/identite_visuelle/
+/docs/prompts/
+/public/docteur224_stethoscope/

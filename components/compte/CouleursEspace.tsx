@@ -1,13 +1,9 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { CHARTE_DEFAUT, construireCharte, normaliserHex } from "@/lib/charte-couleurs";
-import { accentPlusSombre, controlerCharte, verdictGlobal, type Verdict } from "@/lib/lisibilite";
-import {
-  analyser, estCharteDefaut, instantane, instantaneServeur, sAbonner, type Charte,
-} from "@/lib/charte-stockage";
-import { ecrireCharteDuCompte } from "@/lib/charte-compte";
+import { normaliserHex } from "@/lib/charte-couleurs";
+import { useCharteEspace } from "@/lib/charte-espace";
 import { CHARTES_PRETES } from "@/lib/chartes-pretes";
+import type { Verdict } from "@/lib/lisibilite";
 
 /*
  * « Couleurs de mon espace » — le réglage de charte, commun aux cinq rôles.
@@ -40,62 +36,10 @@ const MOT: Record<Verdict, string> = {
 };
 
 export default function CouleursEspace() {
-  // La charte enregistrée fait foi ; l'essai en cours se pose par-dessus.
-  // Lue par useSyncExternalStore plutôt que recopiée dans un état au montage :
-  // le stockage est extérieur à React, et cette voie-là reste juste au rendu
-  // serveur comme après coup, sans rendu intermédiaire à la mauvaise couleur.
-  const brut = useSyncExternalStore(sAbonner, instantane, instantaneServeur);
-  const enregistree = useMemo(() => analyser(brut) ?? CHARTE_DEFAUT, [brut]);
-
-  const [essai, setEssai] = useState<Charte | null>(null);
-  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
-  const charte = essai ?? enregistree;
-  const setCharte = (c: Charte | ((p: Charte) => Charte)) =>
-    setEssai((p) => (typeof c === "function" ? c(p ?? enregistree) : c));
-
-  const valide =
-    normaliserHex(charte.principale) !== null && normaliserHex(charte.accent) !== null;
-
-  const { palette, controles, verdict, accentSombre } = useMemo(() => {
-    const p = construireCharte(charte.principale, charte.accent) as Record<string, string>;
-    const c = controlerCharte(charte.principale, charte.accent);
-    return {
-      palette: p,
-      controles: c,
-      verdict: verdictGlobal(c),
-      accentSombre: accentPlusSombre(charte.principale, charte.accent),
-    };
-  }, [charte]);
-
-  const problemes = controles.filter((x) => x.verdict !== "lisible");
-  const modifie =
-    normaliserHex(charte.principale) !== normaliserHex(enregistree.principale) ||
-    normaliserHex(charte.accent) !== normaliserHex(enregistree.accent);
-
-  const [enCours, setEnCours] = useState(false);
-
-  // La base d'abord, l'avance locale ensuite : c'est l'écriture distante qui
-  // décide, et un échec ne doit pas laisser l'écran affirmer le contraire.
-  const appliquerEnBase = async (voulue: Charte | null, succes: string) => {
-    setEnCours(true);
-    setMessage(null);
-    // Le rejet est rattrapé ici et pas seulement l'échec annoncé : réseau
-    // coupé ou session expirée lèvent une exception, et sans ce filet le
-    // bouton resterait indéfiniment sur « Enregistrement… », sans un mot
-    // pour dire ce qui s'est passé.
-    const ok = await ecrireCharteDuCompte(voulue).catch(() => false);
-    setEnCours(false);
-    if (!ok) {
-      setMessage({ texte: "Enregistrement impossible. Vérifiez votre connexion.", erreur: true });
-      return;
-    }
-    setEssai(null); // l'essai devient la charte du compte
-    setMessage({ texte: succes, erreur: false });
-  };
-
-  const enregistrer = () => appliquerEnBase(charte, "Couleurs enregistrées.");
-  const reinitialiser = () =>
-    appliquerEnBase(null, "Couleurs d’origine rétablies.");
+  const {
+    charte, palette, controles, verdict, accentSombre, problemes, message, enCours, choisir, enregistrer, retablir,
+    peutEnregistrer, peutRetablir,
+  } = useCharteEspace();
 
   return (
     // L'ancre sert aux renvois depuis les écrans de réglages propres à un
@@ -118,7 +62,7 @@ export default function CouleursEspace() {
             <button
               key={c.nom}
               type="button"
-              onClick={() => { setCharte({ principale: c.principale, accent: c.accent }); setMessage(null); }}
+              onClick={() => choisir({ principale: c.principale, accent: c.accent })}
               aria-pressed={actif}
               className={`pointer-coarse:py-3 flex items-center gap-2 rounded-full border-[1.5px] px-[13px] py-2 text-[12.5px] font-bold transition-colors ${
                 actif ? "border-teal bg-teal-soft text-blue" : "border-line bg-white text-ink hover:bg-bg"
@@ -141,14 +85,14 @@ export default function CouleursEspace() {
           libelle="Couleur principale"
           aide="Ton foncé — sert de fond aux en-têtes et aux bandeaux."
           valeur={charte.principale}
-          sur={(v) => { setCharte((c) => ({ ...c, principale: v })); setMessage(null); }}
+          sur={(principale) => choisir({ principale })}
         />
         <Choix
           id="charte-accent"
           libelle="Couleur d’accent"
           aide="Ton plus clair — met en valeur les boutons et les liens."
           valeur={charte.accent}
-          sur={(v) => { setCharte((c) => ({ ...c, accent: v })); setMessage(null); }}
+          sur={(accent) => choisir({ accent })}
         />
       </div>
 
@@ -245,18 +189,15 @@ export default function CouleursEspace() {
         <button
           type="button"
           onClick={enregistrer}
-          // Une charte illisible ne s'enregistre pas : l'avertissement seul
-          // laisserait des comptes bloqués sur une interface inutilisable,
-          // sans pouvoir retrouver le bouton qui l'en sortirait.
-          disabled={!valide || verdict === "illisible" || !modifie || enCours}
+          disabled={!peutEnregistrer}
           className="pointer-coarse:py-[13px] rounded-[10px] bg-teal px-[18px] py-[11px] text-[13.5px] font-bold text-white transition-colors hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enCours ? "Enregistrement…" : "Enregistrer"}
         </button>
         <button
           type="button"
-          onClick={reinitialiser}
-          disabled={enCours || (estCharteDefaut(charte) && estCharteDefaut(enregistree))}
+          onClick={retablir}
+          disabled={!peutRetablir}
           className="pointer-coarse:py-[13px] rounded-[10px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
         >
           Couleurs d’origine

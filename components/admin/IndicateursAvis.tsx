@@ -2,505 +2,204 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import Etoiles from "@/components/site/Etoiles";
-import { formatNote } from "@/lib/format";
 import {
-  useClassementMedecins,
-  useRepartitionAvis,
-  useSeuilFiabilite,
-  useStatsAvis,
-  type LigneClassement,
+  Attente, Bouton, Carte, Cellule, EtatErreur, EtatVide, Indicateur, Indicateurs, Ligne, LignesAttente, Message, Statut,
+  Tableau,
+} from "@/components/vitalis/base";
+import { Segments } from "@/components/vitalis/champs";
+import { Clock, Star, Users } from "@/components/vitalis/icones";
+import {
+  useClassementMedecins, useRepartitionAvis, useSeuilFiabilite, useStatsAvis, type LigneClassement,
   type OrdreClassement,
 } from "@/lib/admin";
+import { formatNote } from "@/lib/format";
 
 /*
- * Indicateurs d'avis de l'espace admin : baromètre, répartition des notes et
- * classements des médecins.
- *
- * Tout vient des fonctions SQL de la migration 0012 (avis_stats_globales,
- * avis_repartition, avis_classement_medecins) : aucune donnée n'est calculée
- * ni codée en dur ici, et l'agrégation reste en base — le navigateur n'a pas
- * à rapatrier les avis de toute la plateforme pour en faire la moyenne.
+ * Indicateurs d'avis : chiffres clés, répartition des notes, classements des
+ * médecins. Tout vient des fonctions SQL de la migration 0012 : l'agrégation
+ * reste en base, le navigateur ne rapatrie pas les avis pour en faire la
+ * moyenne.
  */
 
-/** Pourcentage entier, sans division par zéro. */
 const pourcent = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
+const pluriel = (n: number) => (n > 1 ? "s" : "");
 
-const ONGLETS: { cle: OrdreClassement; label: string; court: string; aide: string }[] = [
+const ORDRES: { cle: OrdreClassement; libelle: string; aide: string }[] = [
   {
-    cle: "meilleurs",
-    label: "🏆 Mieux notés",
-    court: "Mieux notés",
+    cle: "meilleurs", libelle: "Mieux notés",
     aide: "Classement pondéré : un médecin peu noté ne peut pas doubler un médecin très noté sur un coup de chance.",
   },
   {
-    cle: "moins_bons",
-    label: "🩹 À accompagner",
-    court: "À accompagner",
-    aide: "Les moins bien notés. Un seul avis négatif ne suffit pas à conclure : regardez la colonne « avis » avant d'agir.",
+    cle: "moins_bons", libelle: "À accompagner",
+    aide: "Les moins bien notés. Un seul avis négatif ne suffit pas à conclure : regardez le nombre d’avis avant d’agir.",
   },
   {
-    cle: "plus_avis",
-    label: "💬 Plus d'avis",
-    court: "Plus d'avis",
-    aide: "Les médecins dont les patients parlent le plus — un volume élevé rend la note d'autant plus fiable.",
+    cle: "plus_avis", libelle: "Plus d’avis",
+    aide: "Les médecins dont les patients parlent le plus. Un volume élevé rend la note d’autant plus fiable.",
   },
   {
-    cle: "sans_avis",
-    label: "🔇 Aucun avis",
-    court: "Aucun avis",
-    aide: "Ces médecins n'ont jamais été notés : invisibles au tri par note, ce sont eux qu'il faut relancer.",
+    cle: "sans_avis", libelle: "Aucun avis",
+    aide: "Ces médecins n’ont jamais été notés : invisibles au tri par note, ce sont eux qu’il faut relancer.",
   },
 ];
 
-const LIMITES = [5, 10, 20];
-
-/** Médaille du podium — seulement dans le classement des meilleurs. */
-const MEDAILLES = ["🥇", "🥈", "🥉"];
+const LIMITES = [5, 10, 20].map((n) => ({ cle: String(n), libelle: `Top ${n}` }));
 
 export default function IndicateursAvis() {
-  const { stats } = useStatsAvis();
-  const repartition = useRepartitionAvis();
+  const { stats, ...lectureStats } = useStatsAvis();
+  const { repartition, ...lectureRepartition } = useRepartitionAvis();
   const seuil = useSeuilFiabilite();
-  const [ordre, setOrdre] = useState<OrdreClassement>("meilleurs");
-  const [limite, setLimite] = useState(10);
-  const { lignes, chargement } = useClassementMedecins(ordre, limite);
 
-  const ongletActif = ONGLETS.find((o) => o.cle === ordre) ?? ONGLETS[0];
   const evolution = stats.avisCeMois - stats.avisMoisPrecedent;
-  const tauxSatisfaction = pourcent(stats.nbPositifs, stats.avisPublies);
-  const tauxReponse = pourcent(stats.nbAvecReponse, stats.avisPublies);
-  const aTraiter = stats.signalementsOuverts + stats.nbSansReponse7j;
+  const sansAvis = stats.medecinsValides - stats.medecinsNotes;
+  const moyenne = stats.avisPublies > 0 ? formatNote(stats.noteMoyenne) : null;
+  /** Une donnée illisible n'est pas un zéro. */
+  const chiffre = (valeur: number | string | null, precision: string) => ({
+    chargement: lectureStats.chargement,
+    valeur: lectureStats.erreur ? null : valeur,
+    precision: lectureStats.erreur ? "Donnée indisponible" : precision,
+  });
 
-  /* ---------- Baromètre : les 6 chiffres qui résument la plateforme ---------- */
-  const cartes = [
-    {
-      cle: "moyenne",
-      valeur: stats.avisPublies > 0 ? formatNote(stats.noteMoyenne) : "—",
-      libelle: "Note moyenne",
-      detail: `sur ${stats.avisPublies} avis publiés`,
-      ton: "b1" as const,
-    },
-    {
-      cle: "volume",
-      valeur: String(stats.avisCeMois),
-      libelle: "Avis ce mois",
-      detail:
-        stats.avisMoisPrecedent === 0
-          ? "premier mois de mesure"
-          : `${evolution >= 0 ? "+" : ""}${evolution} vs mois dernier`,
-      ton: (evolution >= 0 ? "b3" : "b2") as "b3" | "b2",
-    },
-    {
-      cle: "satisfaction",
-      valeur: `${tauxSatisfaction} %`,
-      libelle: "Satisfaction",
-      detail: `${stats.nbPositifs} avis à 4★ et plus`,
-      ton: (tauxSatisfaction >= 75 ? "b3" : "b2") as "b3" | "b2",
-    },
-    {
-      cle: "reponse",
-      valeur: `${tauxReponse} %`,
-      libelle: "Taux de réponse",
-      detail: `${stats.nbAvecReponse} avis ont une réponse`,
-      ton: (tauxReponse >= 50 ? "b3" : "b2") as "b3" | "b2",
-    },
-    {
-      cle: "couverture",
-      valeur: `${stats.medecinsNotes}/${stats.medecinsValides}`,
-      libelle: "Médecins notés",
-      detail: `${stats.medecinsValides - stats.medecinsNotes} sans aucun avis`,
-      ton: "b1" as const,
-    },
-    {
-      cle: "atraiter",
-      valeur: String(aTraiter),
-      libelle: "À traiter",
-      detail: `${stats.signalementsOuverts} signalé(s) · ${stats.nbSansReponse7j} sans réponse > 7 j`,
-      ton: (aTraiter === 0 ? "b3" : "b2") as "b3" | "b2",
-    },
+  return (
+    <div className="vt-pile">
+      {lectureStats.erreur && (
+        <Message ton="danger" action={<Bouton petit onClick={lectureStats.recharger}>Réessayer</Bouton>}>
+          Les indicateurs n’ont pas pu être lus.
+        </Message>
+      )}
+      <Indicateurs>
+        <Indicateur libelle="Note moyenne" unite="sur 5" {...chiffre(moyenne, `${stats.avisPublies} avis publié${pluriel(stats.avisPublies)}`)} />
+        <Indicateur
+          libelle="Avis ce mois-ci"
+          {...chiffre(
+            stats.avisCeMois,
+            stats.avisMoisPrecedent === 0 ? "Premier mois de mesure" : `${evolution >= 0 ? "+" : "−"}${Math.abs(evolution)} par rapport au mois dernier`
+          )}
+        />
+        <Indicateur
+          libelle="Satisfaction" unite="%"
+          {...chiffre(pourcent(stats.nbPositifs, stats.avisPublies), `${stats.nbPositifs} avis à 4 étoiles et plus`)}
+        />
+        <Indicateur
+          libelle="Taux de réponse" unite="%"
+          {...chiffre(pourcent(stats.nbAvecReponse, stats.avisPublies), `${stats.nbAvecReponse} avis avec une réponse`)}
+        />
+        <Indicateur
+          libelle="Médecins notés" unite={`sur ${stats.medecinsValides}`}
+          {...chiffre(stats.medecinsNotes, `${sansAvis} sans aucun avis`)}
+        />
+        <Indicateur
+          libelle="À traiter"
+          {...chiffre(
+            stats.signalementsOuverts + stats.nbSansReponse7j,
+            `${stats.signalementsOuverts} signalement${pluriel(stats.signalementsOuverts)}, ${stats.nbSansReponse7j} sans réponse depuis plus de 7 jours`
+          )}
+        />
+      </Indicateurs>
+
+      <div className="vt-duo">
+        <Carte titre="Répartition des notes" corps={!lectureRepartition.erreur}>
+          {lectureRepartition.erreur ? (
+            <EtatErreur titre="La répartition n’a pas pu être lue" reessayer={lectureRepartition.recharger} />
+          ) : lectureRepartition.chargement ? (
+            <Attente hauteur={148} />
+          ) : (
+            <Repartition repartition={repartition} />
+          )}
+        </Carte>
+        {/* Le classement est pondéré : sans explication, un 5,0 en troisième
+            position passerait pour une erreur. */}
+        <Carte titre="Comment lire le classement">
+          <div className="vt-pile vt-pile-serree">
+            <p>
+              Le rang ne suit pas la moyenne brute mais une <b className="vt-fort">moyenne pondérée</b> : tant qu’un médecin a
+              peu d’avis, sa note est ramenée vers la moyenne de la plateforme ({moyenne ?? "—"}). Sans cela, un médecin noté
+              5,0 par un seul patient passerait devant un médecin noté 4,8 par quarante.
+            </p>
+            <p>
+              La mention « Éligible » n’apparaît qu’à partir de <b className="vt-fort">{seuil} avis</b> : en dessous,
+              l’échantillon est trop mince pour récompenser ou sanctionner qui que ce soit.
+            </p>
+          </div>
+        </Carte>
+      </div>
+
+      <Classement />
+    </div>
+  );
+}
+
+function Repartition({ repartition }: { repartition: { etoiles: number; nb: number }[] }) {
+  const total = repartition.reduce((somme, r) => somme + r.nb, 0);
+  if (total === 0) return <p className="vt-meta">Aucun avis publié pour l’instant.</p>;
+  return (
+    <dl className="vt-repartition">
+      {repartition.map((r) => (
+        <div key={r.etoiles}>
+          <dt>{r.etoiles} étoile{pluriel(r.etoiles)}</dt>
+          <dd>
+            <span className="vt-progression" aria-hidden="true"><span style={{ width: `${(r.nb / total) * 100}%` }} /></span>
+            <span>{r.nb} ({pourcent(r.nb, total)} %)</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Classement() {
+  const [ordre, setOrdre] = useState<OrdreClassement>("meilleurs");
+  const [limite, setLimite] = useState("10");
+  const { lignes, chargement, erreur, recharger } = useClassementMedecins(ordre, Number(limite));
+  const jamaisNotes = ordre === "sans_avis";
+  const colonnes = [
+    { titre: "Rang" }, { titre: "Médecin" }, { titre: "Note" }, { titre: "Avis", droite: true },
+    ...(jamaisNotes ? [] : [{ titre: "Score pondéré", droite: true }]),
+    { titre: "Sans réponse", droite: true }, { titre: "Conclusion", droite: true },
   ];
 
-  const maxRepartition = Math.max(1, ...repartition.map((r) => r.nb));
-
-  /* ---------- Fragments partagés web / mobile ---------- */
-
-  const selecteurOrdre = (
-    <div className="flex flex-wrap gap-2">
-      {ONGLETS.map((o) => (
-        <button
-          key={o.cle}
-          type="button"
-          onClick={() => setOrdre(o.cle)}
-          aria-pressed={ordre === o.cle}
-          className={`rounded-full border-[1.5px] px-[13px] py-[7px] text-[12px] font-bold transition-colors ${
-            ordre === o.cle
-              ? "border-teal bg-teal-soft text-blue"
-              : "border-line bg-white text-muted hover:bg-bg"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-
-  const selecteurLimite = (
-    <div className="flex items-center gap-1.5">
-      <span className="text-[11.5px] font-semibold text-muted">Afficher</span>
-      {LIMITES.map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => setLimite(n)}
-          aria-pressed={limite === n}
-          className={`rounded-lg border-[1.5px] px-[9px] py-1 text-[11.5px] font-bold transition-colors ${
-            limite === n
-              ? "border-teal bg-teal-soft text-blue"
-              : "border-line bg-white text-muted hover:bg-bg"
-          }`}
-        >
-          Top {n}
-        </button>
-      ))}
-    </div>
-  );
-
-  /** Une ligne de classement, rendue en carte (mobile) ou en ligne de table (web). */
-  const rangAffiche = (i: number) =>
-    ordre === "meilleurs" && i < 3 ? MEDAILLES[i] : `${i + 1}`;
-
-  const vide = (
-    <p className="py-4 text-center text-[12.5px] text-muted">
-      {ordre === "sans_avis"
-        ? "✅ Tous les médecins validés ont au moins un avis."
-        : "Aucun médecin noté pour l’instant."}
-    </p>
-  );
-
   return (
-    <>
-      {/* ============ VERSION MOBILE ============ */}
-      <div className="md:hidden">
-        <div className="statcards inpad">
-          {cartes.map((c) => (
-            <div key={c.cle} className={`sc ${c.ton}`}>
-              <b>{c.valeur}</b>
-              <small>{c.libelle}</small>
-            </div>
-          ))}
-        </div>
-
-        <div className="card2" style={{ marginTop: 12 }}>
-          <h4>Répartition des notes</h4>
-          {stats.avisPublies === 0 ? (
-            <p className="muted" style={{ fontSize: 12.5 }}>
-              Aucun avis publié pour l’instant.
-            </p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-              {repartition.map((r) => (
-                <div key={r.etoiles} className="flex items-center gap-[10px] text-[12px]">
-                  <span className="w-[34px] flex-none font-bold text-muted">{r.etoiles} ★</span>
-                  <span className="h-[7px] flex-1 overflow-hidden rounded-full bg-line">
-                    <span
-                      className="block h-full rounded-full bg-amber-hover"
-                      style={{ width: `${(r.nb / maxRepartition) * 100}%` }}
-                    />
-                  </span>
-                  <span className="w-[26px] flex-none text-right font-bold text-muted">{r.nb}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="card2">
-          <h4>Classement des médecins</h4>
-          {selecteurOrdre}
-          <p className="muted" style={{ fontSize: 11, margin: "9px 0 4px", lineHeight: 1.45 }}>
-            {ongletActif.aide}
-          </p>
-          <div style={{ margin: "8px 0 4px" }}>{selecteurLimite}</div>
-
-          {chargement ? (
-            <p className="muted" style={{ fontSize: 12.5, padding: "10px 0" }}>
-              Chargement…
-            </p>
-          ) : lignes.length === 0 ? (
-            vide
-          ) : (
-            lignes.map((m, i) => (
-              <CarteClassementMobile
-                key={m.medecinId}
-                ligne={m}
-                rang={rangAffiche(i)}
-                ordre={ordre}
-                seuil={seuil}
-              />
-            ))
-          )}
-        </div>
+    <Carte titre="Classement des médecins" description={ORDRES.find((o) => o.cle === ordre)!.aide} corps={false}>
+      <div className="vt-filtres">
+        <Segments libelle="Classement" options={ORDRES} valeur={ordre} onChange={setOrdre} />
+        <Segments libelle="Nombre de médecins" options={LIMITES} valeur={limite} onChange={setLimite} />
       </div>
-
-      {/* ============ VERSION WEB ============ */}
-      <div className="hidden md:block">
-        <div className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {cartes.map((c) => (
-            <div key={c.cle} className="rounded-2xl border border-line bg-white p-4 text-center">
-              <b
-                className={`block text-[24px] font-extrabold leading-none tracking-[-0.5px] ${
-                  c.ton === "b3" ? "text-green" : c.ton === "b2" ? "text-amber" : "text-blue"
-                }`}
-              >
-                {c.valeur}
-              </b>
-              <div className="mt-1.5 text-[11.5px] font-bold text-ink">{c.libelle}</div>
-              <small className="mt-0.5 block text-[10.5px] leading-tight text-muted">
-                {c.detail}
-              </small>
-            </div>
+      {erreur ? (
+        <EtatErreur titre="Le classement n’a pas pu être lu" reessayer={recharger} />
+      ) : !chargement && lignes.length === 0 ? (
+        <EtatVide icone={Users} titre={jamaisNotes ? "Tous les médecins validés ont au moins un avis" : "Aucun médecin noté pour l’instant"} />
+      ) : (
+        <Tableau large legende="Classement des médecins" colonnes={colonnes}>
+          {chargement ? <LignesAttente lignes={3} colonnes={colonnes.length} /> : lignes.map((m, i) => (
+            <Ligne key={m.medecinId}>
+              <Cellule titre="Rang"><b className="vt-fort">{i + 1}</b></Cellule>
+              <Cellule genre="principale">
+                <Link href={`/medecin/${m.medecinId}`} className="vt-lien">{m.nomComplet}</Link>
+                <span className="vt-meta vt-bloc">{[m.specialite, m.ville].filter(Boolean).join(", ")}</span>
+              </Cellule>
+              <Cellule titre="Note">
+                {m.nbAvis > 0
+                  ? <span className="vt-note"><Star />{formatNote(m.noteMoyenne)}<span className="vt-cache"> sur 5</span></span>
+                  : "—"}
+              </Cellule>
+              <Cellule genre="droite" titre="Avis">{m.nbAvis}</Cellule>
+              {!jamaisNotes && <Cellule genre="droite" titre="Score pondéré">{formatNote(m.scorePondere)}</Cellule>}
+              <Cellule genre="droite" titre="Sans réponse">
+                {m.nbSansReponse > 0 ? <Statut ton="attente" icone={Clock}>{m.nbSansReponse}</Statut> : "—"}
+              </Cellule>
+              <Cellule genre="coin"><Conclusion ligne={m} ordre={ordre} /></Cellule>
+            </Ligne>
           ))}
-        </div>
-
-        <div className="mb-4 grid gap-4 lg:grid-cols-[1fr_1.15fr]">
-          <div className="rounded-2xl border border-line bg-white p-5">
-            <h3 className="mb-[14px] text-[15px] font-extrabold">Répartition des notes</h3>
-            {stats.avisPublies === 0 ? (
-              <p className="text-[12.5px] text-muted">Aucun avis publié pour l’instant.</p>
-            ) : (
-              <div className="flex flex-col gap-[9px]">
-                {repartition.map((r) => (
-                  <div key={r.etoiles} className="flex items-center gap-[10px] text-[12.5px]">
-                    <span className="w-[38px] flex-none font-bold text-muted">{r.etoiles} ★</span>
-                    <span className="h-[9px] flex-1 overflow-hidden rounded-full bg-line">
-                      <span
-                        className="block h-full rounded-full bg-amber-hover"
-                        style={{ width: `${(r.nb / maxRepartition) * 100}%` }}
-                      />
-                    </span>
-                    <span className="w-[66px] flex-none whitespace-nowrap text-right font-bold text-muted">
-                      {r.nb} ({pourcent(r.nb, stats.avisPublies)} %)
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Le classement est pondéré : autant l'expliquer là où on le lit,
-              sinon un admin qui voit un 5,0 en 3e position croira à un bug. */}
-          <div className="rounded-2xl border border-line bg-bg p-5">
-            <h3 className="mb-2 text-[15px] font-extrabold">Comment lire le classement</h3>
-            <p className="text-[12.5px] leading-relaxed text-ink-soft">
-              Le rang ne suit pas la moyenne brute mais une <b>moyenne pondérée</b> : tant qu’un
-              médecin a peu d’avis, sa note est ramenée vers la moyenne de la plateforme
-              ({stats.avisPublies > 0 ? formatNote(stats.noteMoyenne) : "—"}). Sans cela, un
-              médecin noté 5,0 par un seul patient passerait devant un médecin noté 4,8 par
-              quarante — et une récompense irait au hasard plutôt qu’au mérite.
-            </p>
-            <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
-              Le badge <b className="text-green">Éligible</b> n’apparaît qu’à partir de{" "}
-              <b>{seuil} avis</b> : en dessous, l’échantillon est trop mince pour récompenser ou
-              sanctionner qui que ce soit.
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-[15px] font-extrabold">Classement des médecins</h3>
-            {selecteurLimite}
-          </div>
-          {selecteurOrdre}
-          <p className="mb-1 mt-[10px] text-[12px] leading-relaxed text-muted">
-            {ongletActif.aide}
-          </p>
-
-          {chargement ? (
-            <p className="py-4 text-center text-[12.5px] text-muted">Chargement…</p>
-          ) : lignes.length === 0 ? (
-            vide
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[13px]">
-                <thead>
-                  <tr>
-                    {[
-                      "Rang",
-                      "Médecin",
-                      "Spécialité",
-                      "Note",
-                      "Avis",
-                      ordre === "sans_avis" ? "" : "Score pondéré",
-                      "Sans réponse",
-                      "",
-                    ].map((th, i) => (
-                      <th
-                        key={i}
-                        className="whitespace-nowrap border-b border-line px-[10px] py-[9px] text-left text-[11px] font-extrabold uppercase tracking-[0.04em] text-muted"
-                      >
-                        {th}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lignes.map((m, i) => (
-                    <tr key={m.medecinId} className="hover:bg-bg">
-                      <td className="border-b border-line px-[10px] py-[10px] text-[15px] font-extrabold text-blue">
-                        {rangAffiche(i)}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px]">
-                        <Link
-                          href={`/medecin/${m.medecinId}`}
-                          className="font-bold text-ink hover:text-teal hover:underline"
-                        >
-                          {m.nomComplet}
-                        </Link>
-                        {m.ville && (
-                          <small className="block text-[11px] text-muted">{m.ville}</small>
-                        )}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px] text-[12.5px] text-muted">
-                        {m.specialite}
-                      </td>
-                      <td className="whitespace-nowrap border-b border-line px-[10px] py-[10px]">
-                        {m.nbAvis > 0 ? (
-                          <span className="flex items-center gap-1.5">
-                            <b className="font-extrabold">{formatNote(m.noteMoyenne)}</b>
-                            <Etoiles note={m.noteMoyenne} taille={12} />
-                          </span>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px] font-bold">
-                        {m.nbAvis}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px] font-bold text-blue">
-                        {ordre === "sans_avis" ? "—" : formatNote(m.scorePondere)}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px]">
-                        {m.nbSansReponse > 0 ? (
-                          <span className="rounded-lg bg-amber-soft px-[8px] py-[3px] text-[11px] font-bold text-amber">
-                            {m.nbSansReponse}
-                          </span>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-                      <td className="border-b border-line px-[10px] py-[10px]">
-                        <BadgeEligible ligne={m} ordre={ordre} seuil={seuil} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    </>
+        </Tableau>
+      )}
+    </Carte>
   );
 }
 
-/**
- * Verdict d'une ligne : récompensable, à surveiller, ou échantillon trop
- * mince. C'est le seul endroit qui traduit les chiffres en décision, pour
- * que les deux versions (web et mobile) ne divergent pas.
- */
-function BadgeEligible({
-  ligne,
-  ordre,
-  seuil,
-}: {
-  ligne: LigneClassement;
-  ordre: OrdreClassement;
-  seuil: number;
-}) {
-  if (ordre === "sans_avis") {
-    return (
-      <span className="whitespace-nowrap rounded-lg bg-bg px-[9px] py-1 text-[11px] font-bold text-muted">
-        À relancer
-      </span>
-    );
-  }
-  if (!ligne.eligibleRecompense) {
-    return (
-      <span
-        title={`Moins de ${seuil} avis : échantillon trop mince pour conclure.`}
-        className="whitespace-nowrap rounded-lg bg-bg px-[9px] py-1 text-[11px] font-bold text-muted"
-      >
-        Trop peu d’avis
-      </span>
-    );
-  }
-  if (ordre === "moins_bons") {
-    return (
-      <span className="whitespace-nowrap rounded-lg bg-red-soft px-[9px] py-1 text-[11px] font-bold text-red">
-        À accompagner
-      </span>
-    );
-  }
-  return (
-    <span className="whitespace-nowrap rounded-lg bg-green-soft px-[9px] py-1 text-[11px] font-bold text-green">
-      Éligible
-    </span>
-  );
-}
-
-/** Une ligne de classement en version mobile (pas de table à 8 colonnes). */
-function CarteClassementMobile({
-  ligne,
-  rang,
-  ordre,
-  seuil,
-}: {
-  ligne: LigneClassement;
-  rang: string;
-  ordre: OrdreClassement;
-  seuil: number;
-}) {
-  return (
-    <div className="mt-[9px] rounded-xl border border-line p-[11px]">
-      <div className="flex items-start gap-[10px]">
-        <span className="w-[26px] flex-none text-[15px] font-extrabold text-blue">{rang}</span>
-        <div className="min-w-0 flex-1">
-          <Link
-            href={`/medecin/${ligne.medecinId}`}
-            className="block text-[13px] font-extrabold text-ink"
-          >
-            {ligne.nomComplet}
-          </Link>
-          <small className="block text-[11px] text-muted">
-            {ligne.specialite}
-            {ligne.ville ? ` · ${ligne.ville}` : ""}
-          </small>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            {ligne.nbAvis > 0 ? (
-              <>
-                <span className="text-[12px] font-extrabold">{formatNote(ligne.noteMoyenne)}</span>
-                <Etoiles note={ligne.noteMoyenne} taille={11} />
-                <small className="text-[11px] text-muted">
-                  {ligne.nbAvis} avis
-                  {ordre !== "sans_avis" && ` · score ${formatNote(ligne.scorePondere)}`}
-                </small>
-              </>
-            ) : (
-              <small className="text-[11px] text-muted">Jamais noté</small>
-            )}
-          </div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <BadgeEligible ligne={ligne} ordre={ordre} seuil={seuil} />
-            {ligne.nbSansReponse > 0 && (
-              <span className="rounded-lg bg-amber-soft px-[8px] py-[3px] text-[11px] font-bold text-amber">
-                {ligne.nbSansReponse} sans réponse
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+/** Récompensable, à accompagner, ou échantillon trop mince pour conclure. */
+function Conclusion({ ligne, ordre }: { ligne: LigneClassement; ordre: OrdreClassement }) {
+  if (ordre === "sans_avis") return <Statut ton="neutre">À relancer</Statut>;
+  if (!ligne.eligibleRecompense) return <Statut ton="neutre">Trop peu d’avis</Statut>;
+  if (ordre === "moins_bons") return <Statut ton="danger">À accompagner</Statut>;
+  return <Statut ton="succes">Éligible</Statut>;
 }

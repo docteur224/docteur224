@@ -154,6 +154,7 @@ export function useRecherchePatients(recherche: string): {
  *  repartir les `useMemo` qui la reçoivent en dépendance. */
 const AUCUNE_FICHE: FichePatient[] = [];
 const AUCUNE_DISPO = new Map<string, DispoMedecin>();
+const AUCUN_MEDECIN: MedecinAvecPlages[] = [];
 
 /* ===== 2. Les praticiens et leur première disponibilité ===== */
 
@@ -175,18 +176,39 @@ export const JOURS_DISPO = 14;
  * publique, pour que l'opérateur voie exactement ce que voit un patient
  * (tarifs, spécialité, ville, visite à domicile).
  */
-export function useAnnuaireMedecins(): { medecins: MedecinAvecPlages[]; chargement: boolean } {
+export function useAnnuaireMedecins(): {
+  medecins: MedecinAvecPlages[];
+  chargement: boolean;
+  /** Lecture en échec : à distinguer d'un annuaire vide. */
+  erreur: boolean;
+  recharger: () => void;
+} {
   const [medecins, setMedecins] = useState<MedecinAvecPlages[] | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let actif = true;
     chargerMedecins()
-      .then((liste) => actif && setMedecins(liste))
-      .catch(() => actif && setMedecins([]));
+      .then((liste) => {
+        if (!actif) return;
+        setMedecins(liste);
+        setErreur(false);
+      })
+      .catch(() => {
+        if (!actif) return;
+        setMedecins((avant) => avant ?? []);
+        setErreur(true);
+      });
     return () => {
       actif = false;
     };
-  }, []);
-  return { medecins: medecins ?? [], chargement: medecins === null };
+  }, [version]);
+  return {
+    medecins: medecins ?? AUCUN_MEDECIN,
+    chargement: medecins === null,
+    erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /**
@@ -199,13 +221,17 @@ export function useAnnuaireMedecins(): { medecins: MedecinAvecPlages[]; chargeme
 export function useProchainesDispos(medecinIds: string[]): {
   dispos: Map<string, DispoMedecin>;
   chargement: boolean;
+  /** Lecture en échec : « aucun créneau » serait alors faux. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const cle = medecinIds.join(",");
   const [version, setVersion] = useState(0);
-  const [resultat, setResultat] = useState<{ cle: string; dispos: Map<string, DispoMedecin> } | null>(
-    null
-  );
+  const [resultat, setResultat] = useState<{
+    cle: string;
+    dispos: Map<string, DispoMedecin>;
+    erreur: boolean;
+  } | null>(null);
 
   useEffect(() => {
     // Annuaire pas encore chargé : rien à interroger. Le cas vide se lit au
@@ -215,7 +241,7 @@ export function useProchainesDispos(medecinIds: string[]): {
     let actif = true;
     creerClientNavigateur()
       .rpc("prochaines_dispos_medecins", { p_medecin_ids: ids, p_jours: JOURS_DISPO })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         const dispos = new Map<string, DispoMedecin>();
         for (const l of (data ?? []) as {
@@ -232,7 +258,7 @@ export function useProchainesDispos(medecinIds: string[]): {
             libresTotal: Number(l.libres_total ?? 0),
           });
         }
-        setResultat({ cle, dispos });
+        setResultat({ cle, dispos, erreur: !!error });
       });
     return () => {
       actif = false;
@@ -243,6 +269,7 @@ export function useProchainesDispos(medecinIds: string[]): {
   return {
     dispos: aJour ? resultat.dispos : AUCUNE_DISPO,
     chargement: cle !== "" && !aJour,
+    erreur: aJour && resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
@@ -365,6 +392,13 @@ export function resumeEnvoi(envoi: EnvoiConfirmation | null | undefined): string
     : `Confirmation envoyée par ${partis.join(" + ")}.`;
 }
 
+/** Vert si quelque chose est vraiment parti, ambre en mode simulé, rouge si rien. */
+export function tonEnvoi(envoi: EnvoiConfirmation | null | undefined): "succes" | "attente" | "danger" {
+  if (!envoi) return "succes";
+  if (!envoi.canalTelephone && !envoi.emailEnvoye) return "danger";
+  return envoi.simule ? "attente" : "succes";
+}
+
 async function appelerRoute(
   url: string,
   init: RequestInit
@@ -462,15 +496,22 @@ export interface RdvRecent {
 }
 
 /** Derniers rendez-vous posés par l'équipe d'administration. */
-export function useRdvRecents(): { rdvs: RdvRecent[]; recharger: () => void } {
-  const [rdvs, setRdvs] = useState<RdvRecent[]>([]);
+export function useRdvRecents(): {
+  rdvs: RdvRecent[];
+  chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
+} {
+  const [rdvs, setRdvs] = useState<RdvRecent[] | null>(null);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("rdv_centre_appel_recents", { p_limite: 8 })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
         setRdvs(
           ((data ?? []) as {
             id: string;
@@ -501,7 +542,12 @@ export function useRdvRecents(): { rdvs: RdvRecent[]; recharger: () => void } {
       actif = false;
     };
   }, [version]);
-  return { rdvs, recharger: () => setVersion((v) => v + 1) };
+  return {
+    rdvs: rdvs ?? [],
+    chargement: rdvs === null,
+    erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /* ===== 5. Les appels traités ===== */

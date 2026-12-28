@@ -2,15 +2,23 @@
 
 import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import Pagination, { usePagination } from "@/components/site/Pagination";
+import { usePagination } from "@/components/site/Pagination";
+import {
+  Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination, Statut,
+} from "@/components/vitalis/base";
+import { Choix, Liste, ZoneTexte } from "@/components/vitalis/champs";
+import { Confirmation } from "@/components/vitalis/fenetres";
+import { Ban, Megaphone, Save } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import { envoyerAnnonce, useAnnonces, useListeContenu } from "@/lib/admin";
+import { formatDateIntl } from "@/lib/dates";
 
 /*
- * Annonces — reproduit l'écran « admin-annonces » de la maquette web :
- * diffusion d'un message à un segment d'utilisateurs (canaux SMS, e-mail,
- * in-app) et historique. L'envoi ajoute l'annonce à l'historique et consigne
- * les envois simulés dans le centre de notifications (Phase 10).
+ * Annonces : message à un segment d'utilisateurs.
+ *
+ * DÉMONSTRATION. L'annonce est inscrite dans la table `annonces`, que rien ne
+ * lit ailleurs : ni SMS, ni e-mail, ni notification. L'écran le dit partout où
+ * l'on pourrait croire le contraire.
  */
 
 const SEGMENTS = [
@@ -21,13 +29,7 @@ const SEGMENTS = [
   "Tous les utilisateurs",
 ];
 
-/*
- * Le ciblage par ville lit le référentiel plutôt qu'une liste figée : celle
- * qui était codée ici proposait « Boké », absente de la base, et écrivait
- * « N'Zérékoré » là où le référentiel dit « Nzérékoré » — deux ciblages qui
- * ne désignaient personne. Une ville ajoutée dans Paramètres apparaît
- * désormais ici sans intervention.
- */
+/* Le ciblage lit le référentiel : une ville ajoutée dans Paramètres apparaît ici. */
 const TOUTES_VILLES = "Toutes les villes";
 
 const CANAUX = ["SMS", "E-mail", "Notification in-app"];
@@ -36,235 +38,112 @@ const MESSAGE_DEFAUT =
   "Maintenance prévue dimanche de 02:00 à 04:00. La plateforme sera momentanément indisponible. Merci de votre compréhension.";
 
 export default function AnnoncesAdmin() {
-  const { annonces, recharger } = useAnnonces();
-  const pagi = usePagination(annonces, 10);
-  const { liste: villesReferencees } = useListeContenu("villes");
-  const villes = [TOUTES_VILLES, ...villesReferencees];
+  const lecture = useAnnonces();
+  const { liste: villes } = useListeContenu("villes");
   const [segment, setSegment] = useState(SEGMENTS[0]);
   const [ville, setVille] = useState(TOUTES_VILLES);
   const [canaux, setCanaux] = useState<string[]>(["SMS", "E-mail"]);
   const [message, setMessage] = useState(MESSAGE_DEFAUT);
+  const [confirmation, setConfirmation] = useState(false);
+  const incomplet = !message.trim() || canaux.length === 0;
 
-  function basculerCanal(canal: string) {
-    setCanaux((actifs) =>
-      actifs.includes(canal) ? actifs.filter((c) => c !== canal) : [...actifs, canal]
-    );
-  }
-
-  function envoyer() {
-    if (!message.trim() || canaux.length === 0) return;
+  async function enregistrer() {
     const cible = ville === TOUTES_VILLES ? segment : `${segment} · ${ville}`;
-    envoyerAnnonce(message.trim(), cible, canaux).then(() => recharger());
+    const { erreur } = await envoyerAnnonce(message.trim(), cible, canaux);
+    if (erreur) return "L’annonce n’a pas pu être enregistrée. Votre message est conservé, réessayez.";
     setMessage("");
+    notifier("Annonce ajoutée à l’historique. Personne ne l’a reçue.");
+    lecture.recharger();
   }
-
-  const champ =
-    "w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal";
-  const etiquette = "mb-1.5 block text-xs font-bold text-muted";
 
   return (
     <AdminShell permission="pilotage">
-      {/* ===== Version mobile (écran « m-admin-annonces » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-admin/plus" titre="Annonces" />
-        <div className="pad">
-          <div className="card2">
-            <h4>Nouvelle annonce</h4>
-            <div className="fldm">
-              <label>Destinataires</label>
-              <select className="v" value={segment} onChange={(e) => setSegment(e.target.value)}>
-                {SEGMENTS.map((s) => (
-                  <option key={s}>{s}</option>
+      <EnTetePage titre="Annonces" description="Préparer un message pour un segment d’utilisateurs" />
+      <div className="vt-pile">
+        <Message ton="attente" titre="Mode démonstration : rien n’est envoyé">
+          Une annonce est seulement ajoutée à l’historique ci-dessous. Aucun SMS, aucun e-mail et aucune notification ne part.
+        </Message>
+
+        <Carte titre="Nouvelle annonce">
+          <form className="vt-pile" onSubmit={(e) => { e.preventDefault(); if (!incomplet) setConfirmation(true); }}>
+            <div className="vt-grille">
+              <Liste libelle="Destinataires" value={segment} onChange={(e) => setSegment(e.target.value)}>
+                {SEGMENTS.map((s) => <option key={s}>{s}</option>)}
+              </Liste>
+              <Liste libelle="Ville (facultatif)" value={ville} onChange={(e) => setVille(e.target.value)}>
+                {[TOUTES_VILLES, ...villes].map((v) => <option key={v}>{v}</option>)}
+              </Liste>
+            </div>
+            <fieldset className="vt-pile-serree">
+              <legend className="vt-legende">Canaux</legend>
+              <div className="vt-rangee vt-rangee-aeree">
+                {CANAUX.map((canal) => (
+                  <Choix
+                    key={canal} checked={canaux.includes(canal)}
+                    onChange={() => setCanaux(canaux.includes(canal) ? canaux.filter((c) => c !== canal) : [...canaux, canal])}
+                  >
+                    {canal}
+                  </Choix>
                 ))}
-              </select>
-            </div>
-            <div className="fldm">
-              <label>Ville (optionnel)</label>
-              <select className="v" value={ville} onChange={(e) => setVille(e.target.value)}>
-                {villes.map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </div>
-            <div className="fldm">
-              <label>Canaux</label>
-              <div className="chips">
-                {CANAUX.map((canal) => {
-                  const actif = canaux.includes(canal);
-                  return (
-                    <button
-                      key={canal}
-                      type="button"
-                      className={`chip${actif ? " on" : ""}`}
-                      onClick={() => basculerCanal(canal)}
-                    >
-                      {canal}
-                      {actif ? " ✓" : ""}
-                    </button>
-                  );
-                })}
               </div>
+              {canaux.length === 0 && <p className="vt-champ-aide">Choisissez au moins un canal.</p>}
+            </fieldset>
+            <ZoneTexte libelle="Message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
+            <div className="vt-rangee">
+              <Bouton type="submit" niveau="principal" icone={Save} disabled={incomplet}>Enregistrer sans envoyer</Bouton>
             </div>
-            <div className="fldm">
-              <label>Message</label>
-              <textarea
-                className="textarea"
-                rows={3}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </div>
-            <button
-              type="button"
-              className="btn block"
-              style={{ opacity: !message.trim() || canaux.length === 0 ? 0.5 : 1 }}
-              disabled={!message.trim() || canaux.length === 0}
-              onClick={envoyer}
-            >
-              📢 Envoyer l&apos;annonce
-            </button>
-          </div>
-          <div className="card2">
-            <h4>Historique</h4>
-            {pagi.tranche.map((annonce) => (
-              <div key={annonce.id} className="asstrowm">
-                <span
-                  className="av"
-                  aria-hidden
-                  style={{ background: "var(--badge)" }}
-                >
-                  📢
-                </span>
-                <span className="meta">
-                  <b>{annonce.message}</b>
-                  <small>{annonce.detail}</small>
-                </span>
-                <span className="pill ok">Envoyée</span>
-              </div>
-            ))}
-            <Pagination
-              page={pagi.page}
-              pages={pagi.pages}
-              total={pagi.total}
-              premier={pagi.premier}
-              dernier={pagi.dernier}
-              onPage={pagi.setPage}
-              libelle="annonces"
-            />
-          </div>
-        </div>
+          </form>
+        </Carte>
+
+        <Historique {...lecture} />
       </div>
 
-      {/* ===== Version web (inchangée) ===== */}
-      <div className="hidden md:block">
-      <div className="mb-5">
-        <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Annonces</h2>
-        <small className="text-[13px] text-muted">
-          Diffuser un message à un segment d’utilisateurs
-        </small>
-      </div>
-
-      <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Nouvelle annonce</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={etiquette}>Destinataires</label>
-            <select value={segment} onChange={(e) => setSegment(e.target.value)} className={champ}>
-              {SEGMENTS.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={etiquette}>Filtrer par ville (optionnel)</label>
-            <select value={ville} onChange={(e) => setVille(e.target.value)} className={champ}>
-              {villes.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="mt-[14px]">
-          <label className={etiquette}>Canaux d’envoi</label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {CANAUX.map((canal) => {
-              const actif = canaux.includes(canal);
-              return (
-                <button
-                  key={canal}
-                  type="button"
-                  onClick={() => basculerCanal(canal)}
-                  className={`rounded-full border px-[14px] py-2 text-xs font-bold ${
-                    actif
-                      ? "border-green-line bg-green-soft text-green"
-                      : "border-teal-line bg-teal-soft text-blue"
-                  }`}
-                >
-                  {canal}
-                  {actif ? " ✓" : ""}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div className="mt-[14px]">
-          <label className={etiquette}>Message</label>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={3}
-            className={`${champ} min-h-[70px] resize-y`}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={envoyer}
-          disabled={!message.trim() || canaux.length === 0}
-          className="mt-[14px] rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-50"
+      {confirmation && (
+        <Confirmation
+          icone={Megaphone} titre="Enregistrer cette annonce sans l’envoyer ?" action="Enregistrer sans envoyer"
+          onFermer={() => setConfirmation(false)} onConfirmer={enregistrer}
         >
-          📢 Envoyer l’annonce
-        </button>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-1 text-[15px] font-extrabold">Historique des annonces</h3>
-        {pagi.tranche.map((annonce) => (
-          <div
-            key={annonce.id}
-            className="flex flex-wrap items-center gap-[13px] border-b border-line py-[14px] last:border-b-0"
-          >
-            <span
-              aria-hidden
-              className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl text-sm text-white"
-              style={{ background: "var(--badge)" }}
-            >
-              📢
-            </span>
-            <div className="min-w-0 flex-1">
-              <b className="block text-sm font-extrabold">{annonce.message}</b>
-              <small className="text-xs text-muted">{annonce.detail}</small>
-            </div>
-            <span className="rounded-lg bg-green-soft px-[9px] py-1 text-[11px] font-bold text-green">
-              Envoyée
-            </span>
+          <div className="vt-pile">
+            <dl className="vt-recap">
+              <div><dt>Destinataires</dt><dd>{segment}</dd></div>
+              <div><dt>Ville</dt><dd>{ville}</dd></div>
+              <div><dt>Canaux prévus</dt><dd>{canaux.join(", ")}</dd></div>
+            </dl>
+            <blockquote className="vt-texte-libre">{message.trim()}</blockquote>
+            <p>Démonstration : l’annonce entre dans l’historique et au journal d’audit, personne ne la reçoit.</p>
           </div>
-        ))}
-        <Pagination
-          page={pagi.page}
-          pages={pagi.pages}
-          total={pagi.total}
-          premier={pagi.premier}
-          dernier={pagi.dernier}
-          onPage={pagi.setPage}
-          libelle="annonces"
-        />
-        <p className="mt-3 text-[11.5px] text-muted">
-          Mode démonstration : l’annonce est ajoutée à l’historique et les envois simulés
-          apparaissent dans le centre de notifications (🔔). L’envoi réel sera branché avec la
-          base de données.
-        </p>
-      </div>
-      </div>
+        </Confirmation>
+      )}
     </AdminShell>
+  );
+}
+
+function Historique({ annonces, chargement, erreur, recharger }: ReturnType<typeof useAnnonces>) {
+  const { tranche, setPage, ...pagination } = usePagination(annonces, 10);
+  return (
+    <Carte titre="Historique des annonces" corps={false}>
+      {erreur && annonces.length === 0 ? (
+        <EtatErreur titre="L’historique n’a pas pu être lu" reessayer={recharger} />
+      ) : chargement ? (
+        [0, 1].map((i) => <div key={i} className="vt-ligne"><Attente largeur="60%" /></div>)
+      ) : annonces.length === 0 ? (
+        <EtatVide icone={Megaphone} titre="Aucune annonce pour l’instant">Les annonces enregistrées s’afficheront ici.</EtatVide>
+      ) : tranche.map((a) => (
+        <div key={a.id} className="vt-ligne vt-file">
+          <Megaphone />
+          <div className="vt-ligne-texte">
+            <p className="vt-fort">{a.message}</p>
+            <p className="vt-meta">
+              {[
+                a.segment.replace(" · ", ", "), a.canaux.join(", "),
+                a.date && formatDateIntl(a.date, { day: "numeric", month: "long", year: "numeric" }),
+              ].filter(Boolean).join(". ")}
+            </p>
+          </div>
+          <div className="vt-ligne-suite"><Statut ton="neutre" icone={Ban}>Non diffusée</Statut></div>
+        </div>
+      ))}
+      <PiedPagination {...pagination} onPage={setPage} libelle="annonces" />
+    </Carte>
   );
 }

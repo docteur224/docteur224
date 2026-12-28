@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import TabBarMobile from "@/components/mobile/TabBarMobile";
 import { ESPACE_PAR_ROLE, type Role } from "@/lib/auth";
@@ -13,63 +12,23 @@ import {
   type Permission,
 } from "@/lib/permissions-admin";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
-import BarreLaterale from "@/components/site/BarreLaterale";
-import TopNav from "@/components/site/TopNav";
+import { BarreConsole, EnTeteConsole } from "@/components/admin/EnTeteConsole";
+import { MENU_ADMIN } from "@/components/admin/menu-admin";
+import { BoutonLien, EtatVide } from "@/components/vitalis/base";
+import { Infobulles } from "@/components/vitalis/flottants";
+import { LockKeyhole } from "@/components/vitalis/icones";
+import { ZoneNotifications } from "@/components/vitalis/notifications";
 import { etatMfaAdmin } from "@/lib/mfa";
 
 /**
- * Coquille de l'espace administrateur — reproduit la structure .dash / .side /
- * .snav des scènes admin-* de la maquette web. Menu complet : Tableau de bord,
- * Validations, Modération, Utilisateurs, Établissements, Pilotage & croissance,
- * Annonces, Finances, Abonnements, Paramètres, Équipe admin, Journal d'audit.
+ * Coquille de la console (identité VITALIS) : gardes d'accès, barre latérale,
+ * en-tête unique et zone de contenu.
  *
  * Depuis la migration 0043, le menu n'affiche que les sections ouvertes à
  * l'administrateur connecté, et `permission` ferme la page elle-même : un
  * lien masqué reste tapable dans la barre d'adresse. C'est une commodité
  * d'affichage, pas la sécurité — celle-ci vit dans la RLS.
- *
- * Menu rangé en sections nommées, comme les autres espaces (champ `section`,
- * rendu par BarreLaterale). L'ordre des liens est inchangé — on n'ajoute que
- * les titres. Les sections suivent les domaines de permission : une section
- * dont tous les liens sont filtrés disparaît d'elle-même, titre compris. Les
- * mêmes sections valent pour le tiroir mobile (GROUPES_NAV.admin).
  */
-const LIENS = [
-  // Général — ouvert à tout administrateur (ni Tableau de bord ni Prise de RDV
-  // ne figurent dans PERMISSION_PAR_ROUTE : répondre au téléphone est le
-  // travail de l'équipe entière, pas une section cloisonnée).
-  { href: "/espace-admin", icone: "📊", label: "Tableau de bord", section: "Général" },
-  { href: "/espace-admin/nouveau-rdv", icone: "📞", label: "Prise de RDV", section: "Général" },
-  // Supervision — le contrôle de la communauté (validations, signalements,
-  // comptes, structures).
-  { href: "/espace-admin/validations", icone: "✅", label: "Validations", section: "Supervision" },
-  { href: "/espace-admin/moderation", icone: "🚩", label: "Modération", section: "Supervision" },
-  { href: "/espace-admin/utilisateurs", icone: "👥", label: "Utilisateurs", section: "Supervision" },
-  { href: "/espace-admin/etablissements", icone: "🏥", label: "Établissements", section: "Supervision" },
-  // Croissance — pilotage et diffusion (permission `pilotage`).
-  { href: "/espace-admin/pilotage", icone: "🧭", label: "Pilotage & croissance", section: "Croissance" },
-  { href: "/espace-admin/conseiller", icone: "📨", label: "Demandes conseiller", section: "Croissance" },
-  { href: "/espace-admin/annonces", icone: "📢", label: "Annonces", section: "Croissance" },
-  // Finances — revenus et abonnements (permission `finance`).
-  { href: "/espace-admin/finances", icone: "💳", label: "Finances", section: "Finances" },
-  { href: "/espace-admin/abonnements", icone: "🏷️", label: "Abonnements", section: "Finances" },
-  // Plateforme — envois et référentiels (messagerie + `parametres`).
-  { href: "/espace-admin/messagerie", icone: "💬", label: "Messagerie", section: "Plateforme" },
-  { href: "/espace-admin/chatbot", icone: "🤖", label: "Chatbot", section: "Plateforme" },
-  { href: "/espace-admin/parametres", icone: "⚙️", label: "Paramètres", section: "Plateforme" },
-  { href: "/espace-admin/conseils-sante", icone: "🌿", label: "Conseils santé", section: "Plateforme" },
-  { href: "/espace-admin/blog", icone: "📰", label: "Blog", section: "Plateforme" },
-  { href: "/espace-admin/medicaments", icone: "💊", label: "Médicaments", section: "Plateforme" },
-  // « et imagerie » n'est pas décoratif : l'écran couvre les deux domaines,
-  // et sans le dire on cherche l'imagerie dans une entrée de menu qui
-  // n'existe pas.
-  { href: "/espace-admin/actes", icone: "🔬", label: "Analyses et imagerie", section: "Plateforme" },
-  // Console admin — l'administration de l'administration, et le compte.
-  { href: "/espace-admin/equipe", icone: "🛡️", label: "Équipe admin", section: "Console admin" },
-  { href: "/espace-admin/audit", icone: "📜", label: "Journal d'audit", section: "Console admin" },
-  { href: "/espace-admin/mon-compte", icone: "🔐", label: "Mon compte", section: "Console admin" },
-];
-
 export default function AdminShell({
   children,
   permission,
@@ -127,7 +86,7 @@ export default function AdminShell({
     );
   }
 
-  const liens = LIENS.filter((lien) => {
+  const liens = MENU_ADMIN.filter((lien) => {
     const requise = PERMISSION_PAR_ROUTE[lien.href];
     // Tant que les droits ne sont pas lus, on montre le menu complet plutôt
     // qu'un menu qui s'amputerait sous les yeux de l'administrateur.
@@ -148,21 +107,19 @@ export default function AdminShell({
     );
 
   return (
-    <>
-      <TopNav connecte />
-      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
-      <BarreLaterale
-        avatar="🛡️"
-        avatarEmoji
-        fondAvatar="var(--avatar-marine)"
-        nom="Administrateur"
-        sousTitre="Docteur 224"
-        liens={liens}
-      />
-      <main className="ui-contenu-page with-tabbar min-w-0 overflow-x-clip md:px-[30px] md:py-[26px]">{contenu}</main>
-      <TabBarMobile role="admin" />
+    <div className="vt-cadre">
+      <a href="#contenu" className="vt-evitement">Aller au contenu</a>
+      <BarreConsole liens={liens} />
+      <div className="vt-colonne">
+        <EnTeteConsole liens={liens} />
+        <main id="contenu" tabIndex={-1} className="vt-main ui-contenu-page with-tabbar">
+          <div className="vt-page">{contenu}</div>
+        </main>
       </div>
-    </>
+      <TabBarMobile role="admin" />
+      <ZoneNotifications />
+      <Infobulles />
+    </div>
   );
 }
 
@@ -173,23 +130,13 @@ export default function AdminShell({
  */
 function SectionFermee() {
   return (
-    <div className="grid place-items-center px-4 py-16 text-center">
-      <div className="max-w-[420px]">
-        <span aria-hidden className="text-[34px]">
-          🔒
-        </span>
-        <h2 className="mt-3 text-[17px] font-extrabold">Section réservée</h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-          Votre compte administrateur ne dispose pas de la permission nécessaire pour ouvrir
-          cette section. Demandez-la à un administrateur en charge de l’équipe.
-        </p>
-        <Link
-          href="/espace-admin"
-          className="mt-4 inline-block rounded-[11px] bg-teal px-[18px] py-2.5 text-[13px] font-bold text-white"
-        >
-          Retour au tableau de bord
-        </Link>
-      </div>
-    </div>
+    <EtatVide
+      icone={LockKeyhole}
+      titre="Section réservée"
+      action={<BoutonLien niveau="principal" href="/espace-admin">Revenir au tableau de bord</BoutonLien>}
+    >
+      Votre compte administrateur ne dispose pas de la permission nécessaire pour ouvrir cette
+      section. Demandez-la à un administrateur en charge de l’équipe.
+    </EtatVide>
   );
 }

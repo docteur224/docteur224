@@ -2,54 +2,42 @@
 
 import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
-import { majStatutUtilisateur, supprimerCompteUtilisateur, useUtilisateurs } from "@/lib/admin";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import Pagination, { usePagination } from "@/components/site/Pagination";
-import { Squelette } from "@/components/ui/Squelette";
+import { usePagination } from "@/components/site/Pagination";
+import {
+  Adresse, Avatar, Bouton, BoutonIcone, Carte, Cellule, EnTetePage, EtatErreur, EtatVide, Ligne, LignesAttente, Message,
+  PiedPagination, Statut, Tableau,
+} from "@/components/vitalis/base";
+import { Recherche, Segments } from "@/components/vitalis/champs";
+import { BoutonFermer, Confirmation, Fenetre } from "@/components/vitalis/fenetres";
+import { Menu } from "@/components/vitalis/flottants";
+import { Ban, Ellipsis, Eye, Trash2, Users } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
+import {
+  majStatutUtilisateur, supprimerCompteUtilisateur, useUtilisateurs, type UtilisateurAdmin,
+} from "@/lib/admin";
+import { formatDateIntl } from "@/lib/dates";
 
 /*
- * Utilisateurs — reproduit l'écran « admin-users » de la maquette web :
- * recherche, filtres par rôle et liste des comptes réels (table
- * `utilisateurs`). Suspendre/réactiver écrit le statut en base.
+ * Utilisateurs : filtres par rôle, recherche et liste des comptes réels.
  *
- * La suppression est définitive et passe par le serveur : elle anonymise
- * le compte et le bannit (voir lib/suppression-compte.ts). Elle s'arme en
- * deux clics — pas de confirm() natif, qui casse le rendu mobile — et
- * n'est jamais proposée sur un compte administrateur.
+ * Suspendre, réactiver et supprimer passent par le serveur, qui refuse son
+ * propre compte et tout compte administrateur, et inscrit l'action au journal.
+ * La suppression est définitive : elle anonymise le compte et le bannit (voir
+ * lib/suppression-compte.ts).
  */
 
-const CATEGORIES = ["Tous", "Patients", "Médecins", "Assistant(e)s", "Établissements"] as const;
+const FILTRES = [
+  { cle: "tous", libelle: "Tous" },
+  { cle: "patient", libelle: "Patients" },
+  { cle: "medecin", libelle: "Médecins" },
+  { cle: "assistant", libelle: "Assistant(e)s" },
+  { cle: "etablissement", libelle: "Établissements" },
+] as const;
 
-const ROLE_PAR_CATEGORIE: Record<(typeof CATEGORIES)[number], string | null> = {
-  Tous: null,
-  Patients: "patient",
-  Médecins: "medecin",
-  "Assistant(e)s": "assistant",
-  Établissements: "etablissement",
-};
-
-const GRADIENTS = [
-  "var(--avatar-bleu)",
-  "var(--avatar-ambre)",
-  "var(--avatar-violet)",
-  "var(--avatar-vert)",
-  "var(--avatar-gris)",
+const COLONNES = [
+  { titre: "Nom" }, { titre: "Rôle" }, { titre: "E-mail ou téléphone" }, { titre: "Statut" },
+  { titre: "Actions", droite: true },
 ];
-
-const gradientPour = (id: string) => {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
-  return GRADIENTS[Math.abs(h) % GRADIENTS.length];
-};
-
-const initiales = (nom: string) =>
-  nom
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((m) => m.charAt(0))
-    .join("")
-    .toUpperCase() || "?";
 
 const LIBELLE_ROLE: Record<string, string> = {
   patient: "Patient",
@@ -58,331 +46,204 @@ const LIBELLE_ROLE: Record<string, string> = {
   etablissement: "Établissement",
   admin: "Administrateur",
 };
+const roleDe = (compte: UtilisateurAdmin) => LIBELLE_ROLE[compte.role] ?? compte.role;
 
 export default function UtilisateursAdmin() {
-  const { utilisateurs, recharger, chargement } = useUtilisateurs();
-  const [categorie, setCategorie] = useState<(typeof CATEGORIES)[number]>("Tous");
+  const { utilisateurs, total, chargement, erreur, recharger } = useUtilisateurs();
+  const [filtre, setFiltre] = useState<(typeof FILTRES)[number]["cle"]>("tous");
   const [recherche, setRecherche] = useState("");
-  const [aSupprimer, setASupprimer] = useState<string | null>(null);
+  const [fenetre, setFenetre] = useState<{ genre: "fiche" | "suspendre" | "supprimer"; compte: UtilisateurAdmin } | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
 
-  const roleCible = ROLE_PAR_CATEGORIE[categorie];
-  // La recherche porte aussi sur l'e-mail : c'est ce que l'écran affiche
-  // sous chaque nom, et souvent le seul identifiant qu'on ait sous la main.
+  // La recherche porte aussi sur l'e-mail, souvent le seul identifiant qu'on
+  // ait sous la main.
   const terme = recherche.trim().toLowerCase();
   const comptes = utilisateurs
-    .filter((u) => roleCible === null || u.role === roleCible)
-    .filter(
-      (u) => u.nom.toLowerCase().includes(terme) || u.email.toLowerCase().includes(terme)
-    )
-    .map((u) => ({
-      ...u,
-      detail: `${LIBELLE_ROLE[u.role] ?? u.role} · ${u.email}`,
-      initiales: initiales(u.nom),
-      gradient: gradientPour(u.id),
-      actif: u.statut === "actif",
-      supprime: u.statut === "supprime",
-      // Un compte administrateur ne se ferme pas depuis ici, et l'écran ne
-      // sait pas lequel est le vôtre : masquer les actions sur tous les
-      // comptes admin évite qu'un administrateur se suspende lui-même.
-      protege: u.role === "admin",
-    }))
-    // Les comptes fermés restent consultables — un administrateur doit
-    // pouvoir vérifier une suppression — mais en fin de liste : anonymisés,
-    // ils sont récents et occuperaient sinon le haut de la première page.
-    .sort((a, b) => Number(a.supprime) - Number(b.supprime));
-  const pagi = usePagination(comptes, 20);
+    .filter((u) => filtre === "tous" || u.role === filtre)
+    .filter((u) => u.nom.toLowerCase().includes(terme) || u.email.toLowerCase().includes(terme))
+    // Les comptes fermés restent consultables, mais en fin de liste :
+    // anonymisés, ils occuperaient sinon le haut de la première page.
+    .sort((a, b) => Number(a.statut === "supprime") - Number(b.statut === "supprime"));
+  const { tranche, setPage, ...pagination } = usePagination(comptes, 20);
 
-  async function basculerStatut(id: string, actif: boolean) {
-    setEnCours(id);
-    const res = await majStatutUtilisateur(id, actif ? "suspendu" : "actif");
-    setEnCours(null);
-    setMessage(
-      res.erreur
-        ? { texte: res.erreur, erreur: true }
-        : { texte: actif ? "Compte suspendu." : "Compte réactivé.", erreur: false }
-    );
+  const fermer = () => setFenetre(null);
+
+  // Une autre recherche ou un autre filtre se lit depuis le début de la liste.
+  const chercher = (valeur: string) => { setRecherche(valeur); setPage(0); };
+  const filtrer = (cle: typeof filtre) => { setFiltre(cle); setPage(0); };
+
+  async function suspendre(compte: UtilisateurAdmin) {
+    const res = await majStatutUtilisateur(compte.id, "suspendu");
+    if (res.erreur) return res.erreur;
+    notifier(`Le compte de ${compte.nom} est suspendu.`);
     recharger();
   }
 
-  /* Suppression en deux temps : le premier clic arme, le second exécute. */
-  async function supprimer(id: string, nom: string) {
-    if (aSupprimer !== id) {
-      setASupprimer(id);
-      setMessage(null);
-      return;
-    }
-    setEnCours(id);
-    const res = await supprimerCompteUtilisateur(id);
+  async function reactiver(compte: UtilisateurAdmin) {
+    setEnCours(compte.id);
+    const res = await majStatutUtilisateur(compte.id, "actif");
     setEnCours(null);
-    setASupprimer(null);
-    setMessage(
-      res.erreur
-        ? { texte: res.erreur, erreur: true }
-        : { texte: `Le compte de ${nom} a été supprimé.`, erreur: false }
-    );
+    if (res.erreur) notifier(res.erreur, "erreur");
+    else notifier(`Le compte de ${compte.nom} est réactivé.`);
     recharger();
   }
 
-  const bandeau = message && (
-    <p
-      role="status"
-      className={`mb-3 rounded-[11px] px-[13px] py-2.5 text-[12.5px] font-semibold ${
-        message.erreur ? "bg-red-50 text-red-600" : "bg-green-soft text-green"
-      }`}
-    >
-      {message.erreur ? "⚠️ " : "✓ "}
-      {message.texte}
-    </p>
-  );
+  async function supprimer(compte: UtilisateurAdmin) {
+    const res = await supprimerCompteUtilisateur(compte.id);
+    if (res.erreur) return res.erreur;
+    notifier(`Le compte de ${compte.nom} a été supprimé.`);
+    recharger();
+  }
+
+  const vide = !chargement && comptes.length === 0;
+  const illisible = erreur && utilisateurs.length === 0;
 
   return (
     <AdminShell permission="utilisateurs">
-      {/* ===== Version mobile (écran « m-admin-users » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile variante="marque" />
-        <div className="appbar">
-          <h3 style={{ paddingLeft: 4 }}>Utilisateurs</h3>
+      <EnTetePage
+        titre="Utilisateurs"
+        description={chargement || illisible ? "Comptes de la plateforme" : `${total.toLocaleString("fr-FR")} comptes au total`}
+      >
+        <Recherche libelle="Rechercher un utilisateur" valeur={recherche} onChange={chercher} />
+      </EnTetePage>
+
+      {total > utilisateurs.length && (
+        <Message>
+          Seuls les {utilisateurs.length.toLocaleString("fr-FR")} comptes les plus récents sont affichés, et la
+          recherche ne porte que sur eux.
+        </Message>
+      )}
+      {erreur && !illisible && (
+        <Message ton="danger" annonce action={<Bouton petit onClick={recharger}>Réessayer</Bouton>}>
+          La liste n’a pas pu être actualisée. Elle montre la dernière lecture réussie.
+        </Message>
+      )}
+
+      <Carte corps={false}>
+        <div className="vt-filtres">
+          <Segments libelle="Filtrer par rôle" options={FILTRES} valeur={filtre} onChange={filtrer} />
         </div>
-        <div className="pad">
-          <input
-            className="inp"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="🔍 Rechercher un utilisateur…"
-          />
-          <div className="chips" style={{ marginBottom: 12 }}>
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`chip${categorie === c ? " blue" : ""}`}
-                onClick={() => setCategorie(c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="card2">
-            <h4>{chargement ? "…" : utilisateurs.length} comptes</h4>
-            {bandeau}
+        {illisible ? (
+          <EtatErreur titre="Les comptes n’ont pas pu être lus" reessayer={recharger} />
+        ) : vide ? (
+          <EtatVide
+            icone={Users} titre="Aucun compte ne correspond"
+            action={(terme || filtre !== "tous") && (
+              <Bouton onClick={() => { chercher(""); filtrer("tous"); }}>Afficher tous les comptes</Bouton>
+            )}
+          >
+            {terme ? `Aucun nom, e-mail ou téléphone ne contient « ${recherche.trim()} ».` : "Aucun compte n’a encore ce rôle."}
+          </EtatVide>
+        ) : (
+          <Tableau legende="Comptes de la plateforme" colonnes={COLONNES}>
             {chargement ? (
-              <>
-                <Squelette className="mt-2 h-[52px] rounded-xl" />
-                <Squelette className="mt-2 h-[52px] rounded-xl" />
-                <Squelette className="mt-2 h-[52px] rounded-xl" />
-              </>
-            ) : comptes.length === 0 ? (
-              <p className="muted" style={{ fontSize: 12.5 }}>
-                Aucun compte ne correspond à la recherche.
-              </p>
-            ) : null}
-            {pagi.tranche.map((compte) => (
-              <div key={compte.id} style={{ borderBottom: "1px solid var(--line)" }}>
-                <div className="asstrowm" style={{ borderBottom: "none" }}>
-                  <span className="av" aria-hidden style={{ background: compte.gradient }}>
-                    {compte.initiales}
-                  </span>
-                  <span className="meta">
-                    <b>{compte.nom}</b>
-                    <small>{compte.detail}</small>
-                  </span>
-                  <span className={`pill ${compte.supprime ? "lock" : compte.actif ? "ok" : "lock"}`}>
-                    {compte.supprime ? "Supprimé" : compte.actif ? "Actif" : "Suspendu"}
-                  </span>
-                </div>
-                {!compte.protege && !compte.supprime && (
-                  <div style={{ display: "flex", gap: 8, padding: "0 0 12px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      style={{ flex: 1, minWidth: 120, padding: "9px 12px", fontSize: 12 }}
-                      disabled={enCours === compte.id}
-                      onClick={() => basculerStatut(compte.id, compte.actif)}
-                    >
-                      {compte.actif ? "Suspendre" : "Réactiver"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      style={{
-                        flex: 1,
-                        minWidth: 120,
-                        padding: "9px 12px",
-                        fontSize: 12,
-                        color: aSupprimer === compte.id ? "#fff" : "var(--red)",
-                        background: aSupprimer === compte.id ? "var(--red)" : undefined,
-                        borderColor: aSupprimer === compte.id ? "var(--red)" : undefined,
-                      }}
-                      disabled={enCours === compte.id}
-                      onClick={() => supprimer(compte.id, compte.nom)}
-                    >
-                      {enCours === compte.id
-                        ? "Suppression…"
-                        : aSupprimer === compte.id
-                          ? "Confirmer"
-                          : "Supprimer"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-            {aSupprimer && (
-              <p className="abannerm" style={{ marginTop: 10 }}>
-                <span aria-hidden>⚠️</span>
-                <span>
-                  Suppression définitive : le compte est anonymisé et ne pourra plus se connecter.
-                  Les rendez-vous à venir sont annulés.
-                </span>
-              </p>
+              <LignesAttente colonnes={COLONNES.length} />
+            ) : (
+              tranche.map((compte) => (
+                <LigneCompte
+                  key={compte.id} compte={compte} enCours={enCours === compte.id}
+                  onReactiver={() => reactiver(compte)}
+                  ouvrir={(genre) => setFenetre({ genre, compte })}
+                />
+              ))
             )}
-            <Pagination
-              page={pagi.page}
-              pages={pagi.pages}
-              total={pagi.total}
-              premier={pagi.premier}
-              dernier={pagi.dernier}
-              onPage={pagi.setPage}
-              libelle="comptes"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* ===== Version web ===== */}
-      <div className="hidden md:block">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Utilisateurs</h2>
-          <small className="text-[13px] text-muted">{utilisateurs.length} comptes au total</small>
-        </div>
-        <input
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder="🔍 Rechercher un utilisateur…"
-          className="min-w-[240px] rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal"
-        />
-      </div>
-
-      <div className="mb-4 flex flex-wrap gap-2">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setCategorie(c)}
-            className={`rounded-full border px-[14px] py-2 text-xs font-bold ${
-              categorie === c
-                ? "border-blue bg-blue text-white"
-                : "border-teal-line bg-teal-soft text-blue"
-            }`}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-1 text-[15px] font-extrabold">Comptes</h3>
-        {bandeau}
-        {chargement ? (
-          <>
-            <Squelette className="mt-2 h-[56px] rounded-xl" />
-            <Squelette className="mt-2 h-[56px] rounded-xl" />
-            <Squelette className="mt-2 h-[56px] rounded-xl" />
-            <Squelette className="mt-2 h-[56px] rounded-xl" />
-          </>
-        ) : comptes.length === 0 ? (
-          <p className="py-3 text-[12.5px] text-muted">
-            Aucun compte ne correspond à la recherche.
-          </p>
-        ) : null}
-        {pagi.tranche.map((compte) => (
-          <div
-            key={compte.id}
-            className="flex flex-wrap items-center gap-[13px] border-b border-line py-[14px] last:border-b-0"
-          >
-            <span
-              aria-hidden
-              className="grid h-[42px] w-[42px] flex-none place-items-center rounded-xl text-sm font-extrabold text-white"
-              style={{ background: compte.gradient }}
-            >
-              {compte.initiales}
-            </span>
-            <div className="min-w-0 flex-1">
-              <b className="block text-sm font-extrabold">{compte.nom}</b>
-              <small className="text-xs text-muted">{compte.detail}</small>
-            </div>
-            <span
-              className={`rounded-lg px-[9px] py-1 text-[11px] font-bold ${
-                compte.supprime
-                  ? "bg-red-50 text-red-600"
-                  : compte.actif
-                    ? "bg-green-soft text-green"
-                    : "bg-bg text-muted"
-              }`}
-            >
-              {compte.supprime ? "Supprimé" : compte.actif ? "Actif" : "Suspendu"}
-            </span>
-            {compte.protege ? (
-              <span className="text-[11.5px] font-semibold text-muted">Administrateur</span>
-            ) : compte.supprime ? null : (
-              <>
-                <button
-                  type="button"
-                  disabled={enCours === compte.id}
-                  onClick={() => basculerStatut(compte.id, compte.actif)}
-                  className="rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:bg-bg disabled:opacity-50"
-                >
-                  {compte.actif ? "Suspendre" : "Réactiver"}
-                </button>
-                <button
-                  type="button"
-                  disabled={enCours === compte.id}
-                  onClick={() => supprimer(compte.id, compte.nom)}
-                  className={`rounded-[9px] border-[1.5px] px-3 py-1.5 text-[11.5px] font-bold transition-colors disabled:opacity-50 ${
-                    aSupprimer === compte.id
-                      ? "border-red-600 bg-red-600 text-white"
-                      : "border-line bg-white text-red-600 hover:bg-red-50"
-                  }`}
-                >
-                  {enCours === compte.id
-                    ? "Suppression…"
-                    : aSupprimer === compte.id
-                      ? "Confirmer la suppression"
-                      : "Supprimer"}
-                </button>
-                {aSupprimer === compte.id && (
-                  <button
-                    type="button"
-                    onClick={() => setASupprimer(null)}
-                    className="text-[11.5px] font-bold text-muted underline"
-                  >
-                    Annuler
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        ))}
-        {aSupprimer && (
-          <p className="mt-3 rounded-[11px] bg-amber-soft px-[13px] py-2.5 text-[12.5px] font-semibold text-amber">
-            La suppression est définitive : le compte est anonymisé et ne pourra plus se
-            connecter. Les rendez-vous à venir sont annulés ; l&apos;historique déjà honoré reste
-            au dossier.
-          </p>
+          </Tableau>
         )}
-        <Pagination
-          page={pagi.page}
-          pages={pagi.pages}
-          total={pagi.total}
-          premier={pagi.premier}
-          dernier={pagi.dernier}
-          onPage={pagi.setPage}
-          libelle="comptes"
-        />
-      </div>
-      </div>
+        {!illisible && !chargement && <PiedPagination {...pagination} onPage={setPage} libelle="comptes" />}
+      </Carte>
+
+      {fenetre?.genre === "fiche" && <FicheCompte compte={fenetre.compte} onFermer={fermer} />}
+      {fenetre?.genre === "suspendre" && (
+        <Confirmation
+          destructif icone={Ban} titre={`Suspendre le compte de ${fenetre.compte.nom} ?`} action="Suspendre le compte"
+          onConfirmer={() => suspendre(fenetre.compte)} onFermer={fermer}
+        >
+          Cette personne ne pourra plus se connecter ni se réactiver elle-même. Vous pourrez réactiver son
+          compte à tout moment.
+        </Confirmation>
+      )}
+      {fenetre?.genre === "supprimer" && (
+        <Confirmation
+          destructif icone={Trash2} titre={`Supprimer le compte de ${fenetre.compte.nom} ?`} action="Supprimer le compte"
+          onConfirmer={() => supprimer(fenetre.compte)} onFermer={fermer}
+        >
+          La suppression est définitive : le compte est anonymisé et ne pourra plus se connecter. Les
+          rendez-vous à venir sont annulés ; l’historique déjà honoré reste au dossier.
+        </Confirmation>
+      )}
     </AdminShell>
+  );
+}
+
+function StatutCompte({ statut }: { statut: string }) {
+  if (statut === "actif") return <Statut ton="succes">Actif</Statut>;
+  if (statut === "supprime") return <Statut ton="neutre" icone={Trash2}>Supprimé</Statut>;
+  return <Statut ton="danger" icone={Ban}>Suspendu</Statut>;
+}
+
+function LigneCompte({ compte, enCours, onReactiver, ouvrir }: {
+  compte: UtilisateurAdmin;
+  enCours: boolean;
+  onReactiver: () => void;
+  ouvrir: (genre: "fiche" | "suspendre" | "supprimer") => void;
+}) {
+  const actif = compte.statut === "actif";
+  const ferme = compte.statut === "supprime";
+  // Un compte administrateur se gère dans « Équipe admin » : le serveur refuse
+  // toute mesure prise d'ici, et l'écran ne la propose pas.
+  const protege = compte.role === "admin";
+  return (
+    <Ligne>
+      <Cellule genre="principale">
+        <span className="vt-identite"><Avatar nom={compte.nom} /><b>{compte.nom}</b></span>
+      </Cellule>
+      <Cellule>{roleDe(compte)}</Cellule>
+      <Cellule genre="longue"><Adresse>{compte.email || "—"}</Adresse></Cellule>
+      <Cellule genre="coin"><StatutCompte statut={compte.statut} /></Cellule>
+      <Cellule genre="actions">
+        {protege ? (
+          <span className="vt-meta">Protégé</span>
+        ) : !ferme && (
+          <Bouton
+            niveau="tertiaire" petit enCours={enCours}
+            aria-label={`${actif ? "Suspendre" : "Réactiver"} le compte de ${compte.nom}`}
+            onClick={() => (actif ? ouvrir("suspendre") : onReactiver())}
+          >
+            {actif ? "Suspendre" : "Réactiver"}
+          </Bouton>
+        )}
+        <Menu
+          libelle={`Actions sur le compte de ${compte.nom}`}
+          entrees={[
+            { libelle: "Voir le compte", icone: Eye, action: () => ouvrir("fiche") },
+            ...(protege || ferme
+              ? []
+              : [{ libelle: "Supprimer le compte", icone: Trash2, danger: true, desactive: enCours, action: () => ouvrir("supprimer") }]),
+          ]}
+          declencheur={(props) => (
+            <BoutonIcone petit libelle={`Autres actions pour ${compte.nom}`} icone={Ellipsis} {...props} />
+          )}
+        />
+      </Cellule>
+    </Ligne>
+  );
+}
+
+/** Ce que la liste a déjà lu, rien de plus : aucune donnée de santé. */
+function FicheCompte({ compte, onFermer }: { compte: UtilisateurAdmin; onFermer: () => void }) {
+  return (
+    <Fenetre
+      format="tiroir" titre={compte.nom} sousTitre={roleDe(compte)} onFermer={onFermer}
+      pied={<BoutonFermer>Fermer</BoutonFermer>}
+    >
+      <dl className="vt-fiche">
+        <div><dt>Statut</dt><dd><StatutCompte statut={compte.statut} /></dd></div>
+        <div><dt>E-mail ou téléphone</dt><dd><Adresse>{compte.email || "—"}</Adresse></dd></div>
+        <div>
+          <dt>Inscription</dt>
+          <dd>{formatDateIntl(compte.creeLe, { day: "numeric", month: "long", year: "numeric" })}</dd>
+        </div>
+      </dl>
+    </Fenetre>
   );
 }

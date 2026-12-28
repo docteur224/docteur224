@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PieceMessage from "@/components/chatbot/PieceMessage";
 import TexteRiche from "@/components/chatbot/TexteRiche";
-import Icone from "@/components/site/Icone";
-import { EtatErreur, Squelette } from "@/components/ui/Squelette";
+import { Attente, Bouton, BoutonIcone, Carte, EtatErreur, EtatVide, Message, Statut, type Ton } from "@/components/vitalis/base";
+import { Segments } from "@/components/vitalis/champs";
+import {
+  ArrowLeft, Bot, Check, Clock, Headphones, Inbox, MessageSquare, Search, Send, TriangleAlert, type Icone,
+} from "@/components/vitalis/icones";
 import type { PieceJointe } from "@/lib/chatbot/pieces";
 import { formatDateIntl } from "@/lib/dates";
-import { appeler, Bouton, CHAMP, Erreur } from "./communs";
+import { appeler } from "./communs";
 
 /*
  * La file et le fil ouvert, tenus à jour par relève (le projet n'emploie pas
@@ -31,7 +34,7 @@ interface Fil {
   apercu: string;
   apercuDe: string | null;
 }
-interface Message {
+interface MessageFil {
   rang: number;
   role: "visiteur" | "ia" | "humain" | "systeme";
   type: string;
@@ -40,7 +43,7 @@ interface Message {
   piece: PieceJointe | null;
   cree_le: string;
 }
-interface File {
+interface FileAttente {
   conversations: Fil[];
   total: number;
   parPage: number;
@@ -52,12 +55,12 @@ const FILTRES = [
   { cle: "ia", libelle: "IA" },
   { cle: "resolues", libelle: "Résolues" },
   { cle: "toutes", libelle: "Toutes" },
-];
-const STATUTS = {
-  ia: { texte: "IA", style: "bg-teal-soft text-blue" },
-  attente_humain: { texte: "En attente", style: "bg-amber-soft text-amber" },
-  humain: { texte: "Prise en charge", style: "bg-green-soft text-green" },
-  resolue: { texte: "Résolue", style: "bg-bg text-muted" },
+] as const;
+const STATUTS: Record<Fil["statut"], { texte: string; ton: Ton; icone: Icone }> = {
+  ia: { texte: "IA", ton: "info", icone: Bot },
+  attente_humain: { texte: "En attente", ton: "attente", icone: Clock },
+  humain: { texte: "Prise en charge", ton: "succes", icone: Headphones },
+  resolue: { texte: "Résolue", ton: "neutre", icone: Check },
 };
 const AUTEURS = { visiteur: "Visiteur", ia: "Assistant IA", humain: "Conseiller", systeme: "Message automatique" };
 export const NOMS_OUTILS: Record<string, string> = {
@@ -69,29 +72,22 @@ export const NOMS_OUTILS: Record<string, string> = {
 };
 
 const heure = (iso: string) => formatDateIntl(iso, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-const Statut = ({ c }: { c: Fil }) => (
-  <span className={`whitespace-nowrap rounded-lg px-2 py-0.5 text-[11px] font-bold ${STATUTS[c.statut].style}`}>
-    {STATUTS[c.statut].texte}
-  </span>
-);
+const StatutFil = ({ c }: { c: Fil }) => <Statut ton={STATUTS[c.statut].ton} icone={STATUTS[c.statut].icone}>{STATUTS[c.statut].texte}</Statut>;
 
-export default function Conversations({
-  choisie,
-  onChoisir,
-  onAttente,
-}: {
+export default function Conversations({ choisie, onChoisir, onAttente }: {
   choisie: string | null;
   onChoisir: (id: string | null) => void;
   onAttente: (n: number) => void;
 }) {
-  const [filtre, setFiltre] = useState("attente");
+  const [filtre, setFiltre] = useState<(typeof FILTRES)[number]["cle"]>("attente");
   const [page, setPage] = useState(0);
-  const [file, setFile] = useState<{ cle: string; donnees: File } | null>(null);
+  const [file, setFile] = useState<{ cle: string; donnees: FileAttente } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const liste = useRef<HTMLDivElement>(null);
   const cle = `conversations?filtre=${filtre}&page=${page}`;
 
   const relever = useCallback(async () => {
-    const r = await appeler<File>(cle);
+    const r = await appeler<FileAttente>(cle);
     setErreur(r.erreur ?? null);
     if (r.donnees) {
       setFile({ cle, donnees: r.donnees });
@@ -109,99 +105,90 @@ export default function Conversations({
     return () => clearInterval(minuteur);
   }, [relever]);
 
+  const fermer = () => {
+    const quittee = choisie;
+    onChoisir(null);
+    // Sur téléphone la liste réapparaît : le focus revient à la ligne quittée.
+    requestAnimationFrame(() => liste.current?.querySelector<HTMLElement>(`[data-fil="${quittee}"]`)?.focus());
+  };
+
   const donnees = file?.cle === cle ? file.donnees : null;
   const pages = donnees ? Math.max(1, Math.ceil(donnees.total / donnees.parPage)) : 1;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
-      <div className={choisie ? "hidden lg:block" : ""}>
-        <div role="group" aria-label="Filtrer les conversations" className="mb-3 flex flex-wrap gap-2">
-          {FILTRES.map((f) => (
-            <button
-              key={f.cle}
-              type="button"
-              aria-pressed={filtre === f.cle}
-              onClick={() => {
-                setFiltre(f.cle);
-                setPage(0);
-              }}
-              className={`min-h-[36px] rounded-full border-[1.5px] px-[13px] text-[12.5px] font-bold transition-colors ${
-                filtre === f.cle ? "border-teal bg-teal-soft text-blue" : "border-line bg-white text-muted hover:bg-bg"
-              }`}
-            >
-              {f.libelle}
-            </button>
-          ))}
+    <div className={`vt-fils${choisie ? " vt-fils-ouvert" : ""}`}>
+      <div ref={liste} className="vt-pile vt-fils-liste">
+        <div>
+          <Segments
+            libelle="Filtrer les conversations" options={FILTRES} valeur={filtre}
+            onChange={(f) => {
+              setFiltre(f);
+              setPage(0);
+            }}
+          />
         </div>
-        {!donnees ? (
-          erreur ? (
-            <EtatErreur message={erreur} onReessayer={() => void relever()} />
+        {erreur && donnees && <Message ton="attente" annonce>La liste n’a pas pu être actualisée. {erreur}</Message>}
+        <Carte corps={false}>
+          {!donnees ? (
+            erreur ? (
+              <EtatErreur titre={erreur} reessayer={() => void relever()} />
+            ) : (
+              [0, 1, 2].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={60} /></div>)
+            )
+          ) : donnees.conversations.length === 0 ? (
+            <EtatVide icone={Inbox} titre={filtre === "attente" ? "Personne n’attend de réponse" : "Aucune conversation ici"} />
           ) : (
-            <div className="space-y-2">
-              <Squelette className="h-[84px] rounded-2xl" />
-              <Squelette className="h-[84px] rounded-2xl" />
-              <Squelette className="h-[84px] rounded-2xl" />
-            </div>
-          )
-        ) : donnees.conversations.length === 0 ? (
-          <p className="rounded-2xl border border-line bg-white px-5 py-10 text-center text-[13px] text-muted">
-            {filtre === "attente" ? "Personne n’attend de réponse." : "Aucune conversation ici."}
-          </p>
-        ) : (
-          <ul className="overflow-hidden rounded-2xl border border-line bg-white">
-            {donnees.conversations.map((c) => (
-              <li key={c.id} className="border-b border-line last:border-b-0">
-                <button
-                  type="button"
-                  aria-current={c.id === choisie ? "true" : undefined}
-                  onClick={() => onChoisir(c.id)}
-                  className={`block w-full px-4 py-3 text-left transition-colors ${c.id === choisie ? "bg-teal-soft" : "hover:bg-bg"}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <b className="min-w-0 flex-1 truncate text-[13.5px]">
-                      {c.urgence && c.statut !== "resolue" && (
-                        <Icone nom="alerte" taille={15} className="mr-1 inline text-red" />
-                      )}
-                      {c.visiteur}
-                    </b>
-                    {c.nonLus > 0 && c.statut !== "ia" && (
-                      <span className="rounded-full bg-red px-1.5 text-[11px] font-extrabold text-white" title="Non lus">
-                        {c.nonLus}
+            <ul>
+              {donnees.conversations.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button" data-fil={c.id} aria-current={c.id === choisie ? "true" : undefined} onClick={() => onChoisir(c.id)}
+                    className={`vt-ligne vt-ligne-lien${c.id === choisie ? " vt-ligne-choisie" : ""}`}
+                  >
+                    <span className="vt-ligne-texte vt-fil-resume">
+                      <span>
+                        <b>{c.visiteur}</b>
+                        {c.nonLus > 0 && c.statut !== "ia" && (
+                          <><span className="vt-cache">, {c.nonLus} non lu{c.nonLus > 1 ? "s" : ""},</span><span className="vt-compteur" aria-hidden="true">{c.nonLus}</span></>
+                        )}
+                        <StatutFil c={c} />
                       </span>
-                    )}
-                    <Statut c={c} />
-                  </span>
-                  <span className="mt-1 block truncate text-[12.5px] text-muted">
-                    {c.apercuDe && c.apercuDe !== "visiteur" ? `${AUTEURS[c.apercuDe as keyof typeof AUTEURS]} : ` : ""}
-                    {c.apercu}
-                  </span>
-                  <span className="mt-1 flex justify-between gap-2 text-[11.5px] text-muted">
-                    <span className="truncate">{c.motif ?? ""}</span>
-                    <span className="whitespace-nowrap">{heure(c.dernierLe)}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+                      <span className="vt-une-ligne">
+                        {c.apercuDe && c.apercuDe !== "visiteur" ? `${AUTEURS[c.apercuDe as keyof typeof AUTEURS] ?? c.apercuDe} : ` : ""}
+                        {c.apercu}
+                      </span>
+                      <span className="vt-meta">
+                        <span className={c.urgence && c.statut !== "resolue" ? "vt-avec-icone vt-texte-danger" : "vt-une-ligne"}>
+                          {c.urgence && c.statut !== "resolue" && <TriangleAlert taille={14} trait={2} />}
+                          {c.motif ?? ""}
+                        </span>
+                        <span>{heure(c.dernierLe)}</span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Carte>
         {pages > 1 && (
-          <div className="mt-3 flex items-center justify-between text-[12.5px] text-muted">
-            <Bouton disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Plus récentes
-            </Bouton>
-            {page + 1} / {pages}
-            <Bouton disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
-              Plus anciennes
-            </Bouton>
-          </div>
+          <nav className="vt-rangee vt-entre" aria-label="Pages de conversations">
+            <Bouton petit disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Plus récentes</Bouton>
+            <span className="vt-meta">{page + 1} sur {pages}</span>
+            <Bouton petit disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Plus anciennes</Bouton>
+          </nav>
         )}
       </div>
 
       {choisie ? (
-        <FilOuvert key={choisie} id={choisie} onFermer={() => onChoisir(null)} onChange={relever} />
+        <FilOuvert key={choisie} id={choisie} onFermer={fermer} onChange={relever} />
       ) : (
-        <div className="hidden place-items-center rounded-2xl border border-dashed border-line px-6 py-16 text-center text-[13px] text-muted lg:grid">
-          Choisissez une conversation pour la lire et y répondre.
+        <div className="vt-fils-vide">
+          <Carte corps={false}>
+            <EtatVide icone={MessageSquare} titre="Aucune conversation ouverte">
+              Choisissez une conversation pour la lire et y répondre.
+            </EtatVide>
+          </Carte>
         </div>
       )}
     </div>
@@ -210,16 +197,19 @@ export default function Conversations({
 
 function FilOuvert({ id, onFermer, onChange }: { id: string; onFermer: () => void; onChange: () => Promise<void> }) {
   const [fil, setFil] = useState<Fil | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<MessageFil[]>([]);
+  const [erreurLecture, setErreurLecture] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [saisie, setSaisie] = useState("");
-  const [occupe, setOccupe] = useState(false);
+  const [occupe, setOccupe] = useState<string | null>(null);
   const zone = useRef<HTMLDivElement>(null);
+  const panneau = useRef<HTMLElement>(null);
   const dernier = useRef(0);
+  const charge = fil !== null;
 
   const relever = useCallback(async () => {
-    const r = await appeler<{ conversation: Fil; messages: Message[] }>(`conversations?id=${id}&apres=${dernier.current}`);
-    if (r.erreur) setErreur(r.erreur);
+    const r = await appeler<{ conversation: Fil; messages: MessageFil[] }>(`conversations?id=${id}&apres=${dernier.current}`);
+    setErreurLecture(r.erreur ?? null);
     if (!r.donnees) return;
     const { conversation, messages: recus } = r.donnees;
     // Affichés, donc lus : le visiteur n'attend plus qu'on ouvre son fil.
@@ -248,111 +238,98 @@ function FilOuvert({ id, onFermer, onChange }: { id: string; onFermer: () => voi
 
   useEffect(() => {
     if (zone.current) zone.current.scrollTop = zone.current.scrollHeight;
-  }, [messages]);
+  }, [messages, charge]);
+
+  // Sur téléphone, le fil remplace la liste : le focus l'y suit.
+  useEffect(() => {
+    if (!charge || window.innerWidth >= 1024) return;
+    panneau.current?.focus({ preventScroll: true });
+    panneau.current?.scrollIntoView({ block: "start" });
+  }, [charge]);
 
   const agir = async (action: string, message?: string) => {
-    setOccupe(true);
+    setOccupe(action);
     setErreur(null);
     const r = await appeler("conversations", "POST", { id, action, message });
-    setOccupe(false);
+    setOccupe(null);
     if (r.erreur) return setErreur(r.erreur);
     if (message) setSaisie("");
     await Promise.all([relever(), onChange()]);
   };
 
   if (!fil) {
-    return erreur ? <EtatErreur message={erreur} onReessayer={onFermer} /> : <Squelette className="h-[420px] rounded-2xl" />;
+    return (
+      <Carte corps={!erreurLecture}>
+        {erreurLecture ? (
+          <EtatVide icone={TriangleAlert} titre={erreurLecture} action={<Bouton icone={ArrowLeft} onClick={onFermer}>Revenir à la liste</Bouton>} />
+        ) : (
+          <Attente hauteur={360} />
+        )}
+      </Carte>
+    );
   }
   const aMoi = fil.statut === "humain" && fil.agent === "vous";
+  const alerte = erreur ?? erreurLecture;
   return (
-    <section
-      aria-label={`Conversation avec ${fil.visiteur}`}
-      className="flex h-[calc(74dvh/var(--zoom-page,1))] min-h-[420px] flex-col rounded-2xl border border-line bg-white"
-    >
-      <header className="border-b border-line p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onFermer}
-            aria-label="Retour à la liste"
-            className="grid h-10 w-10 place-items-center rounded-lg text-[18px] text-muted hover:bg-bg lg:hidden"
-          >
-            ←
-          </button>
-          <b className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{fil.visiteur}</b>
-          <Statut c={fil} />
+    <section ref={panneau} tabIndex={-1} aria-label={`Conversation avec ${fil.visiteur}`} className="vt-carte vt-fil-ouvert">
+      <header>
+        <div className="vt-rangee">
+          <span className="vt-fils-retour"><BoutonIcone libelle="Retour à la liste" icone={ArrowLeft} onClick={onFermer} /></span>
+          <h2>{fil.visiteur}</h2>
+          <StatutFil c={fil} />
         </div>
-        <p className="mt-1 text-[12px] text-muted">
+        <p className="vt-meta vt-coupable">
           Ouverte le {heure(fil.creeLe)}
-          {fil.page && (
-            <>
-              {" "}depuis{" "}
-              <Link href={fil.page} target="_blank" className="font-semibold text-teal hover:underline">
-                {fil.page}
-              </Link>
-            </>
-          )}
+          {fil.page && <>{" "}depuis <Link href={fil.page} target="_blank" className="vt-lien">{fil.page}</Link></>}
           {fil.motif && ` · Motif : ${fil.motif}`}
           {fil.agent && ` · Suivie par ${fil.agent}`}
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="vt-rangee">
           {!aMoi && (
-            <Bouton style="principal" disabled={occupe} onClick={() => void agir("prendre")}>
+            <Bouton petit niveau="principal" icone={Headphones} enCours={occupe === "prendre"} disabled={!!occupe && occupe !== "prendre"} onClick={() => void agir("prendre")}>
               Prendre la main
             </Bouton>
           )}
           {(fil.statut === "humain" || fil.statut === "attente_humain") && (
-            <Bouton disabled={occupe} onClick={() => void agir("rendre_ia")}>
+            <Bouton petit icone={Bot} enCours={occupe === "rendre_ia"} disabled={!!occupe && occupe !== "rendre_ia"} onClick={() => void agir("rendre_ia")}>
               Rendre à l’IA
             </Bouton>
           )}
           {fil.statut !== "resolue" && (
-            <Bouton disabled={occupe} onClick={() => void agir("resoudre")}>
+            <Bouton petit icone={Check} enCours={occupe === "resoudre"} disabled={!!occupe && occupe !== "resoudre"} onClick={() => void agir("resoudre")}>
               Marquer résolue
             </Bouton>
           )}
         </div>
       </header>
 
-      <div ref={zone} role="log" aria-label="Messages" tabIndex={0} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={zone} role="log" aria-label="Messages" tabIndex={0} className="vt-fil-messages">
         {messages.map((m) => {
           const equipe = m.role !== "visiteur";
           return (
-            <div key={m.rang} className={`flex ${equipe ? "justify-end" : ""}`}>
-              <div
-                className={`chat-riche max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink [overflow-wrap:anywhere] ${
-                  m.role === "humain" ? "bg-teal-soft" : m.role === "visiteur" ? "bg-bg" : "border border-line"
-                }`}
-              >
-                <small className="mb-0.5 block text-[11px] font-bold text-muted">
-                  {AUTEURS[m.role]} · {heure(m.cree_le)}
-                </small>
-                {m.piece && <PieceMessage piece={m.piece} url={`/api/admin/chatbot/fichier?rang=${m.rang}`} />}
-                {equipe ? <TexteRiche texte={m.contenu} onLien={() => {}} /> : m.contenu && <p className="whitespace-pre-wrap">{m.contenu}</p>}
-                {m.outils.length > 0 && (
-                  <small className="mt-1.5 block text-[11px] text-muted">
-                    🔎 {m.outils.map((o) => NOMS_OUTILS[o] ?? o).join(", ")}
-                  </small>
-                )}
-              </div>
+            <div key={m.rang} className="chat-riche vt-bulle" data-role={m.role}>
+              <small>{AUTEURS[m.role]} · {heure(m.cree_le)}</small>
+              {m.piece && <PieceMessage piece={m.piece} url={`/api/admin/chatbot/fichier?rang=${m.rang}`} />}
+              {equipe ? <TexteRiche texte={m.contenu} onLien={() => {}} /> : m.contenu && <p className="vt-texte-libre">{m.contenu}</p>}
+              {m.outils.length > 0 && (
+                <small className="vt-avec-icone"><Search taille={14} trait={2} />{m.outils.map((o) => NOMS_OUTILS[o] ?? o).join(", ")}</small>
+              )}
             </div>
           );
         })}
       </div>
 
       <form
-        className="space-y-2 border-t border-line p-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (saisie.trim() && !occupe) void agir("repondre", saisie.trim());
         }}
       >
-        <Erreur texte={erreur} />
-        <div className="flex items-end gap-2">
+        {alerte && <Message ton="danger" annonce>{alerte}</Message>}
+        <div>
           <textarea
-            rows={2}
-            value={saisie}
-            maxLength={2000}
+            className="vt-saisie" rows={2} value={saisie} maxLength={2000} aria-label="Votre réponse"
+            placeholder={aMoi ? "Votre réponse…" : "Répondre prend la main : l’IA se tait."}
             onChange={(e) => setSaisie(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -360,11 +337,8 @@ function FilOuvert({ id, onFermer, onChange }: { id: string; onFermer: () => voi
                 e.currentTarget.form?.requestSubmit();
               }
             }}
-            aria-label="Votre réponse"
-            placeholder={aMoi ? "Votre réponse…" : "Répondre prend la main : l’IA se tait."}
-            className={`${CHAMP} resize-none`}
           />
-          <Bouton type="submit" style="principal" className="flex-none" disabled={occupe || !saisie.trim()}>
+          <Bouton type="submit" niveau="principal" icone={Send} enCours={occupe === "repondre"} disabled={!saisie.trim() || (!!occupe && occupe !== "repondre")}>
             Envoyer
           </Bouton>
         </div>

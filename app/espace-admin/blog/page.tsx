@@ -1,1002 +1,376 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import BarreEnregistrer from "@/components/admin/BarreEnregistrer";
+import { ChampImage, LignePublication, useDonnees, useImageProvisoire, Vignette } from "@/components/admin/Publication";
 import EditeurTexteRiche from "@/components/site/EditeurTexteRiche";
+import { usePagination } from "@/components/site/Pagination";
+import { Attente, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination } from "@/components/vitalis/base";
+import { Champ, Choix, Liste, Onglets, ZoneTexte } from "@/components/vitalis/champs";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { ExternalLink, FolderOpen, Newspaper, Plus } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import {
-  EMOJIS_CATEGORIE_SUGGERES,
-  RESEAUX_CONNUS,
-  RESEAUX_PROPOSES,
-  dateLisible,
-  type ArticleBlog,
-  type CategorieBlog,
+  dateLisible, EMOJIS_CATEGORIE_SUGGERES, RESEAUX_CONNUS, RESEAUX_PROPOSES, type ArticleBlog, type CategorieBlog,
 } from "@/lib/blog";
 import {
-  basculerDrapeauArticle,
-  creerArticle,
-  creerCategorie,
-  echangerPositionsCategorie,
-  listerArticles,
-  listerCategories,
-  listerReseaux,
-  modifierArticle,
-  modifierCategorie,
-  remplacerReseaux,
-  supprimerArticle,
-  supprimerCategorie,
-  televerserCouverture,
-  type BrouillonArticle,
-  type BrouillonCategorie,
+  basculerDrapeauArticle, creerArticle, creerCategorie, echangerPositionsCategorie, listerArticles, listerCategories,
+  listerReseaux, modifierArticle, modifierCategorie, remplacerReseaux, supprimerArticle, supprimerCategorie,
+  televerserCouverture, type BrouillonArticle, type BrouillonCategorie,
 } from "@/lib/blog-admin";
 
 /*
- * Le blog — l'écran qui alimente les pages publiques /blog.
+ * Le blog : l'écran qui alimente les pages publiques /blog.
  *
- * Réservé à la permission « Paramètres » (comme les conseils santé). Trois
- * onglets : les ARTICLES (brouillon / publié, à la une), les CATÉGORIES (CRUD
- * complet, ordonnables) et les RÉSEAUX sociaux (« Suivez-nous »). Les écritures
- * passent par la session de l'administrateur ; la RLS (0092) fait le reste, et
- * chaque écriture revalide les pages publiques.
+ * Réservé à la permission « Paramètres » (comme les conseils santé). Les
+ * écritures passent par la session de l'administrateur ; la RLS (0092) fait le
+ * reste, et chaque écriture revalide les pages publiques.
  */
 
-const champ =
-  "w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal";
-const etiquette = "mb-1.5 block text-xs font-bold text-muted";
-
-const BROUILLON_ARTICLE_VIDE: BrouillonArticle = {
-  titre: "",
-  extrait: "",
-  contenu: "",
-  categorie_id: null,
-  tags: [],
-  auteur: "",
-  couverture_url: null,
-  couverture_id: null,
-  vedette: false,
-  publie: false,
-};
-
-type Onglet = "articles" | "categories" | "reseaux";
+const ONGLETS = [
+  { cle: "articles", libelle: "Articles" },
+  { cle: "categories", libelle: "Catégories" },
+  { cle: "reseaux", libelle: "Réseaux sociaux" },
+] as const;
 
 export default function BlogAdmin() {
-  const [onglet, setOnglet] = useState<Onglet>("articles");
-
+  const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("articles");
   return (
     <AdminShell permission="parametres">
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-admin/plus" titre="Blog" />
-      </div>
-
-      <div className="px-4 py-4 md:px-0 md:py-0">
-        <div className="mb-4">
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Blog</h2>
-          <small className="text-[13px] text-muted">
-            Rédiger, illustrer et publier les articles de{" "}
-            <Link href="/blog" className="font-bold text-teal hover:underline" target="_blank">
-              /blog ↗
-            </Link>
-          </small>
-        </div>
-
-        {/* Onglets */}
-        <div className="mb-5 flex gap-1.5 overflow-x-auto border-b border-line">
-          {([
-            ["articles", "Articles"],
-            ["categories", "Catégories"],
-            ["reseaux", "Réseaux sociaux"],
-          ] as [Onglet, string][]).map(([cle, libelle]) => (
-            <button
-              key={cle}
-              type="button"
-              onClick={() => setOnglet(cle)}
-              aria-current={onglet === cle ? "page" : undefined}
-              className={`-mb-px flex-none border-b-2 px-3 py-2.5 text-[13px] font-bold transition-colors ${
-                onglet === cle
-                  ? "border-teal text-blue"
-                  : "border-transparent text-muted hover:text-blue"
-              }`}
-            >
-              {libelle}
-            </button>
-          ))}
-        </div>
-
-        {onglet === "articles" && <OngletArticles />}
-        {onglet === "categories" && <OngletCategories />}
-        {onglet === "reseaux" && <OngletReseaux />}
+      <EnTetePage titre="Blog" description="Rédiger, illustrer et publier les articles du site.">
+        <BoutonLien href="/blog" target="_blank" icone={ExternalLink}>Voir le blog</BoutonLien>
+      </EnTetePage>
+      <Onglets libelle="Sections du blog" onglets={ONGLETS} valeur={onglet} onChange={setOnglet} idPanneau="panneau-blog" />
+      <div id="panneau-blog" role="tabpanel" aria-label={ONGLETS.find((o) => o.cle === onglet)!.libelle}>
+        {onglet === "articles" ? <OngletArticles /> : onglet === "categories" ? <OngletCategories /> : <OngletReseaux />}
       </div>
     </AdminShell>
   );
 }
 
-/* ============================= ARTICLES ============================= */
+const LignesAttente = () => [0, 1, 2].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={56} /></div>);
+const PasAJour = () => <Message ton="attente" annonce>La liste n’a pas pu être actualisée. Elle montre la dernière lecture réussie.</Message>;
+
+/* ---- Articles ---------------------------------------------------------------- */
+
+const lireArticles = async () => {
+  const [articles, categories] = await Promise.all([listerArticles(), listerCategories()]);
+  return { articles, categories };
+};
+const SANS_ARTICLE: Awaited<ReturnType<typeof lireArticles>> = { articles: [], categories: [] };
 
 function OngletArticles() {
-  const [liste, setListe] = useState<ArticleBlog[]>([]);
-  const [categories, setCategories] = useState<CategorieBlog[]>([]);
-  const [chargement, setChargement] = useState(true);
-  const [edition, setEdition] = useState<null | { id: string | null }>(null);
-
-  const recharger = () =>
-    Promise.all([listerArticles(), listerCategories()])
-      .then(([a, c]) => {
-        setListe(a);
-        setCategories(c);
-      })
-      .catch(() => {});
-
-  useEffect(() => {
-    let actif = true;
-    Promise.all([listerArticles(), listerCategories()])
-      .then(([a, c]) => {
-        if (!actif) return;
-        setListe(a);
-        setCategories(c);
-      })
-      .catch(() => {})
-      .finally(() => actif && setChargement(false));
-    return () => {
-      actif = false;
-    };
-  }, []);
-
-  const enCours = liste.find((a) => a.id === edition?.id) ?? null;
-  const nomCategorie = (id: string | null) =>
-    id ? categories.find((c) => c.id === id)?.nom ?? null : null;
+  const { donnees: { articles, categories }, chargement, erreur, recharger } = useDonnees(lireArticles, SANS_ARTICLE);
+  const { tranche, setPage, ...pagination } = usePagination(articles, 20);
+  const [edition, setEdition] = useState<{ article: ArticleBlog | null } | null>(null);
+  const illisible = erreur && articles.length === 0;
+  const detail = (a: ArticleBlog) => [
+    categories.find((c) => c.id === a.categorie_id)?.nom,
+    dateLisible(a.publie_le),
+    a.publie && `${a.vues.toLocaleString("fr-FR")} vue${a.vues > 1 ? "s" : ""}`,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <>
-      {!edition && (
-        <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setEdition({ id: null })}
-            className="rounded-[10px] bg-teal px-[16px] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover"
-          >
-            ＋ Nouvel article
-          </button>
-        </div>
-      )}
-
-      {edition ? (
+    <div className="vt-pile">
+      {erreur && !illisible && <PasAJour />}
+      <Carte
+        titre="Articles" corps={false}
+        action={<Bouton niveau="principal" icone={Plus} disabled={chargement || illisible} onClick={() => setEdition({ article: null })}>Nouvel article</Bouton>}
+      >
+        {illisible ? (
+          <EtatErreur titre="Les articles n’ont pas pu être lus" reessayer={recharger} />
+        ) : chargement ? (
+          <LignesAttente />
+        ) : articles.length === 0 ? (
+          <EtatVide icone={Newspaper} titre="Aucun article pour l’instant">
+            Rédigez le premier : une fois publié, il paraîtra sur la page Blog.
+          </EtatVide>
+        ) : (
+          <ul>
+            {tranche.map((a) => (
+              <LignePublication
+                key={a.id} nom={a.titre} detail={detail(a)} publie={a.publie} vedette={a.vedette} recharger={recharger}
+                vignette={<Vignette url={a.couverture_url} icone={Newspaper} />}
+                onPublier={() => basculerDrapeauArticle(a, "publie", !a.publie)}
+                onVedette={() => basculerDrapeauArticle(a, "vedette", !a.vedette)}
+                onModifier={() => setEdition({ article: a })}
+                suppression={{
+                  action: () => supprimerArticle(a), titre: `Supprimer « ${a.titre} » ?`, bouton: "Supprimer l’article",
+                  consequence: "L’article et sa couverture sont supprimés définitivement. Un lien déjà partagé ne mènera plus nulle part.",
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        <PiedPagination {...pagination} onPage={setPage} libelle="articles" />
+      </Carte>
+      {edition && (
         <EditeurArticle
-          article={enCours}
-          categories={categories}
-          onFerme={() => setEdition(null)}
-          onEnregistre={async () => {
+          article={edition.article} categories={categories} onFerme={() => setEdition(null)}
+          onEnregistre={() => {
             setEdition(null);
-            await recharger();
+            notifier("Article enregistré.");
+            void recharger();
           }}
         />
-      ) : chargement ? (
-        <p className="rounded-2xl border border-line bg-white p-6 text-center text-[13px] text-muted">
-          Chargement…
-        </p>
-      ) : liste.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-white p-8 text-center">
-          <span className="text-[34px]" aria-hidden>
-            📰
-          </span>
-          <p className="mx-auto mt-2 max-w-[360px] text-[13px] text-muted">
-            Aucun article pour l’instant. Rédigez le premier — une fois publié, il paraîtra sur la
-            page Blog.
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2.5">
-          {liste.map((a) => (
-            <LigneArticle
-              key={a.id}
-              article={a}
-              categorie={nomCategorie(a.categorie_id)}
-              onModifier={() => setEdition({ id: a.id })}
-              onMaj={recharger}
-            />
-          ))}
-        </div>
       )}
-    </>
-  );
-}
-
-function LigneArticle({
-  article,
-  categorie,
-  onModifier,
-  onMaj,
-}: {
-  article: ArticleBlog;
-  categorie: string | null;
-  onModifier: () => void;
-  onMaj: () => Promise<void>;
-}) {
-  const [occupe, setOccupe] = useState(false);
-  const [confirmer, setConfirmer] = useState(false);
-
-  async function agir(action: () => Promise<unknown>) {
-    setOccupe(true);
-    await action();
-    await onMaj();
-    setOccupe(false);
-  }
-
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 md:p-3.5">
-      {article.couverture_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={article.couverture_url}
-          alt=""
-          className="h-12 w-12 flex-none rounded-xl object-cover md:h-14 md:w-14"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-teal-soft text-[22px] md:h-14 md:w-14"
-        >
-          📰
-        </span>
-      )}
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <b className="text-[13.5px] font-extrabold md:text-[14.5px]">{article.titre}</b>
-          {article.vedette && (
-            <span className="rounded-full bg-teal px-2 py-0.5 text-[10px] font-bold text-white">
-              ★ À la une
-            </span>
-          )}
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              article.publie ? "bg-green-soft text-green" : "bg-amber-soft text-[#8a5a12]"
-            }`}
-          >
-            {article.publie ? "Publié" : "Brouillon"}
-          </span>
-        </div>
-        <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">
-          {categorie ? `${categorie} · ` : ""}
-          {dateLisible(article.publie_le)}
-          {article.publie ? ` · ${article.vues} vue${article.vues > 1 ? "s" : ""}` : ""}
-        </p>
-      </div>
-
-      <div className="flex flex-none items-center gap-1">
-        <button
-          type="button"
-          disabled={occupe}
-          onClick={() => agir(() => basculerDrapeauArticle(article.id, "vedette", !article.vedette))}
-          className={`grid h-9 w-9 place-items-center rounded-lg border text-[15px] transition-colors ${
-            article.vedette
-              ? "border-teal-line bg-teal-soft text-teal"
-              : "border-line bg-white text-muted hover:border-teal-line"
-          }`}
-          aria-label={article.vedette ? "Retirer de la une" : "Mettre à la une"}
-          title={article.vedette ? "Retirer de la une" : "Mettre à la une"}
-        >
-          ★
-        </button>
-        <button
-          type="button"
-          disabled={occupe}
-          onClick={() => agir(() => basculerDrapeauArticle(article.id, "publie", !article.publie))}
-          className="hidden rounded-lg border border-line bg-white px-2.5 py-2 text-[11.5px] font-bold text-blue hover:border-teal-line sm:block"
-        >
-          {article.publie ? "Dépublier" : "Publier"}
-        </button>
-        <button
-          type="button"
-          onClick={onModifier}
-          className="rounded-lg border border-line bg-white px-2.5 py-2 text-[11.5px] font-bold text-blue hover:border-teal-line"
-        >
-          Modifier
-        </button>
-        {confirmer ? (
-          <button
-            type="button"
-            disabled={occupe}
-            onClick={() => agir(() => supprimerArticle(article))}
-            className="rounded-lg bg-red px-2.5 py-2 text-[11.5px] font-bold text-white"
-          >
-            Confirmer ?
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setConfirmer(true);
-              setTimeout(() => setConfirmer(false), 3000);
-            }}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-[#f0cdc7] hover:text-red"
-            aria-label="Supprimer"
-            title="Supprimer"
-          >
-            🗑
-          </button>
-        )}
-      </div>
     </div>
   );
 }
 
-function EditeurArticle({
-  article,
-  categories,
-  onFerme,
-  onEnregistre,
-}: {
+const ARTICLE_VIDE: BrouillonArticle = {
+  titre: "", extrait: "", contenu: "", categorie_id: null, tags: [], auteur: "",
+  couverture_url: null, couverture_id: null, vedette: false, publie: false,
+};
+
+function EditeurArticle({ article, categories, onFerme, onEnregistre }: {
   article: ArticleBlog | null;
   categories: CategorieBlog[];
   onFerme: () => void;
-  onEnregistre: () => void | Promise<void>;
+  onEnregistre: () => void;
 }) {
-  const [b, setB] = useState<BrouillonArticle>(
-    article
-      ? {
-          titre: article.titre,
-          extrait: article.extrait,
-          contenu: article.contenu,
-          categorie_id: article.categorie_id,
-          tags: article.tags,
-          auteur: article.auteur ?? "",
-          couverture_url: article.couverture_url,
-          couverture_id: article.couverture_id,
-          vedette: article.vedette,
-          publie: article.publie,
-        }
-      : { ...BROUILLON_ARTICLE_VIDE }
-  );
-  const [tagsTexte, setTagsTexte] = useState((article?.tags ?? []).join(", "));
-  const imageInitiale = useRef<string | null>(article?.couverture_id ?? null);
-  const [envoiImage, setEnvoiImage] = useState(false);
+  const [depart] = useState<BrouillonArticle>(() => article
+    ? {
+        titre: article.titre, extrait: article.extrait, contenu: article.contenu, categorie_id: article.categorie_id,
+        tags: article.tags, auteur: article.auteur ?? "", couverture_url: article.couverture_url,
+        couverture_id: article.couverture_id, vedette: article.vedette, publie: article.publie,
+      }
+    : ARTICLE_VIDE);
+  const [b, setB] = useState(depart);
+  const [tagsTexte, setTagsTexte] = useState(depart.tags.join(", "));
   const [erreur, setErreur] = useState<string | null>(null);
-  const [enreg, setEnreg] = useState(false);
-  const fichierRef = useRef<HTMLInputElement>(null);
-
+  const [enCours, setEnCours] = useState(false);
   const maj = (p: Partial<BrouillonArticle>) => setB((v) => ({ ...v, ...p }));
-
-  function detruireImage(publicId: string) {
-    fetch(`/api/admin/blog/image?public_id=${encodeURIComponent(publicId)}`, {
-      method: "DELETE",
-    }).catch(() => {});
-  }
-
-  async function choisirImage(fichier: File) {
-    setErreur(null);
-    setEnvoiImage(true);
-    if (b.couverture_id && b.couverture_id !== imageInitiale.current) detruireImage(b.couverture_id);
-    const res = await televerserCouverture(fichier);
-    setEnvoiImage(false);
-    if ("erreur" in res) {
-      setErreur(res.erreur);
-      return;
-    }
-    maj({ couverture_url: res.url, couverture_id: res.public_id });
-  }
-
-  function retirerImage() {
-    if (b.couverture_id && b.couverture_id !== imageInitiale.current) detruireImage(b.couverture_id);
-    maj({ couverture_url: null, couverture_id: null });
-  }
-
-  function lireTags(texte: string) {
-    setTagsTexte(texte);
-    maj({
-      tags: texte
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
-    });
-  }
+  const image = useImageProvisoire({
+    route: "/api/admin/blog/image", courante: { url: b.couverture_url, id: b.couverture_id }, televerser: televerserCouverture,
+    onChange: ({ url, id }) => maj({ couverture_url: url, couverture_id: id }), onErreur: setErreur,
+  });
 
   async function enregistrer() {
     setErreur(null);
-    setEnreg(true);
+    setEnCours(true);
     const res = article ? await modifierArticle(article.id, b) : await creerArticle(b);
-    setEnreg(false);
-    if (!res.ok) {
-      setErreur(res.erreur ?? "Enregistrement refusé.");
-      return;
-    }
-    if (imageInitiale.current && imageInitiale.current !== b.couverture_id) {
-      detruireImage(imageInitiale.current);
-    }
-    await onEnregistre();
-  }
-
-  function annuler() {
-    if (b.couverture_id && b.couverture_id !== imageInitiale.current) detruireImage(b.couverture_id);
-    onFerme();
+    setEnCours(false);
+    if (!res.ok) return setErreur(res.erreur ?? "Enregistrement refusé.");
+    image.solder();
+    onEnregistre();
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 md:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-[16px] font-extrabold">
-          {article ? "Modifier l’article" : "Nouvel article"}
-        </h3>
-        <button type="button" onClick={annuler} className="text-[12.5px] font-bold text-muted hover:text-red">
-          Annuler
-        </button>
-      </div>
-
-      <div className="grid gap-4">
+    <Fenetre
+      format="plein" titre={article ? "Modifier l’article" : "Nouvel article"} sousTitre={article?.titre}
+      bloquee={enCours || image.envoi} modifiee={JSON.stringify(b) !== JSON.stringify(depart)}
+      onFermer={() => {
+        image.abandonner();
+        onFerme();
+      }}
+      pied={
+        <>
+          <BoutonFermer disabled={enCours || image.envoi} />
+          <Bouton niveau="principal" enCours={enCours} disabled={image.envoi} onClick={() => void enregistrer()}>
+            {article ? "Enregistrer les modifications" : "Créer l’article"}
+          </Bouton>
+        </>
+      }
+    >
+      <div className="vt-pile vt-centre vt-redaction">
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+        <Champ libelle="Titre" required value={b.titre} onChange={(e) => maj({ titre: e.target.value })} placeholder="Docteur 224 lance son blog" />
+        <div className="vt-grille">
+          <Liste libelle="Catégorie" value={b.categorie_id ?? ""} onChange={(e) => maj({ categorie_id: e.target.value || null })} data-emoji-libre>
+            <option value="">Aucune</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.emoji ? `${c.emoji} ` : ""}{c.nom}</option>)}
+          </Liste>
+          <Champ libelle="Auteur" value={b.auteur} onChange={(e) => maj({ auteur: e.target.value })} placeholder="L’équipe Docteur 224" />
+        </div>
+        <ZoneTexte
+          libelle="Extrait" aide="Affiché sur la carte et en aperçu de partage." required rows={2} value={b.extrait}
+          onChange={(e) => maj({ extrait: e.target.value })} placeholder="En une ou deux phrases, ce que le lecteur retiendra."
+        />
+        <ChampImage libelle="Image de couverture" url={b.couverture_url} image={image} large />
         <div>
-          <label className={etiquette}>Titre *</label>
-          <input
-            className={champ}
-            value={b.titre}
-            onChange={(e) => maj({ titre: e.target.value })}
-            placeholder="Docteur 224 lance son blog"
-          />
+          <p className="vt-legende">Contenu</p>
+          <EditeurTexteRiche libelle="Contenu" invite="Rédigez l’article…" valeur={b.contenu} onChange={(contenu) => maj({ contenu })} />
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={etiquette}>Catégorie</label>
-            <select
-              className={champ}
-              value={b.categorie_id ?? ""}
-              onChange={(e) => maj({ categorie_id: e.target.value || null })}
-            >
-              <option value="">— Aucune —</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.emoji ? `${c.emoji} ` : ""}
-                  {c.nom}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={etiquette}>Auteur</label>
-            <input
-              className={champ}
-              value={b.auteur}
-              onChange={(e) => maj({ auteur: e.target.value })}
-              placeholder="L’équipe Docteur 224"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className={etiquette}>Extrait * — affiché sur la carte et en aperçu de partage</label>
-          <textarea
-            className={`${champ} min-h-[64px] resize-y`}
-            rows={2}
-            value={b.extrait}
-            onChange={(e) => maj({ extrait: e.target.value })}
-            placeholder="En une ou deux phrases, ce que le lecteur retiendra."
-          />
-        </div>
-
-        {/* Couverture */}
-        <div>
-          <label className={etiquette}>Image de couverture</label>
-          <div className="flex items-center gap-4">
-            {b.couverture_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={b.couverture_url}
-                alt="Aperçu"
-                className="h-[72px] w-[128px] flex-none rounded-xl border border-line object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="grid h-[72px] w-[128px] flex-none place-items-center rounded-xl border border-dashed border-line bg-bg text-[26px]"
-              >
-                🖼
-              </span>
-            )}
-            <div>
-              <input
-                ref={fichierRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) choisirImage(f);
-                  if (fichierRef.current) fichierRef.current.value = "";
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={envoiImage}
-                  onClick={() => fichierRef.current?.click()}
-                  className="rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:border-teal disabled:opacity-50"
-                >
-                  {envoiImage ? "Envoi…" : b.couverture_url ? "Changer l’image" : "Ajouter une image"}
-                </button>
-                {b.couverture_url && !envoiImage && (
-                  <button
-                    type="button"
-                    onClick={retirerImage}
-                    className="rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-muted transition-colors hover:text-red"
-                  >
-                    Retirer
-                  </button>
-                )}
-              </div>
-              <p className="mt-1.5 text-[11.5px] text-muted">JPEG, PNG ou WebP · 5 Mo maximum</p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label className={etiquette}>Contenu — mise en forme, titres et listes</label>
-          <EditeurTexteRiche valeur={b.contenu} onChange={(html) => maj({ contenu: html })} />
-        </div>
-
-        <div>
-          <label className={etiquette}>Mots-clés — séparés par des virgules</label>
-          <input
-            className={champ}
-            value={tagsTexte}
-            onChange={(e) => lireTags(e.target.value)}
-            placeholder="prévention, rendez-vous, nouveauté"
-          />
-          {b.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {b.tags.map((t) => (
-                <span key={t} className="rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-bold text-blue">
-                  #{t}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-5 border-t border-line pt-4">
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold">
-            <input
-              type="checkbox"
-              checked={b.publie}
-              onChange={(e) => maj({ publie: e.target.checked })}
-              className="h-4 w-4 accent-teal"
-            />
-            Publié (visible du public)
-          </label>
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold">
-            <input
-              type="checkbox"
-              checked={b.vedette}
-              onChange={(e) => maj({ vedette: e.target.checked })}
-              className="h-4 w-4 accent-teal"
-            />
-            À la une
-          </label>
-        </div>
-
-        {erreur && (
-          <p className="rounded-xl bg-red-soft px-3 py-2.5 text-[12.5px] font-bold text-red">{erreur}</p>
-        )}
-
-        <div className="flex gap-2.5">
-          <button
-            type="button"
-            disabled={enreg || envoiImage}
-            onClick={enregistrer}
-            className="rounded-[10px] bg-teal px-[18px] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover disabled:opacity-50"
-          >
-            {enreg ? "Enregistrement…" : article ? "Enregistrer les modifications" : "Créer l’article"}
-          </button>
-          <button
-            type="button"
-            onClick={annuler}
-            className="rounded-[10px] border border-line bg-white px-[18px] py-2.5 text-[13px] font-bold text-muted"
-          >
-            Annuler
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================ CATÉGORIES ============================ */
-
-const BROUILLON_CATEGORIE_VIDE: BrouillonCategorie = { nom: "", description: "", emoji: "" };
-
-function OngletCategories() {
-  const [liste, setListe] = useState<CategorieBlog[]>([]);
-  const [chargement, setChargement] = useState(true);
-  const [edition, setEdition] = useState<null | { id: string | null }>(null);
-
-  const recharger = () => listerCategories().then(setListe).catch(() => {});
-
-  useEffect(() => {
-    let actif = true;
-    listerCategories()
-      .then((l) => actif && setListe(l))
-      .catch(() => {})
-      .finally(() => actif && setChargement(false));
-    return () => {
-      actif = false;
-    };
-  }, []);
-
-  const enCours = liste.find((c) => c.id === edition?.id) ?? null;
-
-  return (
-    <>
-      {!edition && (
-        <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setEdition({ id: null })}
-            className="rounded-[10px] bg-teal px-[16px] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover"
-          >
-            ＋ Nouvelle catégorie
-          </button>
-        </div>
-      )}
-
-      {edition ? (
-        <EditeurCategorie
-          categorie={enCours}
-          onFerme={() => setEdition(null)}
-          onEnregistre={async () => {
-            setEdition(null);
-            await recharger();
+        <Champ
+          libelle="Mots-clés" aide="Séparés par des virgules." value={tagsTexte} placeholder="prévention, rendez-vous, nouveauté"
+          onChange={(e) => {
+            setTagsTexte(e.target.value);
+            maj({ tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) });
           }}
         />
-      ) : chargement ? (
-        <p className="rounded-2xl border border-line bg-white p-6 text-center text-[13px] text-muted">
-          Chargement…
-        </p>
-      ) : liste.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-white p-8 text-center">
-          <span className="text-[34px]" aria-hidden>
-            🗂
-          </span>
-          <p className="mx-auto mt-2 max-w-[360px] text-[13px] text-muted">
-            Aucune catégorie. Créez-en une pour ranger vos articles.
+        {b.tags.length > 0 && (
+          <p className="vt-etiquettes" aria-label="Mots-clés retenus">
+            {b.tags.map((t, i) => <span key={i} className="vt-etiquette">#{t}</span>)}
           </p>
+        )}
+        <div className="vt-rangee vt-rangee-aeree">
+          <Choix checked={b.publie} onChange={(e) => maj({ publie: e.target.checked })}>Publié (visible du public)</Choix>
+          <Choix checked={b.vedette} onChange={(e) => maj({ vedette: e.target.checked })}>À la une</Choix>
         </div>
-      ) : (
-        <div className="flex flex-col gap-2.5">
-          {liste.map((c, i) => (
-            <LigneCategorie
-              key={c.id}
-              categorie={c}
-              premier={i === 0}
-              dernier={i === liste.length - 1}
-              voisinHaut={liste[i - 1]}
-              voisinBas={liste[i + 1]}
-              onModifier={() => setEdition({ id: c.id })}
-              onMaj={recharger}
-            />
-          ))}
-        </div>
-      )}
-    </>
+      </div>
+    </Fenetre>
   );
 }
 
-function LigneCategorie({
-  categorie,
-  premier,
-  dernier,
-  voisinHaut,
-  voisinBas,
-  onModifier,
-  onMaj,
-}: {
-  categorie: CategorieBlog;
-  premier: boolean;
-  dernier: boolean;
-  voisinHaut?: CategorieBlog;
-  voisinBas?: CategorieBlog;
-  onModifier: () => void;
-  onMaj: () => Promise<void>;
-}) {
-  const [occupe, setOccupe] = useState(false);
-  const [confirmer, setConfirmer] = useState(false);
+/* ---- Catégories -------------------------------------------------------------- */
 
-  async function agir(action: () => Promise<unknown>) {
-    setOccupe(true);
-    await action();
-    await onMaj();
-    setOccupe(false);
-  }
-
+function OngletCategories() {
+  const { donnees: liste, chargement, erreur, recharger } = useDonnees<CategorieBlog[]>(listerCategories, []);
+  const [edition, setEdition] = useState<{ categorie: CategorieBlog | null } | null>(null);
+  const illisible = erreur && liste.length === 0;
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 md:p-3.5">
-      <span
-        aria-hidden
-        className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-teal-soft text-[20px]"
+    <div className="vt-pile">
+      {erreur && !illisible && <PasAJour />}
+      <Carte
+        titre="Catégories" corps={false}
+        action={<Bouton niveau="principal" icone={Plus} disabled={chargement || illisible} onClick={() => setEdition({ categorie: null })}>Nouvelle catégorie</Bouton>}
       >
-        {categorie.emoji || "🗂"}
-      </span>
-      <div className="min-w-0 flex-1">
-        <b className="text-[13.5px] font-extrabold md:text-[14.5px]">{categorie.nom}</b>
-        {categorie.description && (
-          <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">{categorie.description}</p>
-        )}
-      </div>
-      <div className="flex flex-none items-center gap-1">
-        <div className="hidden flex-col sm:flex">
-          <button
-            type="button"
-            disabled={premier || occupe || !voisinHaut}
-            onClick={() => voisinHaut && agir(() => echangerPositionsCategorie(categorie, voisinHaut))}
-            className="grid h-5 w-6 place-items-center rounded text-muted hover:bg-bg disabled:opacity-30"
-            aria-label="Monter"
-          >
-            ▲
-          </button>
-          <button
-            type="button"
-            disabled={dernier || occupe || !voisinBas}
-            onClick={() => voisinBas && agir(() => echangerPositionsCategorie(categorie, voisinBas))}
-            className="grid h-5 w-6 place-items-center rounded text-muted hover:bg-bg disabled:opacity-30"
-            aria-label="Descendre"
-          >
-            ▼
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={onModifier}
-          className="rounded-lg border border-line bg-white px-2.5 py-2 text-[11.5px] font-bold text-blue hover:border-teal-line"
-        >
-          Modifier
-        </button>
-        {confirmer ? (
-          <button
-            type="button"
-            disabled={occupe}
-            onClick={() => agir(() => supprimerCategorie(categorie.id))}
-            className="rounded-lg bg-red px-2.5 py-2 text-[11.5px] font-bold text-white"
-          >
-            Confirmer ?
-          </button>
+        {illisible ? (
+          <EtatErreur titre="Les catégories n’ont pas pu être lues" reessayer={recharger} />
+        ) : chargement ? (
+          <LignesAttente />
+        ) : liste.length === 0 ? (
+          <EtatVide icone={FolderOpen} titre="Aucune catégorie">Créez-en une pour ranger vos articles.</EtatVide>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setConfirmer(true);
-              setTimeout(() => setConfirmer(false), 3000);
-            }}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-muted transition-colors hover:border-[#f0cdc7] hover:text-red"
-            aria-label="Supprimer"
-            title="Supprimer"
-          >
-            🗑
-          </button>
+          <ul>
+            {liste.map((c, i) => {
+              const [avant, apres] = [liste[i - 1], liste[i + 1]];
+              return (
+                <LignePublication
+                  key={c.id} nom={c.nom} detail={c.description} vignette={<Vignette emoji={c.emoji} icone={FolderOpen} />} recharger={recharger}
+                  onMonter={avant ? () => echangerPositionsCategorie(c, avant) : null}
+                  onDescendre={apres ? () => echangerPositionsCategorie(c, apres) : null}
+                  onModifier={() => setEdition({ categorie: c })}
+                  suppression={{
+                    action: () => supprimerCategorie(c), titre: `Supprimer « ${c.nom} » ?`, bouton: "Supprimer la catégorie",
+                    consequence: "Ses articles ne sont pas supprimés : ils restent en ligne, sans catégorie.",
+                  }}
+                />
+              );
+            })}
+          </ul>
         )}
-      </div>
+      </Carte>
+      {edition && (
+        <EditeurCategorie
+          categorie={edition.categorie} onFerme={() => setEdition(null)}
+          onEnregistre={() => {
+            setEdition(null);
+            notifier("Catégorie enregistrée.");
+            void recharger();
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function EditeurCategorie({
-  categorie,
-  onFerme,
-  onEnregistre,
-}: {
+function EditeurCategorie({ categorie, onFerme, onEnregistre }: {
   categorie: CategorieBlog | null;
   onFerme: () => void;
-  onEnregistre: () => void | Promise<void>;
+  onEnregistre: () => void;
 }) {
-  const [b, setB] = useState<BrouillonCategorie>(
-    categorie
-      ? { nom: categorie.nom, description: categorie.description ?? "", emoji: categorie.emoji ?? "" }
-      : { ...BROUILLON_CATEGORIE_VIDE }
-  );
+  const [depart] = useState<BrouillonCategorie>(() => ({
+    nom: categorie?.nom ?? "", description: categorie?.description ?? "", emoji: categorie?.emoji ?? "",
+  }));
+  const [b, setB] = useState(depart);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [enreg, setEnreg] = useState(false);
+  const [enCours, setEnCours] = useState(false);
   const maj = (p: Partial<BrouillonCategorie>) => setB((v) => ({ ...v, ...p }));
 
   async function enregistrer() {
     setErreur(null);
-    setEnreg(true);
+    setEnCours(true);
     const res = categorie ? await modifierCategorie(categorie.id, b) : await creerCategorie(b);
-    setEnreg(false);
-    if (!res.ok) {
-      setErreur(res.erreur ?? "Enregistrement refusé.");
-      return;
-    }
-    await onEnregistre();
+    setEnCours(false);
+    if (!res.ok) return setErreur(res.erreur ?? "Enregistrement refusé.");
+    onEnregistre();
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 md:p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-[16px] font-extrabold">
-          {categorie ? "Modifier la catégorie" : "Nouvelle catégorie"}
-        </h3>
-        <button type="button" onClick={onFerme} className="text-[12.5px] font-bold text-muted hover:text-red">
-          Annuler
-        </button>
-      </div>
-
-      <div className="grid gap-4">
-        <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-          <div>
-            <label className={etiquette}>Nom *</label>
-            <input
-              className={champ}
-              value={b.nom}
-              onChange={(e) => maj({ nom: e.target.value })}
-              placeholder="Actualités"
-            />
-          </div>
-          <div>
-            <label className={etiquette}>Emoji</label>
-            <input
-              className={`${champ} text-center text-[20px]`}
-              value={b.emoji}
-              onChange={(e) => maj({ emoji: e.target.value })}
-              placeholder="📣"
-              maxLength={4}
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
+    <Fenetre
+      titre={categorie ? "Modifier la catégorie" : "Nouvelle catégorie"} onFermer={onFerme} onEnvoyer={() => void enregistrer()}
+      bloquee={enCours} modifiee={JSON.stringify(b) !== JSON.stringify(depart)}
+      pied={
+        <>
+          <BoutonFermer disabled={enCours} />
+          <Bouton type="submit" niveau="principal" enCours={enCours}>{categorie ? "Enregistrer" : "Créer la catégorie"}</Bouton>
+        </>
+      }
+    >
+      <div className="vt-pile">
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+        <Champ libelle="Nom" required value={b.nom} onChange={(e) => maj({ nom: e.target.value })} placeholder="Actualités" />
+        <Champ libelle="Emoji" maxLength={4} value={b.emoji} onChange={(e) => maj({ emoji: e.target.value })} data-emoji-libre />
+        <div className="vt-emojis" role="group" aria-label="Emojis suggérés" data-emoji-libre>
           {EMOJIS_CATEGORIE_SUGGERES.map((e) => (
-            <button
-              key={e}
-              type="button"
-              onClick={() => maj({ emoji: e })}
-              className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-[18px] hover:border-teal"
-            >
-              {e}
-            </button>
+            <button key={e} type="button" aria-label={`Choisir ${e}`} aria-pressed={e === b.emoji} onClick={() => maj({ emoji: e })}>{e}</button>
           ))}
         </div>
-        <div>
-          <label className={etiquette}>Description — courte, affichée en tête d’archive</label>
-          <textarea
-            className={`${champ} min-h-[60px] resize-y`}
-            rows={2}
-            value={b.description}
-            onChange={(e) => maj({ description: e.target.value })}
-            placeholder="Les nouveautés de la plateforme Docteur 224."
-          />
-        </div>
-
-        {erreur && (
-          <p className="rounded-xl bg-red-soft px-3 py-2.5 text-[12.5px] font-bold text-red">{erreur}</p>
-        )}
-
-        <div className="flex gap-2.5">
-          <button
-            type="button"
-            disabled={enreg}
-            onClick={enregistrer}
-            className="rounded-[10px] bg-teal px-[18px] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover disabled:opacity-50"
-          >
-            {enreg ? "Enregistrement…" : categorie ? "Enregistrer" : "Créer la catégorie"}
-          </button>
-          <button
-            type="button"
-            onClick={onFerme}
-            className="rounded-[10px] border border-line bg-white px-[18px] py-2.5 text-[13px] font-bold text-muted"
-          >
-            Annuler
-          </button>
-        </div>
+        <ZoneTexte
+          libelle="Description" aide="Courte, affichée en tête d’archive." rows={2} value={b.description}
+          onChange={(e) => maj({ description: e.target.value })} placeholder="Les nouveautés de la plateforme Docteur 224."
+        />
       </div>
-    </div>
+    </Fenetre>
   );
 }
 
-/* ============================= RÉSEAUX ============================= */
+/* ---- Réseaux sociaux ----------------------------------------------------------- */
+
+const lireReseaux = async () => Object.fromEntries((await listerReseaux()).map((r) => [r.reseau, r.url])) as Record<string, string>;
+const SANS_RESEAU: Record<string, string> = {};
 
 function OngletReseaux() {
-  const [valeurs, setValeurs] = useState<Record<string, string>>({});
-  const [chargement, setChargement] = useState(true);
-  const [enreg, setEnreg] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const { donnees, chargement, erreur, recharger } = useDonnees(lireReseaux, SANS_RESEAU);
+  // L'enregistrement remplace TOUS les liens : sans lecture réussie, un
+  // formulaire vide les effacerait.
+  if (erreur) return <Carte corps={false}><EtatErreur titre="Les liens n’ont pas pu être lus" reessayer={recharger} /></Carte>;
+  if (chargement) return <Carte titre="Suivez-nous"><Attente hauteur={240} /></Carte>;
+  return <FormulaireReseaux depart={donnees} />;
+}
 
-  useEffect(() => {
-    let actif = true;
-    listerReseaux()
-      .then((liste) => {
-        if (!actif) return;
-        const m: Record<string, string> = {};
-        for (const r of liste) m[r.reseau] = r.url;
-        setValeurs(m);
-      })
-      .catch(() => {})
-      .finally(() => actif && setChargement(false));
-    return () => {
-      actif = false;
-    };
-  }, []);
+function FormulaireReseaux({ depart }: { depart: Record<string, string> }) {
+  const [enregistres, setEnregistres] = useState(depart);
+  const [valeurs, setValeurs] = useState(depart);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
 
   async function enregistrer() {
     setErreur(null);
-    setMessage(null);
-    setEnreg(true);
-    const entrees = RESEAUX_PROPOSES.map((r) => ({ reseau: r, url: valeurs[r] ?? "" }));
-    const res = await remplacerReseaux(entrees);
-    setEnreg(false);
-    if (!res.ok) {
-      setErreur(res.erreur ?? "Enregistrement refusé.");
-      return;
-    }
-    setMessage("Liens enregistrés.");
-    setTimeout(() => setMessage(null), 2500);
-  }
-
-  if (chargement) {
-    return (
-      <p className="rounded-2xl border border-line bg-white p-6 text-center text-[13px] text-muted">
-        Chargement…
-      </p>
-    );
+    setEnCours(true);
+    const res = await remplacerReseaux(RESEAUX_PROPOSES.map((r) => ({ reseau: r, url: valeurs[r] ?? "" })));
+    setEnCours(false);
+    if (!res.ok) return setErreur(res.erreur ?? "Enregistrement refusé.");
+    setEnregistres(valeurs);
+    notifier("Liens enregistrés.");
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 md:p-6">
-      <h3 className="text-[16px] font-extrabold">Suivez-nous</h3>
-      <p className="mt-1 text-[13px] text-muted">
-        Les liens affichés dans la barre latérale du blog. Laissez vide pour masquer un réseau.
-      </p>
-
-      <div className="mt-4 grid gap-3">
-        {RESEAUX_PROPOSES.map((r) => {
-          const connu = RESEAUX_CONNUS[r];
-          return (
-            <div key={r} className="flex items-center gap-3">
-              <span
-                aria-hidden
-                className="grid h-10 w-10 flex-none place-items-center rounded-xl border border-line text-white"
-                style={{ background: connu?.couleur ?? "var(--teal)" }}
-              >
-                {connu ? (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <path d={connu.chemin} />
-                  </svg>
-                ) : (
-                  "🔗"
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <label className="mb-1 block text-[12px] font-bold text-muted" htmlFor={`reseau-${r}`}>
-                  {connu?.libelle ?? r}
-                </label>
-                <input
-                  id={`reseau-${r}`}
-                  type="url"
-                  className={champ}
-                  value={valeurs[r] ?? ""}
+    <div className="vt-pile">
+      <Carte titre="Suivez-nous" description="Les liens affichés dans la barre latérale du blog. Laissez vide pour masquer un réseau.">
+        <div className="vt-grille vt-grille-large">
+          {RESEAUX_PROPOSES.map((r) => {
+            const connu = RESEAUX_CONNUS[r];
+            return (
+              <div key={r} className="vt-reseau">
+                <span aria-hidden="true" style={{ background: connu?.couleur }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d={connu?.chemin} /></svg>
+                </span>
+                <Champ
+                  libelle={connu?.libelle ?? r} type="url" inputMode="url" placeholder="https://…" value={valeurs[r] ?? ""}
                   onChange={(e) => setValeurs((v) => ({ ...v, [r]: e.target.value }))}
-                  placeholder={`https://…`}
                 />
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {erreur && (
-        <p className="mt-4 rounded-xl bg-red-soft px-3 py-2.5 text-[12.5px] font-bold text-red">{erreur}</p>
-      )}
-      {message && (
-        <p className="mt-4 rounded-xl bg-green-soft px-3 py-2.5 text-[12.5px] font-bold text-green">
-          {message}
-        </p>
-      )}
-
-      <div className="mt-5">
-        <button
-          type="button"
-          disabled={enreg}
-          onClick={enregistrer}
-          className="rounded-[10px] bg-teal px-[18px] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-teal-hover disabled:opacity-50"
-        >
-          {enreg ? "Enregistrement…" : "Enregistrer les liens"}
-        </button>
-      </div>
+            );
+          })}
+        </div>
+      </Carte>
+      <BarreEnregistrer
+        formulaire={{ modifie: RESEAUX_PROPOSES.some((r) => (valeurs[r] ?? "") !== (enregistres[r] ?? "")), enCours, erreur, enregistrer }}
+      />
     </div>
   );
 }
