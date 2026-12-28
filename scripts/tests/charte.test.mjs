@@ -262,3 +262,19 @@ test("chaque icône surveillée a bien ses couleurs relevées", () => {
   }
   assert.deepEqual(manquantes, []);
 });
+
+test("console : une couleur trop pâle est foncée, une couleur lisible ne bouge pas", () => {
+  for (const [p, a] of [["#ffe600", "#ffee00"], ["#fdf6b2", "#fefce8"], ["#ffffff", "#ffffff"]]) {
+    const c = construireCharte(p, a);
+    for (const fond of ["#ffffff", c["teal-soft"]]) {
+      assert.ok(contraste(c["principale-nette"], fond) >= 4.5, `${p} sur ${fond}`);
+      assert.ok(contraste(c["accent-net"], fond) >= 3, `${a} sur ${fond}`);
+    }
+    // La couleur choisie, elle, reste celle des boutons.
+    assert.equal(c.blue, p);
+    assert.equal(c.teal, a);
+  }
+  const sobre = construireCharte("#15506b", "#1a918e");
+  assert.equal(sobre["principale-nette"], "#15506b");
+  assert.equal(sobre["accent-net"], "#1a918e");
+});

@@ -101,7 +101,10 @@ export default function MesPaiements() {
           key={f.cle}
           type="button"
           aria-pressed={filtre === f.cle}
-          onClick={() => setFiltre(f.cle)}
+          onClick={() => {
+            setFiltre(f.cle);
+            pagi.setPage(0);
+          }}
           className={`rounded-full border px-[11px] py-[5px] text-[11.5px] font-bold transition-colors ${
             filtre === f.cle
               ? "border-blue bg-blue text-white"

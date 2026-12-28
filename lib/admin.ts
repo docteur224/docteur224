@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Segment } from "@/lib/annonces";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { deposerCompteur } from "@/lib/compteurs-admin";
 import { MOIS_LONGS, versISO } from "@/lib/dates";
+import { pousserEmails } from "@/lib/pousser-emails";
 import {
   devinerEmojiSpecialite,
   emojiDeSecours,
@@ -79,6 +81,21 @@ export interface EtatLecture {
   chargement: boolean;
   erreur: boolean;
   recharger: () => void;
+}
+
+/** Appelle une route de la console. Rend sa réponse, ou un message d'échec à afficher. */
+async function posterAdmin<R extends object = object>(url: string, corps: object): Promise<Partial<R> & { erreur?: string }> {
+  const echec = "L’opération n’a pas abouti. Vérifiez votre connexion, puis réessayez.";
+  try {
+    const reponse = await fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
+    });
+    const recu = await reponse.json().catch(() => null);
+    if (!reponse.ok || !recu) return { erreur: recu?.erreur ?? echec } as Partial<R> & { erreur: string };
+    return recu;
+  } catch {
+    return { erreur: echec } as Partial<R> & { erreur: string };
+  }
 }
 
 /** Trace une action sensible dans journal_audit (fonction SECURITY DEFINER). */
@@ -545,7 +562,7 @@ export async function deciderDossier(
     .from(table)
     .update({ statut: decision })
     .eq("id", dossier.id)
-    .select("id");
+    .select(dossier.etablissement ? "id, gestionnaire_id" : "id");
   if (error) return { erreur: error.message };
   // Un update refusé par la RLS ne lève pas d'erreur : il ne touche aucune
   // ligne. Sans ce contrôle, la file se rechargeait à l'identique et l'écran
@@ -553,21 +570,25 @@ export async function deciderDossier(
   if (!lignes?.length) {
     return { erreur: "Décision non enregistrée : droits insuffisants sur ce dossier." };
   }
-  if (!dossier.etablissement) {
-    // La décision couvre aussi les documents fournis
-    await supabase
-      .from("documents_validation")
-      .update({ statut: decision, decide_le: new Date().toISOString() })
-      .eq("professionnel_id", dossier.id)
-      .eq("statut", "en_attente");
-  }
+  // La décision couvre aussi les pièces fournies. Celles d'un établissement
+  // sont déposées par son gestionnaire.
+  const deposant = dossier.etablissement
+    ? (lignes[0] as unknown as { gestionnaire_id: string | null }).gestionnaire_id
+    : dossier.id;
+  const { error: erreurPieces } = deposant
+    ? await supabase
+        .from("documents_validation")
+        .update({ statut: decision, decide_le: new Date().toISOString() })
+        .eq("professionnel_id", deposant)
+        .eq("statut", "en_attente")
+    : { error: null };
   await tracerAudit(
     decision === "valide"
       ? dossier.etablissement ? "A approuvé un établissement" : "A approuvé un médecin"
       : dossier.etablissement ? "A rejeté un établissement" : "A rejeté un médecin",
     motif ? `${dossier.nom} · ${motif}` : dossier.nom
   );
-  return {};
+  return erreurPieces ? { erreur: "La décision est prise, mais ses pièces sont restées « en attente »." } : {};
 }
 
 /**
@@ -642,21 +663,22 @@ export function useSignalements(): { signalements: Signalement[] } & EtatLecture
   return { signalements: donnees, ...etat };
 }
 
-/** « averti » consigne la décision : aucun message ne part à la personne. */
-export async function traiterSignalement(
-  signalement: Signalement,
-  decision: "examiné" | "averti"
-): Promise<{ erreur?: string }> {
+/** Classe après examen, sans prévenir personne. */
+export async function classerSignalement(signalement: Signalement): Promise<{ erreur?: string }> {
   const reponse = await creerClientNavigateur()
     .from("signalements")
-    .update({ statut: "traite", decision }, { count: "exact" })
+    .update({ statut: "traite", decision: "examiné" }, { count: "exact" })
     .eq("id", signalement.id);
   if (nonEcrit(reponse)) return { erreur: ERREUR_DECISION };
-  const actions = {
-    examiné: "A classé un signalement après examen",
-    averti: "A averti un utilisateur",
-  } as const;
-  await tracerAudit(actions[decision], signalement.titre);
+  await tracerAudit("A classé un signalement après examen", signalement.titre);
+  return {};
+}
+
+/** Prévient la personne visée (notification et e-mail), puis classe le signalement. */
+export async function avertirSignalement(signalement: Signalement, message: string): Promise<{ erreur?: string }> {
+  const { erreur } = await posterAdmin("/api/admin/moderation/avertir", { id: signalement.id, message });
+  if (erreur) return { erreur };
+  pousserEmails();
   return {};
 }
 
@@ -1325,8 +1347,9 @@ export interface Annonce {
   /** Destinataires, ville comprise : « Tous les patients · Kindia ». */
   segment: string;
   canaux: string[];
-  /** Date d'enregistrement : aucun envoi n'est branché sur cette table. */
   date: string | null;
+  /** Voir STATUTS_DIFFUSION. Toute autre valeur : l'annonce n'est partie à personne. */
+  statut: string;
 }
 
 export function useAnnonces(): { annonces: Annonce[] } & EtatLecture {
@@ -1341,23 +1364,32 @@ export function useAnnonces(): { annonces: Annonce[] } & EtatLecture {
       segment: a.segment,
       canaux: a.canaux ?? [],
       date: a.date_envoi,
+      statut: a.statut,
     }));
   });
   return { annonces: donnees, ...etat };
 }
 
-/** Consigne une annonce. Rien ne la diffuse encore : personne ne la reçoit. */
-export async function envoyerAnnonce(message: string, segment: string, canaux: string[]): Promise<{ erreur?: string }> {
-  const { error } = await creerClientNavigateur().from("annonces").insert({
-    message,
-    segment,
-    canaux,
-    statut: "envoyee",
-    date_envoi: new Date().toISOString(),
-  });
-  if (error) return { erreur: error.message };
-  await tracerAudit("A envoyé une annonce", `${segment} · ${canaux.join(" + ")}`);
-  return {};
+export interface CiblageAnnonce {
+  segment: Segment;
+  /** Nulle : toutes les villes. */
+  ville: string | null;
+  email: boolean;
+}
+
+/** Combien de personnes recevraient cette annonce. N'envoie rien. */
+export async function compterDestinataires(ciblage: CiblageAnnonce): Promise<{ erreur?: string; destinataires?: number }> {
+  return posterAdmin("/api/admin/annonces", { ...ciblage, apercu: true });
+}
+
+/** Diffuse l'annonce : notification à chacun, et e-mail si demandé. */
+export async function envoyerAnnonce(
+  message: string,
+  ciblage: CiblageAnnonce
+): Promise<{ erreur?: string; destinataires?: number; notifies?: number }> {
+  const reponse = await posterAdmin<{ destinataires: number; notifies: number }>("/api/admin/annonces", { ...ciblage, message });
+  if (!reponse.erreur && ciblage.email) pousserEmails();
+  return reponse;
 }
 
 /* ===== Équipe admin (permissions, spec C.7.10 — migration 0043) ===== */

@@ -204,7 +204,14 @@ export const ICONES_PLACEES: { emoji: string[]; fond: "teal" | "teal-hover" | "b
  * Passe en revue les endroits où la charte décide de la lisibilité, et rend un
  * verdict par endroit. Fonction pure : ni DOM, ni réseau, ni état.
  */
-export function controlerCharte(principaleSaisie: string, accentSaisie: string): Controle[] {
+export function controlerCharte(
+  principaleSaisie: string,
+  accentSaisie: string,
+  /** La console fonce d'elle-même les couleurs trop pâles posées sur un fond clair. */
+  { nettes = false } = {}
+): Controle[] {
+  const principaleSurClair = nettes ? "principale-nette" : "blue";
+  const accentSurClair = nettes ? "accent-net" : "teal";
   const c = construireCharte(principaleSaisie, accentSaisie) as Record<string, string>;
   const ref = construireCharte(CHARTE_DEFAUT.principale, CHARTE_DEFAUT.accent) as Record<string, string>;
   const blanc = "#ffffff";
@@ -237,12 +244,12 @@ export function controlerCharte(principaleSaisie: string, accentSaisie: string):
   paire("Texte secondaire sur les cartes", "texte", "muted", blanc);
   paire("Texte courant sur le fond de page", "texte", "ink", "bg");
   paire("Texte secondaire sur le fond de page", "texte", "muted", "bg");
-  paire("Liens et titres colorés", "texte", "blue", blanc);
+  paire("Liens et titres colorés", "texte", principaleSurClair, blanc);
   // Dans les encarts clairs, le texte est bleu dans 112 cas sur 120 et
   // accentué dans les autres : ce sont ces deux couples-là qu'on vérifie,
   // pas une combinaison plausible mais absente de l'interface.
-  paire("Texte des encarts clairs", "texte", "blue", "teal-soft");
-  paire("Texte accentué sur encart clair", "texte", "teal", "teal-soft");
+  paire("Texte des encarts clairs", "texte", principaleSurClair, "teal-soft");
+  paire("Texte accentué sur encart clair", "texte", accentSurClair, "teal-soft");
   paire("Bordures des cartes", "element", "line", blanc);
   paire("Bordures des encarts clairs", "element", "teal-line", "teal-soft");
 

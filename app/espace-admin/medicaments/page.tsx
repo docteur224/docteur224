@@ -2,6 +2,7 @@
 
 import ReferentielMedical, { type FicheReferentiel, type Reglages } from "@/components/admin/ReferentielMedical";
 import { Pill } from "@/components/vitalis/icones";
+import { lireTout } from "@/lib/lecture-complete";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
 /*
@@ -35,14 +36,15 @@ const REGLAGES: Reglages<Medicament> = {
   des: "des médicaments",
   pluriel: "médicaments",
   aucun: "Aucun médicament ne correspond",
-  lire: async () => {
-    const { data, error } = await creerClientNavigateur()
+  lire: () => {
+    const supabase = creerClientNavigateur();
+    return lireTout<Medicament>((de, a) => supabase
       .from("medicaments")
       .select("id, dci, nom_commercial, dosage, forme, voie, classe, actif, origine")
       .order("dci")
-      .order("dosage");
-    if (error) throw error;
-    return data as Medicament[];
+      .order("dosage")
+      .order("id")
+      .range(de, a));
   },
   nom: (m) => m.dci,
   complement: (m) => (m.nom_commercial ? `(${m.nom_commercial})` : ""),

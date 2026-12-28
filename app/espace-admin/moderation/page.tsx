@@ -7,14 +7,15 @@ import { usePagination } from "@/components/site/Pagination";
 import {
   Attente, Bouton, BoutonIcone, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination, Statut,
 } from "@/components/vitalis/base";
-import { Onglets } from "@/components/vitalis/champs";
+import { Onglets, ZoneTexte } from "@/components/vitalis/champs";
 import { Confirmation } from "@/components/vitalis/fenetres";
 import { Menu } from "@/components/vitalis/flottants";
 import { Check, CircleCheck, Ellipsis, EyeOff, Flag, Star, Trash2, TriangleAlert } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import {
-  modererAvis, traiterSignalement, useAvisAModerer, useSignalements, type AvisAModerer, type Signalement,
+  avertirSignalement, classerSignalement, modererAvis, useAvisAModerer, useSignalements, type AvisAModerer, type Signalement,
 } from "@/lib/admin";
+import { LONGUEUR_AVERTISSEMENT, MESSAGE_AVERTISSEMENT } from "@/lib/annonces";
 import { formatDateIntl } from "@/lib/dates";
 
 /*
@@ -36,6 +37,7 @@ export default function ModerationAdmin() {
   const file = useAvisAModerer();
   const [vue, setVue] = useState<"file" | "indicateurs">("file");
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [avertissement, setAvertissement] = useState(MESSAGE_AVERTISSEMENT);
   const [enCours, setEnCours] = useState(false);
 
   const nombre = signalements.signalements.length + file.avis.length;
@@ -79,8 +81,8 @@ export default function ModerationAdmin() {
             </Message>
             <Signalements
               {...signalements} enCours={enCours}
-              onClasser={(s) => trancherAussitot(() => traiterSignalement(s, "examiné"), "Signalement classé.")}
-              onAvertir={(signalement) => setDecision({ type: "avertir", signalement })}
+              onClasser={(s) => trancherAussitot(() => classerSignalement(s), "Signalement classé.")}
+              onAvertir={(signalement) => { setAvertissement(MESSAGE_AVERTISSEMENT); setDecision({ type: "avertir", signalement }); }}
             />
             <Avis
               {...file} enCours={enCours}
@@ -93,15 +95,22 @@ export default function ModerationAdmin() {
 
       {decision?.type === "avertir" && (
         <Confirmation
-          icone={TriangleAlert} titre="Classer avec avertissement ?" action="Classer avec avertissement" onFermer={fermer}
-          onConfirmer={() => trancher(traiterSignalement(decision.signalement, "averti"), "Signalement classé avec avertissement.")}
+          icone={TriangleAlert} titre="Avertir la personne concernée ?" action="Envoyer l’avertissement" onFermer={fermer}
+          onConfirmer={async () => {
+            if (!avertissement.trim()) return "Écrivez le message à envoyer.";
+            return trancher(avertirSignalement(decision.signalement, avertissement.trim()), "Avertissement envoyé, signalement classé.");
+          }}
         >
           <div className="vt-pile">
             <p className="vt-fort">{decision.signalement.titre}</p>
             <p>
-              Le signalement quitte la file et l’avertissement est inscrit au journal d’audit. Aucun message ne part à la
-              personne concernée : c’est à vous de la prévenir.
+              La personne signalée reçoit ce message en notification et par e-mail, sans le motif ni le nom de la personne qui
+              l’a signalée. Le signalement quitte la file.
             </p>
+            <ZoneTexte
+              libelle="Message envoyé" rows={5} required maxLength={LONGUEUR_AVERTISSEMENT}
+              value={avertissement} onChange={(e) => setAvertissement(e.target.value)}
+            />
           </div>
         </Confirmation>
       )}
@@ -157,7 +166,7 @@ function Signalements({ signalements, chargement, erreur, recharger, enCours, on
           </div>
           <div className="vt-ligne-suite">
             <Bouton petit disabled={enCours} onClick={() => onClasser(s)}>Classer</Bouton>
-            <Bouton petit niveau="tertiaire" disabled={enCours} onClick={() => onAvertir(s)}>Classer avec avertissement</Bouton>
+            <Bouton petit niveau="tertiaire" disabled={enCours} onClick={() => onAvertir(s)}>Avertir</Bouton>
           </div>
         </div>
       ))}

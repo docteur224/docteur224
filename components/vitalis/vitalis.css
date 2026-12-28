@@ -21,6 +21,9 @@
   --charte-accent-doux: var(--teal-soft);
   --charte-sur: var(--sur-principale, #ffffff);
   --charte-lisible: var(--blue-lisible);
+  /* Absentes d'une charte mise en cache avant leur création : on retombe sur la couleur choisie. */
+  --charte-principale-nette: var(--principale-nette, var(--blue));
+  --charte-accent-net: var(--accent-net, var(--teal));
 }
 
 /* ---- 2. Tokens --------------------------------------------------------- */
@@ -30,6 +33,8 @@
   --primary-hover: #0f4259;
   --primary-active: #0a2e4d;
   --on-primary: #ffffff;
+  /* La couleur d'action quand elle écrit ou trace au lieu de remplir. */
+  --primary-text: var(--primary);
   --accent: #1a918e;
   --accent-text: #13716f;
   --focus: #1a918e;
@@ -148,9 +153,10 @@ html:has(#charte-espace) .vt {
   --primary-hover: var(--charte-foncee);
   --primary-active: var(--charte-foncee);
   --on-primary: var(--charte-sur);
-  --accent: var(--charte-accent);
-  --accent-text: var(--charte-principale);
-  --focus: var(--charte-principale);
+  --primary-text: var(--charte-principale-nette);
+  --accent: var(--charte-accent-net);
+  --accent-text: var(--charte-principale-nette);
+  --focus: var(--charte-principale-nette);
   --tint: var(--charte-accent-doux);
 }
 html[data-theme="dark"]:has(#charte-espace) .vt {
@@ -158,6 +164,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   --primary-hover: color-mix(in oklab, var(--charte-lisible) 82%, white);
   --primary-active: color-mix(in oklab, var(--charte-lisible) 66%, white);
   --on-primary: #102a3a;
+  --primary-text: var(--charte-lisible);
   --accent: var(--charte-lisible);
   --accent-text: var(--charte-lisible);
   --focus: var(--charte-lisible);
@@ -235,7 +242,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-etiquette { padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--bg); font-size: 12px; line-height: 20px; font-weight: 500; }
 .vt .vt-rangee { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .vt a.vt-lien, .vt button.vt-lien {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -457,9 +464,9 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-btn-principal { background: var(--primary); color: var(--on-primary); }
 .vt .vt-btn-principal:hover { background: var(--primary-hover); }
 .vt .vt-btn-principal:active { background: var(--primary-active); }
-.vt .vt-btn-secondaire { background: var(--surface); border-color: var(--control); color: var(--primary); }
+.vt .vt-btn-secondaire { background: var(--surface); border-color: var(--control); color: var(--primary-text); }
 .vt .vt-btn-secondaire:hover { background: var(--tint); }
-.vt .vt-btn-tertiaire { color: var(--primary); }
+.vt .vt-btn-tertiaire { color: var(--primary-text); }
 .vt .vt-btn-tertiaire:hover { background: var(--tint); }
 .vt .vt-btn-destructif { background: var(--danger); color: var(--on-danger); }
 .vt .vt-btn-destructif:hover { background: var(--danger-hover); }
@@ -553,7 +560,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   transition: background-color var(--vite) ease-out, border-color var(--vite) ease-out;
 }
 .vt .vt-valeur:hover { background: var(--tint); }
-.vt .vt-valeur[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--tint); color: var(--primary); font-weight: 600; }
+.vt .vt-valeur[aria-pressed="true"] { border-color: var(--primary-text); box-shadow: inset 0 0 0 1px var(--primary-text); background: var(--tint); color: var(--primary-text); font-weight: 600; }
 .vt .vt-valeur:disabled { border-color: var(--line); background: var(--line); color: var(--muted); cursor: not-allowed; }
 .vt .vt-valeur small { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 400; }
 .vt .vt-liste { position: relative; }
@@ -614,7 +621,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-ton-succes { background: var(--success-bg); color: var(--success); }
 .vt .vt-ton-attente { background: var(--warning-bg); color: var(--warning); }
 .vt .vt-ton-danger { background: var(--danger-bg); color: var(--danger); }
-.vt .vt-ton-info { background: var(--tint); color: var(--primary); }
+.vt .vt-ton-info { background: var(--tint); color: var(--primary-text); }
 .vt .vt-ton-neutre { background: var(--line); color: var(--muted); }
 .vt .vt-avatar {
   display: grid;
@@ -624,7 +631,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   height: 32px;
   border-radius: 50%;
   background: var(--tint);
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 12px;
   line-height: 1;
   font-weight: 700;
@@ -754,7 +761,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--space-1); }
 .vt .vt-emojis button { height: 44px; border-radius: var(--radius-sm); font-size: 20px; }
 .vt .vt-emojis button:hover, .vt .vt-emojis [aria-pressed="true"] { background: var(--tint); }
-.vt .vt-emojis [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--primary); }
+.vt .vt-emojis [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--primary-text); }
 .vt .vt-emoji-choisi { display: grid; place-items: center; width: 44px; height: 40px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 20px; }
 .vt .vt-suggestions { max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-reglage-bloc + .vt-reglage-bloc { border-top: 1px solid var(--line); }
@@ -775,7 +782,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   --primary: var(--apercu-principale);
   --on-primary: var(--apercu-sur);
   --accent: var(--apercu-accent);
-  --accent-text: var(--apercu-principale);
+  --accent-text: var(--apercu-nette);
   --tint: var(--apercu-doux);
   display: grid; gap: var(--space-3); max-width: 480px; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg);
 }
@@ -1022,7 +1029,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-onglets [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); height: 44px; color: var(--muted); font-weight: 600; white-space: nowrap; transition: color var(--vite) ease-out; }
 .vt .vt-onglets [role="tab"]:hover, .vt .vt-onglets [aria-selected="true"] { color: var(--ink); }
 .vt .vt-onglets [role="tab"]:focus-visible { outline-offset: -2px; }
-.vt .vt-onglets-trait { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--primary); transform-origin: 0 0; transition: transform var(--moyen) ease-out; }
+.vt .vt-onglets-trait { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--primary-text); transform-origin: 0 0; transition: transform var(--moyen) ease-out; }
 .vt .vt-segments { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; gap: 2px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: var(--surface); scrollbar-width: none; }
 .vt .vt-segments button { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-3); border-radius: 5px; color: var(--ink); font-weight: 500; white-space: nowrap; transition: background-color var(--vite) ease-out, color var(--vite) ease-out; }
 .vt .vt-segments button:hover { background: var(--tint); }
@@ -1064,7 +1071,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-notif > svg { flex: none; color: var(--accent); }
 .vt .vt-notif:hover { background: var(--tint); }
 .vt .vt-notif b { font-weight: 600; }
-.vt .vt-notif-point { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--primary); }
+.vt .vt-notif-point { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--primary-text); }
 .vt .vt-infobulle {
   position: fixed;
   inset: auto;
@@ -1173,7 +1180,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-legendes li { display: flex; align-items: center; gap: var(--space-2); }
 .vt .vt-legendes li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; }
 @media (max-width: 479px) { .vt :is(.vt-graphe-ligne, .vt-graphe-alterne) .vt-graphe-colonne:nth-last-of-type(even) small { display: none; } }
-.vt .vt-details summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary); font-weight: 600; cursor: pointer; }
+.vt .vt-details summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
 @keyframes vt-fondu { from { opacity: 0; } }

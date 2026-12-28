@@ -3,6 +3,7 @@
 import ReferentielMedical, { type FicheReferentiel, type Reglages } from "@/components/admin/ReferentielMedical";
 import { Microscope } from "@/components/vitalis/icones";
 import { ecrireSynonymes, lireSynonymes } from "@/lib/import-actes";
+import { lireTout } from "@/lib/lecture-complete";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
 /*
@@ -38,15 +39,16 @@ const REGLAGES: Reglages<Acte> = {
   des: "des actes",
   pluriel: "actes",
   aucun: "Aucun acte ne correspond",
-  lire: async () => {
-    const { data, error } = await creerClientNavigateur()
+  lire: () => {
+    const supabase = creerClientNavigateur();
+    return lireTout<Acte>((de, a) => supabase
       .from("actes_prescriptibles")
       .select("id, domaine, libelle, synonymes, code, categorie, actif, origine")
       .order("domaine")
       .order("categorie")
-      .order("libelle");
-    if (error) throw error;
-    return data as Acte[];
+      .order("libelle")
+      .order("id")
+      .range(de, a));
   },
   nom: (a) => a.libelle,
   complement: (a) => (a.code ? `· ${a.code}` : ""),

@@ -4,70 +4,69 @@ import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import { usePagination } from "@/components/site/Pagination";
 import {
-  Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination, Statut,
+  Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, PiedPagination, Statut,
 } from "@/components/vitalis/base";
 import { Choix, Liste, ZoneTexte } from "@/components/vitalis/champs";
 import { Confirmation } from "@/components/vitalis/fenetres";
-import { Ban, Megaphone, Save } from "@/components/vitalis/icones";
+import { Ban, Check, Megaphone, TriangleAlert } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
-import { envoyerAnnonce, useAnnonces, useListeContenu } from "@/lib/admin";
+import { compterDestinataires, envoyerAnnonce, useAnnonces, useListeContenu } from "@/lib/admin";
+import { LONGUEUR_ANNONCE, SEGMENTS, STATUTS_DIFFUSION, type Segment } from "@/lib/annonces";
 import { formatDateIntl } from "@/lib/dates";
 
 /*
  * Annonces : message à un segment d'utilisateurs.
  *
- * DÉMONSTRATION. L'annonce est inscrite dans la table `annonces`, que rien ne
- * lit ailleurs : ni SMS, ni e-mail, ni notification. L'écran le dit partout où
- * l'on pourrait croire le contraire.
+ * L'envoi est réel et ne se rattrape pas. La confirmation donne donc le nombre
+ * exact de destinataires, compté par le serveur juste avant.
  */
-
-const SEGMENTS = [
-  "Tous les médecins",
-  "Tous les patients",
-  "Médecins non vérifiés",
-  "Tous les établissements",
-  "Tous les utilisateurs",
-];
 
 /* Le ciblage lit le référentiel : une ville ajoutée dans Paramètres apparaît ici. */
 const TOUTES_VILLES = "Toutes les villes";
 
-const CANAUX = ["SMS", "E-mail", "Notification in-app"];
+const EXEMPLE = "Exemple : maintenance prévue dimanche de 02:00 à 04:00. La plateforme sera momentanément indisponible.";
 
-const MESSAGE_DEFAUT =
-  "Maintenance prévue dimanche de 02:00 à 04:00. La plateforme sera momentanément indisponible. Merci de votre compréhension.";
+const personnes = (n: number) => `${n.toLocaleString("fr-FR")} personne${n > 1 ? "s" : ""}`;
 
 export default function AnnoncesAdmin() {
   const lecture = useAnnonces();
   const { liste: villes } = useListeContenu("villes");
-  const [segment, setSegment] = useState(SEGMENTS[0]);
+  const [segment, setSegment] = useState<Segment>(SEGMENTS[0]);
   const [ville, setVille] = useState(TOUTES_VILLES);
-  const [canaux, setCanaux] = useState<string[]>(["SMS", "E-mail"]);
-  const [message, setMessage] = useState(MESSAGE_DEFAUT);
-  const [confirmation, setConfirmation] = useState(false);
-  const incomplet = !message.trim() || canaux.length === 0;
+  const [email, setEmail] = useState(false);
+  const [message, setMessage] = useState("");
+  const [comptage, setComptage] = useState(false);
+  /** Nombre de destinataires annoncé dans la confirmation ouverte. */
+  const [destinataires, setDestinataires] = useState<number | null>(null);
+  const ciblage = { segment, ville: ville === TOUTES_VILLES ? null : ville, email };
 
-  async function enregistrer() {
-    const cible = ville === TOUTES_VILLES ? segment : `${segment} · ${ville}`;
-    const { erreur } = await envoyerAnnonce(message.trim(), cible, canaux);
-    if (erreur) return "L’annonce n’a pas pu être enregistrée. Votre message est conservé, réessayez.";
-    setMessage("");
-    notifier("Annonce ajoutée à l’historique. Personne ne l’a reçue.");
+  async function preparer() {
+    if (comptage || !message.trim()) return;
+    setComptage(true);
+    const { erreur, destinataires: nombre } = await compterDestinataires(ciblage);
+    setComptage(false);
+    if (erreur || nombre === undefined) return notifier(erreur ?? "Les destinataires n’ont pas pu être comptés.", "erreur");
+    if (nombre === 0) return notifier("Personne ne correspond à ce ciblage.", "erreur");
+    setDestinataires(nombre);
+  }
+
+  async function envoyer() {
+    const { erreur, notifies = 0, destinataires: vises = 0 } = await envoyerAnnonce(message.trim(), ciblage);
     lecture.recharger();
+    if (erreur) return erreur;
+    setMessage("");
+    if (notifies < vises) notifier(`Diffusion partielle : ${notifies} destinataires sur ${vises} ont reçu l’annonce.`, "erreur");
+    else notifier(`Annonce envoyée à ${personnes(notifies)}.`);
   }
 
   return (
     <AdminShell permission="pilotage">
-      <EnTetePage titre="Annonces" description="Préparer un message pour un segment d’utilisateurs" />
+      <EnTetePage titre="Annonces" description="Envoyer un message à un segment d’utilisateurs" />
       <div className="vt-pile">
-        <Message ton="attente" titre="Mode démonstration : rien n’est envoyé">
-          Une annonce est seulement ajoutée à l’historique ci-dessous. Aucun SMS, aucun e-mail et aucune notification ne part.
-        </Message>
-
         <Carte titre="Nouvelle annonce">
-          <form className="vt-pile" onSubmit={(e) => { e.preventDefault(); if (!incomplet) setConfirmation(true); }}>
+          <form className="vt-pile" onSubmit={(e) => { e.preventDefault(); void preparer(); }}>
             <div className="vt-grille">
-              <Liste libelle="Destinataires" value={segment} onChange={(e) => setSegment(e.target.value)}>
+              <Liste libelle="Destinataires" value={segment} onChange={(e) => setSegment(e.target.value as Segment)}>
                 {SEGMENTS.map((s) => <option key={s}>{s}</option>)}
               </Liste>
               <Liste libelle="Ville (facultatif)" value={ville} onChange={(e) => setVille(e.target.value)}>
@@ -77,20 +76,14 @@ export default function AnnoncesAdmin() {
             <fieldset className="vt-pile-serree">
               <legend className="vt-legende">Canaux</legend>
               <div className="vt-rangee vt-rangee-aeree">
-                {CANAUX.map((canal) => (
-                  <Choix
-                    key={canal} checked={canaux.includes(canal)}
-                    onChange={() => setCanaux(canaux.includes(canal) ? canaux.filter((c) => c !== canal) : [...canaux, canal])}
-                  >
-                    {canal}
-                  </Choix>
-                ))}
+                <Choix checked disabled readOnly>Notification</Choix>
+                <Choix checked={email} onChange={(e) => setEmail(e.target.checked)}>E-mail</Choix>
               </div>
-              {canaux.length === 0 && <p className="vt-champ-aide">Choisissez au moins un canal.</p>}
+              <p className="vt-champ-aide">La notification part toujours. L’e-mail s’y ajoute.</p>
             </fieldset>
-            <ZoneTexte libelle="Message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
+            <ZoneTexte libelle="Message" aide={EXEMPLE} rows={4} maxLength={LONGUEUR_ANNONCE} value={message} onChange={(e) => setMessage(e.target.value)} />
             <div className="vt-rangee">
-              <Bouton type="submit" niveau="principal" icone={Save} disabled={incomplet}>Enregistrer sans envoyer</Bouton>
+              <Bouton type="submit" niveau="principal" icone={Megaphone} enCours={comptage} disabled={!message.trim()}>Envoyer l’annonce</Bouton>
             </div>
           </form>
         </Carte>
@@ -98,24 +91,30 @@ export default function AnnoncesAdmin() {
         <Historique {...lecture} />
       </div>
 
-      {confirmation && (
+      {destinataires !== null && (
         <Confirmation
-          icone={Megaphone} titre="Enregistrer cette annonce sans l’envoyer ?" action="Enregistrer sans envoyer"
-          onFermer={() => setConfirmation(false)} onConfirmer={enregistrer}
+          icone={Megaphone} titre={`Envoyer cette annonce à ${personnes(destinataires)} ?`} action="Envoyer l’annonce"
+          onFermer={() => setDestinataires(null)} onConfirmer={envoyer}
         >
           <div className="vt-pile">
             <dl className="vt-recap">
               <div><dt>Destinataires</dt><dd>{segment}</dd></div>
               <div><dt>Ville</dt><dd>{ville}</dd></div>
-              <div><dt>Canaux prévus</dt><dd>{canaux.join(", ")}</dd></div>
+              <div><dt>Canaux</dt><dd>{email ? "Notification et e-mail" : "Notification"}</dd></div>
             </dl>
             <blockquote className="vt-texte-libre">{message.trim()}</blockquote>
-            <p>Démonstration : l’annonce entre dans l’historique et au journal d’audit, personne ne la reçoit.</p>
+            <p>L’envoi est immédiat et ne peut pas être annulé.</p>
           </div>
         </Confirmation>
       )}
     </AdminShell>
   );
+}
+
+function Diffusion({ statut }: { statut: string }) {
+  if (statut === STATUTS_DIFFUSION.diffusee) return <Statut ton="succes" icone={Check}>Diffusée</Statut>;
+  if (statut === STATUTS_DIFFUSION.partielle) return <Statut ton="attente" icone={TriangleAlert}>Diffusée en partie</Statut>;
+  return <Statut ton="neutre" icone={Ban}>Non diffusée</Statut>;
 }
 
 function Historique({ annonces, chargement, erreur, recharger }: ReturnType<typeof useAnnonces>) {
@@ -127,7 +126,7 @@ function Historique({ annonces, chargement, erreur, recharger }: ReturnType<type
       ) : chargement ? (
         [0, 1].map((i) => <div key={i} className="vt-ligne"><Attente largeur="60%" /></div>)
       ) : annonces.length === 0 ? (
-        <EtatVide icone={Megaphone} titre="Aucune annonce pour l’instant">Les annonces enregistrées s’afficheront ici.</EtatVide>
+        <EtatVide icone={Megaphone} titre="Aucune annonce pour l’instant">Les annonces envoyées s’afficheront ici.</EtatVide>
       ) : tranche.map((a) => (
         <div key={a.id} className="vt-ligne vt-file">
           <Megaphone />
@@ -140,7 +139,7 @@ function Historique({ annonces, chargement, erreur, recharger }: ReturnType<type
               ].filter(Boolean).join(". ")}
             </p>
           </div>
-          <div className="vt-ligne-suite"><Statut ton="neutre" icone={Ban}>Non diffusée</Statut></div>
+          <div className="vt-ligne-suite"><Diffusion statut={a.statut} /></div>
         </div>
       ))}
       <PiedPagination {...pagination} onPage={setPage} libelle="annonces" />

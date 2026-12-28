@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { verifierAdmin } from "@/lib/gardes-serveur";
 import { COLONNES, ecrireSynonymes } from "@/lib/import-actes";
+import { lireTout } from "@/lib/lecture-complete";
 import { construireClasseur } from "@/lib/xlsx";
+
+type Ligne = Record<"domaine" | "libelle" | "code" | "categorie" | "origine", string | null> & { synonymes: string[] | null; actif: boolean };
 
 /*
  * Export Excel du référentiel d'actes (biologie et imagerie).
@@ -16,13 +19,19 @@ export async function GET() {
   if ("refus" in garde) return garde.refus;
   const { admin } = garde.acces;
 
-  const { data, error } = await admin
-    .from("actes_prescriptibles")
-    .select("domaine, libelle, synonymes, code, categorie, actif, origine")
-    .order("domaine")
-    .order("categorie")
-    .order("libelle");
-  if (error) return NextResponse.json({ erreur: error.message }, { status: 500 });
+  let lignes: Ligne[];
+  try {
+    lignes = await lireTout<Ligne>((de, a) => admin
+      .from("actes_prescriptibles")
+      .select("domaine, libelle, synonymes, code, categorie, actif, origine")
+      .order("domaine")
+      .order("categorie")
+      .order("libelle")
+      .order("id")
+      .range(de, a));
+  } catch {
+    return NextResponse.json({ erreur: "Le référentiel n’a pas pu être lu en entier." }, { status: 500 });
+  }
 
   const largeur = (champ: string) =>
     champ === "libelle" ? 46 : champ === "synonymes" ? 40 : champ === "actif" || champ === "domaine" ? 12 : 20;
@@ -30,7 +39,7 @@ export async function GET() {
   const octets = construireClasseur({
     nomFeuille: "Actes",
     colonnes: [...COLONNES.map((c) => ({ titre: c.titre, largeur: largeur(c.champ) })), { titre: "Origine", largeur: 10 }],
-    lignes: (data ?? []).map((a) => [
+    lignes: lignes.map((a) => [
       a.domaine,
       a.libelle,
       ecrireSynonymes((a.synonymes ?? []) as string[]),

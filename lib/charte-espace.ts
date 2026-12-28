@@ -16,7 +16,7 @@ const memes = (a: Charte, b: Charte) =>
   normaliserHex(a.principale) === normaliserHex(b.principale) && normaliserHex(a.accent) === normaliserHex(b.accent);
 
 /** `origine` : les couleurs de l'espace quand le compte n'en a pas choisi. */
-export function useCharteEspace(origine: Charte = CHARTE_DEFAUT) {
+export function useCharteEspace(origine: Charte = CHARTE_DEFAUT, { nettes = false } = {}) {
   // La charte enregistrée fait foi ; l'essai en cours se pose par-dessus.
   // Lue par useSyncExternalStore plutôt que recopiée dans un état au montage :
   // le stockage est extérieur à React, et cette voie-là reste juste au rendu
@@ -30,14 +30,14 @@ export function useCharteEspace(origine: Charte = CHARTE_DEFAUT) {
   const charte = essai ?? enregistree;
 
   const lecture = useMemo(() => {
-    const controles = controlerCharte(charte.principale, charte.accent);
+    const controles = controlerCharte(charte.principale, charte.accent, { nettes });
     return {
       palette: construireCharte(charte.principale, charte.accent) as Record<string, string>,
       controles,
       verdict: verdictGlobal(controles),
       accentSombre: accentPlusSombre(charte.principale, charte.accent),
     };
-  }, [charte]);
+  }, [charte, nettes]);
 
   const valide = normaliserHex(charte.principale) !== null && normaliserHex(charte.accent) !== null;
   const modifie = !memes(charte, enregistree);

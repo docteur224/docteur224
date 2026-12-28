@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifierAdmin } from "@/lib/gardes-serveur";
+import { lireTout } from "@/lib/lecture-complete";
 import { analyserImport, type ActeExistant } from "@/lib/import-actes";
 import { lireClasseur, lireCsv } from "@/lib/xlsx-lecture";
 
@@ -54,12 +55,20 @@ export async function POST(requete: Request) {
     return NextResponse.json({ erreur: "Plus de 5 000 lignes : découpez le fichier." }, { status: 400 });
   }
 
-  const { data: existants, error } = await admin
-    .from("actes_prescriptibles")
-    .select("id, domaine, libelle, synonymes, code, categorie, actif");
-  if (error) return NextResponse.json({ erreur: error.message }, { status: 500 });
+  // Tout le référentiel, pas ses 1 000 premières lignes : le reste passerait pour
+  // nouveau et serait créé en double.
+  let existants: ActeExistant[];
+  try {
+    existants = await lireTout<ActeExistant>((de, a) => admin
+      .from("actes_prescriptibles")
+      .select("id, domaine, libelle, synonymes, code, categorie, actif")
+      .order("id")
+      .range(de, a));
+  } catch {
+    return NextResponse.json({ erreur: "Le référentiel n’a pas pu être lu en entier. Rien n’a été importé." }, { status: 500 });
+  }
 
-  const analyse = analyserImport(lignes, (existants ?? []) as ActeExistant[]);
+  const analyse = analyserImport(lignes, existants);
 
   if (!appliquer) {
     return NextResponse.json({

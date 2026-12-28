@@ -225,7 +225,7 @@ export function construireCharte(
   secondaireSaisie?: string | null,
 ): Record<
   NomToken | "sur-principale" | "sur-accent" | "blue-lisible"
-  | "secondaire" | "sur-secondaire",
+  | "secondaire" | "sur-secondaire" | "principale-nette" | "accent-net",
   string
 > {
   // Une saisie illisible retombe sur la charte Docteur 224 : mieux vaut les
@@ -271,6 +271,14 @@ export function construireCharte(
     H: ancres.principale.H,
   });
 
+  // Les mêmes couleurs, foncées juste ce qu'il faut pour se lire sur une carte
+  // ou un encart clair : un jaune vif y disparaît. Le contraste visé est celui
+  // d'un texte (4,5) pour la principale, d'une icône (3) pour l'accent. Une
+  // couleur déjà lisible ressort telle quelle. Lues par la console.
+  const clairs = ["#ffffff", palette["teal-soft"]];
+  palette["principale-nette"] = foncerJusqua(principale, clairs, 4.5);
+  palette["accent-net"] = foncerJusqua(accent, clairs, 3);
+
   // TROISIÈME COULEUR, FACULTATIVE. Elle n'entre dans AUCUNE dérivation : ni
   // fond, ni texte, ni bordure n'en dépendent. C'est voulu — une couleur de
   // drapeau est souvent trop vive pour porter du texte (le jaune de la Guinée,
@@ -284,9 +292,19 @@ export function construireCharte(
 
   return palette as Record<
     NomToken | "sur-principale" | "sur-accent" | "blue-lisible"
-    | "secondaire" | "sur-secondaire",
+    | "secondaire" | "sur-secondaire" | "principale-nette" | "accent-net",
     string
   >;
+}
+
+/** Baisse la clarté, à teinte égale, jusqu'au contraste demandé sur chacun des fonds. */
+function foncerJusqua(hex: string, fonds: string[], ratio: number): string {
+  const depart = hexVersOklch(hex);
+  let couleur = hex;
+  for (let L = depart.L; L > 0 && fonds.some((f) => contraste(couleur, f) < ratio); L -= 0.01) {
+    couleur = oklchVersHex({ ...depart, L });
+  }
+  return couleur;
 }
 
 /**

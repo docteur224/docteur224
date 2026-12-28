@@ -26,7 +26,7 @@ export default function CouleursConsole() {
   const {
     charte, palette, controles, verdict, accentSombre, problemes, message, enCours, choisir, enregistrer, retablir,
     peutEnregistrer, peutRetablir,
-  } = useCharteEspace(VITALIS);
+  } = useCharteEspace(VITALIS, { nettes: true });
   const verdictDe = (libelle: string) => controles.find((c) => c.libelle === libelle)!.verdict;
 
   return (
@@ -67,7 +67,8 @@ export default function CouleursConsole() {
             <div
               className="vt-apercu-charte"
               style={{
-                "--apercu-principale": palette.blue, "--apercu-sur": palette["sur-principale"], "--apercu-accent": palette.teal,
+                "--apercu-principale": palette.blue, "--apercu-sur": palette["sur-principale"], "--apercu-accent": palette["accent-net"],
+                "--apercu-nette": palette["principale-nette"],
                 "--apercu-doux": palette["teal-soft"], "--apercu-lisible": palette["blue-lisible"],
               } as CSSProperties}
             >

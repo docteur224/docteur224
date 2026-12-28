@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { verifierAdmin } from "@/lib/gardes-serveur";
 import { COLONNES } from "@/lib/import-medicaments";
+import { lireTout } from "@/lib/lecture-complete";
 import { construireClasseur } from "@/lib/xlsx";
+
+type Ligne = Record<"dci" | "nom_commercial" | "dosage" | "forme" | "voie" | "classe" | "origine", string | null> & { actif: boolean };
 
 /*
  * Export Excel de la base de médicaments.
@@ -16,12 +19,18 @@ export async function GET() {
   if ("refus" in garde) return garde.refus;
   const { admin } = garde.acces;
 
-  const { data, error } = await admin
-    .from("medicaments")
-    .select("dci, nom_commercial, dosage, forme, voie, classe, actif, origine")
-    .order("dci")
-    .order("dosage");
-  if (error) return NextResponse.json({ erreur: error.message }, { status: 500 });
+  let lignes: Ligne[];
+  try {
+    lignes = await lireTout<Ligne>((de, a) => admin
+      .from("medicaments")
+      .select("dci, nom_commercial, dosage, forme, voie, classe, actif, origine")
+      .order("dci")
+      .order("dosage")
+      .order("id")
+      .range(de, a));
+  } catch {
+    return NextResponse.json({ erreur: "Le référentiel n’a pas pu être lu en entier." }, { status: 500 });
+  }
 
   const octets = construireClasseur({
     nomFeuille: "Médicaments",
@@ -29,7 +38,7 @@ export async function GET() {
       ...COLONNES.map((c) => ({ titre: c.titre, largeur: c.champ === "dci" ? 38 : c.champ === "actif" ? 8 : 20 })),
       { titre: "Origine", largeur: 10 },
     ],
-    lignes: (data ?? []).map((m) => [
+    lignes: lignes.map((m) => [
       m.dci,
       m.nom_commercial,
       m.dosage,
