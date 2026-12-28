@@ -21,7 +21,7 @@ import PriseRdvCentreAppel from "@/components/admin/PriseRdvCentreAppel";
  */
 export default function NouveauRdvAdmin() {
   return (
-    <AdminShell refondu>
+    <AdminShell>
       {/* `useSearchParams` exige une frontière Suspense en rendu statique. */}
       <Suspense fallback={null}>
         <CentreAppel />

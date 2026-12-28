@@ -38,7 +38,7 @@ export default function TableauDeBordAdmin() {
     && `Nouveaux comptes par mois, ${croissance.mois[0].libelle} à ${croissance.mois.at(-1)!.libelle}`;
 
   return (
-    <AdminShell refondu>
+    <AdminShell>
       <EnTetePage titre="Administration" description="Vue d’ensemble de la plateforme">
         <BoutonLien niveau="principal" icone={Plus} href="/espace-admin/nouveau-rdv">RDV pour un patient</BoutonLien>
       </EnTetePage>

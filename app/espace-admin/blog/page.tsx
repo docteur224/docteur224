@@ -37,7 +37,7 @@ const ONGLETS = [
 export default function BlogAdmin() {
   const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]["cle"]>("articles");
   return (
-    <AdminShell permission="parametres" refondu>
+    <AdminShell permission="parametres">
       <EnTetePage titre="Blog" description="Rédiger, illustrer et publier les articles du site.">
         <BoutonLien href="/blog" target="_blank" icone={ExternalLink}>Voir le blog</BoutonLien>
       </EnTetePage>

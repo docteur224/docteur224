@@ -37,7 +37,7 @@ export default function ConseilsSanteAdmin() {
   const illisible = erreur && liste.length === 0;
 
   return (
-    <AdminShell permission="parametres" refondu>
+    <AdminShell permission="parametres">
       <EnTetePage titre="Conseils santé" description="Rédiger, illustrer et publier les fiches de prévention.">
         <BoutonLien href="/conseils-sante" target="_blank" icone={ExternalLink}>Voir la page</BoutonLien>
         <Bouton niveau="principal" icone={Plus} disabled={chargement || illisible} onClick={() => setEdition({ conseil: null })}>Nouvelle fiche</Bouton>

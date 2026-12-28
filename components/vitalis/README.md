@@ -6,13 +6,13 @@ Tout vit sous la classe `.vt`, posée par `app/espace-admin/layout.tsx`. Aucune 
 
 | Fichier | Contenu |
 |---|---|
-| `vitalis.css` | Tokens clairs et sombres, thèmes personnalisés, passerelle des anciens écrans, styles des composants |
+| `vitalis.css` | Tokens clairs et sombres, thèmes personnalisés, pont des composants partagés, styles des composants |
 | `base.tsx` | `Bouton`, `BoutonLien`, `BoutonIcone`, `Statut`, `Message`, `Avatar`, `Carte`, `Indicateurs`, `Indicateur`, `Progression`, `Attente` (squelette), `EtatVide`, `EtatErreur`, `Tableau`, `Ligne`, `Cellule`, `Adresse`, `LignesAttente`, `PiedPagination`, `EnTetePage` |
-| `champs.tsx` | `Champ`, `ZoneTexte`, `Liste`, `Recherche`, `Choix` (case ou radio), `Interrupteur`, `Segments` (filtre), `Onglets` |
+| `champs.tsx` | `Champ`, `MotDePasse`, `ZoneTexte`, `Liste`, `Recherche`, `Choix` (case ou radio), `Valeur`, `Interrupteur`, `Segments` (filtre), `Onglets` |
 | `fenetres.tsx` | `Fenetre` (modale, large, tiroir, plein écran), `BoutonFermer`, `CroixFermer`, `Confirmation` |
 | `flottants.tsx` | `Menu`, `Popover`, `Infobulles` |
 | `notifications.tsx` | `notifier("…")`, `notifier("…", "erreur")` |
-| `graphes.tsx` | `GrapheBarres`, avec son équivalent en tableau |
+| `graphes.tsx` | `GrapheBarres` (classement), `GrapheLigne` (évolution), `GrapheEmpile`, chacun avec son équivalent en tableau |
 | `icones.tsx` | Tracés Lucide 1.96.0, licence ISC |
 
 L'ossature (barre latérale, en-tête, tiroir de menu) est dans `components/admin/EnTeteConsole.tsx`, et la liste des pages dans `components/admin/menu-admin.ts`.
@@ -47,11 +47,11 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 )}
 ```
 
-## Convertir une page
+## Ajouter une page
 
-1. Écrire `<AdminShell permission="…" refondu>` puis `<EnTetePage>`. Sans `refondu`, la page garde son ancienne barre haute sur téléphone.
+1. Écrire `<AdminShell permission="…">` puis `<EnTetePage>`.
 2. Une seule interface pour toutes les largeurs : pas de bloc `md:hidden` doublé d'un bloc `hidden md:block`.
-3. Remplacer les emoji d'interface par des icônes. Ceux des spécialités sont des données : ils restent.
+3. Aucun emoji d'interface : une icône. Ceux des spécialités et des catégories sont des données ; `data-emoji-libre` les signale au contrôle.
 4. Contrôler clair, sombre, thème personnalisé, clavier, et 360 à 1920 px.
 
-Quand toutes les pages seront converties, retirer `refondu`, `.vt-ancien` et la section 4 de `vitalis.css` (passerelle).
+La section 4 de `vitalis.css` donne les valeurs VITALIS aux noms du site (`--teal`, `--card`…) pour les seuls composants partagés avec les autres espaces : barre du bas du téléphone, compte suspendu, pièces jointes du chatbot, textes mis en forme. Une page de la console ne les emploie pas.

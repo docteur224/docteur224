@@ -117,7 +117,7 @@ export default function MessagerieAdmin() {
   );
 
   return (
-    <AdminShell permission="messagerie" refondu>
+    <AdminShell permission="messagerie">
       <EnTetePage titre="Messagerie" description="SMS, WhatsApp et e-mail. Les clés ne quittent jamais le serveur.">
         {config && (
           <>

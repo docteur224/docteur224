@@ -22,7 +22,7 @@ export interface FacteurTotp {
 /** Les facteurs TOTP VÉRIFIÉS (ceux qui protègent réellement la connexion). */
 export async function listerFacteursTotp(): Promise<FacteurTotp[]> {
   const { data, error } = await creerClientNavigateur().auth.mfa.listFactors();
-  if (error || !data) return [];
+  if (error) throw error;
   return (data.totp ?? []).map((f) => ({
     id: f.id,
     nom: f.friendly_name || "Application d’authentification",

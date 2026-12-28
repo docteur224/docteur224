@@ -112,7 +112,7 @@ export default function ValidationsAdmin() {
   );
 
   return (
-    <AdminShell permission="validations" refondu>
+    <AdminShell permission="validations">
       <EnTetePage titre="Validations" description="Vérifiez et approuvez les professionnels et les établissements" />
       <div className="vt-pile">
         <Message>

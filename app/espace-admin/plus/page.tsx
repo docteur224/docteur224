@@ -48,7 +48,7 @@ export default function PlusAdmin() {
   const sections = [...new Set(pages.map((p) => p.section))];
 
   return (
-    <AdminShell refondu>
+    <AdminShell>
       <EnTetePage titre="Plus" description="Toutes les autres pages de la console" />
       {sections.map((section) => (
         <Carte key={section} titre={section} corps={false}>

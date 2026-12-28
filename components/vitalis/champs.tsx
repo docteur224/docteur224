@@ -4,7 +4,7 @@ import {
   useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode,
 } from "react";
 import { BoutonIcone } from "@/components/vitalis/base";
-import { ChevronDown, CircleX, Search, X, type Icone } from "@/components/vitalis/icones";
+import { Eye, EyeOff, ChevronDown, CircleX, Search, X, type Icone } from "@/components/vitalis/icones";
 
 /*
  * Saisie, filtres et onglets.
@@ -69,6 +69,27 @@ export function Champ({
           {prefixe && <span className="vt-champ-fixe">{prefixe}</span>}
           <input className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }} />
           {suffixe && <span className="vt-champ-fixe">{suffixe}</span>}
+        </span>
+      )}
+    </Cadre>
+  );
+}
+
+/** Mot de passe : l'œil permet de relire la saisie avant de valider. */
+export function MotDePasse({ id, libelle, aide, erreur, valider, onBlur, ...reste }: Commun & Omit<ComponentProps<"input">, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Cadre {...{ id, libelle, aide, erreur, valider }} requis={reste.required}>
+      {({ controler, ...props }) => (
+        <span className="vt-champ-ligne vt-mdp">
+          <input
+            className="vt-saisie" autoComplete="new-password" {...reste} {...props} type={visible ? "text" : "password"}
+            onBlur={(e) => { controler(e.target.value); onBlur?.(e); }}
+          />
+          <BoutonIcone
+            petit libelle={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"} icone={visible ? EyeOff : Eye}
+            aria-pressed={visible} onClick={() => setVisible((v) => !v)}
+          />
         </span>
       )}
     </Cadre>

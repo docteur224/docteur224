@@ -59,7 +59,7 @@ export default function DemandesConseillerAdmin() {
   }
 
   return (
-    <AdminShell permission="pilotage" refondu>
+    <AdminShell permission="pilotage">
       <EnTetePage
         titre="Demandes conseiller"
         description="Contacts déposés depuis « Échangez avec un conseiller », sur la page Soignants"

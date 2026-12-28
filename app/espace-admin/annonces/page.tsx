@@ -57,7 +57,7 @@ export default function AnnoncesAdmin() {
   }
 
   return (
-    <AdminShell permission="pilotage" refondu>
+    <AdminShell permission="pilotage">
       <EnTetePage titre="Annonces" description="Préparer un message pour un segment d’utilisateurs" />
       <div className="vt-pile">
         <Message ton="attente" titre="Mode démonstration : rien n’est envoyé">

@@ -61,7 +61,7 @@ export default function ModerationAdmin() {
   }
 
   return (
-    <AdminShell permission="moderation" refondu>
+    <AdminShell permission="moderation">
       <EnTetePage titre="Modération" description="Traiter ce qui est signalé et suivre la qualité perçue des médecins" />
       <Onglets
         libelle="Vues de la modération" idPanneau="panneau-moderation" valeur={vue} onChange={setVue}

@@ -99,7 +99,7 @@ export default function UtilisateursAdmin() {
   const illisible = erreur && utilisateurs.length === 0;
 
   return (
-    <AdminShell permission="utilisateurs" refondu>
+    <AdminShell permission="utilisateurs">
       <EnTetePage
         titre="Utilisateurs"
         description={chargement || illisible ? "Comptes de la plateforme" : `${total.toLocaleString("fr-FR")} comptes au total`}

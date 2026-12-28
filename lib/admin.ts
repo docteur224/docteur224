@@ -101,13 +101,13 @@ export interface EntreeAudit {
   cible: string;
 }
 
-export function useJournalAudit(): EntreeAudit[] {
-  const { donnees } = useRequete<EntreeAudit[]>([], async () => {
-    const { data } = await creerClientNavigateur()
+export function useJournalAudit(): EtatLecture & { journal: EntreeAudit[]; total: number } {
+  const { donnees, ...etat } = useRequete<{ journal: EntreeAudit[]; total: number }>({ journal: [], total: 0 }, async () => {
+    const { data, count } = exiger(await creerClientNavigateur()
       .from("journal_audit")
-      .select("id, action, details, cree_le, utilisateurs ( prenom, nom )")
+      .select("id, action, details, cree_le, utilisateurs ( prenom, nom )", { count: "exact" })
       .order("cree_le", { ascending: false })
-      .limit(100);
+      .limit(PLAFOND_LECTURE));
     type L = {
       id: string;
       action: string;
@@ -115,15 +115,16 @@ export function useJournalAudit(): EntreeAudit[] {
       cree_le: string;
       utilisateurs: { prenom: string | null; nom: string | null } | null;
     };
-    return ((data ?? []) as unknown as L[]).map((l) => ({
+    const journal = ((data ?? []) as unknown as L[]).map((l) => ({
       id: l.id,
-      date: new Date(l.cree_le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }),
+      date: new Date(l.cree_le).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),
       acteur: l.utilisateurs ? `Admin · ${l.utilisateurs.prenom ?? l.utilisateurs.nom ?? ""}` : "Système",
       action: l.action,
       cible: l.details?.cible ?? "",
     }));
+    return { journal, total: count ?? journal.length };
   });
-  return donnees;
+  return { ...donnees, ...etat };
 }
 
 /* ===== Validations ===== */
@@ -1402,13 +1403,9 @@ function libelleConnexion(iso: string | null): string {
  * `auth.users`, que la RLS n'expose à personne. Un SELECT sur `utilisateurs`
  * ne pourrait donc pas dire qui s'est connecté, ni quand.
  */
-export function useEquipeAdmin(): {
-  admins: AdminEquipe[];
-  chargement: boolean;
-  recharger: () => void;
-} {
-  const { donnees, recharger } = useRequete<AdminEquipe[] | null>(null, async () => {
-    const { data } = await creerClientNavigateur().rpc("admins_equipe");
+export function useEquipeAdmin(): EtatLecture & { admins: AdminEquipe[] } {
+  const { donnees: admins, ...etat } = useRequete<AdminEquipe[]>([], async () => {
+    const { data } = exiger(await creerClientNavigateur().rpc("admins_equipe"));
     type L = {
       id: string;
       email: string;
@@ -1433,7 +1430,7 @@ export function useEquipeAdmin(): {
       derniereConnexionLibelle: libelleConnexion(u.derniere_connexion),
     }));
   });
-  return { admins: donnees ?? [], chargement: donnees === null, recharger };
+  return { admins, ...etat };
 }
 
 /** Droits de l'administrateur connecté — ce qui commande toute la console. */

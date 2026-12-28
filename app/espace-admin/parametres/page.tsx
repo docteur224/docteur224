@@ -153,7 +153,7 @@ function Reglages() {
 export default function ParametresAdmin() {
   const deconnecter = useDeconnexion();
   return (
-    <AdminShell permission="parametres" refondu>
+    <AdminShell permission="parametres">
       <EnTetePage titre="Paramètres" description="Contenu et réglages généraux de la plateforme." />
       <div className="vt-pile">
         <SpecialitesProposees />

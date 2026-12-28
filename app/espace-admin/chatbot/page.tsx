@@ -76,7 +76,7 @@ function OngletReglages({ onglet }: { onglet: keyof typeof AVEC_REGLAGES }) {
 
 export default function ChatbotAdmin() {
   return (
-    <AdminShell permission="chatbot" refondu>
+    <AdminShell permission="chatbot">
       <EnTetePage titre="Chatbot" description="L’assistant du site : conversations, connaissances et réglages." />
       <Suspense>
         <Console />

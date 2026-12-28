@@ -4,14 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import ChangerMotDePasse from "@/components/patient/ChangerMotDePasse";
 import ChangerPin from "@/components/patient/ChangerPin";
-import DeuxFacteurs from "@/components/compte/DeuxFacteurs";
 import CouleursEspace from "@/components/compte/CouleursEspace";
-import CharteSitePublic from "@/components/compte/CharteSitePublic";
 import ExporterMesDonnees from "@/components/patient/ExporterMesDonnees";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { useProfilConnecte } from "@/lib/patient";
-import { useDroitsAdmin } from "@/lib/admin";
-import { aPermission, PERMISSIONS } from "@/lib/permissions-admin";
 import {
   basculerSuspension,
   droitsDuCompte,
@@ -23,7 +19,8 @@ import {
 } from "@/lib/compte";
 
 /*
- * « Mon compte » — le même écran pour les cinq rôles.
+ * « Mon compte » — le même écran pour les quatre espaces connectés. La
+ * console d'administration a le sien (app/espace-admin/mon-compte).
  *
  * UN SEUL COMPOSANT, et non un par espace : ce qu'un compte porte — son
  * mot de passe, son état, son abonnement — ne dépend pas du rôle. Chaque
@@ -41,7 +38,6 @@ const NOM_ROLE: Record<string, string> = {
   medecin: "Médecin",
   assistant: "Assistant(e)",
   etablissement: "Établissement",
-  admin: "Administrateur",
 };
 
 const NOM_FORMULE: Record<string, string> = {
@@ -76,10 +72,6 @@ const CONSEQUENCES: Record<string, string[]> = {
     "Les médecins encore rattachés doivent être détachés au préalable.",
     "L’abonnement en cours est clos.",
   ],
-  admin: [
-    "Vous perdez immédiatement l’accès à la console d’administration.",
-    "Les décisions que vous avez prises restent au journal d’audit, à votre nom.",
-  ],
 };
 
 const CARTE = "rounded-2xl border border-line bg-white p-5";
@@ -106,9 +98,8 @@ export default function MonCompte({
   avant?: React.ReactNode;
 }) {
   const { profil, chargement } = useProfilConnecte();
-  const { droits } = useDroitsAdmin(profil?.role === "admin");
   const role = profil?.role;
-  const acces = droitsDuCompte(role, droits, PERMISSIONS.length);
+  const acces = droitsDuCompte(role, null, 0);
   const dossier = useDossierAbonnement(acces.aUnAbonnement);
 
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
@@ -149,11 +140,6 @@ export default function MonCompte({
 
           <CouleursEspace />
 
-          {/* Habillage de campagne du SITE PUBLIC : réservé à l'administration
-              habilitée aux Paramètres. Distinct de la charte d'espace ci-dessus
-              — ce sont les pages publiques, pour tout le monde, qu'il touche. */}
-          {role === "admin" && aPermission(droits, "parametres") && <CharteSitePublic />}
-
           <section className={CARTE}>
             <h3 className={TITRE_CARTE}>Sécurité</h3>
             {/* Seul un patient peut avoir ouvert son compte par téléphone. */}
@@ -162,22 +148,15 @@ export default function MonCompte({
             ) : (
               <ChangerMotDePasse />
             )}
-            {/* 2FA (code d'application) : réservée aux administrateurs pour
-                l'instant. Les autres rôles verront le bloc le jour où il leur
-                sera ouvert. */}
-            {role === "admin" ? (
-              <DeuxFacteurs />
-            ) : (
-              <div className={LIGNE}>
-                <div>
-                  <b className="block text-[13.5px] font-bold">
-                    Authentification à deux facteurs (2FA)
-                  </b>
-                  <small className="text-xs text-muted">Bientôt disponible pour votre espace</small>
-                </div>
-                <span className="text-[11.5px] font-bold text-muted">Bientôt disponible</span>
+            <div className={LIGNE}>
+              <div>
+                <b className="block text-[13.5px] font-bold">
+                  Authentification à deux facteurs (2FA)
+                </b>
+                <small className="text-xs text-muted">Bientôt disponible pour votre espace</small>
               </div>
-            )}
+              <span className="text-[11.5px] font-bold text-muted">Bientôt disponible</span>
+            </div>
           </section>
 
           <Abonnement acces={acces} dossier={dossier} role={role} />

@@ -37,7 +37,7 @@ function Niveau({ medecins }: { medecins: number }) {
 export default function PilotageAdmin() {
   const { villes, specialites, ...lecture } = useCouverture();
   return (
-    <AdminShell permission="pilotage" refondu>
+    <AdminShell permission="pilotage">
       <EnTetePage titre="Pilotage et croissance" description="Couverture, consommation SMS et mises en avant" />
       <div className="vt-pile">
         <Bloc

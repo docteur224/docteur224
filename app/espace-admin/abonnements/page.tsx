@@ -202,7 +202,7 @@ export default function AbonnementsAdmin() {
   );
 
   return (
-    <AdminShell permission="finance" refondu>
+    <AdminShell permission="finance">
       <EnTetePage titre="Abonnements" description="Configurer les offres de la plateforme">
         {!erreur && !chargement && (
           <>

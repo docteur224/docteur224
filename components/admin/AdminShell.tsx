@@ -32,14 +32,10 @@ import { etatMfaAdmin } from "@/lib/mfa";
 export default function AdminShell({
   children,
   permission,
-  refondu = false,
 }: {
   children: React.ReactNode;
   /** Section dont la page relève ; absente, la page est ouverte à tout admin. */
   permission?: Permission;
-  /** Page passée à VITALIS. Provisoire : les autres gardent leur barre haute
-      sur téléphone. À retirer avec la dernière page. */
-  refondu?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -111,17 +107,13 @@ export default function AdminShell({
     );
 
   return (
-    <div className={`vt-cadre${refondu ? "" : " vt-ancien"}`}>
+    <div className="vt-cadre">
       <a href="#contenu" className="vt-evitement">Aller au contenu</a>
       <BarreConsole liens={liens} />
       <div className="vt-colonne">
         <EnTeteConsole liens={liens} />
-        <main
-          id="contenu"
-          tabIndex={-1}
-          className={`vt-main ui-contenu-page with-tabbar${refondu ? "" : " md:px-[30px] md:py-[26px]"}`}
-        >
-          {refondu ? <div className="vt-page">{contenu}</div> : contenu}
+        <main id="contenu" tabIndex={-1} className="vt-main ui-contenu-page with-tabbar">
+          <div className="vt-page">{contenu}</div>
         </main>
       </div>
       <TabBarMobile role="admin" />

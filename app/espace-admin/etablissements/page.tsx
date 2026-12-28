@@ -42,7 +42,7 @@ export default function EtablissementsAdmin() {
   const n = etablissements.filter((e) => e.requalifierVers).length;
 
   return (
-    <AdminShell permission="etablissements" refondu>
+    <AdminShell permission="etablissements">
       <EnTetePage titre="Établissements" description="Toutes les structures de la plateforme" />
       <div className="vt-pile">
         {n > 0 && (

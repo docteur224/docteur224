@@ -1,130 +1,65 @@
 "use client";
 
 import AdminShell from "@/components/admin/AdminShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import Pagination, { usePagination } from "@/components/site/Pagination";
+import { usePagination } from "@/components/site/Pagination";
+import {
+  Bouton, Carte, Cellule, EnTetePage, EtatErreur, EtatVide, Ligne, LignesAttente, Message, PiedPagination, Tableau,
+} from "@/components/vitalis/base";
+import { ScrollText } from "@/components/vitalis/icones";
 import { useJournalAudit } from "@/lib/admin";
 
 /*
- * Journal d'audit — reproduit l'écran « admin-audit » de la maquette web.
- * Alimenté en direct par les décisions prises dans Validations, Modération,
- * Finances, Paramètres et Abonnements. Lecture seule.
+ * Journal d'audit : la trace des décisions prises dans la console, la plus
+ * récente d'abord. Lecture seule, aucune action n'est proposée ici.
  */
 
+const COLONNES = [{ titre: "Date" }, { titre: "Acteur" }, { titre: "Action" }, { titre: "Cible" }];
+
 export default function AuditAdmin() {
-  const journal = useJournalAudit();
-  const pagi = usePagination(journal, 20);
+  const { journal, total, chargement, erreur, recharger } = useJournalAudit();
+  const { tranche, setPage, ...pagination } = usePagination(journal, 20);
+  const illisible = erreur && journal.length === 0;
 
   return (
     <AdminShell permission="audit">
-      {/* ===== Version mobile (écran « m-admin-audit » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-admin/plus" titre="Journal d'audit" />
-        <div className="pad">
-          <div className="card2">
-            <h4>Actions récentes</h4>
-            <div style={{ overflowX: "auto" }}>
-              <table className="atab">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Acteur</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagi.tranche.map((entree) => (
-                    <tr key={entree.id}>
-                      <td style={{ whiteSpace: "nowrap" }}>{entree.date}</td>
-                      <td>{entree.acteur}</td>
-                      <td>
-                        {entree.action} — {entree.cible}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {/* Hors du <table> : un <div> dans un <tbody> est du HTML invalide,
-                que TypeScript ne signale pas. */}
-            <Pagination
-              page={pagi.page}
-              pages={pagi.pages}
-              total={pagi.total}
-              premier={pagi.premier}
-              dernier={pagi.dernier}
-              onPage={pagi.setPage}
-              libelle="entrées"
-            />
-            <div className="privnote info">
-              <span aria-hidden>🔒</span>
-              <div>
-                Journal en lecture seule, conservé pour la traçabilité. Aucune action ne peut être
-                supprimée.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <EnTetePage titre="Journal d’audit" description="Traçabilité des actions sensibles" />
 
-      {/* ===== Version web (inchangée) ===== */}
-      <div className="hidden md:block">
-      <div className="mb-5">
-        <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Journal d’audit</h2>
-        <small className="text-[13px] text-muted">Traçabilité des actions sensibles</small>
-      </div>
+      <Message>
+        Le journal est en lecture seule et conservé pour la traçabilité. Aucune action ne peut être supprimée.
+      </Message>
+      {total > journal.length && (
+        <Message>
+          Seules les {journal.length.toLocaleString("fr-FR")} actions les plus récentes sont affichées,
+          sur {total.toLocaleString("fr-FR")} enregistrées.
+        </Message>
+      )}
+      {erreur && !illisible && (
+        <Message ton="danger" annonce action={<Bouton petit onClick={recharger}>Réessayer</Bouton>}>
+          Le journal n’a pas pu être actualisé. Il montre la dernière lecture réussie.
+        </Message>
+      )}
 
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Actions récentes</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[13px]">
-            <thead>
-              <tr>
-                {["Date", "Acteur", "Action", "Cible"].map((th) => (
-                  <th
-                    key={th}
-                    className="border-b border-line px-[10px] py-[9px] text-left text-[11px] font-extrabold uppercase tracking-[0.04em] text-muted"
-                  >
-                    {th}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {pagi.tranche.map((entree) => (
-                <tr key={entree.id}>
-                  <td className="whitespace-nowrap border-b border-line px-[10px] py-[9px]">
-                    {entree.date}
-                  </td>
-                  <td className="whitespace-nowrap border-b border-line px-[10px] py-[9px]">
-                    {entree.acteur}
-                  </td>
-                  <td className="border-b border-line px-[10px] py-[9px]">{entree.action}</td>
-                  <td className="border-b border-line px-[10px] py-[9px]">{entree.cible}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {/* Hors du <table>, comme sur le rendu mobile. */}
-        <Pagination
-          page={pagi.page}
-          pages={pagi.pages}
-          total={pagi.total}
-          premier={pagi.premier}
-          dernier={pagi.dernier}
-          onPage={pagi.setPage}
-          libelle="entrées"
-        />
-        <div className="mt-[14px] flex items-start gap-[9px] rounded-[11px] bg-teal-soft px-[13px] py-[11px] text-[12.5px] font-semibold leading-relaxed text-blue">
-          <span aria-hidden>🔒</span>
-          <div>
-            Le journal est en lecture seule et conservé pour la traçabilité. Aucune action ne
-            peut être supprimée.
-          </div>
-        </div>
-      </div>
-      </div>
+      <Carte corps={false}>
+        {illisible ? (
+          <EtatErreur titre="Le journal n’a pas pu être lu" reessayer={recharger} />
+        ) : !chargement && journal.length === 0 ? (
+          <EtatVide icone={ScrollText} titre="Aucune action enregistrée">
+            Les décisions prises dans la console apparaîtront ici.
+          </EtatVide>
+        ) : (
+          <Tableau legende="Actions récentes" colonnes={COLONNES}>
+            {chargement ? <LignesAttente colonnes={COLONNES.length} /> : tranche.map((entree) => (
+              <Ligne key={entree.id}>
+                <Cellule titre="Date"><span className="vt-attenue">{entree.date}</span></Cellule>
+                <Cellule titre="Acteur">{entree.acteur}</Cellule>
+                <Cellule genre="principale"><b>{entree.action}</b></Cellule>
+                <Cellule genre="longue">{entree.cible || "—"}</Cellule>
+              </Ligne>
+            ))}
+          </Tableau>
+        )}
+        {!illisible && !chargement && <PiedPagination {...pagination} onPage={setPage} libelle="actions" />}
+      </Carte>
     </AdminShell>
   );
 }

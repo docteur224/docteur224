@@ -33,7 +33,7 @@ import { basculerPliage, instantanePliage, instantanePliageServeur, sAbonnerPlia
 const classeur = "/Docteur224_Logos_vectoriels/docteur224-";
 
 /** Versions claire et sombre ; `lazy` ne charge que celle qui s'affiche. */
-function LogoConsole({ dessin, className, largeur, hauteur }: {
+export function LogoConsole({ dessin, className, largeur, hauteur }: {
   dessin: "horizontal" | "symbole";
   className?: string;
   largeur: number;

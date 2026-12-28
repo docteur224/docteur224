@@ -135,7 +135,7 @@ export default function FinancesAdmin() {
   const actifs = kpi.abonnements.actif ?? 0;
 
   return (
-    <AdminShell permission="finance" refondu>
+    <AdminShell permission="finance">
       <EnTetePage titre="Finances" description="Encaissements, abonnements et remboursements" />
       <div className="vt-pile">
         {indicateurs.erreur && (
