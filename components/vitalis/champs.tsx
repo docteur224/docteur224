@@ -96,11 +96,16 @@ export function MotDePasse({ id, libelle, aide, erreur, valider, onBlur, ...rest
   );
 }
 
-export function ZoneTexte({ id, libelle, aide, erreur, valider, onBlur, ...reste }: Commun & ComponentProps<"textarea">) {
+export function ZoneTexte({ id, libelle, aide, erreur, valider, onBlur, onFocus, ...reste }: Commun & ComponentProps<"textarea">) {
   return (
     <Cadre {...{ id, libelle, aide, erreur, valider }} requis={reste.required}>
       {({ controler, ...props }) => (
-        <textarea className="vt-saisie" {...reste} {...props} onBlur={(e) => { controler(e.target.value); onBlur?.(e); }} />
+        <textarea
+          className="vt-saisie" {...reste} {...props}
+          // Au clavier, le navigateur ignore la marge de défilement d’un textarea : il resterait sous la barre du bas.
+          onFocus={(e) => { e.currentTarget.scrollIntoView({ block: "nearest" }); onFocus?.(e); }}
+          onBlur={(e) => { controler(e.target.value); onBlur?.(e); }}
+        />
       )}
     </Cadre>
   );
