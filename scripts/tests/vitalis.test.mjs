@@ -61,6 +61,7 @@ const TEXTES = [
 const CONTOURS = [
   ["control", "surface"], ["focus", "surface"], ["focus", "bg"], ["accent", "surface"],
   ["chart-1", "surface"], ["chart-2", "surface"], ["chart-3", "surface"], ["chart-4", "surface"],
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [`serie-${n}`, "surface"]),
 ];
 
 for (const [mode, t] of Object.entries(MODES)) {

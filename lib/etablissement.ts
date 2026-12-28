@@ -97,22 +97,27 @@ export const ETABLISSEMENT_VIDE: EtablissementConnecte = {
 export function useEtablissementConnecte(): {
   etablissement: EtablissementConnecte | null;
   chargement: boolean;
+  /** La lecture a échoué : à ne pas confondre avec « aucun établissement ». */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [etablissement, setEtablissement] = useState<EtablissementConnecte | null>(null);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let actif = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth, error: echecSession } = await supabase.auth.getUser();
       if (!auth.user) {
-        if (actif) setChargement(false);
+        if (!actif) return;
+        setErreur(!!echecSession);
+        setChargement(false);
         return;
       }
-      const [{ data: e }, { data: u }] = await Promise.all([
+      const [{ data: e, error }, { data: u }] = await Promise.all([
         supabase
           .from("etablissements")
           .select("id, nom, type, description, adresse, quartier, telephone, email, site_web, rccm, statut, parametres, photo_url, villes ( nom )")
@@ -121,6 +126,7 @@ export function useEtablissementConnecte(): {
         supabase.from("utilisateurs").select("nom, prenom, email, telephone").eq("id", auth.user.id).single(),
       ]);
       if (!actif) return;
+      setErreur(!!error);
       if (e) {
         const ville = (e as unknown as { villes: { nom: string } | null }).villes?.nom ?? "";
         setEtablissement({
@@ -156,7 +162,7 @@ export function useEtablissementConnecte(): {
     };
   }, [version]);
 
-  return { etablissement, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { etablissement, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /** Champs de la fiche que le gestionnaire peut corriger lui-même. */
@@ -205,11 +211,33 @@ export interface MedecinRattache {
   specialite: string;
   initiales: string;
   gradient: string;
+  statut: StatutMedecinRattache;
+}
+
+/**
+ * Où en est le compte du médecin. `suspendu` réunit la pause volontaire et la
+ * suspension décidée par la plateforme : l'établissement n'a pas à savoir
+ * laquelle des deux.
+ */
+export type StatutMedecinRattache = "actif" | "en_attente" | "suspendu" | "refuse" | "ferme";
+
+function statutRattache(fiche: string, compte: string | undefined): StatutMedecinRattache {
+  if (fiche === "supprime" || compte === "supprime") return "ferme";
+  if (fiche === "suspendu" || compte === "suspendu") return "suspendu";
+  if (fiche === "en_attente" || fiche === "refuse") return fiche;
+  return "actif";
+}
+
+/** La base ne rend plus l'identité d'un médecin qui a mis son compte en pause. */
+function nomMedecin(civilite: string, u: { nom: string | null; prenom: string | null } | null): string {
+  const identite = `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim();
+  return identite ? `${civilite === "Pr" ? "Pr" : "Dr"} ${identite}` : "Médecin";
 }
 
 export function useMedecinsRattaches(etabId: string | undefined): {
   rattaches: MedecinRattache[];
   chargement: boolean;
+  erreur: boolean;
   recharger: () => void;
 } {
   const [rattaches, setRattaches] = useState<MedecinRattache[]>([]);
@@ -217,31 +245,37 @@ export function useMedecinsRattaches(etabId: string | undefined): {
      attend encore l'identifiant de l'établissement) : l'écran montre alors un
      squelette plutôt qu'un « 0 médecin » transitoire. */
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!etabId) return;
     let actif = true;
     creerClientNavigateur()
       .from("medecins")
-      .select("id, civilite, utilisateurs ( nom, prenom ), specialites ( nom )")
+      .select("id, civilite, statut, utilisateurs ( nom, prenom, statut ), specialites ( nom )")
       .eq("etablissement_id", etabId)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setChargement(false);
+        setErreur(!!error);
+        // La dernière liste connue vaut mieux qu'une liste vidée par une panne.
+        if (error) return;
         type L = {
           id: string;
           civilite: string;
-          utilisateurs: { nom: string | null; prenom: string | null } | null;
+          statut: string;
+          utilisateurs: { nom: string | null; prenom: string | null; statut: string } | null;
           specialites: { nom: string } | null;
         };
         setRattaches(((data ?? []) as unknown as L[]).map((m) => {
-          const nom = `${m.civilite === "Pr" ? "Pr" : "Dr"} ${m.utilisateurs?.prenom ?? ""} ${m.utilisateurs?.nom ?? ""}`.trim();
+          const nom = nomMedecin(m.civilite, m.utilisateurs);
           return {
             id: m.id,
             nom,
             specialite: m.specialites?.nom ?? "",
             initiales: initialesDepuisNom(nom),
             gradient: gradientPour(m.id),
+            statut: statutRattache(m.statut, m.utilisateurs?.statut),
           };
         }));
       });
@@ -249,7 +283,7 @@ export function useMedecinsRattaches(etabId: string | undefined): {
       actif = false;
     };
   }, [etabId, version]);
-  return { rattaches, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { rattaches, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /**
@@ -281,9 +315,13 @@ export interface InvitationMedecin {
 
 export function useInvitations(etabId: string | undefined): {
   invitations: InvitationMedecin[];
+  chargement: boolean;
+  erreur: boolean;
   recharger: () => void;
 } {
   const [invitations, setInvitations] = useState<InvitationMedecin[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!etabId) return;
@@ -293,8 +331,11 @@ export function useInvitations(etabId: string | undefined): {
       .select("id, statut, cree_le, medecin_id, medecins ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) )")
       .eq("etablissement_id", etabId)
       .order("cree_le", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setChargement(false);
+        setErreur(!!error);
+        if (error) return;
         type L = {
           id: string;
           statut: StatutInvitation;
@@ -307,9 +348,7 @@ export function useInvitations(etabId: string | undefined): {
           } | null;
         };
         setInvitations(((data ?? []) as unknown as L[]).map((i) => {
-          const nom = i.medecins
-            ? `${i.medecins.civilite === "Pr" ? "Pr" : "Dr"} ${i.medecins.utilisateurs?.prenom ?? ""} ${i.medecins.utilisateurs?.nom ?? ""}`.trim()
-            : "Médecin";
+          const nom = i.medecins ? nomMedecin(i.medecins.civilite, i.medecins.utilisateurs) : "Médecin";
           return {
             id: i.id,
             medecinId: i.medecin_id,
@@ -326,7 +365,7 @@ export function useInvitations(etabId: string | undefined): {
       actif = false;
     };
   }, [etabId, version]);
-  return { invitations, recharger: () => setVersion((v) => v + 1) };
+  return { invitations, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /** Médecins validés sans établissement, pour la recherche d'invitation. */
@@ -719,10 +758,12 @@ export function useStatistiquesEtablissement(etabId: string | undefined): {
   stats: StatistiquesEtablissement | null;
   chargement: boolean;
   erreur: string | null;
+  recharger: () => void;
 } {
   const [stats, setStats] = useState<StatistiquesEtablissement | null>(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     // `chargement` démarre déjà à true et l'identifiant ne change qu'une
@@ -734,16 +775,16 @@ export function useStatistiquesEtablissement(etabId: string | undefined): {
       .rpc("statistiques_etablissement", { p_etablissement_id: etabId })
       .then(({ data, error }) => {
         if (!actif) return;
-        if (error) setErreur(error.message);
-        else setStats(data as unknown as StatistiquesEtablissement);
+        setErreur(error?.message ?? null);
+        if (!error) setStats(data as unknown as StatistiquesEtablissement);
         setChargement(false);
       });
     return () => {
       actif = false;
     };
-  }, [etabId]);
+  }, [etabId, version]);
 
-  return { stats, chargement, erreur };
+  return { stats, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===== Agenda hebdomadaire de l'établissement ===== */
@@ -759,7 +800,8 @@ export interface RdvAgendaEtablissement {
   date: string;
   /** Heure « HH:MM:SS » rendue par la base. */
   heure: string;
-  statut: "en_attente" | "confirme" | "honore" | "present" | "absent";
+  /** `expiree` : demande restée sans réponse, close par la plateforme (0101). */
+  statut: "en_attente" | "confirme" | "honore" | "present" | "absent" | "expiree";
   medecinId: string;
 }
 
@@ -772,15 +814,14 @@ export function useAgendaEtablissement(
   etabId: string | undefined,
   du: string,
   au: string
-): { rdvs: RdvAgendaEtablissement[]; chargement: boolean } {
-  const [rdvs, setRdvs] = useState<RdvAgendaEtablissement[]>([]);
-  const [chargement, setChargement] = useState(true);
+): { rdvs: RdvAgendaEtablissement[]; chargement: boolean; erreur: boolean; recharger: () => void } {
+  /* La réponse garde la clé de la semaine demandée : une semaine n'affiche
+     jamais les rendez-vous ni le total de la précédente. */
+  const [reponse, setReponse] = useState<{ cle: string; rdvs: RdvAgendaEtablissement[]; erreur: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${etabId}:${du}:${au}:${version}`;
 
   useEffect(() => {
-    // Comme useStatistiquesEtablissement : `chargement` démarre à true et ne
-    // repasse jamais à true (un setState synchrone dans l'effet relancerait un
-    // rendu en cascade). Au changement de semaine, les données se remplacent
-    // en place — pas de squelette clignotant entre deux semaines.
     if (!etabId) return;
     let actif = true;
     creerClientNavigateur()
@@ -789,18 +830,25 @@ export function useAgendaEtablissement(
         p_du: du,
         p_au: au,
       })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
-        setRdvs((data as unknown as RdvAgendaEtablissement[]) ?? []);
-        setChargement(false);
+        setReponse({ cle, rdvs: (data as unknown as RdvAgendaEtablissement[]) ?? [], erreur: !!error });
       });
     return () => {
       actif = false;
     };
-  }, [etabId, du, au]);
+  }, [etabId, du, au, cle]);
 
-  return { rdvs, chargement };
+  const aJour = reponse?.cle === cle;
+  return {
+    rdvs: aJour ? reponse.rdvs : AUCUN_RDV,
+    chargement: !aJour,
+    erreur: aJour && reponse.erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
+
+const AUCUN_RDV: RdvAgendaEtablissement[] = [];
 
 /** « 2026-09 » → « SEPT », avec les noms de mois français du projet. */
 export function libelleMois(aaaaMm: string): string {

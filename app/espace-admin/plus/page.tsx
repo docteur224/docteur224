@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
-import { useDeconnexion } from "@/components/admin/EnTeteConsole";
+import { useDeconnexion } from "@/components/vitalis/coquille";
+import { viderCompteurs } from "@/lib/compteurs-admin";
 import { MENU_ADMIN } from "@/components/admin/menu-admin";
 import { Carte, EnTetePage } from "@/components/vitalis/base";
 import { ChevronRight, LogOut } from "@/components/vitalis/icones";
@@ -37,7 +38,7 @@ const CONTENU: Record<string, string> = {
 };
 
 export default function PlusAdmin() {
-  const deconnecter = useDeconnexion();
+  const deconnecter = useDeconnexion(viderCompteurs);
   // Même règle que le menu : seulement les sections que les permissions de
   // l'administrateur lui ouvrent (migration 0043).
   const { droits, chargement } = useDroitsAdmin();

@@ -1,9 +1,9 @@
 /* =====================================================================
-   VITALIS — identité visuelle de la console d'administration
+   VITALIS — identité visuelle de la console et de l'espace établissement
    ---------------------------------------------------------------------
-   Tout vit sous `.vt`, posée par app/espace-admin/layout.tsx : aucune règle
-   d'ici n'atteint le site public ni les autres espaces, même quand la feuille
-   reste chargée après une navigation interne.
+   Tout vit sous `.vt`, posée par components/vitalis/cadre.tsx : aucune règle
+   d'ici n'atteint le site public ni les espaces pas encore refondus, même
+   quand la feuille reste chargée après une navigation interne.
 
    Règles hors couche : elles passent devant les utilitaires de Tailwind.
    Documentation : components/vitalis/README.md
@@ -68,6 +68,16 @@
   --seq-3: #62b1ad;
   --seq-4: #1f827f;
   --seq-5: #0d5453;
+
+  /* Une couleur par médecin, dans l'agenda : trait et pastille, jamais du texte. */
+  --serie-1: #1f7fae;
+  --serie-2: #6c5ce7;
+  --serie-3: #c2691b;
+  --serie-4: #16856b;
+  --serie-5: #c0392b;
+  --serie-6: #475f8f;
+  --serie-7: #b4458e;
+  --serie-8: #557f28;
 
   /* Espacements */
   --space-1: 4px;
@@ -139,6 +149,14 @@
   --seq-3: #328a8a;
   --seq-4: #4db3ac;
   --seq-5: #8addd5;
+  --serie-1: #5bb5e0;
+  --serie-2: #a79bf5;
+  --serie-3: #e9a15f;
+  --serie-4: #4fc3a4;
+  --serie-5: #f0867a;
+  --serie-6: #93a9d6;
+  --serie-7: #e08abf;
+  --serie-8: #a3cc6e;
   --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.35);
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.5);
   --voile: rgba(0, 0, 0, 0.6);
@@ -1182,6 +1200,51 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 @media (max-width: 479px) { .vt :is(.vt-graphe-ligne, .vt-graphe-alterne) .vt-graphe-colonne:nth-last-of-type(even) small { display: none; } }
 .vt .vt-details summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 
+/* ---- 15 bis. Agenda à plusieurs médecins ------------------------------------------------------ */
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="1"] { --serie: var(--serie-1); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="2"] { --serie: var(--serie-2); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="3"] { --serie: var(--serie-3); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="4"] { --serie: var(--serie-4); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="5"] { --serie: var(--serie-5); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="6"] { --serie: var(--serie-6); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="7"] { --serie: var(--serie-7); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="8"] { --serie: var(--serie-8); }
+.vt .vt-puce { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--control); border-radius: var(--radius-full); background: var(--surface); font-size: 12px; line-height: 16px; font-weight: 600; transition: background-color var(--vite) ease-out; }
+.vt .vt-puce:hover { background: var(--tint); }
+.vt .vt-puce > i { width: 10px; height: 10px; border: 2px solid var(--serie); border-radius: 50%; background: var(--serie); }
+.vt .vt-puce[aria-pressed="false"] { border-color: var(--line); background: var(--bg); color: var(--muted); text-decoration: line-through; }
+.vt .vt-puce[aria-pressed="false"] > i { background: transparent; }
+.vt .vt-agenda-aller { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.vt .vt-agenda-aller .vt-saisie { width: 152px; }
+.vt .vt-agenda-filtres { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3); }
+
+.vt .vt-agenda { display: flex; max-height: 68dvh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-agenda-heures { position: sticky; left: 0; z-index: 3; flex: none; width: 52px; background: var(--surface); }
+.vt .vt-agenda-heures > div { padding: 2px var(--space-2) 0 0; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+.vt .vt-agenda-jour { flex: 1 0 112px; min-width: 112px; }
+.vt .vt-agenda-jour + .vt-agenda-jour { border-left: 1px solid var(--line); }
+.vt .vt-agenda-tete { position: sticky; top: 0; z-index: 2; display: grid; place-content: center; justify-items: center; height: 48px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.vt .vt-agenda-tete > span { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 500; }
+.vt .vt-agenda-tete > b { font-size: 16px; }
+.vt .vt-agenda-tete[aria-current] { background: var(--tint); box-shadow: inset 0 -2px 0 var(--primary-text); }
+.vt .vt-agenda-tete[aria-current] > * { color: var(--primary-text); }
+/* Un trait plein à l'heure, un trait plus pâle à la demie. */
+.vt .vt-agenda-piste { position: relative; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(transparent 50%, color-mix(in srgb, var(--line) 50%, transparent) 50%, color-mix(in srgb, var(--line) 50%, transparent) calc(50% + 1px), transparent calc(50% + 1px)); }
+.vt .vt-agenda-rdv { position: absolute; overflow: hidden; display: grid; align-content: center; justify-items: start; padding: 0 var(--space-1); border: 0 solid var(--serie); border-left-width: 3px; border-radius: 4px; background: color-mix(in srgb, var(--serie) 14%, var(--surface)); font-size: 12px; line-height: 16px; text-align: left; transition: background-color var(--vite) ease-out; }
+.vt .vt-agenda-rdv:hover { background: color-mix(in srgb, var(--serie) 26%, var(--surface)); }
+.vt .vt-agenda-rdv:focus-visible { outline-offset: -2px; }
+.vt .vt-agenda-rdv > span { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vt .vt-agenda-rdv b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vt .vt-agenda-rdv span > svg { display: inline-block; margin: -2px 4px 0 0; vertical-align: middle; }
+
+.vt .vt-agenda-bande { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.vt .vt-agenda-bande .vt-valeur { display: grid; justify-items: center; min-height: 64px; padding: var(--space-1) 0; }
+.vt .vt-agenda-bande b { font-size: 16px; }
+.vt .vt-agenda-bande [aria-pressed="true"] small { color: inherit; }
+.vt .vt-agenda-liste { display: grid; gap: var(--space-2); }
+.vt .vt-agenda-liste button { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-left: 4px solid var(--serie); border-radius: var(--radius-sm); text-align: left; }
+.vt .vt-agenda-liste .vt-ligne-texte { flex-basis: 120px; }
+
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
 @keyframes vt-fondu { from { opacity: 0; } }
 @keyframes vt-glisse { from { opacity: 0; transform: translateY(-4px); } }
@@ -1203,6 +1266,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 
 /* ---- 17. Présence selon la largeur ----------------------------------------------------------------- */
 @media (max-width: 767px) { .vt .vt-md { display: none; } }
+@media (min-width: 768px) { .vt .vt-pas-md { display: none; } }
 @media (max-width: 1199px) { .vt .vt-large { display: none; } }
 @media (min-width: 1200px) { .vt .vt-pas-large { display: none; } }
 
@@ -1214,6 +1278,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-choix { min-height: 44px; align-items: center; }
   .vt .vt-details summary { min-height: 44px; }
   .vt .vt-tableau td > .vt-lien { min-height: 44px; margin-block: -12px; }
+  .vt .vt-puce { min-height: 44px; }
   .vt .vt-coordonnees a { min-height: 44px; }
   .vt .vt-jeton > button:first-child { min-height: 44px; }
 }

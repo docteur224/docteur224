@@ -1,8 +1,9 @@
 import {
   BadgeCheck, Bot, CalendarPlus, CircleUser, Headphones, HeartPulse, Hospital,
   LayoutDashboard, Megaphone, MessageSquare, Microscope, Newspaper, Pill, RefreshCw,
-  ScrollText, Settings, ShieldAlert, TrendingUp, UserCog, Users, Wallet, type Icone,
+  ScrollText, Settings, ShieldAlert, TrendingUp, UserCog, Users, Wallet,
 } from "@/components/vitalis/icones";
+import type { EntreeMenu } from "@/components/vitalis/coquille";
 
 /*
  * Menu de la console : une seule liste, lue par la barre latérale, le tiroir
@@ -12,14 +13,7 @@ import {
  * dont tous les liens sont fermés à l'administrateur disparaît d'elle-même.
  */
 
-export interface EntreeMenuAdmin {
-  href: string;
-  icone: Icone;
-  label: string;
-  section: string;
-}
-
-export const MENU_ADMIN: EntreeMenuAdmin[] = [
+export const MENU_ADMIN: EntreeMenu[] = [
   // Ouvert à tout administrateur : répondre au téléphone est le travail de
   // l'équipe entière, pas une section cloisonnée.
   { href: "/espace-admin", icone: LayoutDashboard, label: "Tableau de bord", section: "Général" },
@@ -44,14 +38,4 @@ export const MENU_ADMIN: EntreeMenuAdmin[] = [
   { href: "/espace-admin/equipe", icone: UserCog, label: "Équipe admin", section: "Console admin" },
   { href: "/espace-admin/audit", icone: ScrollText, label: "Journal d'audit", section: "Console admin" },
   { href: "/espace-admin/mon-compte", icone: CircleUser, label: "Mon compte", section: "Console admin" },
-];
-
-/** Liens du site public, tous repris de l'ancien bandeau de la console. */
-export const LIENS_SITE = [
-  { href: "/", label: "Accueil" },
-  { href: "/a-propos", label: "À propos" },
-  { href: "/conseils-sante", label: "Conseils santé" },
-  { href: "/blog", label: "Blog" },
-  { href: "/urgences", label: "Urgences" },
-  { href: "/inscription/professionnel", label: "Vous êtes médecin ?" },
 ];

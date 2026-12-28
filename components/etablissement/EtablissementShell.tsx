@@ -2,40 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import TabBarMobile from "@/components/mobile/TabBarMobile";
-import { ETABLISSEMENT_VIDE, useEtablissementConnecte } from "@/lib/etablissement";
-import { ESPACE_PAR_ROLE, type Role } from "@/lib/auth";
-import { useProfilConnecte } from "@/lib/patient";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
+import { MENU_ETABLISSEMENT } from "@/components/etablissement/menu-etablissement";
+import { Coquille } from "@/components/vitalis/coquille";
+import { CircleUser, Settings } from "@/components/vitalis/icones";
+import { ESPACE_PAR_ROLE, type Role } from "@/lib/auth";
+import { useEtablissementConnecte } from "@/lib/etablissement";
 import { useParcoursInscription } from "@/lib/inscription-pro";
-import BarreLaterale from "@/components/site/BarreLaterale";
-import TopNav from "@/components/site/TopNav";
+import { useProfilConnecte } from "@/lib/patient";
 
-/**
- * Coquille de l'espace établissement — reproduit la structure .dash / .side /
- * .snav de la maquette web. Menu conforme à la spec C.6 : Tableau de bord ·
- * Médecins · Informations · Statistiques · Abonnement · Compte & paramètres ·
- * Déconnexion.
- *
- * Menu rangé en sections nommées, comme les espaces médecin / assistant /
- * patient (champ `section`, rendu par BarreLaterale). L'ordre du groupe
- * « Pilotage » reprend celui du tiroir mobile (GROUPES_NAV.etablissement).
- * Web uniquement : le tiroir mobile a déjà ses sections, les entrées de compte
- * y vivant sur la Page Profil.
- */
-const LIENS = [
-  // Pilotage — la charge de l'établissement, ce qu'on regarde au jour le jour.
-  { href: "/espace-etablissement", icone: "📊", label: "Tableau de bord", section: "Pilotage" },
-  { href: "/espace-etablissement/medecins", icone: "👨‍⚕️", label: "Médecins", section: "Pilotage" },
-  { href: "/espace-etablissement/statistiques", icone: "📈", label: "Statistiques", section: "Pilotage" },
-  // Gestion — la fiche de l'établissement et son abonnement.
-  { href: "/espace-etablissement/informations", icone: "🏥", label: "Informations", section: "Gestion" },
-  { href: "/espace-etablissement/abonnement", icone: "💳", label: "Abonnement", section: "Gestion" },
-  // Compte.
-  { href: "/espace-etablissement/compte", icone: "⚙️", label: "Compte & paramètres", section: "Compte" },
-  { href: "/espace-etablissement/mon-compte", icone: "🔐", label: "Mon compte", section: "Compte" },
-];
-
+/** Coquille de l'espace établissement (identité VITALIS) : gardes d'accès et ossature. */
 export default function EtablissementShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { etablissement } = useEtablissementConnecte();
@@ -80,32 +56,34 @@ export default function EtablissementShell({ children }: { children: React.React
     );
   }
 
-  const ETABLISSEMENT_CONNECTE = etablissement ?? ETABLISSEMENT_VIDE;
-
+  const nom = etablissement?.nomCourt ?? "Établissement";
   return (
-    <>
-      <TopNav connecte />
-      <div className="cadre-espace grid min-h-screen content-start bg-bg lg:content-stretch">
-      <BarreLaterale
-        avatar="🏥"
-        photo={etablissement?.photoUrl}
-        avatarEmoji
-        fondAvatar={ETABLISSEMENT_CONNECTE.gradient}
-        nom={ETABLISSEMENT_CONNECTE.nomCourt}
-        sousTitre="Établissement"
-        liens={LIENS}
-      />
-      <main className="ui-contenu-page with-tabbar min-w-0 overflow-x-clip md:px-[30px] md:py-[26px]">
-        {enParcours ? (
-          <p className="py-16 text-center text-[13px] text-muted">Redirection…</p>
-        ) : profil?.statut === "suspendu" ? (
-          <CompteSuspendu role={profil.role} parAdmin={profil.suspenduParAdmin} />
-        ) : (
-          children
-        )}
-      </main>
-      <TabBarMobile role="etablissement" />
-      </div>
-    </>
+    <Coquille
+      espace={{
+        role: "etablissement",
+        accueil: "/espace-etablissement",
+        nomMenu: "Menu de l’établissement",
+        menu: MENU_ETABLISSEMENT,
+        compte: {
+          libelle: "Compte de l’établissement",
+          titre: nom,
+          sousTitre: "Établissement",
+          nomAvatar: nom,
+          photo: etablissement?.photoUrl,
+          entrees: [
+            { libelle: "Mon compte", icone: CircleUser, href: "/espace-etablissement/mon-compte" },
+            { libelle: "Compte et paramètres", icone: Settings, href: "/espace-etablissement/compte" },
+          ],
+        },
+      }}
+    >
+      {enParcours ? (
+        <p className="vt-meta">Redirection…</p>
+      ) : profil?.statut === "suspendu" ? (
+        <CompteSuspendu role={profil.role} parAdmin={profil.suspenduParAdmin} />
+      ) : (
+        children
+      )}
+    </Coquille>
   );
 }
