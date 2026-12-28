@@ -759,7 +759,8 @@ export interface RdvAgendaEtablissement {
   date: string;
   /** Heure « HH:MM:SS » rendue par la base. */
   heure: string;
-  statut: "en_attente" | "confirme" | "honore" | "present" | "absent";
+  /** `expiree` : demande restée sans réponse, close par la plateforme (0101). */
+  statut: "en_attente" | "confirme" | "honore" | "present" | "absent" | "expiree";
   medecinId: string;
 }
 

@@ -100,6 +100,7 @@ const STATUTS: Record<
   present: { t: "Présent", pastille: "bg-teal-soft text-teal", point: "#2E9CCA" },
   honore: { t: "Honoré", pastille: "bg-green-soft text-green", point: "#0E6655" },
   absent: { t: "Non honoré", pastille: "bg-red-soft text-red", point: "#C0392B" },
+  expiree: { t: "Expirée", pastille: "bg-bg text-muted", point: "#9AA8B2" },
 };
 const ORDRE_STATUTS: RdvAgendaEtablissement["statut"][] = [
   "confirme",
@@ -107,6 +108,7 @@ const ORDRE_STATUTS: RdvAgendaEtablissement["statut"][] = [
   "present",
   "honore",
   "absent",
+  "expiree",
 ];
 
 /** Un rendez-vous enrichi de sa géométrie dans une colonne-jour. */
