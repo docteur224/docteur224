@@ -313,35 +313,38 @@ function FenetreCreation({ onFermer, onCree }: { onFermer: () => void; onCree: (
 function FenetrePermissions({ admin, onFermer, onEnregistrer }: {
   admin: AdminEquipe;
   onFermer: () => void;
-  /** Rend le message d'échec, ou rien. */
+  /** Rend le message d'échec, ou rien. La réussite ferme la fenêtre. */
   onEnregistrer: (permissions: string[]) => Promise<string | void>;
 }) {
   const [brouillon, setBrouillon] = useState<string[]>(admin.permissions);
-  const [enCours, setEnCours] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState(false);
   const role = libelleRole(brouillon);
-
-  async function enregistrer() {
-    setErreur(null);
-    setEnCours(true);
-    const echec = await onEnregistrer(brouillon);
-    setEnCours(false);
-    if (echec) setErreur(echec);
-  }
+  const titres = (cles: string[], sauf: string[]) =>
+    CATALOGUE_PERMISSIONS.filter((p) => cles.includes(p.cle) && !sauf.includes(p.cle)).map((p) => p.titre).join(", ");
+  const ajoutees = titres(brouillon, admin.permissions);
+  const retirees = titres(admin.permissions, brouillon);
 
   return (
     <Fenetre
-      format="large" titre={`Permissions de ${admin.nom}`} sousTitre={`Rôle : ${role}`} onFermer={onFermer} bloquee={enCours}
-      modifiee={[...brouillon].sort().join() !== [...admin.permissions].sort().join()}
+      format="tiroir" titre={`Permissions de ${admin.nom}`} sousTitre={`Rôle : ${role}`} onFermer={onFermer}
+      modifiee={!!(ajoutees || retirees)}
       pied={
         <>
-          <BoutonFermer disabled={enCours} />
-          <Bouton niveau="principal" enCours={enCours} onClick={() => void enregistrer()}>Enregistrer</Bouton>
+          <BoutonFermer />
+          <Bouton niveau="principal" disabled={!ajoutees && !retirees} onClick={() => setConfirmation(true)}>Enregistrer</Bouton>
         </>
       }
     >
+      {confirmation && (
+        <Confirmation
+          icone={ShieldCheck} titre={`Modifier les permissions de ${admin.nom} ?`} action="Modifier les permissions"
+          onConfirmer={() => onEnregistrer(brouillon)} onFermer={() => setConfirmation(false)}
+        >
+          {ajoutees && <p><b>Accès ouvert :</b> {ajoutees}</p>}
+          {retirees && <p><b>Accès retiré :</b> {retirees}</p>}
+        </Confirmation>
+      )}
       <div className="vt-pile">
-        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
         {/* Les rôles ne sont que des raccourcis : ce qui est enregistré, et ce
             qui commande la base, reste la liste des permissions. */}
         <div>

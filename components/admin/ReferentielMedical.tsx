@@ -9,7 +9,7 @@ import {
   Message, PiedPagination, Tableau,
 } from "@/components/vitalis/base";
 import { Champ, Liste, Onglets, Recherche, Segments } from "@/components/vitalis/champs";
-import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { BoutonFermer, Confirmation, Fenetre } from "@/components/vitalis/fenetres";
 import { Download, Plus, Upload, type Icone } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { creerClientNavigateur } from "@/lib/supabase/client";
@@ -96,7 +96,7 @@ export default function ReferentielMedical<F extends FicheReferentiel>({ reglage
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<(typeof FILTRES)[number]["cle"]>("actifs");
   const [onglet, setOnglet] = useState(onglets?.valeurs[0].cle ?? "");
-  const [fenetre, setFenetre] = useState<{ genre: "fiche"; fiche: F | null } | { genre: "import" } | null>(null);
+  const [fenetre, setFenetre] = useState<{ genre: "fiche"; fiche: F | null } | { genre: "retrait"; fiche: F } | { genre: "import" } | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
 
   const deLOnglet = useMemo(
@@ -132,23 +132,26 @@ export default function ReferentielMedical<F extends FicheReferentiel>({ reglage
     void recharger();
   };
 
+  /** Rend le message d'échec, ou rien. */
   async function basculer(fiche: F) {
-    setEnCours(fiche.id);
     // `.select` : une mise à jour bloquée par la RLS ne lève pas d'erreur, elle
     // touche zéro ligne. Sans ce constat, on annoncerait un faux succès.
     const { data, error } = await creerClientNavigateur()
       .from(reglages.table).update({ actif: !fiche.actif }).eq("id", fiche.id).select("id");
-    if (error || !data?.length) {
-      setEnCours(null);
-      return notifier(error?.message ?? `Modification refusée : ${REFUS}`, "erreur");
-    }
+    if (error || !data?.length) return error?.message ?? `Modification refusée : ${REFUS}`;
     await journaliser(
       reglages.table, fiche.actif ? reglages.journal.retrait : reglages.journal.reactivation, fiche.id,
       reglages.journal.cible(fiche)
     );
     notifier(fiche.actif ? `${nom(fiche)} retiré. Il n’est plus proposé aux médecins.` : `${nom(fiche)} réactivé.`);
     await recharger();
+  }
+
+  async function reactiver(fiche: F) {
+    setEnCours(fiche.id);
+    const echec = await basculer(fiche);
     setEnCours(null);
+    if (echec) notifier(echec, "erreur");
   }
 
   const contenu = (
@@ -198,7 +201,7 @@ export default function ReferentielMedical<F extends FicheReferentiel>({ reglage
                   </Bouton>
                   <Bouton
                     niveau="tertiaire" petit enCours={enCours === f.id} aria-label={`${f.actif ? "Retirer" : "Réactiver"} ${nom(f)}`}
-                    onClick={() => void basculer(f)}
+                    onClick={() => (f.actif ? setFenetre({ genre: "retrait", fiche: f }) : void reactiver(f))}
                   >
                     {f.actif ? "Retirer" : "Réactiver"}
                   </Bouton>
@@ -232,6 +235,15 @@ export default function ReferentielMedical<F extends FicheReferentiel>({ reglage
 
       {fenetre?.genre === "fiche" && (
         <EditionFiche reglages={reglages} fiche={fenetre.fiche} onglet={onglet} onFermer={fermer} onFait={fait} />
+      )}
+      {fenetre?.genre === "retrait" && (
+        <Confirmation
+          destructif titre={`Retirer ${nom(fenetre.fiche)} ?`} action={`Retirer ${reglages.le}`} onFermer={fermer}
+          onConfirmer={() => basculer(fenetre.fiche)}
+        >
+          Il n’est plus proposé aux médecins qui rédigent une ordonnance. Les ordonnances déjà remises ne changent pas,
+          et vous pourrez le réactiver.
+        </Confirmation>
       )}
       {fenetre?.genre === "import" && <ImportFiches reglages={reglages} onFermer={fermer} onFait={fait} />}
     </AdminShell>
@@ -279,7 +291,7 @@ function EditionFiche<F extends FicheReferentiel>({ reglages, fiche, onglet, onF
 
   return (
     <Fenetre
-      titre={`${fiche ? `Modifier ${reglages.le}` : `Ajouter ${reglages.un}`}`} onFermer={onFermer} onEnvoyer={() => void enregistrer()}
+      format="tiroir" titre={fiche ? `Modifier ${reglages.le}` : `Ajouter ${reglages.un}`} onFermer={onFermer} onEnvoyer={() => void enregistrer()}
       bloquee={enCours} modifiee={JSON.stringify(saisie) !== JSON.stringify(depart)}
       pied={
         <>
