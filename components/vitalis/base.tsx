@@ -193,8 +193,13 @@ export function Indicateur({
   );
 }
 
-export function Indicateurs({ serres, children }: { serres?: boolean; children: ReactNode }) {
-  return <dl className={`vt-indicateurs${serres ? " vt-indicateurs-serres" : ""}`}>{children}</dl>;
+export function Indicateurs({ serres, quatre, children }: {
+  serres?: boolean;
+  /** Rangées de quatre, de deux au téléphone : pour huit chiffres. */
+  quatre?: boolean;
+  children: ReactNode;
+}) {
+  return <dl className={`vt-indicateurs${serres ? " vt-indicateurs-serres" : ""}${quatre ? " vt-indicateurs-quatre" : ""}`}>{children}</dl>;
 }
 
 export function Progression({ libelle, valeur, max }: { libelle: string; valeur: number; max: number }) {

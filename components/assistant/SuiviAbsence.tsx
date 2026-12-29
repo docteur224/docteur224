@@ -3,24 +3,23 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PatientSuivi, ReglagesSuivi, StatutAbsence, formatPourcent, libelleSuivi } from "@/components/assistant/FenetresSuivi";
+import ReglagesAbsence from "@/components/medecin/ReglagesAbsence";
 import {
   Bouton, Carte, Cellule, EnTetePage, EtatErreur, EtatVide, Indicateur, Indicateurs, Ligne, LignesAttente, Message, Tableau,
 } from "@/components/vitalis/base";
 import { Liste, Segments } from "@/components/vitalis/champs";
-import { CalendarX, CircleCheck, Eye, Settings, UserCheck, UserX } from "@/components/vitalis/icones";
+import { CalendarX, CircleCheck, Eye, Settings, UserCheck, UserX, Wallet } from "@/components/vitalis/icones";
 import { formatDateCourte } from "@/lib/dates";
 import { useContextePro } from "@/lib/pro";
 import {
-  tauxNoShow, tauxNoShowMois, type NiveauAbsence,
+  formatMontantGnf, manqueAGagner, tauxNoShow, tauxNoShowMois, type NiveauAbsence,
 } from "@/lib/suivi-absence";
 import { moisAbrege, useSuiviAbsence, type LigneSuivi } from "@/lib/suivi-absence-donnees";
 
 /*
- * Rendez-vous non honorés, vus par l'assistant(e). Jumeau de
- * components/medecin/suivi/EcranSuiviAbsence, qui sert encore au médecin : même
- * calcul, mêmes seuils, mêmes gestes. L'écran informe, il ne bloque personne ;
- * les seuils se consultent, seul le médecin les règle ; et rien ne mène au
- * dossier du patient.
+ * Rendez-vous non honorés, pour les espaces médecin et assistant. L'écran
+ * informe, il ne bloque personne. Seul le médecin règle les seuils et lit son
+ * manque à gagner ; rien ne mène au dossier du patient depuis l'espace assistant.
  */
 type Tri = "absences" | "taux" | "derniere" | "nom";
 type Filtre = "tous" | NiveauAbsence;
@@ -40,8 +39,12 @@ function trier(lignes: LigneSuivi[], tri: Tri): LigneSuivi[] {
   return [...lignes].sort((a, b) => ordre(a, b) || parNom(a, b));
 }
 
-export default function SuiviAbsence() {
-  const { medecin, medecinId, chargement: contexte } = useContextePro();
+export default function SuiviAbsence({ lienFiche }: {
+  /** Adresse du dossier d'un patient, dans l'espace médecin seulement. */
+  lienFiche?: (cle: string) => string;
+}) {
+  const { medecin, medecinId, role, chargement: contexte } = useContextePro();
+  const titulaire = role === "medecin";
   const [periode, setPeriode] = useState<number | null>(null);
   const [niveau, setNiveau] = useState<Filtre>("tous");
   const [tri, setTri] = useState<Tri>("absences");
@@ -66,12 +69,13 @@ export default function SuiviAbsence() {
   const taux = tauxNoShowMois(courant);
   const avant = tauxNoShowMois(precedent);
   const ecart = taux !== null && avant !== null ? taux - avant : null;
+  const perte = manqueAGagner(resume?.absences ?? 0, resume?.tarifReference ?? null);
   const nomMois = precedent && moisAbrege(precedent.mois).toLowerCase();
 
   return (
     <>
       <EnTetePage titre="Suivi d’absence" description="Les rendez-vous non honorés, pour en parler au bon moment">
-        <Bouton icone={Settings} disabled={chargement || erreur} onClick={() => setReglages(true)}>Voir les réglages</Bouton>
+        <Bouton icone={Settings} disabled={chargement || erreur} onClick={() => setReglages(true)}>{titulaire ? "Réglages" : "Voir les réglages"}</Bouton>
       </EnTetePage>
 
       {erreur ? (
@@ -94,11 +98,18 @@ export default function SuiviAbsence() {
               libelle="À surveiller" icone={Eye} chargement={chargement} valeur={nombre("a_surveiller")}
               precision={chargement ? undefined : `${nombre("a_risque")} aux absences répétées`}
             />
-            {/* Le médecin lit ici son manque à gagner : les revenus ne concernent pas l'assistant(e). */}
-            <Indicateur
-              libelle="Taux de présence" icone={UserCheck} chargement={chargement} valeur={taux === null ? null : formatPourcent(1 - taux)}
-              precision="Ce mois"
-            />
+            {/* Les revenus ne concernent que le médecin ; sans prix ferme, pas de montant à donner. */}
+            {titulaire && perte !== null ? (
+              <Indicateur
+                libelle="Manque à gagner estimé" icone={Wallet} chargement={chargement} valeur={formatMontantGnf(perte)}
+                precision="Créneaux perdus × tarif de référence"
+              />
+            ) : (
+              <Indicateur
+                libelle="Taux de présence" icone={UserCheck} chargement={chargement} valeur={taux === null ? null : formatPourcent(1 - taux)}
+                precision="Ce mois"
+              />
+            )}
           </Indicateurs>
 
           <Carte corps={false}>
@@ -122,7 +133,7 @@ export default function SuiviAbsence() {
                   compacte libelle="Période observée" value={periode ?? ""}
                   onChange={(e) => setPeriode(e.target.value ? Number(e.target.value) : null)}
                 >
-                  <option value="">Période du médecin</option>
+                  <option value="">{titulaire ? "Ma période" : "Période du médecin"}</option>
                   {[3, 6, 12, 24].map((m) => <option key={m} value={m}>{m} mois</option>)}
                 </Liste>
               </div>
@@ -169,10 +180,14 @@ export default function SuiviAbsence() {
         <PatientSuivi
           key={ouvert.cle} ligne={ouvert} nom={nomDe(ouvert)} parametres={parametres}
           professionnel={medecin ? `${medecin.civilite} ${medecin.prenom} ${medecin.nom}`.replace(/\s+/g, " ").trim() : "votre praticien"}
-          onFermer={() => ouvrir(null)} apres={recharger}
+          lienFiche={lienFiche?.(ouvert.cle)} onFermer={() => ouvrir(null)} apres={recharger}
         />
       )}
-      {reglages && <ReglagesSuivi parametres={parametres} onFermer={() => setReglages(false)} />}
+      {reglages && (titulaire && medecinId ? (
+        <ReglagesAbsence medecinId={medecinId} parametres={parametres} onFermer={() => setReglages(false)} apres={recharger} />
+      ) : (
+        <ReglagesSuivi parametres={parametres} onFermer={() => setReglages(false)} />
+      ))}
     </>
   );
 }

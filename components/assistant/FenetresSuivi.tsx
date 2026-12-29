@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { lisible, useVerrou } from "@/components/assistant/communs";
-import { Adresse, Bouton, Message, Statut } from "@/components/vitalis/base";
+import { Adresse, Bouton, BoutonLien, Message, Statut } from "@/components/vitalis/base";
 import { Valeur, ZoneTexte } from "@/components/vitalis/champs";
 import { Recap } from "@/components/vitalis/etapes";
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
-import { ArrowLeft, Check, Eye, RotateCcw, Send, TriangleAlert } from "@/components/vitalis/icones";
+import { ArrowLeft, Check, CircleUser, Eye, RotateCcw, Send, TriangleAlert } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { formatDateCourte } from "@/lib/dates";
 import { formatTelephone } from "@/lib/rdv-utils";
 import {
-  formatPourcent as pourcentage, libelleNiveau, niveauRisque, remplirModele, tauxNoShow, type NiveauAbsence,
+  formatPourcent as pourcentage, libelleNiveau, niveauRisque, remplirModele, tauxNoShow, type NiveauAbsence, type SeuilsAbsence,
 } from "@/lib/suivi-absence";
 import { avertirPatient, reinitialiserCompteur, type LigneSuivi, type ParametresSuivi } from "@/lib/suivi-absence-donnees";
 
@@ -37,14 +37,16 @@ const pluriel = (n: number) => (n > 1 ? "s" : "");
 /* ---- Un patient : avertir, ou remettre le compteur à zéro ---------------------- */
 
 type Canal = ParametresSuivi["canalDefaut"];
-const CANAUX: Record<Canal, string> = { whatsapp: "WhatsApp", sms: "SMS", email: "E-mail" };
+export const CANAUX: Record<Canal, string> = { whatsapp: "WhatsApp", sms: "SMS", email: "E-mail" };
 
-export function PatientSuivi({ ligne, nom, parametres, professionnel, onFermer, apres }: {
+export function PatientSuivi({ ligne, nom, parametres, professionnel, lienFiche, onFermer, apres }: {
   ligne: LigneSuivi;
   nom: string;
   parametres: ParametresSuivi;
   /** Nom du médecin, tel que le patient le lira. */
   professionnel: string;
+  /** Dossier du patient, dans l'espace médecin seulement. */
+  lienFiche?: string;
   onFermer: () => void;
   /** Après un geste réussi. */
   apres: () => void;
@@ -139,7 +141,11 @@ export function PatientSuivi({ ligne, nom, parametres, professionnel, onFermer, 
               </Message>
             )}
             {!premier && <Message ton="attente">Aucun numéro ni adresse connus : ce patient ne peut pas être averti d’ici.</Message>}
-            <p className="vt-meta">Cet écran informe : il n’empêche aucune réservation et ne restreint rien pour ce patient.</p>
+            {lienFiche && <div><BoutonLien icone={CircleUser} href={lienFiche}>Voir la fiche et l’historique</BoutonLien></div>}
+            <p className="vt-meta">
+              Cet écran informe : il n’empêche aucune réservation et ne restreint rien pour ce patient.
+              {lienFiche && " Vous pouvez continuer à confirmer ses rendez-vous comme ceux de tout le monde."}
+            </p>
           </>
         )}
         {vue === "avertir" && (
@@ -193,6 +199,23 @@ export function PatientSuivi({ ligne, nom, parametres, professionnel, onFermer, 
 
 const EXEMPLES = [[1, 1], [1, 3], [3, 40]];
 
+/** Trois cas concrets, jugés par la règle qui décide des signaux. */
+export function ApercuSeuils({ seuils }: { seuils: SeuilsAbsence }) {
+  return (
+    <div>
+      <p className="vt-legende">Avec ces réglages</p>
+      <ul className="vt-pile-serree vt-bloc-suivant">
+        {EXEMPLES.map(([absences, termines]) => (
+          <li key={termines} className="vt-rangee vt-entre">
+            <span>{absences} absence{pluriel(absences)} sur {termines} rendez-vous</span>
+            <StatutAbsence niveau={niveauRisque({ absences, termines }, seuils)} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ReglagesSuivi({ parametres: p, onFermer }: { parametres: ParametresSuivi; onFermer: () => void }) {
   return (
     <Fenetre titre="Réglages du suivi" sousTitre="Lecture seule" onFermer={onFermer} pied={<BoutonFermer>Fermer</BoutonFermer>}>
@@ -210,17 +233,7 @@ export function ReglagesSuivi({ parametres: p, onFermer }: { parametres: Paramet
           <Recap libelle="Période observée" valeur={`${p.periodeMois} mois glissants`} />
           <Recap libelle="Canal par défaut" valeur={CANAUX[p.canalDefaut]} />
         </dl>
-        <div>
-          <p className="vt-legende">Avec ces réglages</p>
-          <ul className="vt-pile-serree vt-bloc-suivant">
-            {EXEMPLES.map(([absences, termines]) => (
-              <li key={termines} className="vt-rangee vt-entre">
-                <span>{absences} absence{pluriel(absences)} sur {termines} rendez-vous</span>
-                <StatutAbsence niveau={niveauRisque({ absences, termines }, p)} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ApercuSeuils seuils={p} />
         <div>
           <p className="vt-legende">Modèle de message</p>
           <p className="vt-texte-libre vt-bloc-suivant">{p.modele}</p>

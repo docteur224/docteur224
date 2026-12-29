@@ -14,7 +14,7 @@ import {
   Attente, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Indicateur, Indicateurs, Message, Statut,
 } from "@/components/vitalis/base";
 import { Calendar, CalendarCheck, ChevronRight, CircleCheck, Clock, Plus, Star } from "@/components/vitalis/icones";
-import { capitaliser, formatDateLongue, versISO } from "@/lib/dates";
+import { HORIZON_RESERVATION_JOURS, capitaliser, formatDateLongue, versISO } from "@/lib/dates";
 import { formatNote } from "@/lib/format";
 import { confirmerRdvMedecin, useContextePro, type RdvAgenda } from "@/lib/pro";
 import { estConfirmable } from "@/lib/statuts-rdv";
@@ -27,14 +27,13 @@ import { useRdvMensuels, useSignauxAbsence } from "@/lib/suivi-absence-donnees";
  * prochains rendez-vous et les raccourcis. Ouvert aussi aux assistant(e)s.
  */
 
-const HORIZON_JOURS = 30;
 const RACCOURCIS = ["agenda", "patients", "disponibilites", "messages"].map(
   (page) => MENU_MEDECIN.find((l) => l.href === `/espace-medecin/${page}`)!
 );
 
 export default function TableauDeBordMedecin() {
   const { medecin, permissions, role, utilisateur, chargement: contexte } = useContextePro();
-  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(HORIZON_JOURS, 90);
+  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(HORIZON_RESERVATION_JOURS, 90);
   const { signaux, erreur: signauxPerdus } = useSignauxAbsence(medecin?.id);
   const mensuel = useRdvMensuels(medecin?.id, 2);
   const [aRefuser, setARefuser] = useState<RdvAgenda | null>(null);
@@ -135,7 +134,7 @@ export default function TableauDeBordMedecin() {
 
       <div className="vt-duo">
         <ProchainsRdv
-          rdvs={rdvs} chargement={chargement} erreur={erreur} recharger={recharger} horizon={HORIZON_JOURS}
+          rdvs={rdvs} chargement={chargement} erreur={erreur} recharger={recharger}
           lienFiche={(r) => `/espace-medecin/patients/${encodeURIComponent(r.cle)}?rdv=${r.id}`}
           agenda={{
             href: "/espace-medecin/agenda",

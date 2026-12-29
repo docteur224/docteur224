@@ -52,6 +52,7 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
 - Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/vitalis/verrou.ts`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
+- Saisie faite dans la page, hors fenêtre : `GardeSaisie` (`garde.tsx`) prévient avant un lien, un rechargement ou une fermeture d'onglet. Le bouton « précédent » du navigateur n'est pas couvert.
 
 ```tsx
 {aSupprimer && (

@@ -1,5 +1,6 @@
 import { lisible } from "@/components/assistant/communs";
 import FilConversation from "@/components/messages/FilConversation";
+import { useContextePro } from "@/lib/pro";
 
 /** Le fil d'un patient, vu du cabinet. */
 export default function FilPatient({ patient, objet, ...reste }: {
@@ -11,11 +12,13 @@ export default function FilPatient({ patient, objet, ...reste }: {
   onFermer: () => void;
   /** Après un envoi ou une lecture : la liste recompte ses non-lus. */
   onActivite: () => void;
+  onBrouillon?: (enAttente: boolean) => void;
 }) {
+  const { role } = useContextePro();
   return (
     <FilConversation
       {...reste} cote="cabinet" interlocuteur={patient} traduire={lisible}
-      sousTitre={<p className="vt-meta">{objet && `${objet}. `}Vous répondez au nom du médecin.</p>}
+      sousTitre={<p className="vt-meta">{[objet, role === "assistant" && "Vous répondez au nom du médecin."].filter(Boolean).join(". ")}</p>}
     />
   );
 }

@@ -668,6 +668,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
 /* Quatre chiffres : deux par deux plutôt que trois et un orphelin. */
 @media (min-width: 768px) { .vt .vt-indicateurs:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vt .vt-indicateurs-quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1199px) { .vt .vt-indicateurs-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1199px) { .vt .vt-indicateurs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vt .vt-indicateur { position: relative; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); }
 .vt .vt-indicateur dt { padding-right: 28px; font-weight: 500; }
@@ -681,6 +683,9 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) .vt-indicateur { padding: var(--space-3); }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt svg { display: none; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt { padding: 0; }
+  .vt .vt-indicateurs-quatre .vt-indicateur { padding: var(--space-3); }
+  .vt .vt-indicateurs-quatre dt svg { display: none; }
+  .vt .vt-indicateurs-quatre dt { padding: 0; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd:not(.vt-indicateur-precision) { font-size: 20px; line-height: 28px; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd small { display: block; margin: 0; font-size: 12px; line-height: 16px; }
   .vt .vt-indicateurs-serres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -954,6 +959,10 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-jours .vt-valeur { flex: none; display: grid; justify-items: center; min-width: 56px; padding: var(--space-1) var(--space-2); }
 .vt .vt-valeur.vt-pris { text-decoration: line-through; }
 /* Grille d'une journée : l'état est écrit sous l'heure, la couleur le double. */
+/* Heures d'ouverture, un bloc par jour de la semaine. */
+.vt .vt-ouverture { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: var(--space-2); }
+.vt .vt-delai { max-width: 320px; }
+.vt .vt-ouverture li { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-creneaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-2); }
 .vt .vt-creneaux .vt-valeur { display: grid; justify-items: center; padding: var(--space-2) var(--space-1); font-weight: 600; }
 .vt .vt-creneaux .vt-valeur small { color: inherit; font-weight: 500; }
@@ -1060,6 +1069,13 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-saisie-note label:hover { background: var(--tint); }
 .vt .vt-saisie-note label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 
+/* Synthèse des avis : la moyenne, puis la répartition. */
+.vt .vt-synthese-avis { display: grid; gap: var(--space-4) var(--space-6); align-items: center; }
+.vt .vt-synthese-avis > p { display: grid; justify-items: center; gap: var(--space-1); }
+.vt .vt-synthese-avis > p b { font-size: 32px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt .vt-synthese-avis li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 32px; align-items: center; gap: var(--space-3); }
+.vt .vt-synthese-avis li b { text-align: right; font-weight: 600; }
+@media (min-width: 640px) { .vt .vt-synthese-avis { grid-template-columns: 176px minmax(0, 480px); } }
 .vt .vt-reponse { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--tint); }
 
 /* Liste d'éléments à plusieurs actions : documents, avis, favoris. */
@@ -1096,6 +1112,13 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-tableau td { height: 48px; padding: var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
 .vt .vt-tableau tbody tr { transition: background-color var(--vite) ease-out; }
 .vt .vt-tableau tbody tr:hover { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+/* Ligne ouverte par son nom : le lien couvre toute la ligne. */
+.vt .vt-tableau tbody tr:has(.vt-lien-ligne) { position: relative; }
+.vt .vt-lien-ligne { color: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.vt .vt-lien-ligne::after { content: ""; position: absolute; inset: 0; }
+.vt .vt-lien-ligne:hover { color: var(--primary-text); text-decoration: underline; text-underline-offset: 3px; }
+.vt .vt-lien-ligne:focus-visible { outline: 0; }
+.vt .vt-lien-ligne:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
 .vt .vt-tableau tbody tr:last-child td { border-bottom: 0; }
 .vt .vt-tableau .vt-droite { text-align: right; }
 .vt .vt-tableau td:is(.vt-droite, .vt-coin) { font-variant-numeric: tabular-nums; }
@@ -1354,7 +1377,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-agenda-aller .vt-saisie { width: 152px; }
 .vt .vt-agenda-filtres { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3); }
 
-.vt .vt-agenda { display: flex; max-height: 68dvh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* `flex-start` : colonnes à leur vraie hauteur, traits et en-têtes collants vont jusqu’au bas. */
+.vt .vt-agenda { display: flex; align-items: flex-start; max-height: 68dvh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-agenda-heures { position: sticky; left: 0; z-index: 3; flex: none; width: 52px; background: var(--surface); }
 .vt .vt-agenda-heures > div { padding: 2px var(--space-2) 0 0; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; text-align: right; }
 .vt .vt-agenda-jour { flex: 1 0 112px; min-width: 112px; }
@@ -1405,8 +1429,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-agenda-nav > .vt-agenda-bande { grid-column: 1 / -1; order: 1; }
   .vt .vt-agenda-nav .vt-valeur { min-width: 0; }
 }
-/* Colonnes à leur vraie hauteur : traits et en-têtes collants suivent jusqu'au bas de la grille. */
-.vt .vt-agenda-seul { --rangee: 36px; align-items: flex-start; }
+.vt .vt-agenda-seul { --rangee: 36px; }
 .vt .vt-agenda-seul .vt-agenda-rdv { min-height: 0; }
 .vt .vt-agenda-seul .vt-agenda-piste { background-size: 100% calc(var(--rangee) * 2); }
 @media (pointer: coarse) { .vt .vt-agenda-seul { --rangee: 44px; } }

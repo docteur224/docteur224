@@ -12,7 +12,7 @@ import { formatDateIntl } from "@/lib/dates";
 
 /*
  * Fil d'une conversation patient ↔ cabinet, vu de l'un ou de l'autre. Jumeau de
- * components/site/FilMessages, qui sert encore au médecin : mêmes lectures,
+ * components/site/FilMessages, qui sert encore à la fiche patient : mêmes lectures,
  * mêmes envois.
  *
  *  - ce qui s'affiche est aussitôt marqué lu ;
@@ -34,7 +34,7 @@ function libelleJour(jour: string): string {
 
 export default function FilConversation({
   cote, patientId, medecinId, interlocuteur, sousTitre, vide, procheId, prochesNoms = {}, objet, avantSaisie, traduire,
-  onFermer, onActivite,
+  onFermer, onActivite, onBrouillon,
 }: {
   /** La partie qui regarde. */
   cote: "cabinet" | "patient";
@@ -57,6 +57,8 @@ export default function FilConversation({
   onFermer: () => void;
   /** Après un envoi ou une lecture : la liste recompte ses non-lus. */
   onActivite: () => void;
+  /** Un message ou un fichier attend d'être envoyé. */
+  onBrouillon?: (enAttente: boolean) => void;
 }) {
   const [revision, setRevision] = useState(0);
   const lecture = useConversation(patientId, medecinId, revision);
@@ -67,6 +69,11 @@ export default function FilConversation({
   const verrou = useVerrou();
   const [texte, setTexte] = useState("");
   const [fichier, setFichier] = useState<File | null>(null);
+  const enAttente = !!texte.trim() || !!fichier;
+  useEffect(() => {
+    onBrouillon?.(enAttente);
+    return () => onBrouillon?.(false);
+  }, [enAttente, onBrouillon]);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const zone = useRef<HTMLDivElement>(null);

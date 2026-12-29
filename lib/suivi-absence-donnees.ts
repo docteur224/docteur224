@@ -427,9 +427,10 @@ export function moisAbrege(iso: string): string {
 export function useRdvMensuels(
   medecinId: string | undefined,
   nbMois = 6
-): { mois: MoisRdv[]; chargement: boolean; erreur: boolean } {
+): { mois: MoisRdv[]; chargement: boolean; erreur: boolean; recharger: () => void } {
+  const [version, setVersion] = useState(0);
   const [etat, setEtat] = useState<{ cle: string; mois: MoisRdv[]; erreur: boolean } | null>(null);
-  const cle = medecinId ? `${medecinId}:${nbMois}` : "";
+  const cle = medecinId ? `${medecinId}:${nbMois}:${version}` : "";
 
   useEffect(() => {
     if (!medecinId) return;
@@ -460,6 +461,7 @@ export function useRdvMensuels(
     mois: etat?.cle === cle && etat ? etat.mois : AUCUN_MOIS,
     chargement: etat?.cle !== cle,
     erreur: etat?.cle === cle && !!etat?.erreur,
+    recharger: () => setVersion((v) => v + 1),
   };
 }
 

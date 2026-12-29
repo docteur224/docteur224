@@ -14,6 +14,8 @@ export interface PointGraphe {
   /** Dans l'infobulle et le tableau. */
   libelle: string;
   valeur: number;
+  /** Répartition, dite au survol et en colonnes du tableau. Mêmes titres pour chaque point. */
+  detail?: { titre: string; valeur: number }[];
 }
 
 /** Barres verticales d'une seule série, avec son équivalent en tableau. */
@@ -30,7 +32,9 @@ export function GrapheBarres({ titre, points, unite, pluriel = `${unite}s`, colo
   const echelle = graduations(Math.max(...points.map((p) => p.valeur)));
   const haut = echelle[echelle.length - 1];
   const texte = (p: PointGraphe) =>
-    `${p.libelle} : ${p.valeur.toLocaleString("fr-FR")} ${p.valeur > 1 ? pluriel : unite}`;
+    `${p.libelle} : ${p.valeur.toLocaleString("fr-FR")} ${p.valeur > 1 ? pluriel : unite}${
+      p.detail ? ` (${p.detail.map((d) => `${d.titre.toLowerCase()} ${d.valeur}`).join(", ")})` : ""}`;
+  const details = points[0]?.detail ?? [];
   return (
     <>
       <div className="vt-graphe" role="img" aria-label={`${titre}. ${points.map(texte).join(", ")}.`}>
@@ -52,11 +56,18 @@ export function GrapheBarres({ titre, points, unite, pluriel = `${unite}s`, colo
       </div>
       <details className="vt-details">
         <summary>Voir les valeurs en tableau</summary>
-        <Tableau legende={titre} colonnes={[{ titre: colonne }, { titre: pluriel.charAt(0).toUpperCase() + pluriel.slice(1), droite: true }]}>
+        <Tableau
+          legende={titre}
+          colonnes={[
+            { titre: colonne }, { titre: pluriel.charAt(0).toUpperCase() + pluriel.slice(1), droite: true },
+            ...details.map((d) => ({ titre: d.titre, droite: true })),
+          ]}
+        >
           {points.map((p) => (
             <Ligne key={p.libelle}>
               <Cellule genre="principale">{p.libelle}</Cellule>
               <Cellule genre="coin">{p.valeur.toLocaleString("fr-FR")}</Cellule>
+              {p.detail?.map((d) => <Cellule key={d.titre} genre="droite" titre={d.titre}>{d.valeur.toLocaleString("fr-FR")}</Cellule>)}
             </Ligne>
           ))}
         </Tableau>
