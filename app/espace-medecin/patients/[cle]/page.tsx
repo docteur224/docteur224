@@ -59,7 +59,7 @@ export default function DossierPatientMedecin({
   // `useSearchParams` (lecture de ?rdv) exige une frontière Suspense : le
   // cadre du dossier est donc enveloppé, comme l'est déjà la fiche elle-même.
   return (
-    <Suspense fallback={<MedecinShell><SqueletteModule /></MedecinShell>}>
+    <Suspense fallback={<MedecinShell reserveAuMedecin><SqueletteModule /></MedecinShell>}>
       <CadreDossier params={params} />
     </Suspense>
   );
@@ -107,7 +107,7 @@ function CadreDossier({
   );
 
   return (
-    <MedecinShell>
+    <MedecinShell reserveAuMedecin>
       <div className="lg:flex lg:items-start">
         {/* Collé au menu principal et sur toute la hauteur : les marges
             négatives annulent le retrait de <main> (30 px / 26 px). */}

@@ -63,7 +63,7 @@ export default function MedecinShell({
   reserveAuMedecin = false,
 }: {
   children: React.ReactNode;
-  /** Page interdite aux assistant(e)s (équipe, abonnement, paiements). */
+  /** Page interdite aux assistant(e)s (dossier d’un patient, équipe, abonnement, paiements). */
   reserveAuMedecin?: boolean;
 }) {
   const router = useRouter();
@@ -161,7 +161,7 @@ function EcranReserve() {
         </span>
         <h2 className="mt-3 text-[17px] font-extrabold">Réservé au médecin</h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-          Cette page relève du compte du médecin : composition de l’équipe, abonnement et
+          Cette page est réservée au médecin : dossiers médicaux, composition de l’équipe, abonnement et
           paiements ne sont pas accessibles aux assistant(e)s.
         </p>
         <Link
