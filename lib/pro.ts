@@ -1274,9 +1274,7 @@ export async function creerRdvDelegue(d: {
   /** Fiche minimale à créer (patient sans compte) */
   nouvelleFiche?: { nom: string; prenom: string; telephone: string };
 }): Promise<{ erreur?: string }> {
-  // Avant tout le reste : un créneau écoulé ne se réserve pas. Le contrôle
-  // vient ici et non plus bas parce que la branche « nouvelle fiche » insère
-  // un patient sans compte — un refus tardif laisserait la fiche orpheline.
+  // Avant tout le reste : un créneau écoulé ne se réserve pas.
   // Même refus que `creer_rdv_centre_appel` (migration 0046) côté admin.
   if (creneauPasse(d.date, d.heure)) return { erreur: "Ce créneau est déjà passé." };
   const supabase = creerClientNavigateur();
@@ -1284,20 +1282,31 @@ export async function creerRdvDelegue(d: {
   if (!auth.user) return { erreur: "Session expirée." };
   const { data: u } = await supabase.from("utilisateurs").select("role").eq("id", auth.user.id).single();
   const role = u?.role === "assistant" ? "assistant" : u?.role === "admin" ? "admin" : "medecin";
+  const refus = (e: { code?: string; message: string }) => ({
+    erreur: e.code === "23505" ? "Ce créneau vient d'être réservé." : e.message,
+  });
+
+  // Fiche et rendez-vous d'un seul bloc (migration 0107) : un créneau pris
+  // entre-temps ne laisse plus derrière lui une fiche sans rendez-vous.
+  if (d.nouvelleFiche) {
+    const { error } = await supabase.rpc("creer_rdv_nouvelle_fiche", {
+      p_medecin_id: d.medecinId,
+      p_date: d.date,
+      p_heure: d.heure,
+      p_motif: d.motif,
+      p_source: d.source,
+      p_nom: d.nouvelleFiche.nom,
+      p_prenom: d.nouvelleFiche.prenom,
+      p_telephone: d.nouvelleFiche.telephone,
+    });
+    return error ? refus(error) : {};
+  }
 
   let patient_id: string | null = null;
   let proche_id: string | null = null;
   let patient_sans_compte_id: string | null = null;
 
-  if (d.nouvelleFiche) {
-    const { data: fiche, error: eFiche } = await supabase
-      .from("patients_sans_compte")
-      .insert({ medecin_id: d.medecinId, ...d.nouvelleFiche })
-      .select("id")
-      .single();
-    if (eFiche) return { erreur: eFiche.message };
-    patient_sans_compte_id = fiche.id;
-  } else if (d.patientCle) {
+  if (d.patientCle) {
     const [type, ...reste] = d.patientCle.split("-");
     const id = reste.join("-");
     if (type === "c") patient_id = id;
@@ -1320,11 +1329,7 @@ export async function creerRdvDelegue(d: {
     statut: "confirme", // pris directement par le cabinet
     source: d.source,
   });
-  if (error) {
-    if (error.code === "23505") return { erreur: "Ce créneau vient d'être réservé." };
-    return { erreur: error.message };
-  }
-  return {};
+  return error ? refus(error) : {};
 }
 
 /* ===== Équipe (assistants) et permissions ===== */

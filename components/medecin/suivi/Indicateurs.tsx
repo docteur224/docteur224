@@ -19,7 +19,8 @@ import { moisAbrege, type MoisRdv, type ResumeSuivi } from "@/lib/suivi-absence-
  *
  * Le manque à gagner ne s'affiche que si le praticien publie un prix ferme.
  * Faute de quoi la tuile disparaît : annoncer « 0 GNF » se lirait comme
- * « cela ne coûte rien », ce qui est l'inverse du propos.
+ * « cela ne coûte rien », ce qui est l'inverse du propos. Il ne s'affiche pas
+ * non plus à l'assistant(e) : les revenus sont réservés au médecin.
  */
 
 export default function Indicateurs({
@@ -27,12 +28,15 @@ export default function Indicateurs({
   mois,
   parNiveau,
   chargement,
+  avecMontant,
 }: {
   resume: ResumeSuivi | null;
   mois: MoisRdv[];
   /** Nombre de patients par niveau, compté sur la liste complète. */
   parNiveau: Record<NiveauAbsence, number>;
   chargement: boolean;
+  /** Vrai pour le médecin seulement. */
+  avecMontant: boolean;
 }) {
   if (chargement) {
     return (
@@ -55,7 +59,7 @@ export default function Indicateurs({
   const ecart = taux !== null && tauxPrecedent !== null ? taux - tauxPrecedent : null;
 
   const creneauxPerdus = resume?.absences ?? 0;
-  const perte = manqueAGagner(creneauxPerdus, resume?.tarifReference ?? null);
+  const perte = avecMontant ? manqueAGagner(creneauxPerdus, resume?.tarifReference ?? null) : null;
 
   return (
     <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

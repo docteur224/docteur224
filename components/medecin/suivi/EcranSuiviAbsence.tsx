@@ -145,7 +145,13 @@ export default function EcranSuiviAbsence({
       </div>
 
       <div data-suivi className="px-4 pb-4 pt-3.5 md:px-0 md:pb-0 md:pt-0">
-        <Indicateurs resume={resume} mois={mois} parNiveau={parNiveau} chargement={chargement} />
+        <Indicateurs
+          resume={resume}
+          mois={mois}
+          parNiveau={parNiveau}
+          chargement={chargement || role === null}
+          avecMontant={role === "medecin"}
+        />
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Niveau de signal">

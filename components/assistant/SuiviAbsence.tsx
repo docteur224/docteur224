@@ -7,11 +7,11 @@ import {
   Bouton, Carte, Cellule, EnTetePage, EtatErreur, EtatVide, Indicateur, Indicateurs, Ligne, LignesAttente, Message, Tableau,
 } from "@/components/vitalis/base";
 import { Liste, Segments } from "@/components/vitalis/champs";
-import { CalendarX, CircleCheck, Eye, Settings, UserCheck, UserX, Wallet } from "@/components/vitalis/icones";
+import { CalendarX, CircleCheck, Eye, Settings, UserCheck, UserX } from "@/components/vitalis/icones";
 import { formatDateCourte } from "@/lib/dates";
 import { useContextePro } from "@/lib/pro";
 import {
-  formatMontantGnf, manqueAGagner, tauxNoShow, tauxNoShowMois, type NiveauAbsence,
+  tauxNoShow, tauxNoShowMois, type NiveauAbsence,
 } from "@/lib/suivi-absence";
 import { moisAbrege, useSuiviAbsence, type LigneSuivi } from "@/lib/suivi-absence-donnees";
 
@@ -67,7 +67,6 @@ export default function SuiviAbsence() {
   const avant = tauxNoShowMois(precedent);
   const ecart = taux !== null && avant !== null ? taux - avant : null;
   const nomMois = precedent && moisAbrege(precedent.mois).toLowerCase();
-  const perte = resume && manqueAGagner(resume.absences, resume.tarifReference);
 
   return (
     <>
@@ -95,15 +94,11 @@ export default function SuiviAbsence() {
               libelle="À surveiller" icone={Eye} chargement={chargement} valeur={nombre("a_surveiller")}
               precision={chargement ? undefined : `${nombre("a_risque")} aux absences répétées`}
             />
-            {/* Sans prix ferme publié, « 0 GNF » se lirait « cela ne coûte rien ». */}
-            {perte !== null ? (
-              <Indicateur libelle="Manque à gagner estimé" icone={Wallet} valeur={formatMontantGnf(perte)} precision="Créneaux perdus × tarif de référence" />
-            ) : (
-              <Indicateur
-                libelle="Taux de présence" icone={UserCheck} chargement={chargement} valeur={taux === null ? null : formatPourcent(1 - taux)}
-                precision="Ce mois"
-              />
-            )}
+            {/* Le médecin lit ici son manque à gagner : les revenus ne concernent pas l'assistant(e). */}
+            <Indicateur
+              libelle="Taux de présence" icone={UserCheck} chargement={chargement} valeur={taux === null ? null : formatPourcent(1 - taux)}
+              precision="Ce mois"
+            />
           </Indicateurs>
 
           <Carte corps={false}>
