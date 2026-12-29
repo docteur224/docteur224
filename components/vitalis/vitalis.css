@@ -970,6 +970,28 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-lignes-courtes .vt-ligne-suite { flex: none; flex-wrap: nowrap; padding-left: 0; }
 }
 
+/* Rendez-vous en cartes : heure, patient, statut, puis de grands boutons.
+   Selon la place réelle : tout sur une ligne, ou les boutons dessous. */
+.vt .vt-rdvs { container-type: inline-size; }
+.vt .vt-rdvs > ul { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.vt .vt-rdv { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-rdv-tete { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); }
+.vt .vt-rdv-heure { display: grid; place-items: center; align-self: start; min-width: 60px; min-height: 40px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--tint); color: var(--primary-text); font-size: 16px; line-height: 24px; font-weight: 700; }
+.vt .vt-rdv-tete > .vt-statut { grid-column: 2; justify-self: start; }
+.vt .vt-rdv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.vt .vt-rdv-actions > .vt-btn { flex: 1 1 124px; }
+.vt .vt-rdv-panneau { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+@container (min-width: 480px) {
+  .vt .vt-rdv-tete { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .vt .vt-rdv-tete > .vt-statut { grid-column: 3; }
+}
+@container (min-width: 760px) {
+  .vt .vt-rdv { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .vt .vt-rdv-actions { justify-content: flex-end; }
+  .vt .vt-rdv-actions > .vt-btn { flex: none; }
+  .vt .vt-rdv-panneau { grid-column: 1 / -1; }
+}
+
 /* ---- 10. Tableaux ------------------------------------------------------------ */
 .vt .vt-tableau { overflow-x: auto; }
 .vt .vt-tableau table { width: 100%; border-collapse: collapse; }

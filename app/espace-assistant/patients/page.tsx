@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { formatDateCourte } from "@/lib/dates";
 import { PAR_PAGE, useContextePro, useRecherchePatients } from "@/lib/pro";

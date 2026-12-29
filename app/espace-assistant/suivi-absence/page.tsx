@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import { SqueletteModule } from "@/components/medecin/fiche/ui";
 import EcranSuiviAbsence from "@/components/medecin/suivi/EcranSuiviAbsence";
 

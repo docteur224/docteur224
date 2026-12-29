@@ -111,6 +111,8 @@ const ONGLETS: Record<string, Onglet[]> = {
         "/espace-assistant/compte",
         "/espace-assistant/creneaux",
         "/espace-assistant/suivi-absence",
+        // Manquait : c'est « Accueil » qui restait allumé.
+        "/espace-assistant/mon-compte",
       ],
     },
   ],

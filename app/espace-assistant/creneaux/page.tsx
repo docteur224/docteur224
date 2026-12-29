@@ -1,6 +1,6 @@
 "use client";
 
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import CongesAbsences from "@/components/pro/CongesAbsences";
 import GrilleDisponibilites from "@/components/pro/GrilleDisponibilites";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";

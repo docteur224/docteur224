@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import NouveauRdvDelegue from "@/components/pro/NouveauRdvDelegue";
 import { useContextePro } from "@/lib/pro";

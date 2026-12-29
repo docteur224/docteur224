@@ -1,614 +1,210 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import AnnulerRdv from "@/components/assistant/AnnulerRdv";
 import AssistantShell from "@/components/assistant/AssistantShell";
-import { capitaliser, depuisISO, formatDateLongue, versISO } from "@/lib/dates";
 import {
-  confirmerRdvMedecin,
-  marquerAbsentRdv,
-  qualifierRdv,
-  reprogrammerRdv,
-  useAgenda,
-  useContextePro,
-  type CreneauAgenda,
+  AgendaRestreint, BoutonPermis, CarteRdv, StatutRdv, bornesSemaine, useAgendaAssistant, useGeste,
+} from "@/components/assistant/communs";
+import {
+  Attente, Bouton, BoutonIcone, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message,
+} from "@/components/vitalis/base";
+import { Valeur } from "@/components/vitalis/champs";
+import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, House } from "@/components/vitalis/icones";
+import { capitaliser, creneauPasse, depuisISO, formatDateLongue, versISO } from "@/lib/dates";
+import {
+  confirmerRdvMedecin, marquerAbsentRdv, qualifierRdv, reprogrammerRdv, useContextePro, type RdvAgenda,
 } from "@/lib/pro";
-import {
-  classeStatut,
-  estConfirmable,
-  estCorrigeable,
-  estMarquablePresent,
-  libelleStatut,
-  rdvPasse,
-  statutAffiche,
-} from "@/lib/statuts-rdv";
-import DialogueAnnulationRdv from "@/components/pro/DialogueAnnulationRdv";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import { Squelette } from "@/components/ui/Squelette";
+import { estConfirmable, estCorrigeable, estMarquablePresent, rdvPasse, statutAffiche } from "@/lib/statuts-rdv";
 
 /*
- * Rendez-vous (assistant(e)) — reproduit l'écran « asst-agenda » de la
- * maquette web : liste du jour avec Reprogrammer / Annuler.
- * Les permissions viennent de la table `assistants` ; la RLS refuse
- * réellement l'écriture si une permission est retirée par le médecin.
+ * Rendez-vous du médecin, jour par jour. La RLS et les fonctions de la base
+ * restent seules juges des écritures : l'écran n'évite que de proposer un geste
+ * qui serait refusé.
  */
+
+/** Panneau ouvert sous un rendez-vous. */
+type Panneau = { id: string; genre: "decaler" | "corriger" } | null;
+
 export default function RendezVousAssistant() {
-  const { medecin, permissions, chargement: chargementContexte } = useContextePro();
-  const { creneauxJour, recharger, chargement: chargementAgenda } = useAgenda(medecin?.id);
-  const chargement = chargementContexte || chargementAgenda;
+  const { permissions, role } = useContextePro();
   const [dateISO, setDateISO] = useState(() => versISO(new Date()));
-  const [erreur, setErreur] = useState("");
-  const [enReprogrammation, setEnReprogrammation] = useState<string | null>(null);
-  const [corrige, setCorrige] = useState<string | null>(null);
-  const [occupe, setOccupe] = useState(false);
-  /* Annulation en cours de saisie : l'heure du rendez-vous visé. */
-  const [annulation, setAnnulation] = useState<string | null>(null);
+  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(...bornesSemaine(dateISO));
+  const [panneau, setPanneau] = useState<Panneau>(null);
+  const [annulation, setAnnulation] = useState<RdvAgenda | null>(null);
+  const { enCours, faire } = useGeste(() => {
+    setPanneau(null);
+    recharger();
+  });
 
-  const creneaux = creneauxJour(dateISO);
-  const rdvJour = creneaux.filter((c) => c.statut === "reserve");
-  const creneauxLibres = creneaux.filter((c) => c.statut === "ouvert");
+  const aujourdhui = versISO(new Date());
+  const duJour = rdvs.filter((r) => r.date === dateISO && r.statut !== "annule");
+  const libres = creneauxJour(dateISO).filter((c) => c.statut === "ouvert" && !creneauPasse(dateISO, c.heure));
 
-  function decaler(jours: number) {
+  const allerAu = (iso: string) => {
+    setDateISO(iso);
+    setPanneau(null);
+  };
+  const decaler = (jours: number) => {
     const d = depuisISO(dateISO);
     d.setDate(d.getDate() + jours);
-    setDateISO(versISO(d));
-    setEnReprogrammation(null);
-  }
+    allerAu(versISO(d));
+  };
+  const basculer = (id: string, genre: NonNullable<Panneau>["genre"]) =>
+    setPanneau(panneau?.id === id && panneau.genre === genre ? null : { id, genre });
 
-  /*
-   * Annuler demande désormais un motif, comme dans l'agenda du praticien et
-   * au centre d'appel. Un « Annuler ce rendez-vous ? » sans explication ne
-   * laissait rien au dossier : une semaine plus tard, personne ne savait si
-   * le patient s'était décommandé ou si c'était une erreur de saisie.
-   */
-  function ouvrirAnnulation(heure: string) {
-    if (!permissions.confirmerAnnuler) {
-      setErreur(
-        "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
+  /** Présent, honoré, non honoré : le constat, ou sa correction. */
+  const presence = (r: RdvAgenda, etat: "present" | "honore" | "absent", correction = false) =>
+    faire(
+      `${r.id}-${etat}`,
+      () => (etat === "absent" ? marquerAbsentRdv(r.id, { correction }) : qualifierRdv(r.id, etat, correction)),
+      () => ({ present: "Patient marqué présent.", honore: "Rendez-vous marqué honoré.", absent: "Rendez-vous marqué non honoré." })[etat]
+    );
+  const boutonPresence = (r: RdvAgenda, etat: "present" | "honore" | "absent", correction = false) => (
+    <BoutonPermis
+      key={etat} permission="confirmerAnnuler" enCours={enCours === `${r.id}-${etat}`}
+      className={etat === "absent" ? "vt-texte-danger" : undefined} onClick={() => presence(r, etat, correction)}
+    >
+      {{ present: "Présent", honore: "Honoré", absent: "Non honoré" }[etat]}
+    </BoutonPermis>
+  );
+
+  const actions = (r: RdvAgenda) => {
+    const etat = statutAffiche(r);
+    // Un rendez-vous déjà constaté se corrige ; il ne se déplace ni ne s'annule.
+    const ouvert = r.statut === "en_attente" || r.statut === "confirme";
+    return (
+      <>
+        {estConfirmable(r) && (
+          <BoutonPermis
+            permission="confirmerAnnuler" niveau="principal" enCours={enCours === r.id}
+            onClick={() => faire(r.id, () => confirmerRdvMedecin(r.id), () => "Rendez-vous confirmé.")}
+          >
+            Confirmer
+          </BoutonPermis>
+        )}
+        {estMarquablePresent(r) && boutonPresence(r, "present")}
+        {(etat === "present" || etat === "a_qualifier") && boutonPresence(r, "honore")}
+        {etat === "a_qualifier" && boutonPresence(r, "absent")}
+        {ouvert && (
+          <>
+            <BoutonPermis
+              permission="reprogrammer" aria-expanded={panneau?.id === r.id && panneau.genre === "decaler"}
+              onClick={() => basculer(r.id, "decaler")}
+            >
+              Décaler
+            </BoutonPermis>
+            <BoutonPermis permission="confirmerAnnuler" className="vt-texte-danger" onClick={() => setAnnulation(r)}>
+              Annuler
+            </BoutonPermis>
+          </>
+        )}
+        {estCorrigeable(r) && (
+          <BoutonPermis
+            permission="confirmerAnnuler" aria-expanded={panneau?.id === r.id && panneau.genre === "corriger"}
+            onClick={() => basculer(r.id, "corriger")}
+          >
+            Corriger
+          </BoutonPermis>
+        )}
+      </>
+    );
+  };
+
+  const contenuPanneau = (r: RdvAgenda) => {
+    if (panneau?.id !== r.id) return null;
+    if (panneau.genre === "corriger") {
+      const possibles = (["present", "honore", "absent"] as const).filter(
+        (etat) => etat !== r.statut && (etat === "present" || rdvPasse(r.date, r.heure))
       );
-      return;
-    }
-    if (!rdvJour.find((c) => c.heure === heure)?.rdvId) return;
-    setErreur("");
-    setAnnulation(heure);
-  }
-
-  /*
-   * Confirmer : l'écran l'annonçait en tête (« Vous confirmez, annulez ou
-   * reprogrammez ») sans jamais l'offrir. On passe par `confirmerRdvMedecin`
-   * et non par une simple écriture du statut : c'est elle qui prévient le
-   * patient par SMS et courriel, ce que le navigateur ne peut pas faire.
-   */
-  async function confirmer(heure: string) {
-    if (occupe) return;
-    if (!permissions.confirmerAnnuler) {
-      setErreur(
-        "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
+      return (
+        <div className="vt-rdv-panneau" role="group" aria-label="Corriger le constat">
+          <p className="vt-legende">Corriger en :</p>
+          <div className="vt-rangee">
+            {possibles.map((etat) => boutonPresence(r, etat, true))}
+            <Bouton niveau="tertiaire" onClick={() => setPanneau(null)}>Ne rien changer</Bouton>
+          </div>
+        </div>
       );
-      return;
     }
-    const id = rdvJour.find((c) => c.heure === heure)?.rdvId;
-    if (!id) return;
-    setOccupe(true);
-    const resultat = await confirmerRdvMedecin(id);
-    setOccupe(false);
-    setErreur(resultat.erreur ?? "");
-    if (!resultat.erreur) recharger();
-  }
-
-  async function reprogrammer(heureActuelle: string, nouvelleHeure: string) {
-    const id = rdvJour.find((c) => c.heure === heureActuelle)?.rdvId;
-    if (!id) return;
-    const resultat = await reprogrammerRdv(id, dateISO, nouvelleHeure);
-    setErreur(resultat.erreur ?? "");
-    if (!resultat.erreur) {
-      setEnReprogrammation(null);
-      recharger();
-    }
-  }
-
-  /*
-   * Présence : présent / honoré / non honoré, et la correction d'une erreur.
-   * Même permission que confirmer/annuler — c'est le secrétariat qui tient
-   * l'agenda. La RLS et la fonction `qualifier_rdv` restent seules juges ; ce
-   * garde-fou ne fait qu'éviter d'afficher une action qui serait refusée.
-   */
-  async function presence(
-    heure: string,
-    action: (id: string) => Promise<{ erreur?: string }>
-  ) {
-    if (occupe) return;
-    if (!permissions.confirmerAnnuler) {
-      setErreur(
-        "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
-      );
-      return;
-    }
-    const id = rdvJour.find((c) => c.heure === heure)?.rdvId;
-    if (!id) return;
-    setOccupe(true);
-    const res = await action(id);
-    setOccupe(false);
-    setErreur(res.erreur ?? "");
-    if (!res.erreur) {
-      setCorrige(null);
-      recharger();
-    }
-  }
-
-  function ouvrirReprogrammation(heure: string) {
-    if (!permissions.reprogrammer) {
-      setErreur(
-        "⛔ Action refusée : la permission « Reprogrammer un rendez-vous » ne vous a pas été accordée par le médecin."
-      );
-      return;
-    }
-    setErreur("");
-    setEnReprogrammation(enReprogrammation === heure ? null : heure);
-  }
-
-  const peutCreer = permissions.creerRdv;
+    return (
+      <div className="vt-rdv-panneau" role="group" aria-label="Choisir un nouvel horaire">
+        <p className="vt-legende">Nouvel horaire, le même jour :</p>
+        {libres.length === 0 ? (
+          <p className="vt-meta">Aucun créneau libre à venir ce jour-là.</p>
+        ) : (
+          <div className="vt-valeurs">
+            {libres.map(({ heure }) => (
+              <Valeur
+                key={heure} actif={false} disabled={enCours !== null}
+                onClick={() => faire(`${r.id}-decaler`, () => reprogrammerRdv(r.id, r.date, heure), () => `Rendez-vous décalé à ${heure}.`)}
+              >
+                {heure}
+              </Valeur>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <AssistantShell>
-      {/* ===== Version mobile (écran « m-asst-agenda » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile variante="marque" />
-        <div className="appbar">
-          <div>
-            <h3 style={{ paddingLeft: 4 }}>Rendez-vous</h3>
-            <div className="sub" style={{ paddingLeft: 4 }}>
-              {capitaliser(formatDateLongue(dateISO))}
-            </div>
+      <EnTetePage titre="Rendez-vous" description="Confirmer, annuler ou reprogrammer, sans accès au dossier médical">
+        {role !== null && (permissions.creerRdv ? (
+          <BoutonLien niveau="principal" icone={CalendarPlus} href="/espace-assistant/nouveau-rdv">Nouveau rendez-vous</BoutonLien>
+        ) : (
+          <BoutonPermis permission="creerRdv">Nouveau rendez-vous</BoutonPermis>
+        ))}
+      </EnTetePage>
+      <Message>
+        Vous voyez le nom du patient et le motif pour organiser le rendez-vous. Le dossier médical reste réservé au médecin.
+      </Message>
+      <AgendaRestreint />
+
+      <Carte
+        titre={capitaliser(formatDateLongue(dateISO))} corps={false}
+        description={<span aria-live="polite">{chargement || erreur ? "" : `${duJour.length} rendez-vous`}</span>}
+        action={
+          <div className="vt-rangee">
+            <BoutonIcone libelle="Jour précédent" icone={ChevronLeft} onClick={() => decaler(-1)} />
+            <Bouton onClick={() => allerAu(aujourdhui)}>Aujourd’hui</Bouton>
+            <BoutonIcone libelle="Jour suivant" icone={ChevronRight} onClick={() => decaler(1)} />
+            <label className="vt-agenda-aller">
+              Aller au
+              <input type="date" className="vt-saisie" value={dateISO} onChange={(e) => e.target.value && allerAu(e.target.value)} />
+            </label>
           </div>
-          {peutCreer ? (
-            <Link href="/espace-assistant/nouveau-rdv" className="btnm" style={{ marginLeft: "auto" }}>
-              + RDV
-            </Link>
-          ) : (
-            <span
-              className="btnm"
-              style={{ marginLeft: "auto", opacity: 0.5 }}
-              title="Permission « Créer un rendez-vous pour un patient » non accordée"
-            >
-              + RDV 🔒
-            </span>
-          )}
-        </div>
-        <div className="pad" style={{ paddingTop: 8 }}>
-          <div className="asa-datenav">
-            <button type="button" className="side" onClick={() => decaler(-1)} aria-label="Jour précédent">
-              ‹
-            </button>
-            <button type="button" className="mid" onClick={() => setDateISO(versISO(new Date()))}>
-              Aujourd&apos;hui
-            </button>
-            <button type="button" className="side" onClick={() => decaler(1)} aria-label="Jour suivant">
-              ›
-            </button>
-          </div>
-          <div className="abannerm">
-            <span aria-hidden>🔒</span>
-            <div>
-              Vous confirmez, annulez ou reprogrammez les RDV. Le dossier médical reste réservé au
-              médecin.
-            </div>
-          </div>
-          {erreur && (
-            <div className="noteboxm" style={{ marginBottom: 12, background: "var(--red-soft)", borderColor: "var(--red-line)", color: "var(--red)" }}>
-              <div>{erreur}</div>
-            </div>
-          )}
-          {rdvJour.map((creneau) => {
-            const reel = true;
-            const etatAffiche = statutAffiche({
-              date: dateISO,
-              heure: creneau.heure,
-              statut: creneau.statutRdv ?? "",
-            });
-            return (
-              <div key={creneau.heure}>
-                <div className="asa-card">
-                  <div className="asa-top">
-                    <div className="asa-time">{creneau.heure}</div>
-                    <div className="asa-who">
-                      <b>{creneau.patient}</b>
-                      {creneau.motif && <span className="motif">{creneau.motif}</span>}
-                      <span className={`asa-statut ${classeStatut(etatAffiche)}`}>
-                        {libelleStatut(etatAffiche)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="asa-sep" />
-                  <div className="asa-acts">
-                    <ActionsPresence
-                      dateISO={dateISO}
-                      creneau={creneau}
-                      variante="mobile"
-                      occupe={occupe}
-                      corrige={corrige === creneau.heure}
-                      onToggleCorrige={() =>
-                        setCorrige(corrige === creneau.heure ? null : creneau.heure)
-                      }
-                      onPresent={(c) => presence(creneau.heure, (id) => qualifierRdv(id, "present", c))}
-                      onHonore={(c) => presence(creneau.heure, (id) => qualifierRdv(id, "honore", c))}
-                      onAbsent={(c) => presence(creneau.heure, (id) => marquerAbsentRdv(id, { correction: c }))}
-                    />
-                    {estConfirmable({
-                      date: dateISO,
-                      heure: creneau.heure,
-                      statut: creneau.statutRdv ?? "",
-                    }) && (
-                      <button
-                        type="button"
-                        className={`asa-btn prim${reel && permissions.confirmerAnnuler ? "" : " off"}`}
-                        disabled={!reel || occupe}
-                        onClick={() => confirmer(creneau.heure)}
-                      >
-                        ✓ Confirmer
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`asa-btn ghost${reel && permissions.reprogrammer ? "" : " off"}`}
-                      disabled={!reel}
-                      onClick={() => ouvrirReprogrammation(creneau.heure)}
-                    >
-                      Décaler
-                    </button>
-                    <button
-                      type="button"
-                      className={`asa-btn bad${reel && permissions.confirmerAnnuler ? "" : " off"}`}
-                      disabled={!reel}
-                      onClick={() => ouvrirAnnulation(creneau.heure)}
-                    >
-                      Annuler
-                    </button>
-                  </div>
-                </div>
-                {enReprogrammation === creneau.heure && (
-                  <div className="asa-reprog">
-                    <div className="lbl">Choisir un nouvel horaire (même journée) :</div>
-                    <div className="asa-slots">
-                      {creneauxLibres.map((libre) => (
-                        <button
-                          key={libre.heure}
-                          type="button"
-                          className="asa-slot"
-                          onClick={() => reprogrammer(creneau.heure, libre.heure)}
-                        >
-                          {libre.heure}
-                        </button>
-                      ))}
-                      {creneauxLibres.length === 0 && (
-                        <p className="muted" style={{ fontSize: 11.5 }}>
-                          Aucun créneau libre ce jour.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          {chargement && (
-            <>
-              <Squelette className="mt-2 h-[56px] rounded-xl" />
-              <Squelette className="mt-2 h-[56px] rounded-xl" />
-              <Squelette className="mt-2 h-[56px] rounded-xl" />
-            </>
-          )}
-          {!chargement && rdvJour.length === 0 && (
-            <p className="muted" style={{ fontSize: 13 }}>
-              Aucun rendez-vous ce jour.
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* ===== Version web (inchangée) ===== */}
-      <div className="hidden md:block">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Rendez-vous</h2>
-          <small className="text-[13px] text-muted">
-            Confirmer, annuler ou reprogrammer — sans accès au dossier médical
-          </small>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {peutCreer ? (
-            <Link
-              href="/espace-assistant/nouveau-rdv"
-              className="pointer-coarse:py-[13px] rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover"
-            >
-              + Nouveau RDV
-            </Link>
-          ) : (
-            <span
-              title="Permission « Créer un rendez-vous pour un patient » non accordée"
-              className="cursor-not-allowed rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white opacity-50"
-            >
-              + Nouveau RDV 🔒
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => decaler(-1)}
-            className="rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg"
-          >
-            ‹ Hier
-          </button>
-          <button
-            type="button"
-            onClick={() => setDateISO(versISO(new Date()))}
-            className="rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg"
-          >
-            Aujourd’hui
-          </button>
-          <button
-            type="button"
-            onClick={() => decaler(1)}
-            className="rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg"
-          >
-            Demain ›
-          </button>
-        </div>
-      </div>
-
-      <div className="mb-[18px] flex items-start gap-[9px] rounded-xl border border-teal-line bg-teal-soft px-[14px] py-3 text-[12.5px] font-semibold leading-relaxed text-blue">
-        <span aria-hidden>🔒</span>
-        <div>
-          Vous voyez le <b>nom</b>, le <b>motif</b> et le <b>contact</b> du patient pour organiser
-          le rendez-vous. L’historique médical reste réservé au médecin.
-        </div>
-      </div>
-
-      {erreur && (
-        <div className="mb-4 rounded-xl border border-red-line bg-red-soft px-[14px] py-3 text-[12.5px] font-bold text-red">
-          {erreur}
-        </div>
-      )}
-
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">
-          {capitaliser(formatDateLongue(dateISO))}
-        </h3>
-        {rdvJour.map((creneau) => {
-          const reel = true;
-          return (
-            <div key={creneau.heure} className="mb-[10px] last:mb-0">
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-[13px]">
-                <span className="flex-none rounded-[9px] bg-teal-soft px-[11px] py-[9px] text-[13px] font-extrabold text-blue">
-                  {creneau.heure}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className="block text-[13.5px]">{creneau.patient}</b>
-                  <small className="text-xs text-muted">
-                    {creneau.motif}
-
-                  </small>
-                </span>
-                <span
-                  className={`flex-none rounded-full px-2.5 py-1 text-[11.5px] font-bold ${classeStatut(
-                    statutAffiche({ date: dateISO, heure: creneau.heure, statut: creneau.statutRdv ?? "" })
-                  )}`}
+        }
+      >
+        {chargement ? (
+          [0, 1, 2].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={56} /></div>)
+        ) : erreur ? (
+          <EtatErreur titre="Les rendez-vous n’ont pas pu être chargés" reessayer={recharger} />
+        ) : duJour.length === 0 ? (
+          <EtatVide icone={Calendar} titre={`Aucun rendez-vous ${dateISO === aujourdhui ? "aujourd’hui" : "ce jour-là"}`} />
+        ) : (
+          <div className="vt-rdvs">
+            <ul>
+              {duJour.map((r) => (
+                <CarteRdv
+                  key={r.id} heure={r.heure} nom={r.beneficiaire} statut={<StatutRdv rdv={r} />} actions={actions(r)}
+                  detail={
+                    <>
+                      {r.motif || "Consultation"}
+                      {r.lieu === "domicile" && <span className="vt-avec-icone"><House taille={14} />À domicile</span>}
+                    </>
+                  }
                 >
-                  {libelleStatut(
-                    statutAffiche({ date: dateISO, heure: creneau.heure, statut: creneau.statutRdv ?? "" })
-                  )}
-                </span>
-                <span className="flex flex-wrap justify-end gap-2">
-                  {estConfirmable({
-                    date: dateISO,
-                    heure: creneau.heure,
-                    statut: creneau.statutRdv ?? "",
-                  }) && (
-                    <button
-                      type="button"
-                      disabled={!reel || occupe}
-                      title={
-                        reel
-                          ? undefined
-                          : "Rendez-vous de démonstration — réservez un vrai RDV pour tester"
-                      }
-                      onClick={() => confirmer(creneau.heure)}
-                      className={`rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg ${
-                        reel && permissions.confirmerAnnuler ? "" : "cursor-not-allowed opacity-50"
-                      }`}
-                    >
-                      ✓ Confirmer
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={!reel}
-                    title={
-                      reel
-                        ? undefined
-                        : "Rendez-vous de démonstration — réservez un vrai RDV pour tester"
-                    }
-                    onClick={() => ouvrirReprogrammation(creneau.heure)}
-                    className={`rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg ${
-                      reel && permissions.reprogrammer ? "" : "cursor-not-allowed opacity-50"
-                    }`}
-                  >
-                    Reprogrammer
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!reel}
-                    title={
-                      reel
-                        ? undefined
-                        : "Rendez-vous de démonstration — réservez un vrai RDV pour tester"
-                    }
-                    onClick={() => ouvrirAnnulation(creneau.heure)}
-                    className={`rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft ${
-                      reel && permissions.confirmerAnnuler ? "" : "cursor-not-allowed opacity-50"
-                    }`}
-                  >
-                    Annuler
-                  </button>
-                  <ActionsPresence
-                    dateISO={dateISO}
-                    creneau={creneau}
-                    variante="web"
-                    occupe={occupe}
-                    corrige={corrige === creneau.heure}
-                    onToggleCorrige={() =>
-                      setCorrige(corrige === creneau.heure ? null : creneau.heure)
-                    }
-                    onPresent={(c) => presence(creneau.heure, (id) => qualifierRdv(id, "present", c))}
-                    onHonore={(c) => presence(creneau.heure, (id) => qualifierRdv(id, "honore", c))}
-                    onAbsent={(c) => presence(creneau.heure, (id) => marquerAbsentRdv(id, { correction: c }))}
-                  />
-                </span>
-              </div>
-              {enReprogrammation === creneau.heure && (
-                <div className="mt-2 rounded-xl border border-dashed border-line bg-card p-3">
-                  <div className="mb-2 text-[12.5px] font-bold">
-                    Choisir un nouvel horaire (même journée) :
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {creneauxLibres.map((libre) => (
-                      <button
-                        key={libre.heure}
-                        type="button"
-                        onClick={() => reprogrammer(creneau.heure, libre.heure)}
-                        className="rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2 text-[12.5px] font-bold text-blue hover:border-teal"
-                      >
-                        {libre.heure}
-                      </button>
-                    ))}
-                    {creneauxLibres.length === 0 && (
-                      <p className="text-xs text-muted">Aucun créneau libre ce jour.</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {chargement && (
-          <div className="grid gap-2">
-            <Squelette className="h-[64px] rounded-xl" />
-            <Squelette className="h-[64px] rounded-xl" />
-            <Squelette className="h-[64px] rounded-xl" />
+                  {contenuPanneau(r)}
+                </CarteRdv>
+              ))}
+            </ul>
           </div>
         )}
-        {!chargement && rdvJour.length === 0 && (
-          <p className="text-[13px] text-muted">Aucun rendez-vous ce jour.</p>
-        )}
-      </div>
-      </div>
+      </Carte>
 
-      {/* Le motif d’annulation : même écran que pour le praticien. */}
-      {annulation && rdvJour.find((c) => c.heure === annulation)?.rdvId && (
-        <DialogueAnnulationRdv
-          rdvId={rdvJour.find((c) => c.heure === annulation)!.rdvId!}
-          sousTitre={`${capitaliser(formatDateLongue(dateISO))} · ${annulation}`}
-          parLePraticien={false}
-          onFermer={() => setAnnulation(null)}
-          apres={recharger}
-        />
-      )}
+      {annulation && <AnnulerRdv rdv={annulation} onFermer={() => setAnnulation(null)} apres={recharger} />}
     </AssistantShell>
-  );
-}
-
-/**
- * Les actions de présence d'un rendez-vous, partagées par les deux versions.
- * On ne propose que ce qui a un sens — « honoré » / « non honoré » sur un
- * rendez-vous passé, « présent » tant que rien n'est tranché. La correction
- * est le seul chemin des retours arrière (voir migration 0075).
- */
-function ActionsPresence({
-  dateISO,
-  creneau,
-  variante,
-  occupe,
-  corrige,
-  onToggleCorrige,
-  onPresent,
-  onHonore,
-  onAbsent,
-}: {
-  dateISO: string;
-  creneau: CreneauAgenda;
-  variante: "mobile" | "web";
-  occupe: boolean;
-  corrige: boolean;
-  onToggleCorrige: () => void;
-  onPresent: (correction?: boolean) => void;
-  onHonore: (correction?: boolean) => void;
-  onAbsent: (correction?: boolean) => void;
-}) {
-  const rdv = { date: dateISO, heure: creneau.heure, statut: creneau.statutRdv ?? "" };
-  const etat = statutAffiche(rdv);
-  const passe = rdvPasse(rdv.date, rdv.heure);
-  /*
-   * Sur mobile, chaque action reçoit une couleur sémantique (`.asa-btn`) :
-   * Présent en primaire, Honoré en vert, Non honoré en rouge, Corriger neutre.
-   * Sur le web, on garde la pastille neutre unique de la maquette d'origine.
-   */
-  const clsWeb =
-    "rounded-[9px] border-[1.5px] border-line bg-white px-3 py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg disabled:opacity-50";
-  const cl = (variant: "prim" | "ok" | "bad" | "ghost") =>
-    variante === "mobile" ? `asa-btn ${variant}` : clsWeb;
-
-  if (corrige && estCorrigeable(rdv)) {
-    return (
-      <>
-        {rdv.statut !== "present" && (
-          <button type="button" className={cl("prim")} disabled={occupe} onClick={() => onPresent(true)}>
-            → Présent
-          </button>
-        )}
-        {rdv.statut !== "honore" && passe && (
-          <button type="button" className={cl("ok")} disabled={occupe} onClick={() => onHonore(true)}>
-            → Honoré
-          </button>
-        )}
-        {rdv.statut !== "absent" && passe && (
-          <button type="button" className={cl("bad")} disabled={occupe} onClick={() => onAbsent(true)}>
-            → Non honoré
-          </button>
-        )}
-        <button type="button" className={cl("ghost")} disabled={occupe} onClick={onToggleCorrige}>
-          Annuler
-        </button>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {estMarquablePresent(rdv) && (
-        <button type="button" className={cl("prim")} disabled={occupe} onClick={() => onPresent()}>
-          Présent
-        </button>
-      )}
-      {(etat === "present" || etat === "a_qualifier") && (
-        <button type="button" className={cl("ok")} disabled={occupe} onClick={() => onHonore()}>
-          Honoré
-        </button>
-      )}
-      {etat === "a_qualifier" && (
-        <button type="button" className={cl("bad")} disabled={occupe} onClick={() => onAbsent()}>
-          Non honoré
-        </button>
-      )}
-      {estCorrigeable(rdv) && (
-        <button
-          type="button"
-          className={cl("ghost")}
-          disabled={occupe}
-          aria-expanded={corrige}
-          onClick={onToggleCorrige}
-        >
-          Corriger
-        </button>
-      )}
-    </>
   );
 }

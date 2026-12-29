@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { formatDateIntl } from "@/lib/dates";
 import FilMessages from "@/components/site/FilMessages";

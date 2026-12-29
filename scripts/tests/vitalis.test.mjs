@@ -93,12 +93,18 @@ test("les graduations d'un axe sont rondes et couvrent le maximum", () => {
   }
 });
 
-test("chaque page du menu allume son onglet, jamais « Accueil » par défaut", () => {
-  const racine = fileURLToPath(new URL("../../", import.meta.url));
-  const menu = readFileSync(racine + "components/admin/menu-admin.ts", "utf8");
-  const barre = readFileSync(racine + "components/mobile/TabBarMobile.tsx", "utf8").replace(/\r\n/g, "\n");
-  const onglets = barre.slice(barre.indexOf("\n  admin: ["), barre.indexOf("\n};", barre.indexOf("\n  admin: [")));
-  const pages = [...menu.matchAll(/href: "(\/espace-admin\/[\w-]+)"/g)].map((m) => m[1]);
-  assert.ok(pages.length >= 20, "le menu n'a pas été lu");
-  assert.deepEqual(pages.filter((p) => !onglets.includes(`"${p}"`)), []);
-});
+const RACINE = fileURLToPath(new URL("../../", import.meta.url));
+for (const [role, menu, minimum] of [
+  ["admin", "components/admin/menu-admin.ts", 20],
+  ["etablissement", "components/etablissement/menu-etablissement.ts", 6],
+  ["assistant", "components/assistant/menu-assistant.ts", 7],
+]) {
+  test(`${role} : chaque page du menu allume son onglet, jamais « Accueil » par défaut`, () => {
+    const barre = readFileSync(RACINE + "components/mobile/TabBarMobile.tsx", "utf8").replace(/\r\n/g, "\n");
+    const debut = barre.indexOf(`\n  ${role}: [\n`);
+    const onglets = barre.slice(debut, barre.indexOf("\n  ],", debut));
+    const pages = [...readFileSync(RACINE + menu, "utf8").matchAll(/href: "(\/espace-[a-z]+\/[\w-]+)"/g)].map((m) => m[1]);
+    assert.ok(debut > 0 && pages.length >= minimum, "le menu ou la barre n'a pas été lu");
+    assert.deepEqual(pages.filter((p) => !onglets.includes(`"${p}"`)), []);
+  });
+}

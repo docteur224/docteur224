@@ -462,6 +462,8 @@ export function useAgenda(
   joursRecul = 90
 ): {
   chargement: boolean;
+  /** Une des lectures a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
   creneauxJour: (dateISO: string) => CreneauAgenda[];
   rdvs: RdvAgenda[];
   recharger: () => void;
@@ -473,6 +475,7 @@ export function useAgenda(
     exceptions: Map<string, EtatCreneau>;
     rdvs: RdvAgenda[];
     absences: PeriodeAbsence[];
+    erreur: boolean;
   } | null>(null);
 
   // Ce que l'écran demande en ce moment : praticien et amplitude affichée.
@@ -507,6 +510,7 @@ export function useAgenda(
           versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) })
         ),
         absences: (a.data ?? []) as PeriodeAbsence[],
+        erreur: !!(p.error || e.error || r.error || a.error),
       });
     });
     return () => {
@@ -545,7 +549,9 @@ export function useAgenda(
       return { heure, statut: statutCreneau(plages, exceptions, dateISO, heure, absences) };
     });
 
-  return { chargement, creneauxJour, rdvs, recharger: () => setVersion((v) => v + 1) };
+  return {
+    chargement, erreur: aJour && charge.erreur, creneauxJour, rdvs, recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /* ===== Patients du jour (panneau latéral de la fiche patient) ===== */

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import { useContextePro, type PermissionsAssistante } from "@/lib/pro";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 

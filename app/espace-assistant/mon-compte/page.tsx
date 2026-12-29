@@ -1,6 +1,6 @@
 "use client";
 
-import AssistantShell from "@/components/assistant/AssistantShell";
+import AssistantShell from "@/components/assistant/AncienShell";
 import MonCompte from "@/components/compte/MonCompte";
 
 /* Mon compte — écran commun aux cinq espaces (components/compte/MonCompte). */

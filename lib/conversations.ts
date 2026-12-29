@@ -259,15 +259,16 @@ export interface ConversationMedecin {
 }
 
 export function useConversationsMedecin(revision: number) {
-  const [resultat, setResultat] = useState<{ revision: number; liste: ConversationMedecin[] } | null>(null);
+  const [resultat, setResultat] = useState<{ revision: number; liste: ConversationMedecin[]; erreur: boolean } | null>(null);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("conversations_medecin")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           revision,
+          erreur: !!error,
           liste: (
             (data ?? []) as {
               patient_id: string;
@@ -293,7 +294,7 @@ export function useConversationsMedecin(revision: number) {
       actif = false;
     };
   }, [revision]);
-  return { conversations: resultat?.liste ?? [], chargement: resultat === null };
+  return { conversations: resultat?.liste ?? [], chargement: resultat === null, erreur: resultat?.erreur ?? false };
 }
 
 /** Messages non lus d'un patient (pastille de l'onglet Relation patient). */
