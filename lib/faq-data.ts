@@ -54,7 +54,7 @@ export const GROUPES_FAQ: GroupeFaq[] = [
     questions: [
       {
         q: "Puis-je déplacer ou annuler un rendez-vous ?",
-        r: "Oui, depuis « Mes rendez-vous », tant que le créneau n’est pas passé. « Modifier » le déplace sur une autre disponibilité du même praticien, « Annuler » le libère. Prévenez le plus tôt possible : le créneau est aussitôt rendu à un autre patient.",
+        r: "Oui, depuis « Mes rendez-vous », jusqu’à une heure avant le début. « Modifier » le déplace sur une autre disponibilité du même praticien, qui confirme le nouvel horaire ; « Annuler » le libère. Prévenez le plus tôt possible : le créneau est aussitôt rendu à un autre patient.",
       },
       {
         q: "Que se passe-t-il si je ne me présente pas ?",

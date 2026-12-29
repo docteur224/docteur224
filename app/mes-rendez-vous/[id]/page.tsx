@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { AnnulerRdv, StatutRdv } from "@/components/patient/communs";
+import DeplacerRdv from "@/components/patient/DeplacerRdv";
 import MonAvis from "@/components/patient/MonAvis";
 import PatientShell from "@/components/patient/PatientShell";
 import {
@@ -65,8 +66,7 @@ function raisonFigee(statut: string): string {
 }
 
 function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boolean; recharger: () => void }) {
-  const router = useRouter();
-  const [fenetre, setFenetre] = useState<"annuler" | "delai-annuler" | "delai-modifier" | null>(null);
+  const [fenetre, setFenetre] = useState<"annuler" | "modifier" | "delai-annuler" | "delai-modifier" | null>(null);
   const modifiable = estRdvAVenir(rdv, maintenantConakry());
   // Une visite à domicile a lieu à l'adresse donnée par le patient.
   const aDomicile = rdv.lieu === "domicile";
@@ -76,9 +76,7 @@ function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boo
   /** À moins d'une heure, la base refuse : on oriente vers le cabinet. */
   const agir = (action: "annuler" | "modifier") => {
     if (!patientPeutGerer(rdv, maintenantConakry())) setFenetre(`delai-${action}`);
-    else if (action === "annuler") setFenetre("annuler");
-    // Modifier : reprendre un créneau sur la fiche du médecin.
-    else router.push(`/medecin/${rdv.medecinId}`);
+    else setFenetre(action);
   };
 
   // Sans le motif : une donnée de santé n'a pas à partir dans l'agenda du téléphone.
@@ -185,6 +183,7 @@ function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boo
       </div>
 
       {fenetre === "annuler" && <AnnulerRdv rdv={rdv} onFermer={() => setFenetre(null)} apres={recharger} />}
+      {fenetre === "modifier" && <DeplacerRdv rdv={rdv} onFermer={() => setFenetre(null)} apres={recharger} />}
       {(fenetre === "delai-annuler" || fenetre === "delai-modifier") && (
         <TropTard
           verbe={fenetre === "delai-annuler" ? "annuler" : "modifier"} telephone={rdv.telephone}
