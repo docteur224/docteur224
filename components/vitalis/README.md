@@ -1,6 +1,6 @@
 # VITALIS, l'identité des espaces connectés
 
-Espaces convertis : console d'administration (28/12/2026), établissement (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
+Espaces convertis : console d'administration (28/12/2026), établissement (29/12/2026), assistant (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
 
 ## Fichiers
 
@@ -14,10 +14,11 @@ Espaces convertis : console d'administration (28/12/2026), établissement (29/12
 | `fenetres.tsx` | `Fenetre` (modale, large, tiroir, plein écran), `BoutonFermer`, `CroixFermer`, `Confirmation` |
 | `flottants.tsx` | `Menu`, `Popover`, `Infobulles` |
 | `notifications.tsx` | `notifier("…")`, `notifier("…", "erreur")` |
+| `etapes.tsx` | Prise de rendez-vous en étapes, commune à la console et à l'assistant : `Etape`, `Recap`, `CreationFiche`, `allerA` |
 | `graphes.tsx` | `GrapheBarres` (classement), `GrapheLigne` (évolution), `GrapheEmpile`, chacun avec son équivalent en tableau |
 | `icones.tsx` | Tracés Lucide 1.96.0, licence ISC |
 
-Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `EtablissementShell`), et la liste des pages dans son menu (`menu-admin.ts`, `menu-etablissement.ts`).
+Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `EtablissementShell`, `AssistantShell`), et la liste des pages dans son menu (`menu-admin.ts`, `menu-etablissement.ts`, `menu-assistant.ts`).
 
 ## Écrans communs aux espaces convertis
 
@@ -28,6 +29,8 @@ Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `Et
 | `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
 
 Les anciens restent tant qu'un espace non converti les emploie.
+
+L'espace assistant a ses propres versions VITALIS, dans `components/assistant`, de composants que le médecin emploie encore sous leur ancienne forme : `Conges`, `FilPatient`, `SuiviAbsence`, `AnnulerRdv`. Les hooks de `lib/` restent communs. À la conversion du médecin, partir de ces versions plutôt que d'en écrire d'autres.
 
 ## Tokens
 
@@ -46,6 +49,7 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - `Segments` restreint une liste ; `Onglets` change de contenu.
 - Une donnée absente se dit (`valeur={null}` affiche « — » avec sa raison) ; un zéro est un vrai zéro. Les hooks de `lib/admin.ts` et `lib/etablissement.ts` rendent `erreur` pour les distinguer.
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
+- Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/assistant/communs.tsx`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
 
 ```tsx

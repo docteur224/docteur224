@@ -765,8 +765,17 @@ const gradientPour = (id: string) => {
   return GRADIENTS[Math.abs(h) % GRADIENTS.length];
 };
 
-export function usePatientsCabinet(medecinId: string | undefined): { patients: PatientCabinet[]; recharger: () => void } {
-  const [patients, setPatients] = useState<PatientCabinet[]>([]);
+/* Référence stable, tant que la liste n'est pas arrivée. */
+const AUCUN_PATIENT: PatientCabinet[] = [];
+
+export function usePatientsCabinet(medecinId: string | undefined): {
+  patients: PatientCabinet[];
+  chargement: boolean;
+  /** Une des lectures a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
+  recharger: () => void;
+} {
+  const [charge, setCharge] = useState<{ patients: PatientCabinet[]; erreur: boolean } | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -774,7 +783,7 @@ export function usePatientsCabinet(medecinId: string | undefined): { patients: P
     let actif = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const [{ data: rdvs }, { data: sansCompte }] = await Promise.all([
+      const [{ data: rdvs, error: erreurRdvs }, { data: sansCompte, error: erreurFiches }] = await Promise.all([
         supabase
           .from("rendez_vous")
           .select(`date, patient_id, proche_id, patient_sans_compte_id,
@@ -815,14 +824,17 @@ export function usePatientsCabinet(medecinId: string | undefined): { patients: P
           gradient: gradientPour(s.id),
         });
       }
-      setPatients([...vus.values()]);
+      setCharge({ patients: [...vus.values()], erreur: !!(erreurRdvs || erreurFiches) });
     })();
     return () => {
       actif = false;
     };
   }, [medecinId, version]);
 
-  return { patients, recharger: () => setVersion((v) => v + 1) };
+  return {
+    patients: charge?.patients ?? AUCUN_PATIENT, chargement: charge === null, erreur: !!charge?.erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /* ===== Recherche paginée des patients (RPC patients_du_medecin) ===== */
@@ -868,13 +880,14 @@ export const PAR_PAGE = 20;
 export function useRecherchePatients(
   recherche: string,
   page: number
-): { patients: PatientListe[]; total: number; chargement: boolean; recharger: () => void } {
+): { patients: PatientListe[]; total: number; chargement: boolean; erreur: boolean; recharger: () => void } {
   // La clé de requête vit dans l'état : `chargement` s'en déduit, sans
   // setState en tête d'effet (interdit par le linter React).
   const [resultat, setResultat] = useState<{
     cle: string;
     patients: PatientListe[];
     total: number;
+    erreur: boolean;
   } | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${recherche}#${page}#${version}`;
@@ -887,11 +900,12 @@ export function useRecherchePatients(
         p_limite: PAR_PAGE,
         p_decalage: page * PAR_PAGE,
       })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         const lignes = (data ?? []) as LignePatientRpc[];
         setResultat({
           cle,
+          erreur: !!error,
           total: lignes[0]?.total ?? 0,
           patients: lignes.map((l) => ({
             cle: l.cle,
@@ -917,6 +931,7 @@ export function useRecherchePatients(
     patients: aJour ? resultat.patients : [],
     total: aJour ? resultat.total : 0,
     chargement: !aJour,
+    erreur: aJour && resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }

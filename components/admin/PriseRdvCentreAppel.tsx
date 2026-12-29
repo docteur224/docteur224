@@ -5,7 +5,7 @@ import {
   Attente, Avatar, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, Statut,
 } from "@/components/vitalis/base";
 import { Champ, Choix, Liste, Valeur, ZoneTexte } from "@/components/vitalis/champs";
-import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { CreationFiche, Etape, Recap, allerA, type NouvelleFiche } from "@/components/vitalis/etapes";
 import {
   Check, Clock, House, ListChecks, Phone, Plus, Search, Stethoscope,
 } from "@/components/vitalis/icones";
@@ -21,7 +21,7 @@ import {
   useAnnuaireMedecins, useCommunesDeLaVille, useMedecinsFiltres, useProchainesDispos, useRdvRecents,
   useRecherchePatients, type DispoMedecin, type EnvoiConfirmation, type FichePatient,
 } from "@/lib/rdv-centre-appel";
-import { chiffresTelephone, formaterTelephoneGN, telephoneGuineenValide, versTelephoneInternational } from "@/lib/telephone";
+import { formaterTelephoneGN, versTelephoneInternational } from "@/lib/telephone";
 
 /*
  * Prise de rendez-vous au téléphone, au nom d'un patient qui appelle.
@@ -41,19 +41,10 @@ import { chiffresTelephone, formaterTelephoneGN, telephoneGuineenValide, versTel
  * Au clavier, chaque choix mène au titre de l'étape suivante (`allerA`).
  */
 
-interface NouvelleFiche {
-  nom: string;
-  prenom: string;
-  telephone: string;
-}
-
 /** « mardi 18 août à 09:30 » : la forme lue au téléphone. */
 const quandLisible = (dateISO: string, heure: string) => `${formatDateLongue(dateISO)} à ${heure}`;
 const nomMedecin = (m: MedecinAvecPlages) => `${m.civilite} ${m.prenom} ${m.nom}`;
 const pluriel = (n: number) => (n > 1 ? "s" : "");
-
-/** Après le rendu : le bouton cliqué a souvent disparu avec son étape. */
-const allerA = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
 
 export default function PriseRdvCentreAppel() {
   /* ----- 1. L'appelant ----- */
@@ -454,6 +445,7 @@ export default function PriseRdvCentreAppel() {
 
       {creationOuverte && (
         <CreationFiche
+          aideTelephone="C’est sur ce numéro que part la confirmation par SMS."
           depart={nouveau ?? { nom: "", prenom: "", telephone: "" }}
           onValider={(fiche) => {
             setNouveau(fiche);
@@ -517,93 +509,7 @@ function RendezVousEnregistre({ rdv, onNouvelAppel }: { rdv: RendezVousPose; onN
   );
 }
 
-/* ===== Nouvelle fiche ===== */
-
-/** La fiche n'est créée en base qu'avec le rendez-vous, en une seule écriture. */
-function CreationFiche({ depart, onValider, onFermer }: {
-  depart: NouvelleFiche;
-  onValider: (fiche: NouvelleFiche) => void;
-  onFermer: () => void;
-}) {
-  const [fiche, setFiche] = useState(depart);
-  const [tente, setTente] = useState(false);
-  const poser = (champ: keyof NouvelleFiche) => (valeur: string) => setFiche({ ...fiche, [champ]: valeur });
-  const erreurNom = (v: string) => (v.trim() ? null : "Indiquez le nom. Exemple : Camara.");
-  const erreurPrenom = (v: string) => (v.trim() ? null : "Indiquez le prénom. Exemple : Mariama.");
-  const erreurTelephone = (v: string) =>
-    telephoneGuineenValide(chiffresTelephone(v))
-      ? null
-      : "Le numéro doit comporter 9 chiffres et commencer par 6. Exemple : 622 00 00 00.";
-  const valide = !erreurNom(fiche.nom) && !erreurPrenom(fiche.prenom) && !erreurTelephone(fiche.telephone);
-
-  return (
-    <Fenetre
-      titre="Créer une fiche patient" onFermer={onFermer}
-      modifiee={fiche.nom !== depart.nom || fiche.prenom !== depart.prenom || fiche.telephone !== depart.telephone}
-      onEnvoyer={() => {
-        if (valide) onValider({ nom: fiche.nom.trim(), prenom: fiche.prenom.trim(), telephone: fiche.telephone });
-        else setTente(true);
-      }}
-      pied={
-        <>
-          <BoutonFermer />
-          <Bouton niveau="principal" type="submit">Utiliser cette fiche</Bouton>
-        </>
-      }
-    >
-      <div className="vt-pile">
-        <Message>
-          Le patient n’a pas besoin de compte : une fiche minimale suffit, il pourra la réclamer plus tard.
-        </Message>
-        <Champ
-          libelle="Nom" required autoComplete="off" value={fiche.nom} valider={erreurNom}
-          erreur={tente ? erreurNom(fiche.nom) : null} onChange={(e) => poser("nom")(e.target.value)}
-        />
-        <Champ
-          libelle="Prénom" required autoComplete="off" value={fiche.prenom} valider={erreurPrenom}
-          erreur={tente ? erreurPrenom(fiche.prenom) : null} onChange={(e) => poser("prenom")(e.target.value)}
-        />
-        <Champ
-          libelle="Téléphone" required prefixe="+224" inputMode="numeric" autoComplete="off" placeholder="6XX XX XX XX"
-          aide="C’est sur ce numéro que part la confirmation par SMS."
-          value={formaterTelephoneGN(fiche.telephone)} valider={erreurTelephone}
-          erreur={tente ? erreurTelephone(fiche.telephone) : null}
-          onChange={(e) => poser("telephone")(chiffresTelephone(e.target.value))}
-        />
-      </div>
-    </Fenetre>
-  );
-}
-
 /* ===== Éléments ===== */
-
-function Etape({ numero, titre, faite, children }: { numero: number; titre: string; faite: boolean; children: ReactNode }) {
-  return (
-    <section className="vt-carte" aria-labelledby={`etape-${numero}`}>
-      <div className="vt-etape-tete">
-        <span className={`vt-etape-numero${faite ? " vt-faite" : ""}`} aria-hidden="true">
-          {faite ? <Check taille={16} trait={2} /> : numero}
-        </span>
-        <h2 id={`etape-${numero}`} tabIndex={-1}>
-          <span className="vt-cache">Étape {numero}{faite ? ", remplie" : ""} : </span>{titre}
-        </h2>
-      </div>
-      <div className="vt-lignes">{children}</div>
-    </section>
-  );
-}
-
-function Recap({ libelle, valeur, detail }: { libelle: string; valeur: string | null; detail?: string | null }) {
-  return (
-    <div>
-      <dt>{libelle}</dt>
-      <dd>
-        {valeur ? <b className="vt-fort">{valeur}</b> : "—"}
-        {valeur && detail && <span className="vt-meta vt-bloc">{detail}</span>}
-      </dd>
-    </div>
-  );
-}
 
 /** Détail sous le nom d'une fiche patient : âge, ville, titulaire… */
 function detailFiche(f: FichePatient): string {

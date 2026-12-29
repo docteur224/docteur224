@@ -41,7 +41,7 @@ class CDP {
 const ROLES = [
   { nom: "Patient", email: "patient1@test.docteur224.com", porte: "/connexion", espace: "/", page: "/patient/messages", selecteur: "h2" },
   { nom: "Médecin", email: "medecin1@test.docteur224.com", porte: "/connexion", espace: "/espace-medecin", page: "/espace-medecin/messages", selecteur: "h2" },
-  { nom: "Assistant", email: "assistant1@test.docteur224.com", porte: "/connexion", espace: "/espace-assistant", page: "/espace-assistant/messages", selecteur: "h2" },
+  { nom: "Assistant", email: "assistant1@test.docteur224.com", porte: "/connexion", espace: "/espace-assistant", page: "/espace-assistant/messages", selecteur: "h1" },
 ];
 
 const chrome = spawn(CHROME, [
@@ -103,7 +103,7 @@ try {
       check(`[${role.nom}] onglet Messages dans la tabbar`, tabbar.includes("Message"), tabbar);
     } else {
       // Assistant : pas la permission → message d'erreur
-      const refus = await ev(`!!document.querySelector("[class*='text-red']")`);
+      const refus = await ev(`/Permission non accordée/.test(document.body.innerText)`);
       check(`[${role.nom}] accès refusé sans permission`, refus);
     }
 

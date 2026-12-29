@@ -1,7 +1,6 @@
 /*
- * Vérification du pliage / dépliage de la barre latérale (CDP), sur les cinq
- * espaces connectés : patient, médecin, assistant, établissement,
- * administrateur. On rejoue, pour chacun, à 1280 px (ordinateur) :
+ * Vérification du pliage / dépliage de la barre latérale (CDP), sur les
+ * espaces encore à l'ancienne ossature. On rejoue, pour chacun, à 1280 px (ordinateur) :
  *
  *   1. état par défaut = déplié : attribut html[data-sidebar]=deplie, barre
  *      large (~236 px), libellés affichés en ligne à droite des icônes ;
@@ -149,8 +148,7 @@ async function connecter(cdp, esp) {
 const ESPACES = [
   { nom: "patient", email: "patient1@test.docteur224.com", mdp: "test1234", accueil: "/patient" },
   { nom: "médecin", email: "medecin1@test.docteur224.com", mdp: "test1234", accueil: "/espace-medecin" },
-  { nom: "assistant", email: "assistant1@test.docteur224.com", mdp: "test1234", accueil: "/espace-assistant" },
-  // Établissement : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
+  // Assistant(e) et établissement : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
   { nom: "admin", email: EMAIL_PRINCIPAL, mdp: MDP_PRINCIPAL, accueil: "/espace-admin",
     loginUrl: "/espace-admin/connexion", bouton: "/Accéder à la console/" },
 ];

@@ -123,9 +123,11 @@ export function periodeLisible(a: Absence): string {
 export function useAbsences(medecinId: string | undefined): {
   absences: Absence[];
   chargement: boolean;
+  /** La lecture a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
   recharger: () => void;
 } {
-  const [etat, setEtat] = useState<{ cle: string; absences: Absence[] }>({ cle: "", absences: [] });
+  const [etat, setEtat] = useState<{ cle: string; absences: Absence[]; erreur: boolean }>({ cle: "", absences: [], erreur: false });
   const [version, setVersion] = useState(0);
   const cle = medecinId ? `${medecinId}:${version}` : "";
 
@@ -133,7 +135,7 @@ export function useAbsences(medecinId: string | undefined): {
     if (!medecinId) return;
     let actif = true;
     (async () => {
-      const { data } = await creerClientNavigateur()
+      const { data, error } = await creerClientNavigateur()
         .from("absences")
         .select("id, motif, date_debut, date_fin, jour_semaine, heure_debut, heure_fin")
         // Les congés à venir d'abord, les récurrents ensuite : c'est l'ordre
@@ -142,7 +144,7 @@ export function useAbsences(medecinId: string | undefined): {
         .order("date_debut", { ascending: true, nullsFirst: false })
         .order("jour_semaine", { ascending: true, nullsFirst: false });
       if (!actif) return;
-      setEtat({ cle, absences: ((data ?? []) as Ligne[]).map(versAbsence) });
+      setEtat({ cle, absences: ((data ?? []) as Ligne[]).map(versAbsence), erreur: !!error });
     })();
     return () => {
       actif = false;
@@ -153,6 +155,7 @@ export function useAbsences(medecinId: string | undefined): {
   return {
     absences: etat.cle === cle ? etat.absences : [],
     chargement: !!medecinId && etat.cle !== cle,
+    erreur: etat.cle === cle && etat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }

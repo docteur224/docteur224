@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { lisible, useVerrou } from "@/components/assistant/communs";
 import { Bouton, Message } from "@/components/vitalis/base";
 import { Champ, Choix } from "@/components/vitalis/champs";
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
@@ -22,6 +23,7 @@ export default function AnnulerRdv({ rdv, refus, onFermer, apres }: {
   /** Rechargement de la liste, une fois l'annulation faite. */
   apres: () => void;
 }) {
+  const verrou = useVerrou();
   const [motif, setMotif] = useState("");
   const [autre, setAutre] = useState("");
   const [enCours, setEnCours] = useState(false);
@@ -29,12 +31,12 @@ export default function AnnulerRdv({ rdv, refus, onFermer, apres }: {
   const retenu = motif === "autre" ? autre.trim() : motif;
 
   async function annuler() {
-    if (!retenu || enCours) return;
+    if (!retenu) return;
     setEnCours(true);
     setErreur("");
-    const res = await annulerRdvMedecin(rdv.id, retenu);
+    const res = await annulerRdvMedecin(rdv.id, retenu).catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
-    if (res.erreur) return setErreur(res.erreur);
+    if (res.erreur) return setErreur(lisible(res.erreur));
     notifier(refus ? "Demande refusée." : "Rendez-vous annulé.");
     apres();
     onFermer();
@@ -44,7 +46,7 @@ export default function AnnulerRdv({ rdv, refus, onFermer, apres }: {
     <Fenetre
       titre={refus ? `Refuser la demande de ${rdv.beneficiaire} ?` : `Annuler le rendez-vous de ${rdv.beneficiaire} ?`}
       sousTitre={capitaliser(`${formatDateLongue(rdv.date)} à ${rdv.heure}`)}
-      onFermer={onFermer} bloquee={enCours} onEnvoyer={annuler}
+      onFermer={onFermer} bloquee={enCours} onEnvoyer={() => verrou(annuler)}
       pied={
         <>
           <BoutonFermer disabled={enCours}>Revenir</BoutonFermer>

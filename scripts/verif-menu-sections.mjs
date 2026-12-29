@@ -4,7 +4,6 @@
  *   - médecin /espace-medecin : cinq en-têtes dans l'ordre, liens rangés,
  *     « Messages » avant « Correspondance » ;
  *   - mode replié : le titre de section cède la place à un filet (texte masqué) ;
- *   - assistant /espace-assistant : trois en-têtes, huit liens ;
  *   - assistant sur /espace-medecin : le groupe « Facturation » (et l'équipe)
  *     disparaît, titre compris.
  *
@@ -194,23 +193,10 @@ async function main() {
     // On déplie pour ne pas laisser l'état global sur « plié ».
     await m.cliquer(`${ASIDE}.querySelector('button[aria-label="Déplier le menu"]')`);
 
-    /* ---------- Assistant : /espace-assistant ---------- */
+    /* ---------- Assistant sur /espace-medecin : Facturation s'efface ----------
+       (/espace-assistant a l'ossature VITALIS : voir components/vitalis/README.md) */
     const assistant = await connecter(cdp, "assistant1@test.docteur224.com");
     check("assistant connecté", assistant.ok);
-    const a = await ongletDans(cdp, assistant.ctx);
-    await a.taille(1280, 900);
-    await a.goto(`${APP}/espace-assistant`);
-    await a.waitFor(`${ASIDE}?.querySelector('nav [role="presentation"]')`, 25000);
-    const menuAsst = await a.eval(LIRE_MENU);
-    const sectionsAsst = menuAsst.filter((x) => x.type === "section").map((x) => x.texte);
-    check("assistant : 3 sections dans l'ordre",
-      JSON.stringify(sectionsAsst) === JSON.stringify(["Au quotidien", "Échanges", "Compte"]),
-      JSON.stringify(sectionsAsst));
-    const liensAsst = menuAsst.filter((x) => x.type === "lien").map((x) => x.texte);
-    check("assistant : 8 liens", liensAsst.length === 8, JSON.stringify(liensAsst));
-    await a.shot("1280-assistant-sections");
-
-    /* ---------- Assistant sur /espace-medecin : Facturation s'efface ---------- */
     const am = await ongletDans(cdp, assistant.ctx);
     await am.taille(1280, 900);
     await am.goto(`${APP}/espace-medecin`);
