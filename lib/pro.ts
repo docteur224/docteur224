@@ -984,7 +984,11 @@ export interface DossierPatient {
   lien: string;
   gradient: string;
   rdvs: RdvDossier[];
-  infos: InfosMedicales;
+  /**
+   * `null` = la lecture a ÉCHOUÉ, on ne sait rien du patient. À ne jamais
+   * confondre avec INFOS_MEDICALES_VIDES, qui veut dire « rien de renseigné ».
+   */
+  infos: InfosMedicales | null;
 }
 
 /** Découpe une clé « c-<uuid> » en son type et son identifiant. */
@@ -999,6 +1003,25 @@ export function lirePatientCle(cle: string): {
   };
 }
 
+/** Le bloc médical d'un bénéficiaire ; `null` si la lecture a échoué. */
+async function lireInfosMedicales(cle: string): Promise<InfosMedicales | null> {
+  const { type, id } = lirePatientCle(cle);
+  const { data, error } = await creerClientNavigateur()
+    .from("infos_medicales")
+    .select("groupe_sanguin, allergies, antecedents, traitements, maj_le")
+    .eq(colonneBeneficiaire(type), id)
+    .maybeSingle();
+  if (error) return null;
+  if (!data) return INFOS_MEDICALES_VIDES;
+  return {
+    groupeSanguin: data.groupe_sanguin,
+    allergies: data.allergies ?? [],
+    antecedents: data.antecedents ?? "",
+    traitements: data.traitements ?? "",
+    majLe: data.maj_le,
+  };
+}
+
 export function useDossierPatient(
   cle: string,
   medecinId: string | undefined
@@ -1009,6 +1032,8 @@ export function useDossierPatient(
   /** Les rendez-vous arrivent après, sans retenir le reste de la fiche. */
   chargementRdvs: boolean;
   recharger: () => void;
+  /** Relit le seul bloc médical : une ordonnance en cours de saisie reste ouverte. */
+  relireInfos: () => Promise<void>;
 } {
   const [resultat, setResultat] = useState<{ cle: string; dossier: DossierPatient | null } | null>(
     null
@@ -1081,12 +1106,7 @@ export function useDossierPatient(
         }
       }
 
-      const colonne = colonneBeneficiaire(type);
-      const { data: infos } = await supabase
-        .from("infos_medicales")
-        .select("groupe_sanguin, allergies, antecedents, traitements, maj_le")
-        .eq(colonne, id)
-        .maybeSingle();
+      const infos = await lireInfosMedicales(cle);
 
       if (!actif) return;
       setResultat({
@@ -1095,15 +1115,7 @@ export function useDossierPatient(
           ? {
               ...base,
               rdvs: [],
-              infos: infos
-                ? {
-                    groupeSanguin: infos.groupe_sanguin,
-                    allergies: infos.allergies ?? [],
-                    antecedents: infos.antecedents ?? "",
-                    traitements: infos.traitements ?? "",
-                    majLe: infos.maj_le,
-                  }
-                : INFOS_MEDICALES_VIDES,
+              infos,
             }
           : null,
       });
@@ -1148,6 +1160,13 @@ export function useDossierPatient(
     };
   }, [cle, cleRdv, medecinId]);
 
+  async function relireInfos() {
+    const infos = await lireInfosMedicales(cle);
+    setResultat((r) =>
+      r?.cle === cleRequete && r.dossier ? { ...r, dossier: { ...r.dossier, infos } } : r
+    );
+  }
+
   const aJour = resultat?.cle === cleRequete;
   const rdvsAJour = rdvs?.cle === cleRdv;
   return {
@@ -1157,6 +1176,7 @@ export function useDossierPatient(
     chargement: !aJour,
     chargementRdvs: !rdvsAJour,
     recharger: () => setVersion((v) => v + 1),
+    relireInfos,
   };
 }
 

@@ -25,6 +25,7 @@ export default function CarteIdentite({
   signal,
   onEnregistre,
   onErreur,
+  onRelire,
 }: {
   dossier: DossierPatient | null;
   chargement: boolean;
@@ -34,6 +35,8 @@ export default function CarteIdentite({
   signal?: SignalAbsence;
   onEnregistre: (message: string) => void;
   onErreur: (message: string) => void;
+  /** Relit le bloc médical quand sa lecture a échoué. */
+  onRelire: () => Promise<void>;
 }) {
   if (chargement || !dossier) return <Squelettes n={3} />;
 
@@ -90,6 +93,7 @@ export default function CarteIdentite({
         modifiable={modifiable}
         onEnregistre={onEnregistre}
         onErreur={onErreur}
+        onRelire={onRelire}
       />
     </>
   );

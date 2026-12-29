@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AllergiesNonLues from "@/components/medecin/AllergiesNonLues";
 import Dialogue from "@/components/site/Dialogue";
 import Icone from "@/components/site/Icone";
 import {
@@ -31,15 +32,31 @@ export default function InfosMedicales({
   modifiable,
   onEnregistre,
   onErreur,
+  onRelire,
 }: {
-  infos: Infos;
+  /** `null` = lecture échouée : on le dit, et « Modifier » disparaît. */
+  infos: Infos | null;
   /** « c-<uuid> », « p-<uuid> » ou « s-<uuid> ». */
   cle: string;
   modifiable: boolean;
   onEnregistre: (message: string) => void;
   onErreur: (message: string) => void;
+  onRelire: () => Promise<void>;
 }) {
   const [ouvert, setOuvert] = useState(false);
+
+  /* Rien n'est modifiable tant que rien n'est lu : l'enregistrement remplace
+     les quatre rubriques, un formulaire ouvert à vide les effacerait. */
+  if (!infos) {
+    return (
+      <div className="mt-4 border-t border-line pt-4">
+        <AllergiesNonLues
+          suite="Groupe sanguin, antécédents et traitements non plus."
+          onRelire={onRelire}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mt-4 flex flex-col gap-2.5 border-t border-line pt-4 text-[13px]">
