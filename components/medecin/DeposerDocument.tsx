@@ -75,6 +75,7 @@ export default function DeposerDocument({
   cle,
   nomPatient,
   patient,
+  onRelireAllergies,
   medecin,
   document: aModifier,
   declencheur,
@@ -84,8 +85,12 @@ export default function DeposerDocument({
   /** « c-<uuid> » ou « p-<uuid> », tel que fourni par la liste des patients. */
   cle: string;
   nomPatient: string;
-  /** Ce que l'ordonnance et les certificats ont besoin de savoir du patient. */
-  patient?: { allergies: string[]; naissance: string | null; genre: string | null };
+  /**
+   * Ce que l'ordonnance et les certificats ont besoin de savoir du patient.
+   * Absent tant que le dossier se lit ; `allergies` à `null` si sa lecture a échoué.
+   */
+  patient?: { allergies: string[] | null; naissance: string | null; genre: string | null };
+  onRelireAllergies: () => Promise<void>;
   /** Le praticien, pour pré-remplir les certificats. */
   medecin?: { nom: string; specialite: string } | null;
   /** Fourni = correction d'un document existant plutôt que nouveau dépôt. */
@@ -114,7 +119,7 @@ export default function DeposerDocument({
 
   const [prefixe, id] = [cle.slice(0, 1), cle.slice(2)];
   const destinataire = prefixe === "c" ? { patientId: id } : { procheId: id };
-  const allergies = patient?.allergies ?? [];
+  const allergies = patient?.allergies;
 
   /* L'éditeur structuré du type choisi — sauf pour corriger une ordonnance
      d'avant, tapée en texte libre : elle se corrige comme elle a été écrite. */
@@ -140,10 +145,13 @@ export default function DeposerDocument({
       : null;
   // L'alerte allergie ne vaut que pour les médicaments : on ne compare pas
   // une allergie déclarée à une analyse de sang.
-  const nbAlertes = structure === "medicament" ? compterAlertes(lignes, allergies) : 0;
+  const nbAlertes = structure === "medicament" ? compterAlertes(lignes, allergies ?? []) : 0;
+  // Sans les allergies, l'alerte ne peut pas se déclencher : on n'émet pas.
+  const allergiesInconnues = structure === "medicament" && !allergies;
   const valide =
     titre.trim() !== "" &&
     (mode === "generer" ? (structuree ? probleme === null : contenu.trim() !== "") : true) &&
+    !allergiesInconnues &&
     (nbAlertes === 0 || confirmationAllergie);
 
   const baseModele: BaseModele = {
@@ -340,7 +348,9 @@ export default function DeposerDocument({
       ? "Allergie déclarée : confirmez la prescription pour l’émettre."
       : structuree && probleme && saisieCommencee
         ? probleme
-        : null;
+        : allergiesInconnues && saisieCommencee
+          ? "Les allergies du patient ne sont pas lues : l’ordonnance ne peut pas être émise."
+          : null;
 
   return (
     <>
@@ -486,6 +496,7 @@ export default function DeposerDocument({
                     remarques={remarques}
                     onRemarques={setRemarques}
                     allergies={allergies}
+                    onRelireAllergies={onRelireAllergies}
                     confirmationAllergie={confirmationAllergie}
                     onConfirmationAllergie={setConfirmationAllergie}
                   />

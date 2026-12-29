@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AllergiesNonLues from "@/components/medecin/AllergiesNonLues";
 import Dialogue from "@/components/site/Dialogue";
 import Icone from "@/components/site/Icone";
 import { formatDateCourte } from "@/lib/dates";
@@ -61,9 +62,11 @@ export default function ApercuDocument({
   destinataire,
   onFermer,
   onErreur,
+  onRelireAllergies,
 }: {
   document: DocumentPatient;
-  patient: { nom: string; age: number | null; ville: string; allergies: string[] };
+  patient: { nom: string; age: number | null; ville: string; /** `null` = non lues. */ allergies: string[] | null };
+  onRelireAllergies: () => Promise<void>;
   /** Versions précédentes de la même pièce, de la plus récente à la plus ancienne. */
   versions: DocumentPatient[];
   /** Pour régénérer le PDF d'une pièce rédigée en clair, sans fichier joint. */
@@ -221,6 +224,12 @@ export default function ApercuDocument({
 
         {/* Toujours affiché, même vide : « aucune allergie connue » est une
             information, et son absence se lirait comme un oubli. */}
+        {patient.allergies === null ? (
+          <AllergiesNonLues
+            suite="Vérifiez-les avant de vous fier à ce document."
+            onRelire={onRelireAllergies}
+          />
+        ) : (
         <p
           className={`flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-[12.5px] font-bold ${
             patient.allergies.length
@@ -235,6 +244,7 @@ export default function ApercuDocument({
               : "Aucune allergie renseignée au dossier."}
           </span>
         </p>
+        )}
 
         {/* Ce qui porte sur l'ordonnance entière et s'imprime EN TÊTE du PDF.
             Sans ce bloc, le médecin relirait la liste des analyses sans

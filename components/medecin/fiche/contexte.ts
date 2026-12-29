@@ -19,6 +19,8 @@ export interface ContexteFiche {
    */
   pour: { patientId?: string; procheId?: string } | undefined;
   dossier: DossierPatient | null;
+  /** Relit allergies et antécédents après un échec, sans fermer ce qui est ouvert. */
+  relireInfos: () => Promise<void>;
   nomComplet: string;
   medecinId: string | null;
   /** Le praticien connecté, pour pré-remplir certificats et arrêts de travail. */

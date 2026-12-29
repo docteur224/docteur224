@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import AllergiesNonLues from "@/components/medecin/AllergiesNonLues";
 import Icone from "@/components/site/Icone";
 import { allergiesConcernees } from "@/lib/allergies";
 import { enregistrerModele, supprimerModele, useModelesOrdonnance } from "@/lib/modeles-ordonnance";
@@ -39,7 +40,8 @@ export default function EditeurPrescription({
   onLignes,
   remarques,
   onRemarques,
-  allergies,
+  allergies: lues,
+  onRelireAllergies,
   confirmationAllergie,
   onConfirmationAllergie,
 }: {
@@ -47,8 +49,9 @@ export default function EditeurPrescription({
   onLignes: (lignes: LignePrescription[]) => void;
   remarques: string;
   onRemarques: (texte: string) => void;
-  /** Allergies déclarées du patient (infos médicales). */
-  allergies: string[];
+  /** Allergies déclarées du patient ; `undefined` = lecture en cours, `null` = échouée. */
+  allergies: string[] | null | undefined;
+  onRelireAllergies: () => Promise<void>;
   confirmationAllergie: boolean;
   onConfirmationAllergie: (ok: boolean) => void;
 }) {
@@ -58,6 +61,7 @@ export default function EditeurPrescription({
   const [nomModele, setNomModele] = useState<string | null>(null);
   const [infoModele, setInfoModele] = useState<{ texte: string; erreur?: boolean } | null>(null);
 
+  const allergies = lues ?? [];
   const alertes = lignes.map((l) => (ligneRemplie(l) ? allergiesConcernees(l, allergies) : []));
   const nbAlertes = alertes.filter((a) => a.length).length;
 
@@ -84,13 +88,21 @@ export default function EditeurPrescription({
   return (
     <div className="grid gap-3">
       {/* ---- Allergies déclarées : toujours sous les yeux ---- */}
+      {lues === null ? (
+        <AllergiesNonLues
+          suite="L’ordonnance ne peut pas être émise sans elles."
+          onRelire={onRelireAllergies}
+        />
+      ) : (
       <p
         className={`flex flex-wrap items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] ${
           allergies.length ? "bg-amber-soft text-ink" : "bg-bg text-muted"
         }`}
       >
         <Icone nom="alerte" taille={13} className={allergies.length ? "text-amber" : ""} />
-        {allergies.length ? (
+        {lues === undefined ? (
+          "Lecture des allergies du dossier…"
+        ) : allergies.length ? (
           <>
             <b>Allergies déclarées :</b> {allergies.join(", ")}
           </>
@@ -98,6 +110,7 @@ export default function EditeurPrescription({
           "Aucune allergie renseignée dans le dossier."
         )}
       </p>
+      )}
 
       {/* ---- Modèles ---- */}
       <div className="flex flex-wrap items-center gap-2">

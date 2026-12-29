@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import MedecinShell from "@/components/medecin/MedecinShell";
+import { seDeconnecter } from "@/lib/auth";
 import { useContextePro } from "@/lib/pro";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import InvitationsEtablissement from "@/components/medecin/InvitationsEtablissement";
@@ -48,7 +50,6 @@ const ENTREES: EntreeCompte[] = [
     titre: "Mon compte",
     sous: "Mot de passe, abonnement, suspension",
   },
-  { href: "/", icone: "↩️", titre: "Déconnexion", sous: "" },
 ];
 
 /*
@@ -82,6 +83,7 @@ const SECTIONS_PROFIL: { titre: string; entrees: EntreeCompte[] }[] = [
 ];
 
 export default function CompteMedecin() {
+  const router = useRouter();
   const { medecin } = useContextePro();
   const medecinConnecte = medecin ?? { gradient: "var(--avatar-bleu)", initiales: "…", civilite: "Dr", prenom: "", nom: "", note: 0, specialite: "" };
   return (
@@ -140,7 +142,7 @@ export default function CompteMedecin() {
             <Link
               key={e.titre}
               href={e.href}
-              className="flex items-center gap-3 border-b border-line px-4 py-[14px] last:border-b-0 hover:bg-bg"
+              className="flex items-center gap-3 border-b border-line px-4 py-[14px] hover:bg-bg"
             >
               <span
                 className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[10px] bg-teal-soft text-[15px]"
@@ -157,6 +159,23 @@ export default function CompteMedecin() {
               </span>
             </Link>
           ))}
+          {/* Vraie déconnexion : un lien vers l'accueil laissait la session ouverte. */}
+          <button
+            type="button"
+            onClick={async () => {
+              await seDeconnecter();
+              router.push("/");
+            }}
+            className="flex w-full items-center gap-3 px-4 py-[14px] text-left hover:bg-bg"
+          >
+            <span
+              className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[10px] bg-teal-soft text-[15px]"
+              aria-hidden
+            >
+              ↩️
+            </span>
+            <b className="block text-sm font-bold">Déconnexion</b>
+          </button>
         </div>
       </div>
     </MedecinShell>

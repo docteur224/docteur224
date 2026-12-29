@@ -152,6 +152,7 @@ function FichePatient({ cle }: { cle: string }) {
     chargement,
     chargementRdvs,
     recharger: rechargerDossier,
+    relireInfos,
   } = useDossierPatient(cle, medecinId ?? undefined);
   /* Les patients signalés du praticien : un seul appel, et l'absence
      d'entrée pour cette clé vaut « aucun signal ». */
@@ -182,6 +183,7 @@ function FichePatient({ cle }: { cle: string }) {
     cle,
     pour,
     dossier,
+    relireInfos,
     nomComplet,
     medecinId: medecinId ?? null,
     medecin: medecin
@@ -372,6 +374,7 @@ function FichePatient({ cle }: { cle: string }) {
                       annoncer(m);
                     }}
                     onErreur={signalerEchec}
+                    onRelire={relireInfos}
                   />
                 </section>
 

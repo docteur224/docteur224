@@ -151,11 +151,11 @@ function SectionPaginee({
 }
 
 export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
-  const { cle, pour, dossier, nomComplet, medecinId, medecin, annoncer, signalerEchec } = ctx;
+  const { cle, pour, dossier, nomComplet, medecinId, medecin, annoncer, signalerEchec, relireInfos } = ctx;
   // Ce que l'ordonnance (alerte allergie) et les certificats (pré-remplissage)
   // ont besoin de savoir du patient.
   const patient = dossier
-    ? { allergies: dossier.infos.allergies, naissance: dossier.dateNaissance, genre: dossier.genre }
+    ? { allergies: dossier.infos?.allergies ?? null, naissance: dossier.dateNaissance, genre: dossier.genre }
     : undefined;
   const { documents, chargement, recharger } = useDocumentsDuDossier(pour);
   const [apercu, setApercu] = useState<DocumentPatient | null>(null);
@@ -245,6 +245,7 @@ export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
                 cle={cle}
                 nomPatient={nomComplet}
                 patient={patient}
+                onRelireAllergies={relireInfos}
                 medecin={medecin}
                 document={d}
                 classeDeclencheur={`${BTN_NEUTRE} max-md:flex-1`}
@@ -282,8 +283,9 @@ export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
             nom: nomComplet,
             age: dossier.dateNaissance ? calculerAge(dossier.dateNaissance) : null,
             ville: dossier.ville,
-            allergies: dossier.infos.allergies,
+            allergies: dossier.infos?.allergies ?? null,
           }}
+          onRelireAllergies={relireInfos}
           onFermer={() => setApercu(null)}
           onErreur={signalerEchec}
         />
@@ -313,6 +315,7 @@ export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
                 cle={cle}
                 nomPatient={nomComplet}
                 patient={patient}
+                onRelireAllergies={relireInfos}
                 medecin={medecin}
                 declencheur="+ Document"
                 classeDeclencheur={`${BTN_PRIMAIRE} flex-1 md:flex-none`}
