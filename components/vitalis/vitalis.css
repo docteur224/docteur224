@@ -655,6 +655,9 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   font-weight: 700;
 }
 .vt .vt-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+/* Photo d'identité en grand : fiche, réglage de la photo. */
+.vt .vt-portrait { flex: none; }
+.vt .vt-portrait .vt-avatar { width: 72px; height: 72px; border-radius: var(--radius-md); font-size: 22px; }
 .vt .vt-carte { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .vt .vt-carte-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-4); }
 .vt .vt-carte-tete > div:first-child { flex: 1 1 240px; min-width: 0; }
@@ -731,12 +734,22 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-tableau .vt-saisie-courte { width: 56px; padding-inline: var(--space-2); }
 .vt .vt-bornes { display: inline-flex; align-items: center; gap: var(--space-2); }
 .vt .vt-barre-enregistrer { display: none; }
+.vt .vt-barre-enregistrer > .vt-rangee { flex: none; flex-wrap: nowrap; }
 /* Même barre sur ordinateur, quand le formulaire vit dans un onglet. */
 @media (min-width: 768px) {
   .vt .vt-barre-fixe { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); color: var(--muted); }
   .vt .vt-barre-fixe:not(.vt-md) { position: sticky; bottom: var(--space-4); z-index: 5; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); color: var(--ink); font-weight: 600; }
   .vt .vt-main .vt-pile:has(> .vt-barre-fixe) :is(input, button, select, textarea) { scroll-margin-bottom: 96px; }
 }
+.vt .vt-saisie:read-only:not(select) { border-color: var(--line); background: var(--bg); color: var(--muted); }
+/* Formules côte à côte ; celle du compte est soulignée par son contour. */
+.vt .vt-paliers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); }
+.vt .vt-paliers > li { align-content: start; }
+.vt .vt-paliers > [aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.vt .vt-paliers .vt-encadre-tete { justify-content: space-between; }
+.vt .vt-avantages { display: grid; gap: var(--space-2); }
+.vt .vt-avantages li { display: flex; gap: var(--space-2); }
+.vt .vt-avantages svg { flex: none; margin-top: 2px; color: var(--success); }
 /* Élément modifiable à l'intérieur d'une carte. */
 .vt .vt-encadre { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-encadre-danger { border-color: var(--danger); }
@@ -843,6 +856,13 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-vignette img { width: 100%; height: 100%; object-fit: cover; }
 .vt .vt-vignette-grande { width: 108px; height: 72px; }
 .vt .vt-vignette-large { width: 128px; height: 72px; }
+/* Galerie de photos, légende et retrait sous chaque image. */
+.vt .vt-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: var(--space-3); }
+.vt .vt-galerie li { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-galerie img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--tint); }
+.vt .vt-galerie li > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); }
+.vt .vt-apercu-photo { display: block; width: 100%; max-height: 260px; border-radius: var(--radius-sm); object-fit: contain; background: var(--tint); }
+.vt .vt-ligne-seconde { display: block; }
 .vt .vt-champ-image { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-1); }
 .vt ul > .vt-publication:first-child { border-top: 0; }
 .vt .vt-carte-tete + ul > .vt-publication:first-child { border-top: 1px solid var(--line); }
@@ -940,6 +960,14 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-lignes .vt-ligne-texte { flex-basis: 60%; }
   .vt .vt-lignes .vt-ligne-suite { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; padding-left: 44px; }
   .vt .vt-lignes .vt-ligne-suite > .vt-btn { margin-left: auto; }
+}
+/* Gestes d'une ligne, gardés côte à côte. */
+.vt .vt-gestes { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+/* Un statut et deux gestes courts tiennent sur la ligne dès 500 px. */
+@container (min-width: 500px) and (max-width: 639px) {
+  .vt .vt-lignes-courtes .vt-ligne { flex-wrap: nowrap; }
+  .vt .vt-lignes-courtes .vt-ligne-texte { flex-basis: 0; }
+  .vt .vt-lignes-courtes .vt-ligne-suite { flex: none; flex-wrap: nowrap; padding-left: 0; }
 }
 
 /* ---- 10. Tableaux ------------------------------------------------------------ */

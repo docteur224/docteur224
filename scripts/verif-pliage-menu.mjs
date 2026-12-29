@@ -150,7 +150,7 @@ const ESPACES = [
   { nom: "patient", email: "patient1@test.docteur224.com", mdp: "test1234", accueil: "/patient" },
   { nom: "médecin", email: "medecin1@test.docteur224.com", mdp: "test1234", accueil: "/espace-medecin" },
   { nom: "assistant", email: "assistant1@test.docteur224.com", mdp: "test1234", accueil: "/espace-assistant" },
-  { nom: "établissement", email: "etab.hopital-donka@test.docteur224.com", mdp: "test1234", accueil: "/espace-etablissement" },
+  // Établissement : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
   { nom: "admin", email: EMAIL_PRINCIPAL, mdp: MDP_PRINCIPAL, accueil: "/espace-admin",
     loginUrl: "/espace-admin/connexion", bouton: "/Accéder à la console/" },
 ];

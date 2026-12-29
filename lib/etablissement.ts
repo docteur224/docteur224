@@ -203,6 +203,55 @@ export async function enregistrerParametresEtablissement(
   return error ? { erreur: error.message } : {};
 }
 
+/**
+ * Rappels SMS aux patients des médecins rattachés.
+ *
+ * Le réglage vit dans `preferences_rappels`, à la ligne du titulaire de
+ * l'abonnement : c'est là que `creer_notification` le lit, et c'est ce quota
+ * qui est débité. Sans ligne, le SMS est refusé (migration 0036). On n'écrit
+ * que cette colonne, pour ne pas toucher aux délais de rappel.
+ */
+export function useRappelsSmsPatients() {
+  const [reponse, setReponse] = useState<{ version: number; actif: boolean; erreur: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      const supabase = creerClientNavigateur();
+      const { data: auth } = await supabase.auth.getUser();
+      const { data, error } = auth.user
+        ? await supabase.from("preferences_rappels").select("sms_autorise").eq("titulaire_id", auth.user.id).maybeSingle()
+        : { data: null, error: true };
+      if (vivant) setReponse({ version, actif: data?.sms_autorise ?? false, erreur: !!error });
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [version]);
+
+  async function changer(actif: boolean): Promise<{ erreur?: string }> {
+    const supabase = creerClientNavigateur();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { erreur: "Session expirée. Reconnectez-vous." };
+    const { error } = await supabase
+      .from("preferences_rappels")
+      .upsert({ titulaire_id: auth.user.id, sms_autorise: actif, maj_le: new Date().toISOString() });
+    if (error) return { erreur: error.message };
+    setReponse({ version, actif, erreur: false });
+    return {};
+  }
+
+  const aJour = reponse?.version === version;
+  return {
+    actif: aJour && reponse.actif,
+    chargement: !aJour,
+    erreur: aJour && reponse.erreur,
+    changer,
+    recharger: () => setVersion((v) => v + 1),
+  };
+}
+
 /* ===== Médecins rattachés ===== */
 
 export interface MedecinRattache {
@@ -229,9 +278,11 @@ function statutRattache(fiche: string, compte: string | undefined): StatutMedeci
 }
 
 /** La base ne rend plus l'identité d'un médecin qui a mis son compte en pause. */
+export const NOM_MASQUE = "Médecin";
+
 function nomMedecin(civilite: string, u: { nom: string | null; prenom: string | null } | null): string {
   const identite = `${u?.prenom ?? ""} ${u?.nom ?? ""}`.trim();
-  return identite ? `${civilite === "Pr" ? "Pr" : "Dr"} ${identite}` : "Médecin";
+  return identite ? `${civilite === "Pr" ? "Pr" : "Dr"} ${identite}` : NOM_MASQUE;
 }
 
 export function useMedecinsRattaches(etabId: string | undefined): {
@@ -348,7 +399,7 @@ export function useInvitations(etabId: string | undefined): {
           } | null;
         };
         setInvitations(((data ?? []) as unknown as L[]).map((i) => {
-          const nom = i.medecins ? nomMedecin(i.medecins.civilite, i.medecins.utilisateurs) : "Médecin";
+          const nom = i.medecins ? nomMedecin(i.medecins.civilite, i.medecins.utilisateurs) : NOM_MASQUE;
           return {
             id: i.id,
             medecinId: i.medecin_id,
@@ -423,8 +474,8 @@ export const PLAFOND_MEDECINS_INVITABLES = 1000;
  * Plus de `.slice(0, 5)` muet : il coupait sans le dire, et le praticien
  * cherché pouvait être le sixième.
  */
-export async function rechercherMedecinsInvitables(q: string): Promise<MedecinInvitable[]> {
-  const { data } = await creerClientNavigateur()
+export async function rechercherMedecinsInvitables(q: string): Promise<{ liste: MedecinInvitable[]; erreur: boolean }> {
+  const { data, error } = await creerClientNavigateur()
     .from("medecins")
     .select(
       "id, civilite, numero_ordre, quartier, commune, annees_experience, photo_url, telephone_secretariat, utilisateurs ( nom, prenom, email, telephone ), specialites ( nom ), villes ( nom )"
@@ -432,6 +483,8 @@ export async function rechercherMedecinsInvitables(q: string): Promise<MedecinIn
     .eq("statut", "valide")
     .is("etablissement_id", null)
     .limit(PLAFOND_MEDECINS_INVITABLES);
+  // Une panne n'est pas « aucun médecin ne correspond ».
+  if (error) return { liste: [], erreur: true };
   type L = {
     id: string;
     civilite: string;
@@ -521,10 +574,13 @@ export async function rechercherMedecinsInvitables(q: string): Promise<MedecinIn
     const cle = `${sansAccent(m.nom)}|${sansAccent(m.specialite)}`;
     comptes.set(cle, (comptes.get(cle) ?? 0) + 1);
   }
-  return liste.map((m) => ({
-    ...m,
-    homonyme: (comptes.get(`${sansAccent(m.nom)}|${sansAccent(m.specialite)}`) ?? 0) > 1,
-  }));
+  return {
+    liste: liste.map((m) => ({
+      ...m,
+      homonyme: (comptes.get(`${sansAccent(m.nom)}|${sansAccent(m.specialite)}`) ?? 0) > 1,
+    })),
+    erreur: false,
+  };
 }
 
 /* ===== Détail d'un médecin rattaché ===== */
@@ -556,15 +612,17 @@ export interface DetailMedecin {
  * il n'hérite pas du carnet d'adresses privé du praticien — même principe
  * que les rendez-vous, qu'il ne voit pas non plus.
  */
-export async function chargerDetailMedecin(medecinId: string): Promise<DetailMedecin | null> {
-  const { data } = await creerClientNavigateur()
+export async function chargerDetailMedecin(
+  medecinId: string
+): Promise<{ detail: DetailMedecin | null; erreur: boolean }> {
+  const { data, error } = await creerClientNavigateur()
     .from("medecins")
     .select(
       "id, civilite, numero_ordre, quartier, commune, annees_experience, langues, presentation, telephone_secretariat, photo_url, note_moyenne, nb_avis, utilisateurs ( nom, prenom ), specialites ( nom ), villes ( nom )"
     )
     .eq("id", medecinId)
     .maybeSingle();
-  if (!data) return null;
+  if (!data) return { detail: null, erreur: !!error };
   type L = {
     id: string;
     civilite: string;
@@ -583,8 +641,8 @@ export async function chargerDetailMedecin(medecinId: string): Promise<DetailMed
     villes: { nom: string } | null;
   };
   const m = data as unknown as L;
-  const nom = `${m.civilite === "Pr" ? "Pr" : "Dr"} ${m.utilisateurs?.prenom ?? ""} ${m.utilisateurs?.nom ?? ""}`.trim();
-  return {
+  const nom = nomMedecin(m.civilite, m.utilisateurs);
+  const detail = {
     id: m.id,
     nom,
     specialite: m.specialites?.nom ?? "",
@@ -600,6 +658,7 @@ export async function chargerDetailMedecin(medecinId: string): Promise<DetailMed
     note: m.note_moyenne ?? 0,
     nbAvis: m.nb_avis ?? 0,
   };
+  return { detail, erreur: false };
 }
 
 export async function inviterMedecin(etabId: string, medecinId: string): Promise<{ erreur?: string }> {

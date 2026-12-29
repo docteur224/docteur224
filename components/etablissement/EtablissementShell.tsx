@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import CompteSuspendu from "@/components/compte/CompteSuspendu";
+import CompteSuspenduVitalis from "@/components/compte/CompteSuspenduVitalis";
 import { MENU_ETABLISSEMENT } from "@/components/etablissement/menu-etablissement";
 import { Coquille } from "@/components/vitalis/coquille";
 import { CircleUser, Settings } from "@/components/vitalis/icones";
@@ -80,7 +80,10 @@ export default function EtablissementShell({ children }: { children: React.React
       {enParcours ? (
         <p className="vt-meta">Redirection…</p>
       ) : profil?.statut === "suspendu" ? (
-        <CompteSuspendu role={profil.role} parAdmin={profil.suspenduParAdmin} />
+        <CompteSuspenduVitalis
+          parAdmin={profil.suspenduParAdmin}
+          consequence="La fiche de votre établissement ne paraît plus dans la recherche."
+        />
       ) : (
         children
       )}

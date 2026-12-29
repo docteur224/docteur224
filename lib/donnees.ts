@@ -319,13 +319,22 @@ function versEtablissementUI(ligne: LigneEtablissement): Etablissement {
   };
 }
 
-export async function chargerEtablissements(): Promise<Etablissement[]> {
+/**
+ * Établissements validés que l'on peut PROPOSER : ceux dont le gestionnaire a
+ * coupé « Fiche visible dans la recherche » n'y sont pas. `masques` les ajoute,
+ * signalés, pour retrouver le nom du lieu où exerce un médecin.
+ */
+export async function chargerEtablissements(
+  { masques = false }: { masques?: boolean } = {}
+): Promise<(Etablissement & { masque: boolean })[]> {
   const { data, error } = await clientPublic()
     .from("etablissements")
-    .select("id, nom, type, quartier, villes ( nom ), medecins ( id )")
+    .select("id, nom, type, quartier, affichage:parametres->>affichagePublic, villes ( nom ), medecins ( id )")
     .eq("statut", "valide");
   if (error) throw new Error(`chargerEtablissements: ${error.message}`);
-  return ((data ?? []) as unknown as LigneEtablissement[]).map(versEtablissementUI);
+  return ((data ?? []) as unknown as (LigneEtablissement & { affichage: string | null })[])
+    .map((ligne) => ({ ...versEtablissementUI(ligne), masque: ligne.affichage === "false" }))
+    .filter((e) => masques || !e.masque);
 }
 
 /**
@@ -389,7 +398,7 @@ export async function chargerNomsRecherche(): Promise<string[]> {
       .from("medecins")
       .select("civilite, utilisateurs ( nom, prenom )")
       .eq("statut", "valide"),
-    clientPublic().from("etablissements").select("nom").eq("statut", "valide"),
+    clientPublic().from("etablissements").select("nom, affichage:parametres->>affichagePublic").eq("statut", "valide"),
   ]);
   const noms = ((med.data ?? []) as unknown as {
     civilite: string;
@@ -399,7 +408,11 @@ export async function chargerNomsRecherche(): Promise<string[]> {
       m.utilisateurs ? `${m.civilite} ${m.utilisateurs.prenom} ${m.utilisateurs.nom}` : ""
     )
     .filter(Boolean);
-  const etabs = ((etab.data ?? []) as { nom: string }[]).map((e) => e.nom).filter(Boolean);
+  // Un établissement masqué ne se suggère pas.
+  const etabs = ((etab.data ?? []) as unknown as { nom: string; affichage: string | null }[])
+    .filter((e) => e.affichage !== "false")
+    .map((e) => e.nom)
+    .filter(Boolean);
   return [...noms, ...etabs].sort((a, b) => a.localeCompare(b, "fr"));
 }
 

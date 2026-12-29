@@ -107,7 +107,8 @@ export default async function Resultats({
       noteMin: Number.isFinite(noteMin) ? noteMin : 0,
       tri,
     }),
-    chargerEtablissements(),
+    // Tous, masqués compris : seul le nom du lieu d'exercice en est tiré.
+    chargerEtablissements({ masques: true }),
     chargerAssurances(),
     chargerTypesEtablissement(),
     chargerLangues(),

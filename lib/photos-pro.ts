@@ -27,8 +27,8 @@ export interface PhotoPro {
 export function useGaleriePhotos(
   proprietaireId: string | undefined,
   type: "medecin" | "etablissement"
-): { photos: PhotoPro[]; chargement: boolean; recharger: () => void } {
-  const [etat, setEtat] = useState<{ cle: string; photos: PhotoPro[] }>({ cle: "", photos: [] });
+): { photos: PhotoPro[]; chargement: boolean; erreur: boolean; recharger: () => void } {
+  const [etat, setEtat] = useState<{ cle: string; photos: PhotoPro[]; erreur: boolean }>({ cle: "", photos: [], erreur: false });
   const [version, setVersion] = useState(0);
   const cle = proprietaireId ? `${type}:${proprietaireId}:${version}` : "";
 
@@ -39,7 +39,7 @@ export function useGaleriePhotos(
     if (!proprietaireId) return;
     (async () => {
       const colonne = type === "medecin" ? "medecin_id" : "etablissement_id";
-      const { data } = await creerClientNavigateur()
+      const { data, error } = await creerClientNavigateur()
         .from("photos_pro")
         .select("id, url, legende, position")
         .eq(colonne, proprietaireId)
@@ -48,6 +48,7 @@ export function useGaleriePhotos(
       if (!actif) return;
       setEtat({
         cle,
+        erreur: !!error,
         photos: (data ?? []).map((p) => ({
           id: p.id,
           url: p.url,
@@ -65,6 +66,7 @@ export function useGaleriePhotos(
   return {
     photos: etat.cle === cle ? etat.photos : [],
     chargement: !!proprietaireId && etat.cle !== cle,
+    erreur: etat.cle === cle && etat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }

@@ -1,297 +1,131 @@
 "use client";
 
 import Link from "next/link";
+import { FicheAbsente } from "@/components/etablissement/communs";
 import EtablissementShell from "@/components/etablissement/EtablissementShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import {
-  DETAILS_PALIERS,
-  NOMS_PALIERS,
-  libelleTaille,
-  useEtablissementConnecte,
-  useMedecinsRattaches,
-} from "@/lib/etablissement";
-import { useAbonnement } from "@/lib/pro";
-import { formatGNF } from "@/lib/format";
+import { Attente, Carte, EnTetePage, EtatErreur, EtatVide, Message, Statut, type Ton } from "@/components/vitalis/base";
+import { Check, Wallet } from "@/components/vitalis/icones";
 import { formatDateLongue } from "@/lib/dates";
+import {
+  DETAILS_PALIERS, libelleTaille, NOMS_PALIERS, useEtablissementConnecte, useMedecinsRattaches,
+} from "@/lib/etablissement";
+import { formatGNF } from "@/lib/format";
+import { useAbonnement } from "@/lib/pro";
 
 /*
- * Abonnement — le palier de l'établissement (spec C.6.1 / C.10.2).
- *
- * AUDIT : cet écran décrivait une grille tarifaire qui n'existait nulle
- * part. Trois paliers écrits en dur (« Cabinet 1–3 », « Clinique 4–15 »,
- * « Hôpital 16+ »), des tarifs en toutes lettres (« Tarif individuel »,
- * « Sur devis »), et une échéance inventée : « actif jusqu'au 30 juin
- * 2026 · paiement Orange Money (démonstration) », la même date pour tout
- * le monde.
- *
- * Plus grave, le « palier actuel » était DEVINÉ à partir du nombre de
- * médecins rattachés, alors que ce qui est facturé est la formule de la
- * table `abonnements`. Les deux n'ont aucune raison de coïncider : une
- * clinique de deux médecins lisait « Palier Cabinet · Actuel ».
- *
- * Tout vient maintenant de la base : la formule, le statut et l'échéance
- * de `abonnements`, les prix, quotas et tailles de `tarifs_plateforme`
- * (les mêmes que règle /espace-admin/abonnements).
- *
- * Le palier ne « s'ajuste » d'ailleurs pas tout seul, contrairement à ce
- * que l'écran répétait deux fois : c'est l'administration qui requalifie
- * une structure devenue trop grande (lib/admin → requalifierVers). Quand
- * la taille dépasse le palier, on le dit — au lieu de laisser croire à
- * une bascule automatique qui n'arrivera jamais.
+ * Abonnement : le palier FACTURÉ, celui de la table `abonnements`, jamais
+ * déduit du nombre de médecins. Prix, quotas et tailles viennent de
+ * `tarifs_plateforme`. Le palier ne change pas tout seul : c'est
+ * l'administration qui requalifie une structure devenue trop grande.
  */
 
-export default function AbonnementEtablissement() {
-  const { etablissement } = useEtablissementConnecte();
-  const { rattaches } = useMedecinsRattaches(etablissement?.id);
-  const { abonnement, tarifs } = useAbonnement();
+const STATUT: Record<string, { ton: Ton; mot: string }> = {
+  essai: { ton: "info", mot: "Essai" },
+  actif: { ton: "succes", mot: "Actif" },
+  expire: { ton: "danger", mot: "Expiré" },
+  annule: { ton: "danger", mot: "Annulé" },
+};
 
-  // Les paliers de structure sont ceux qui portent une taille ; standard
-  // et premium sont les formules individuelles des médecins.
+const nomPalier = (formule: string) => NOMS_PALIERS[formule] ?? formule;
+
+export default function AbonnementEtablissement() {
+  const { etablissement, ...fiche } = useEtablissementConnecte();
+  const medecins = useMedecinsRattaches(etablissement?.id);
+  const { abonnement, tarifs, chargement, erreur, recharger } = useAbonnement();
+
+  if (!fiche.chargement && !etablissement) return <FicheAbsente erreur={fiche.erreur} recharger={fiche.recharger} />;
+
+  // Les paliers de structure portent une taille ; standard et premium sont les
+  // formules individuelles des médecins.
   const paliers = tarifs
     .filter((t) => t.medecinsMin !== null || t.medecinsMax !== null)
     .sort((a, b) => (a.prixMensuel ?? 0) - (b.prixMensuel ?? 0));
-
-  const courant = paliers.find((p) => p.formule === abonnement?.formule) ?? null;
+  const courant = paliers.find((p) => p.formule === abonnement?.formule);
   const annuel = abonnement?.periode === "annuel";
-  const nb = rattaches.length;
+  const prix = (p: (typeof paliers)[number]) => `${formatGNF(annuel ? p.prixAnnuel : p.prixMensuel)} / ${annuel ? "an" : "mois"}`;
 
-  // Même règle que l'écran admin : on ne parle de requalification que si
-  // la taille dépasse le plafond du palier courant.
-  const depasse =
-    courant !== null && courant.medecinsMax !== null && nb > courant.medecinsMax;
-  const palierConseille = depasse
-    ? paliers.find(
-        (p) =>
-          (p.medecinsMin === null || nb >= p.medecinsMin) &&
-          (p.medecinsMax === null || nb <= p.medecinsMax)
-      )
-    : null;
+  const nb = medecins.rattaches.length;
+  const compte = medecins.chargement || medecins.erreur ? null : nb;
+  // On ne parle de requalification que si la taille dépasse le plafond.
+  const depasse = compte !== null && !!courant && courant.medecinsMax !== null && nb > courant.medecinsMax;
+  const conseille = depasse
+    ? paliers.find((p) => (p.medecinsMin === null || nb >= p.medecinsMin) && (p.medecinsMax === null || nb <= p.medecinsMax))
+    : undefined;
 
-  const nomCourant = courant ? (NOMS_PALIERS[courant.formule] ?? courant.formule) : null;
-  const prixCourant = courant
-    ? `${formatGNF(annuel ? courant.prixAnnuel : courant.prixMensuel)} / ${annuel ? "an" : "mois"}`
-    : null;
-
-  const LIBELLES_STATUT_ABO: Record<string, { texte: string; pill: string; classes: string }> = {
-    essai: { texte: "Essai", pill: "soon", classes: "bg-amber-soft text-amber" },
-    actif: { texte: "Actif", pill: "ok", classes: "bg-green-soft text-green" },
-    expire: { texte: "Expiré", pill: "no", classes: "bg-red-soft text-red" },
-    annule: { texte: "Annulé", pill: "no", classes: "bg-red-soft text-red" },
-  };
-  const statut = abonnement ? LIBELLES_STATUT_ABO[abonnement.statut] : null;
-
-  const echeance = abonnement?.dateFin
-    ? `${abonnement.statut === "essai" ? "essai jusqu’au" : "actif jusqu’au"} ${formatDateLongue(abonnement.dateFin)}`
-    : "sans échéance enregistrée";
-
-  /* Résumé du palier courant, partagé par les deux mises en page. */
-  const resume = courant ? (
-    <>
-      {nomCourant} · {prixCourant}
-      <br />
-      {libelleTaille(courant.medecinsMin, courant.medecinsMax)} · {nb} rattaché
-      {nb > 1 ? "s" : ""} · {courant.quotaSms.toLocaleString("fr-FR")} SMS inclus par mois
-      <br />
-      {echeance}
-    </>
-  ) : (
-    <>Aucun abonnement ouvert pour cet établissement.</>
-  );
-
-  /*
-   * Le texte de l'avertissement est écrit une fois ; seule l'enveloppe
-   * change. `.privnote` n'existe que sous 767px (app/mobile.css), et le
-   * web a sa propre carte : un élément unique portant les deux jeux de
-   * classes n'aurait tenu que par accident.
-   */
-  const texteDepassement = palierConseille ? (
-    <>
-      Votre établissement compte <b>{nb} médecins</b>, au-delà du plafond du palier{" "}
-      <b>{nomCourant}</b>. L’administration de la plateforme le requalifiera vers{" "}
-      <b>{NOMS_PALIERS[palierConseille.formule] ?? palierConseille.formule}</b>.
-    </>
-  ) : (
-    <>
-      Votre établissement compte <b>{nb} médecins</b>, au-delà du plafond du palier{" "}
-      <b>{nomCourant}</b>.
-    </>
-  );
+  const statut = abonnement && STATUT[abonnement.statut];
+  const enCours = abonnement?.statut === "essai" || abonnement?.statut === "actif";
 
   return (
     <EtablissementShell>
-      {/* ===== Version mobile (écran « m-etab-abonnement » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-etablissement/compte" titre="Abonnement" />
-        <div className="pad">
-          <div className="card2">
-            <h4>Palier actuel</h4>
-            <div className="setrow">
-              <div>
-                <b>{nomCourant ?? "Aucun abonnement"}</b>
-                <small>{resume}</small>
-              </div>
-              {statut && <span className={`pill ${statut.pill}`}>{statut.texte}</span>}
-            </div>
-            {depasse && (
-              <div className="privnote">
-                <span aria-hidden>⚠️</span>
-                <div>{texteDepassement}</div>
-              </div>
-            )}
-            <div className="privnote info">
-              <span aria-hidden>ℹ️</span>
-              <div>
-                Le palier suit la <b>taille</b> de la structure ; sa requalification est décidée
-                par la plateforme. La prise de RDV reste <b>gratuite pour les patients</b>.
-              </div>
-            </div>
-          </div>
-          <div className="card2">
-            <h4>Paliers</h4>
-            <table className="atab">
-              <thead>
-                <tr>
-                  <th>Palier</th>
-                  <th>Médecins</th>
-                  <th>{annuel ? "Par an" : "Par mois"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paliers.map((palier) => {
-                  const actuel = palier.formule === courant?.formule;
-                  const nom = NOMS_PALIERS[palier.formule] ?? palier.formule;
-                  return (
-                    <tr key={palier.formule}>
-                      <td>{actuel ? <b>{nom}</b> : nom}</td>
-                      <td>{libelleTaille(palier.medecinsMin, palier.medecinsMax)}</td>
-                      <td>
-                        {actuel ? (
-                          <span className="pill ok">Actuel</span>
-                        ) : (
-                          formatGNF(annuel ? palier.prixAnnuel : palier.prixMensuel)
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {paliers.length === 0 && (
-              <p className="muted" style={{ fontSize: 13 }}>
-                Grille tarifaire indisponible.
-              </p>
-            )}
-            <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-              Invitez ou retirez des médecins depuis{" "}
-              <Link
-                href="/espace-etablissement/medecins"
-                style={{ color: "var(--teal)", fontWeight: 700 }}
-              >
-                Médecins
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-      </div>
+      <EnTetePage titre="Abonnement" description="Le palier facturé à votre établissement" />
 
-      {/* ===== Version web ===== */}
-      <div className="hidden md:block">
-        <div className="mb-5">
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Abonnement</h2>
-          <small className="text-[13px] text-muted">
-            Le palier facturé à votre établissement
-          </small>
-        </div>
-
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">Palier actuel</h3>
-          <div className="flex items-start justify-between gap-[14px] py-[15px]">
-            <div>
-              <b className="block text-[13.5px] font-bold">{nomCourant ?? "Aucun abonnement"}</b>
-              <small className="text-xs leading-relaxed text-muted">{resume}</small>
-            </div>
-            {statut && (
-              <span className={`flex-none rounded-lg px-[9px] py-1 text-[11px] font-bold ${statut.classes}`}>
-                {statut.texte}
-              </span>
-            )}
-          </div>
-          {depasse && (
-            <div className="mb-2 flex items-start gap-[9px] rounded-xl bg-amber-soft px-[14px] py-3 text-[12.5px] font-semibold leading-relaxed text-amber">
-              <span aria-hidden>⚠️</span>
-              <div>{texteDepassement}</div>
-            </div>
-          )}
-          <div className="flex items-start gap-[9px] rounded-xl bg-teal-soft px-[14px] py-3 text-[12.5px] font-semibold leading-relaxed text-blue">
-            <span aria-hidden>ℹ️</span>
-            <div>
-              Le palier suit la <b>taille</b> de la structure — invitez ou retirez des médecins
-              depuis l’onglet{" "}
-              <Link href="/espace-etablissement/medecins" className="font-bold text-teal">
-                Médecins
-              </Link>
-              . Sa requalification est décidée par la plateforme. La prise de rendez-vous reste{" "}
-              <b>gratuite pour les patients</b>.
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-[14px] text-[15px] font-extrabold">Les paliers</h3>
-          <div className="grid gap-[14px] md:grid-cols-2 xl:grid-cols-4">
-            {paliers.map((palier) => {
-              const actuel = palier.formule === courant?.formule;
-              return (
-                <div
-                  key={palier.formule}
-                  className={`relative rounded-[14px] border-[1.5px] p-4 ${
-                    actuel ? "border-teal shadow-[0_0_0_3px_var(--teal-soft)]" : "border-line"
-                  }`}
-                >
-                  {actuel && (
-                    <span className="absolute -top-[10px] right-[14px] rounded-full bg-teal px-[10px] py-[3px] text-[10.5px] font-extrabold text-white">
-                      Actuel
-                    </span>
-                  )}
-                  <h4 className="text-[15px] font-extrabold">
-                    {NOMS_PALIERS[palier.formule] ?? palier.formule}
-                  </h4>
-                  <div className="my-1.5 text-[13px] font-extrabold text-blue">
-                    {libelleTaille(palier.medecinsMin, palier.medecinsMax)}
-                    <span className="block text-xs font-semibold text-muted">
-                      {formatGNF(annuel ? palier.prixAnnuel : palier.prixMensuel)} /{" "}
-                      {annuel ? "an" : "mois"}
-                    </span>
+      {erreur ? (
+        <Carte corps={false}><EtatErreur titre="L’abonnement n’a pas pu être chargé" reessayer={recharger} /></Carte>
+      ) : (
+        <>
+          <Carte titre="Palier actuel" action={statut ? <Statut ton={statut.ton}>{statut.mot}</Statut> : undefined} corps={chargement || !!courant}>
+            {chargement ? <Attente hauteur={120} /> : !courant || !abonnement ? (
+              <EtatVide icone={Wallet} titre="Aucun abonnement ouvert pour cet établissement" />
+            ) : (
+              <div className="vt-pile">
+                <dl className="vt-recap">
+                  <div><dt>Palier</dt><dd className="vt-fort">{nomPalier(courant.formule)}</dd></div>
+                  <div><dt>Prix</dt><dd>{prix(courant)}</dd></div>
+                  <div><dt>Taille prévue</dt><dd>{libelleTaille(courant.medecinsMin, courant.medecinsMax)}</dd></div>
+                  <div><dt>Médecins rattachés</dt><dd>{compte ?? (medecins.erreur ? "Lecture impossible" : "…")}</dd></div>
+                  <div><dt>SMS inclus</dt><dd>{courant.quotaSms.toLocaleString("fr-FR")} par mois</dd></div>
+                  <div>
+                    <dt>{enCours ? "Échéance" : "Fin"}</dt>
+                    <dd>{abonnement.dateFin ? formatDateLongue(abonnement.dateFin) : "Sans échéance enregistrée"}</dd>
                   </div>
-                  <ul className="mt-2">
-                    {[
-                      ...(DETAILS_PALIERS[palier.formule] ?? []),
-                      `${palier.quotaSms.toLocaleString("fr-FR")} SMS inclus par mois`,
-                      ...(palier.assistantsInclus !== null
-                        ? [`${palier.assistantsInclus} assistant(e)s inclus`]
-                        : []),
-                    ].map((avantage) => (
-                      <li key={avantage} className="relative py-1 pl-5 text-[12.5px]">
-                        <span className="absolute left-0 font-extrabold text-green" aria-hidden>
-                          ✓
-                        </span>
-                        {avantage}
+                </dl>
+                {depasse && (
+                  <Message ton="attente" titre="Votre établissement dépasse la taille de son palier">
+                    Il compte {nb} médecins, au-delà du plafond du palier {nomPalier(courant.formule)}.
+                    {conseille && ` L’administration de la plateforme le requalifiera vers ${nomPalier(conseille.formule)}.`}
+                  </Message>
+                )}
+              </div>
+            )}
+          </Carte>
+
+          <Carte titre="Les paliers" description={`Prix affichés ${annuel ? "à l’année" : "au mois"}, tels que réglés par la plateforme.`}>
+            <div className="vt-pile">
+              {chargement ? <Attente hauteur={200} /> : paliers.length === 0 ? <p>Grille tarifaire indisponible.</p> : (
+                <ul className="vt-paliers">
+                  {paliers.map((p) => {
+                    const actuel = p === courant;
+                    return (
+                      <li key={p.formule} className="vt-encadre" aria-current={actuel || undefined}>
+                        <div className="vt-encadre-tete">
+                          <h3 className="vt-fort">{nomPalier(p.formule)}</h3>
+                          {actuel && <Statut ton="info" icone={Check}>Actuel</Statut>}
+                        </div>
+                        <div>
+                          <p className="vt-fort">{prix(p)}</p>
+                          <p className="vt-meta">{libelleTaille(p.medecinsMin, p.medecinsMax)}</p>
+                        </div>
+                        <ul className="vt-avantages">
+                          {[
+                            ...(DETAILS_PALIERS[p.formule] ?? []),
+                            `${p.quotaSms.toLocaleString("fr-FR")} SMS inclus par mois`,
+                            ...(p.assistantsInclus !== null ? [`${p.assistantsInclus} assistant(e)s inclus`] : []),
+                          ].map((a) => <li key={a}><Check taille={16} trait={2} />{a}</li>)}
+                        </ul>
                       </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-          {paliers.length === 0 && (
-            <p className="py-2 text-[13px] text-muted">Grille tarifaire indisponible.</p>
-          )}
-          <p className="mt-[14px] text-[11.5px] text-muted">
-            Prix affichés {annuel ? "à l’année" : "au mois"}, tels que réglés par la plateforme.
-          </p>
-        </div>
-      </div>
+                    );
+                  })}
+                </ul>
+              )}
+              <Message>
+                Le palier suit la taille de la structure : invitez ou retirez des médecins depuis{" "}
+                <Link className="vt-lien" href="/espace-etablissement/medecins">Médecins</Link>. Sa requalification est décidée
+                par la plateforme. La prise de rendez-vous reste gratuite pour les patients.
+              </Message>
+            </div>
+          </Carte>
+        </>
+      )}
     </EtablissementShell>
   );
 }

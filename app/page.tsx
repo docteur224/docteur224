@@ -45,7 +45,7 @@ export default async function Accueil() {
   const [tousMedecins, tousEtablissements, specialites, villes, nomsRecherche] =
     await Promise.all([
       chargerMedecins(),
-      chargerEtablissements(),
+      chargerEtablissements({ masques: true }),
       chargerSpecialites(),
       chargerVilles(),
       chargerNomsRecherche(),
@@ -73,7 +73,8 @@ export default async function Accueil() {
   // ===== Établissements (vedette + annuaire) =====
   // Les plus pourvus d'abord : « 4 médecins » attire plus que « 1 médecin »,
   // et c'est aussi là que le patient a le plus de chances de trouver un RDV.
-  const etabTries = [...tousEtablissements].sort(
+  // Un établissement masqué reste nommé sur la carte de ses médecins, jamais listé.
+  const etabTries = tousEtablissements.filter((e) => !e.masque).sort(
     (a, b) => b.nbMedecins - a.nbMedecins || a.nom.localeCompare(b.nom, "fr")
   );
   const versEtabVedette = (e: (typeof tousEtablissements)[number]) => ({
