@@ -36,6 +36,8 @@ export interface Disponibilites {
   /** Créneaux visibles côté patient pour un jour : ouverts + réservés (jamais les fermés). */
   creneauxJour: (dateISO: string) => CreneauPatient[];
   recharger: () => void;
+  /** La dernière lecture a échoué : `chargement` reste vrai, rien n'est connu. */
+  erreur: boolean;
   /**
    * Étend la fenêtre chargée jusqu'à couvrir `jours` jours à partir
    * d'aujourd'hui. Appelée quand le patient navigue au-delà de ce qui est
@@ -88,6 +90,8 @@ export function useDisponibilites(
     etats: Map<string, EtatCreneau>;
   } | null>(null);
 
+  const [echec, setEchec] = useState<string | null>(null);
+
   // Ce que la vue demande en ce moment : praticien, largeur de fenêtre, et
   // le compteur de rechargement.
   const cle = `${medecinId}|${fenetreJours}|${version}`;
@@ -104,6 +108,8 @@ export function useDisponibilites(
       chargerIndisponibilites(medecinId, versISO(new Date()), fin),
     ]).then(([p, e]) => {
       if (actif) setCharge({ cle, plages: p, etats: e });
+    }).catch(() => {
+      if (actif) setEchec(cle);
     });
     return () => {
       actif = false;
@@ -176,6 +182,7 @@ export function useDisponibilites(
 
   return {
     chargement,
+    erreur: !aJour && echec === cle,
     plages,
     etats,
     creneauxJour,

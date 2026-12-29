@@ -32,11 +32,14 @@ async function utilisateurConnecte(): Promise<string | null> {
 export async function GET() {
   const id = await utilisateurConnecte();
   if (!id) return NextResponse.json({ erreur: "Session expirée." }, { status: 401 });
-  const { data } = await clientServiceRole()
+  const { data, error } = await clientServiceRole()
     .from("identifiants_telephone")
     .select("telephone, pin_modifie_le")
     .eq("utilisateur_id", id)
     .maybeSingle();
+  // Une panne n'est pas « pas de PIN » : l'écran proposerait un mot de passe
+  // que le titulaire n'a jamais eu.
+  if (error) return NextResponse.json({ erreur: "Lecture impossible pour le moment." }, { status: 503 });
   return NextResponse.json({
     telephone: data?.telephone ?? null,
     pinModifieLe: data?.pin_modifie_le ?? null,
@@ -102,11 +105,12 @@ export async function PUT(requete: Request) {
   }
 
   const admin = clientServiceRole();
-  const { data: identifiant } = await admin
+  const { data: identifiant, error: panne } = await admin
     .from("identifiants_telephone")
     .select("telephone")
     .eq("utilisateur_id", id)
     .maybeSingle();
+  if (panne) return NextResponse.json({ erreur: "Service indisponible. Réessayez dans un instant." }, { status: 503 });
   if (!identifiant) return NextResponse.json({ erreur: "Ce compte n’a pas de code PIN." }, { status: 404 });
 
   // Même compteur que la connexion : la modification ne doit pas devenir un

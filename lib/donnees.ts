@@ -646,6 +646,14 @@ export async function chargerDerniereOuvertureManuelle(medecinId: string): Promi
   return (data as string | null) ?? null;
 }
 
+/** Jusqu'à combien de mois à l'avance ce médecin se réserve (migration 0089). */
+export async function chargerHorizonReservation(medecinId: string): Promise<number> {
+  const { data, error } = await clientPublic()
+    .from("medecins").select("horizon_reservation_mois").eq("id", medecinId).maybeSingle();
+  if (error) throw new Error(`chargerHorizonReservation: ${error.message}`);
+  return data?.horizon_reservation_mois ?? 2;
+}
+
 /** Créneaux de 30 minutes, de 08:00 à 20:00 (spec C.4.2). */
 export const HEURES_JOURNEE: string[] = (() => {
   const heures: string[] = [];

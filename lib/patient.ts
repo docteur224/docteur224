@@ -835,19 +835,23 @@ export async function rdvActifMemeJour(d: {
   medecinId: string;
   date: string;
   procheId?: string;
+  /** Rendez-vous à ignorer : celui que l'on déplace. */
+  sauf?: string;
 }): Promise<{ id: string; heure: string } | null> {
   const supabase = creerClientNavigateur();
   const compte = await compteConnecte();
   if (!compte || compte.role !== "patient") return null;
   const colonne = d.procheId ? "proche_id" : "patient_id";
   const valeur = d.procheId ?? compte.id;
-  const { data } = await supabase
+  let requete = supabase
     .from("rendez_vous")
     .select("id, heure")
     .eq("medecin_id", d.medecinId)
     .eq("date", d.date)
     .eq(colonne, valeur)
-    .in("statut", ["en_attente", "confirme"])
+    .in("statut", ["en_attente", "confirme"]);
+  if (d.sauf) requete = requete.neq("id", d.sauf);
+  const { data } = await requete
     .order("heure")
     .limit(1)
     .maybeSingle();
@@ -923,19 +927,28 @@ export async function annulerRendezVous(id: string): Promise<{ erreur?: string }
   return error ? { erreur: error.message } : {};
 }
 
+/**
+ * Déplace un rendez-vous chez le même praticien. Il repart « en attente » : le
+ * cabinet n'a accordé que l'ancien horaire. La base vérifie le créneau, le
+ * délai d'une heure, prévient le cabinet et recale les rappels.
+ */
 export async function reprogrammerRendezVous(
   id: string,
   date: string,
   heure: string
-): Promise<{ erreur?: string }> {
+): Promise<{ erreur?: string; pris?: boolean }> {
   if (!creneauReservable(date, heure)) {
     return { erreur: "Ce créneau n'est plus disponible. Choisissez un autre horaire." };
   }
-  const { error } = await creerClientNavigateur()
+  const { data, error } = await creerClientNavigateur()
     .from("rendez_vous")
     .update({ date, heure, statut: "en_attente" })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   oublierProchainRendezVous();
-  if (!error) pousserEmails();
-  return error ? { erreur: error.message } : {};
+  if (error?.code === "23505") return { erreur: "Ce créneau vient d’être réservé. Choisissez-en un autre.", pris: true };
+  if (error) return { erreur: error.message };
+  if (!data.length) return { erreur: "Ce rendez-vous n’a pas pu être modifié. Rechargez la page, puis réessayez." };
+  pousserEmails();
+  return {};
 }

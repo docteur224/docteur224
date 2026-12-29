@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AnnulerRdv, CarteRdv } from "@/components/patient/communs";
+import DeplacerRdv from "@/components/patient/DeplacerRdv";
 import PatientShell from "@/components/patient/PatientShell";
 import { usePagination } from "@/components/site/Pagination";
 import {
@@ -35,6 +36,7 @@ function Contenu() {
   const { rdvs, recharger, chargement, erreur } = useMesRendezVous();
   const [onglet, setOnglet] = useState<"avenir" | "passes">(parametres.get("onglet") === "passes" ? "passes" : "avenir");
   const [aAnnuler, setAAnnuler] = useState<RendezVousPatient | null>(null);
+  const [aDeplacer, setADeplacer] = useState<RendezVousPatient | null>(null);
 
   const maintenant = maintenantConakry();
   const aVenir = rdvs.filter((r) => estRdvAVenir(r, maintenant)).sort((a, b) => quand(a).localeCompare(quand(b)));
@@ -46,14 +48,15 @@ function Contenu() {
   const actions = (r: RendezVousPatient) => {
     const detail = `/mes-rendez-vous/${r.id}`;
     const gerable = patientPeutGerer(r, maintenantConakry());
-    return (
+    return gerable ? (
       <>
-        <BoutonLien href={gerable ? `/medecin/${r.medecinId}` : detail}>Modifier</BoutonLien>
-        {gerable ? (
-          <Bouton className="vt-texte-danger" onClick={() => setAAnnuler(r)}>Annuler</Bouton>
-        ) : (
-          <BoutonLien className="vt-texte-danger" href={detail}>Annuler</BoutonLien>
-        )}
+        <Bouton onClick={() => setADeplacer(r)}>Modifier</Bouton>
+        <Bouton className="vt-texte-danger" onClick={() => setAAnnuler(r)}>Annuler</Bouton>
+      </>
+    ) : (
+      <>
+        <BoutonLien href={detail}>Modifier</BoutonLien>
+        <BoutonLien className="vt-texte-danger" href={detail}>Annuler</BoutonLien>
       </>
     );
   };
@@ -107,6 +110,7 @@ function Contenu() {
         </div>
       </Carte>
 
+      {aDeplacer && <DeplacerRdv rdv={aDeplacer} onFermer={() => setADeplacer(null)} apres={recharger} />}
       {aAnnuler && <AnnulerRdv rdv={aAnnuler} onFermer={() => setAAnnuler(null)} apres={recharger} />}
     </PatientShell>
   );
