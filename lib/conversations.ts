@@ -120,13 +120,15 @@ export async function marquerLus(patientId: string, medecinId: string): Promise<
   // côté patient, ceux du médecin (ou de l'assistant). La cible est toujours
   // l'autre partie — jamais soi-même, et jamais le médecin quand c'est
   // l'assistant qui lit (le patient ne les a pas encore vus).
-  const cible = auth.user.id === patientId ? medecinId : patientId;
-  await supabase
+  const recus = supabase
     .from("messages")
     .update({ lu: true })
     .eq("patient_id", patientId)
-    .eq("medecin_id", medecinId)
-    .eq("expediteur_id", cible)
+    .eq("medecin_id", medecinId);
+  // Côté patient, « l'autre partie » est tout ce qui n'est pas lui : filtrer
+  // sur le seul médecin laissait non lus, pour toujours, les messages écrits
+  // par l'assistant(e).
+  await (auth.user.id === patientId ? recus.neq("expediteur_id", patientId) : recus.eq("expediteur_id", patientId))
     .eq("lu", false);
   // La notification porte l'interlocuteur en source (migration 0066).
   const interlocuteur = auth.user.id === patientId ? medecinId : patientId;
@@ -207,15 +209,16 @@ export interface Conversation {
 }
 
 export function useConversationsPatient(revision: number) {
-  const [resultat, setResultat] = useState<{ revision: number; liste: Conversation[] } | null>(null);
+  const [resultat, setResultat] = useState<{ revision: number; liste: Conversation[]; erreur: boolean } | null>(null);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("conversations_patient")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           revision,
+          erreur: !!error,
           liste: (
             (data ?? []) as {
               medecin_id: string;
@@ -243,7 +246,7 @@ export function useConversationsPatient(revision: number) {
       actif = false;
     };
   }, [revision]);
-  return { conversations: resultat?.liste ?? [], chargement: resultat === null };
+  return { conversations: resultat?.liste ?? [], chargement: resultat === null, erreur: !!resultat?.erreur };
 }
 
 /* ===================== Côté médecin ===================== */

@@ -1,160 +1,113 @@
 "use client";
 
 import { useState } from "react";
+import { lisible } from "@/components/patient/communs";
+import { Attente, Bouton, EtatErreur, Message } from "@/components/vitalis/base";
+import { Liste } from "@/components/vitalis/champs";
+import { BoutonFermer, Confirmation, Fenetre } from "@/components/vitalis/fenetres";
+import { notifier } from "@/components/vitalis/notifications";
+import { useVerrou } from "@/components/vitalis/verrou";
 import {
-  partagerDocument,
-  retirerPartage,
-  useMesMedecins,
-  type DocumentPatient,
+  partagerDocument, retirerPartage, titreDocument, type DocumentPatient, type PartageDocument, type useMesMedecins,
 } from "@/lib/documents";
 
-/*
- * Partage d'un document avec un autre médecin, et révocation.
- *
- * C'est une décision du patient seul : la policy `ins_partages` n'autorise
- * que le titulaire du document. Ni le médecin qui l'a rédigé, ni un confrère
- * déjà destinataire ne peuvent rediffuser une pièce du dossier.
- *
- * Le panneau est déplié sous la carte du document plutôt qu'en boîte de
- * dialogue : la liste des accès en cours doit rester visible pendant qu'on
- * en ajoute ou qu'on en retire un.
+/**
+ * Qui peut voir un document, et à qui l'ouvrir. C'est une décision du patient
+ * seul (policy `ins_partages`) : ni l'auteur, ni un confrère déjà destinataire
+ * ne peuvent rediffuser une pièce du dossier.
  */
-export default function PartagerDocument({
-  document: doc,
-  apres,
-}: {
+export default function PartagerDocument({ document: doc, lecture, onFermer, apres }: {
   document: DocumentPatient;
+  lecture: ReturnType<typeof useMesMedecins>;
+  onFermer: () => void;
   apres: () => void;
 }) {
-  const { medecins } = useMesMedecins();
-  const [ouvert, setOuvert] = useState(false);
+  const verrou = useVerrou();
   const [choix, setChoix] = useState("");
   const [enCours, setEnCours] = useState(false);
-  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+  const [erreur, setErreur] = useState("");
+  const [aRetirer, setARetirer] = useState<PartageDocument | null>(null);
 
-  // Ni le médecin concerné ni ceux qui ont déjà l'accès.
+  // Ni le médecin concerné, ni ceux qui ont déjà l'accès.
   const dejaVus = new Set([doc.medecinId, ...doc.partages.map((p) => p.medecinId)]);
-  const candidats = medecins.filter((m) => !dejaVus.has(m.id));
+  const candidats = lecture.medecins.filter((m) => !dejaVus.has(m.id));
 
   async function partager() {
-    if (!choix || enCours) return;
+    if (!choix) return;
     setEnCours(true);
-    const res = await partagerDocument(doc.id, choix);
+    setErreur("");
+    const res = await partagerDocument(doc.id, choix).catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
-    if (res.erreur) {
-      setMessage({ texte: `⚠️ ${res.erreur}`, erreur: true });
-      return;
-    }
-    const nom = medecins.find((m) => m.id === choix)?.nom ?? "ce médecin";
+    if (res.erreur) return setErreur(lisible(res.erreur));
+    notifier(`Document partagé avec ${candidats.find((m) => m.id === choix)?.nom ?? "ce médecin"}.`);
     setChoix("");
-    setMessage({ texte: `✓ Partagé avec ${nom}.`, erreur: false });
-    apres();
-  }
-
-  async function retirer(medecinId: string, nom: string) {
-    const res = await retirerPartage(doc.id, medecinId);
-    setMessage(
-      res.erreur
-        ? { texte: `⚠️ ${res.erreur}`, erreur: true }
-        : { texte: `✓ Accès retiré à ${nom}.`, erreur: false }
-    );
     apres();
   }
 
   return (
-    <div className="mt-2">
-      <button
-        type="button"
-        onClick={() => {
-          setOuvert((o) => !o);
-          setMessage(null);
-        }}
-        className="rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:bg-bg"
-      >
-        {ouvert ? "Fermer le partage" : "Partager"}
-        {doc.partages.length > 0 && (
-          <span className="ml-1.5 rounded bg-teal-soft px-1.5 py-0.5 text-[10px] text-blue">
-            {doc.partages.length}
-          </span>
-        )}
-      </button>
-
-      {ouvert && (
-        <div className="mt-2 rounded-xl border border-line bg-bg p-3">
-          <b className="block text-[12px] font-extrabold">Qui peut voir ce document</b>
-
-          <ul className="mt-2 grid gap-1.5 text-[12px]">
+    <Fenetre
+      titre="Partager un document" sousTitre={titreDocument(doc)} onFermer={onFermer} bloquee={enCours}
+      pied={<BoutonFermer disabled={enCours}>Fermer</BoutonFermer>}
+    >
+      <div className="vt-pile">
+        <section>
+          <h3 className="vt-fort">Qui peut voir ce document</h3>
+          <ul>
             {doc.medecinId && (
-              <li className="flex items-center justify-between gap-2">
-                <span className="truncate">
-                  {doc.medecinNom}
-                  <span className="ml-1 text-muted">
-                    ({doc.origine === "medecin" ? "auteur" : "destinataire"})
-                  </span>
-                </span>
+              <li className="vt-reglage">
+                <div>
+                  <p className="vt-fort">{doc.medecinNom}</p>
+                  <p className="vt-meta">{doc.origine === "medecin" ? "Auteur du document" : "Destinataire"}</p>
+                </div>
               </li>
             )}
             {doc.partages.map((p) => (
-              <li key={p.medecinId} className="flex items-center justify-between gap-2">
-                <span className="truncate">{p.medecinNom}</span>
-                <button
-                  type="button"
-                  onClick={() => retirer(p.medecinId, p.medecinNom)}
-                  className="flex-none font-bold text-red hover:underline"
-                >
+              <li key={p.medecinId} className="vt-reglage">
+                <div><p className="vt-fort">{p.medecinNom}</p></div>
+                <Bouton className="vt-texte-danger" aria-label={`Retirer l’accès de ${p.medecinNom}`} onClick={() => setARetirer(p)}>
                   Retirer l’accès
-                </button>
+                </Bouton>
               </li>
             ))}
-            {!doc.medecinId && doc.partages.length === 0 && (
-              <li className="text-muted">Vous seul pour l’instant.</li>
-            )}
           </ul>
+          {!doc.medecinId && doc.partages.length === 0 && <p className="vt-meta">Vous seul pour l’instant.</p>}
+        </section>
 
-          <div className="mt-3 border-t border-line pt-3">
-            {candidats.length === 0 ? (
-              <p className="text-[11.5px] text-muted">
-                Tous vos médecins ont déjà accès à ce document.
-              </p>
+        <section className="vt-pile">
+          {lecture.medecins.length === 0 && lecture.chargement ? <Attente hauteur={48} />
+            : lecture.medecins.length === 0 && lecture.erreur ? (
+              <EtatErreur titre="La liste de vos médecins n’a pas pu être chargée" reessayer={lecture.recharger} />
+            ) : candidats.length === 0 ? (
+              <p className="vt-meta">Aucun autre médecin à qui donner accès : seuls ceux que vous avez déjà consultés sont proposés.</p>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={choix}
-                  onChange={(e) => setChoix(e.target.value)}
-                  aria-label="Médecin avec qui partager"
-                  className="min-w-[180px] flex-1 rounded-[11px] border border-line bg-white px-3 py-2 text-[12.5px] outline-none focus:border-teal"
-                >
+              <>
+                <Liste libelle="Donner accès à un autre médecin" value={choix} onChange={(e) => setChoix(e.target.value)}>
                   <option value="">Choisir un médecin…</option>
                   {candidats.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.nom}
-                      {m.specialite ? ` — ${m.specialite}` : ""}
-                    </option>
+                    <option key={m.id} value={m.id}>{[m.nom, m.specialite].filter(Boolean).join(", ")}</option>
                   ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={partager}
-                  disabled={!choix || enCours}
-                  className="rounded-[9px] bg-teal px-3 py-2 text-[12px] font-bold text-white transition-colors hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {enCours ? "…" : "Partager"}
-                </button>
-              </div>
+                </Liste>
+                <div className="vt-rangee">
+                  <Bouton niveau="principal" disabled={!choix} enCours={enCours} onClick={() => verrou(partager)}>Partager</Bouton>
+                </div>
+              </>
             )}
-          </div>
-
-          {message && (
-            <p
-              className={`mt-2 text-[11.5px] font-bold ${
-                message.erreur ? "text-red" : "text-green"
-              }`}
-            >
-              {message.texte}
-            </p>
-          )}
-        </div>
+          {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+        </section>
+      </div>
+      {aRetirer && (
+        <Confirmation
+          destructif titre={`Retirer l’accès de ${aRetirer.medecinNom} ?`} action="Retirer l’accès" onFermer={() => setARetirer(null)}
+          onConfirmer={async () => {
+            const res = await retirerPartage(doc.id, aRetirer.medecinId);
+            if (res.erreur) return lisible(res.erreur);
+            notifier(`Accès retiré à ${aRetirer.medecinNom}.`);
+            apres();
+          }}
+        >
+          Ce médecin ne pourra plus ouvrir ce document. Vous pourrez lui redonner accès plus tard.
+        </Confirmation>
       )}
-    </div>
+    </Fenetre>
   );
 }

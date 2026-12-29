@@ -273,10 +273,13 @@ export function useMesDocuments(
 ): {
   documents: DocumentPatient[];
   chargement: boolean;
+  /** La dernière lecture a échoué : `documents` n'est pas à jour. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [documents, setDocuments] = useState<DocumentPatient[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   const filtre = `${pour?.patientId ?? ""}|${pour?.procheId ?? ""}`;
   const toutesVersions = !!options?.toutesVersions;
@@ -292,8 +295,9 @@ export function useMesDocuments(
     if (procheId) requete = requete.eq("proche_id", procheId);
     if (!toutesVersions) requete = requete.is("remplace_par_id", null);
 
-    requete.then(({ data }) => {
+    requete.then(({ data, error }) => {
       if (!actif) return;
+      setErreur(!!error);
       setDocuments(((data ?? []) as unknown as LigneDocument[]).map(versDocument));
       setChargement(false);
     });
@@ -302,7 +306,7 @@ export function useMesDocuments(
     };
   }, [version, filtre, toutesVersions]);
 
-  return { documents, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { documents, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /*
@@ -363,14 +367,25 @@ export function useNombreDocuments(
 }
 
 /** Médecins déjà consultés, pour le sélecteur d'envoi et de partage. */
-export function useMesMedecins(): { medecins: { id: string; nom: string; specialite: string }[] } {
+export function useMesMedecins(): {
+  medecins: { id: string; nom: string; specialite: string }[];
+  chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
+} {
   const [medecins, setMedecins] = useState<{ id: string; nom: string; specialite: string }[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("medecins_du_patient")
-      .then(({ data }) => {
-        if (actif) {
+      .then(({ data, error }) => {
+        if (!actif) return;
+        setChargement(false);
+        setErreur(!!error);
+        if (!error) {
           setMedecins(
             ((data ?? []) as { id: string; nom: string; specialite: string }[]).map((m) => ({
               id: m.id,
@@ -383,8 +398,8 @@ export function useMesMedecins(): { medecins: { id: string; nom: string; special
     return () => {
       actif = false;
     };
-  }, []);
-  return { medecins };
+  }, [version]);
+  return { medecins, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /**
@@ -396,7 +411,11 @@ export function useMesMedecins(): { medecins: { id: string; nom: string; special
 export function useTousMedecins(): {
   medecins: { id: string; nom: string; specialite: string }[];
   chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
 } {
+  const [erreur, setErreur] = useState(false);
+  const [version, setVersion] = useState(0);
   const [medecins, setMedecins] = useState<
     { id: string; nom: string; specialite: string }[] | null
   >(null);
@@ -406,8 +425,9 @@ export function useTousMedecins(): {
       .from("medecins")
       .select("id, civilite, utilisateurs ( nom, prenom ), specialites ( nom )")
       .eq("statut", "valide")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
         const liste = (
           (data ?? []) as unknown as {
             id: string;
@@ -430,8 +450,8 @@ export function useTousMedecins(): {
     return () => {
       actif = false;
     };
-  }, []);
-  return { medecins: medecins ?? [], chargement: medecins === null };
+  }, [version]);
+  return { medecins: medecins ?? [], chargement: medecins === null, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /**

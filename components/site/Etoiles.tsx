@@ -1,9 +1,7 @@
 import { formatNote } from "@/lib/format";
 
 /*
- * Étoiles d'une note sur 5. Deux usages :
- *  - `Etoiles` : affichage seul (fiche, liste d'avis) ;
- *  - `EtoilesSaisie` : saisie au clic (formulaire d'avis du patient).
+ * Étoiles d'une note sur 5, en affichage seul (fiche, liste d'avis).
  *
  * Les étoiles sont décoratives : la note est toujours redonnée en texte pour
  * les lecteurs d'écran, sinon « ★★★☆☆ » ne dit rien.

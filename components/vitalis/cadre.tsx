@@ -8,7 +8,11 @@ import "@/components/vitalis/vitalis.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
 /** À poser dans le `layout.tsx` d'un espace VITALIS, et là seulement. */
-export default function CadreVitalis({ children }: { children: React.ReactNode }) {
+export default function CadreVitalis({ confort, children }: {
+  /** Textes et boutons plus grands au doigt : l'espace patient. */
+  confort?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <>
       {/* Couleurs choisies par le titulaire du compte : posées avant le
@@ -19,7 +23,7 @@ export default function CadreVitalis({ children }: { children: React.ReactNode }
       {/* `vt` porte l'identité VITALIS et l'isole du reste du site ; `vt-pont`
           lui transmet les couleurs personnalisées (voir vitalis.css). */}
       <div className="vt-pont">
-        <div className={`vt ${inter.variable}`}>{children}</div>
+        <div className={`vt${confort ? " vt-confort" : ""} ${inter.variable}`}>{children}</div>
       </div>
     </>
   );

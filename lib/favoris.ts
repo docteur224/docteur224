@@ -160,14 +160,34 @@ export function useFavori(medecinId: string): {
   return { estFavori: ids?.has(medecinId) ?? false, pret: ids !== undefined, basculer };
 }
 
+/**
+ * Retire un favori. À la différence de `basculer`, l'action ne dépend pas du
+ * cache : tant qu'il n'est pas chargé, basculer ajouterait au lieu de retirer.
+ */
+export async function retirerFavori(medecinId: string): Promise<{ erreur?: string }> {
+  const compte = await compteConnecte();
+  if (!compte) return { erreur: "Session expirée — reconnectez-vous." };
+  const { error } = await creerClientNavigateur()
+    .from("favoris")
+    .delete()
+    .eq("patient_id", compte.id)
+    .eq("medecin_id", medecinId);
+  if (error) return { erreur: error.message };
+  if (cacheIds) diffuser(new Set([...cacheIds].filter((id) => id !== medecinId)));
+  return {};
+}
+
 /** La liste complète, avec les informations d'affichage des médecins. */
 export function useMesFavoris(): {
   favoris: MedecinFavori[];
   chargement: boolean;
+  /** La dernière lecture a échoué ; `favoris` garde la précédente, s'il y en a une. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [favoris, setFavoris] = useState<MedecinFavori[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -176,9 +196,10 @@ export function useMesFavoris(): {
       .from("favoris")
       .select(SELECTION)
       .order("cree_le", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
-        setFavoris(((data ?? []) as unknown as LigneFavori[]).map(versFavori));
+        setErreur(!!error);
+        if (!error) setFavoris(((data ?? []) as unknown as LigneFavori[]).map(versFavori));
         setChargement(false);
       });
     return () => {
@@ -186,5 +207,5 @@ export function useMesFavoris(): {
     };
   }, [version]);
 
-  return { favoris, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { favoris, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }

@@ -83,12 +83,13 @@ export function lireNumeroTest(): Promise<NumeroTest> {
   return numeroTest;
 }
 
-export async function lireEtatPin(): Promise<{ telephone: string | null; pinModifieLe: string | null }> {
+/** `erreur` : lecture en échec. Sans elle, un compte à PIN passerait pour un compte à mot de passe. */
+export async function lireEtatPin(): Promise<{ telephone: string | null; pinModifieLe: string | null; erreur?: boolean }> {
   try {
     const reponse = await fetch("/api/telephone/pin");
-    if (!reponse.ok) return { telephone: null, pinModifieLe: null };
+    if (!reponse.ok) return { telephone: null, pinModifieLe: null, erreur: true };
     return await reponse.json();
   } catch {
-    return { telephone: null, pinModifieLe: null };
+    return { telephone: null, pinModifieLe: null, erreur: true };
   }
 }

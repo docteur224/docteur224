@@ -247,7 +247,8 @@ test("aucune icône posée sur un aplat de la charte n'échappe au contrôle", (
 
   // Sans cela, une expression devenue inopérante ferait passer le test en
   // silence : c'est précisément le défaut qu'il est chargé de prévenir.
-  assert.ok(reperees > 20, `le balayage ne trouve que ${reperees} icônes : il ne cherche plus au bon endroit`);
+  // Le seuil baisse à chaque espace passé à VITALIS, qui n'emploie pas d'emoji.
+  assert.ok(reperees > 10, `le balayage ne trouve que ${reperees} icônes : il ne cherche plus au bon endroit`);
   assert.deepEqual([...inconnues.keys()], [],
     "icônes à relever puis à ajouter à COULEURS_EMOJI");
 });

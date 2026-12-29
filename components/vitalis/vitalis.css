@@ -1010,6 +1010,74 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-rdv-panneau { grid-column: 1 / -1; }
 }
 
+/* Rendez-vous vu du patient : toute la carte ouvre le détail. */
+.vt .vt-date { display: grid; flex: none; align-content: center; justify-items: center; width: 56px; min-height: 56px; border-radius: var(--radius-sm); background: var(--tint); color: var(--primary-text); }
+.vt .vt-date b { font-size: 22px; line-height: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt .vt-date small { font-size: 12px; line-height: 16px; font-weight: 600; }
+.vt .vt-rdv-lien { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); margin: calc(-1 * var(--space-3)); padding: var(--space-3); border-radius: var(--radius-sm); transition: background-color var(--vite) ease-out; }
+.vt .vt-rdv-lien:hover { background: var(--tint); }
+.vt .vt-rdv-lien:hover .vt-date { background: var(--surface); }
+.vt .vt-rdv-lien > .vt-date { align-self: start; }
+.vt .vt-rdv-lien > .vt-statut { grid-column: 2; grid-row: 2; justify-self: start; }
+.vt .vt-rdv-lien > svg { grid-column: 3; grid-row: 1; color: var(--muted); }
+.vt .vt-rdv-texte { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.vt .vt-rdv-texte > .vt-avec-icone { align-items: flex-start; }
+.vt .vt-rdv-quand { color: var(--primary-text); font-weight: 600; }
+@container (min-width: 480px) {
+  .vt .vt-rdv-lien { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .vt .vt-rdv-lien > .vt-statut { grid-column: 3; grid-row: 1; }
+  .vt .vt-rdv-lien > svg { grid-column: 4; }
+}
+.vt .vt-rdvs.vt-rdvs-haut > ul { padding-top: var(--space-4); }
+
+/* Chiffres qui mènent à leur page : trois de front, même sur téléphone. */
+.vt .vt-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.vt .vt-chiffre { position: relative; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); transition: background-color var(--vite) ease-out; }
+.vt .vt-chiffre:hover { background: var(--tint); }
+.vt .vt-chiffre > span:first-child { padding-right: 28px; font-weight: 500; }
+.vt .vt-chiffre > b { font-size: 28px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt .vt-chiffre > svg { position: absolute; top: var(--space-4); right: var(--space-4); color: var(--accent); }
+@media (max-width: 767px) {
+  .vt .vt-chiffres { gap: var(--space-2); }
+  .vt .vt-chiffre { padding: var(--space-3); }
+  .vt .vt-chiffre > span:first-child { order: 2; padding: 0; }
+  .vt .vt-chiffre > :is(svg, .vt-meta) { display: none; }
+}
+/* Raccourcis : une icône, un mot. */
+.vt .vt-raccourcis { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: var(--space-3); }
+.vt .vt-raccourci { display: grid; justify-items: center; align-content: center; gap: var(--space-2); min-height: 96px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); font-weight: 600; text-align: center; transition: background-color var(--vite) ease-out; }
+.vt .vt-raccourci:hover { background: var(--tint); }
+@media (max-width: 767px) { .vt .vt-raccourci:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.vt .vt-raccourci svg { color: var(--accent); }
+
+/* Avis : la note affichée, et sa saisie au doigt ou au clavier. */
+.vt .vt-etoiles { display: inline-flex; gap: 2px; color: var(--control); }
+.vt :is(.vt-etoiles .vt-pleine, .vt-saisie-note .vt-pleine) { color: var(--warning); }
+.vt :is(.vt-etoiles svg.vt-pleine, .vt-saisie-note .vt-pleine svg) { fill: currentColor; }
+.vt .vt-saisie-note { display: flex; }
+.vt .vt-saisie-note label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-sm); color: var(--control); cursor: pointer; }
+.vt .vt-saisie-note label:first-child { margin-left: -8px; }
+.vt .vt-saisie-note label:hover { background: var(--tint); }
+.vt .vt-saisie-note label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.vt .vt-reponse { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--tint); }
+
+/* Liste d'éléments à plusieurs actions : documents, avis, favoris. */
+.vt .vt-pieces > li { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.vt .vt-pieces > li + li, .vt .vt-filtres + .vt-pieces > li:first-child { border-top: 1px solid var(--line); }
+.vt .vt-piece-texte { display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.vt .vt-barre-texte { text-decoration: line-through; color: var(--muted); }
+.vt .vt-suggestions.vt-suggestions-hautes { max-height: min(50dvh, 420px); }
+.vt .vt-nouvelle .vt-recherche { width: 100%; }
+.vt .vt-hub > :first-child { border-top: 0; }
+.vt .vt-fil-reglages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-2) var(--space-3); }
+
+.vt a.vt-retour { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); min-height: 32px; color: var(--primary-text); font-weight: 600; }
+.vt a.vt-retour:hover { text-decoration: underline; text-underline-offset: 3px; }
+.vt .vt-titre-page .vt-rangee > .vt-statut { flex: none; }
+.vt .vt-boutons { display: grid; gap: var(--space-2); }
+.vt .vt-tiroir-action { width: 100%; margin-bottom: var(--space-2); }
+
 /* ---- 10. Tableaux ------------------------------------------------------------ */
 .vt .vt-tableau { overflow-x: auto; }
 .vt .vt-tableau table { width: 100%; border-collapse: collapse; }
@@ -1337,6 +1405,20 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 @media (min-width: 768px) { .vt .vt-pas-md { display: none; } }
 @media (max-width: 1199px) { .vt .vt-large { display: none; } }
 @media (min-width: 1200px) { .vt .vt-pas-large { display: none; } }
+
+/* ---- 17 bis. Confort de lecture ------------------------------------------------------------------
+   Espace patient, au doigt : textes et champs à 16 px (en dessous, l'iPhone
+   zoome dans la saisie), boutons de 48 px. */
+@media (pointer: coarse), (max-width: 767px) {
+  .vt.vt-confort { font-size: 16px; line-height: 24px; }
+  .vt.vt-confort :is(.vt-btn, .vt-saisie, .vt-indicateur dd small) { font-size: 16px; line-height: 24px; }
+  .vt.vt-confort :is(.vt-btn:not(.vt-btn-petit, .vt-btn-icone), .vt-saisie:not(textarea), .vt-menu-entree) { min-height: 48px; }
+  .vt.vt-confort :is(.vt-meta, .vt-champ-aide, .vt-champ-erreur, .vt-carte-tete p, .vt-indicateur-precision, .vt-fiche dt, .vt-chiffre > span:first-child) { font-size: 14px; line-height: 20px; }
+  .vt.vt-confort .vt-statut { height: 28px; font-size: 14px; }
+  .vt.vt-confort .vt-date small { font-size: 14px; }
+  .vt.vt-confort a.vt-retour { min-height: 44px; }
+  .vt.vt-confort .vt-onglets [role="tab"] { height: 48px; }
+}
 
 /* ---- 18. Cibles au doigt ------------------------------------------------------------------------ */
 @media (pointer: coarse), (max-width: 767px) {

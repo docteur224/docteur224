@@ -3,8 +3,6 @@
  *
  *   - le nom s'affiche en entier (il était réduit à « Ma… Dia… » : la cloche
  *     et la bascule clair/sombre lui prenaient la ligne), à 1280 et 1024 px ;
- *   - patient : « Prendre rendez-vous » juste avant « Mes rendez-vous », sur
- *     web et dans le tiroir mobile ;
  *   - professionnel : sa photo à la place des initiales (barre latérale, barre
  *     haute et tiroir mobiles), initiales s'il n'en a pas ;
  *   - inscription patient : « Créer mon compte » grisé tant que les
@@ -184,30 +182,7 @@ async function main() {
   await new Promise((r) => (ws.onopen = r));
   const cdp = new CDP(ws);
   try {
-    /* ---------- Patient ---------- */
-    const patient = await connecter(cdp, "patient1@test.docteur224.com");
-    check("patient connecté", patient.ok);
-    for (const [l, h] of [[1280, 900], [1024, 800]]) {
-      const p = await ongletDans(cdp, patient.ctx);
-      await p.taille(l, h, false);
-      await p.goto(`${APP}/patient`);
-      await p.waitFor(`${ASIDE} && ${ASIDE}.querySelector('b').innerText.trim().length > 1`, 20000);
-      const n = await p.eval(nomEntier);
-      check(`[${l}] patient : nom complet, ni tronqué ni coupé`, !n.coupe && !n.texte.includes("…"), JSON.stringify(n));
-      const liens = await p.eval(`[...${ASIDE}.querySelectorAll('nav a')].map(a => a.textContent.trim() + '→' + a.getAttribute('href'))`);
-      const iPrendre = liens.findIndex((x) => x.includes("Prendre rendez-vous"));
-      const iMes = liens.findIndex((x) => x.includes("Mes rendez-vous"));
-      check(`[${l}] « Prendre rendez-vous » juste avant « Mes rendez-vous », vers /resultats`,
-        iPrendre >= 0 && iPrendre === iMes - 1 && liens[iPrendre].endsWith("→/resultats"), JSON.stringify(liens.slice(0, 3)));
-      const commandes = await p.eval(`(() => { const b = ${ASIDE}.querySelector('b').getBoundingClientRect(); const c = ${ASIDE}.querySelector('[aria-label*="otification"], button[aria-label*="loche"]') ?? ${ASIDE}.querySelector('.ml-auto'); const r = c.getBoundingClientRect(); return r.top >= b.bottom - 1; })()`);
-      check(`[${l}] cloche et bascule sous l'identité, pas à côté`, commandes);
-      await p.shot(`${l}-patient-barre`);
-    }
-    const pm = await ongletDans(cdp, patient.ctx);
-    await pm.taille(390, 844, true);
-    await pm.goto(`${APP}/patient`);
-    await pm.waitFor(`document.querySelector('.tiroir')`, 20000);
-    check("[390] tiroir mobile : « Prendre rendez-vous » présent", await pm.eval(`/Prendre rendez-vous/.test(document.querySelector('.tiroir').textContent)`));
+    // Patient : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
 
     /* ---------- Médecin avec photo ---------- */
     const medecin = await connecter(cdp, "medecin1@test.docteur224.com");
