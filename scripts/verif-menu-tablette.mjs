@@ -26,9 +26,8 @@ mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const COMPTES = [
-  { role: "patient", email: "patient1@test.docteur224.com", mdp: "test1234", porte: "/connexion", page: "/patient" },
   { role: "medecin", email: "medecin1@test.docteur224.com", mdp: "test1234", porte: "/connexion", page: "/espace-medecin" },
-  // Assistant(e) et établissement : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
+  // Patient, assistant(e) et établissement : ossature VITALIS depuis le 29/12/2026, autres sélecteurs. Voir components/vitalis/README.md.
   { role: "admin", email: "admin@docteur224.com", mdp: process.env.ADMIN_MDP ?? "", porte: "/espace-admin/connexion", page: "/espace-admin" },
 ];
 

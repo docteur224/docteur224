@@ -134,11 +134,12 @@ export async function repondreAvis(avisId: string, reponse: string): Promise<{ e
 export function useMonAvis(rendezVousId: string): {
   avis: AvisMedecin | null;
   chargement: boolean;
+  erreur: boolean;
   recharger: () => void;
 } {
   // Même garde-fou que `useRendezVous` : la clé de requête vit dans l'état,
   // pour ne pas repasser en chargement par un setState en tête d'effet.
-  const [resultat, setResultat] = useState<{ cle: string; avis: AvisMedecin | null } | null>(null);
+  const [resultat, setResultat] = useState<{ cle: string; avis: AvisMedecin | null; erreur?: boolean } | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${rendezVousId}#${version}`;
 
@@ -153,7 +154,7 @@ export function useMonAvis(rendezVousId: string): {
       }
       // `patient_id` explicite : les policies étant en OR, un avis publié reste
       // lisible par n'importe qui — on ne veut ici que celui de l'utilisateur.
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("avis")
         .select(SELECTION_AVIS)
         .eq("rendez_vous_id", rendezVousId)
@@ -161,7 +162,7 @@ export function useMonAvis(rendezVousId: string): {
         .maybeSingle();
       if (!actif) return;
       const l = data as unknown as LigneAvis | null;
-      setResultat({ cle, avis: l ? versAvis(l) : null });
+      setResultat({ cle, avis: l ? versAvis(l) : null, erreur: !!error });
     })();
     return () => {
       actif = false;
@@ -172,6 +173,7 @@ export function useMonAvis(rendezVousId: string): {
   return {
     avis: aJour ? resultat.avis : null,
     chargement: !aJour,
+    erreur: aJour && !!resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
@@ -237,10 +239,13 @@ interface LigneMonAvis extends LigneAvis {
 export function useMesAvis(): {
   avis: MonAvis[];
   chargement: boolean;
+  /** La dernière lecture a échoué : `avis` n'est pas à jour. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [avis, setAvis] = useState<MonAvis[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -252,7 +257,7 @@ export function useMesAvis(): {
         if (actif) setChargement(false);
         return;
       }
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("avis")
         .select(
           `${SELECTION_AVIS}, medecin_id,
@@ -261,6 +266,9 @@ export function useMesAvis(): {
         .eq("patient_id", auth.user.id)
         .order("cree_le", { ascending: false });
       if (!actif) return;
+      setErreur(!!error);
+      setChargement(false);
+      if (error) return;
       setAvis(
         ((data ?? []) as unknown as LigneMonAvis[]).map((l) => ({
           ...versAvis(l),
@@ -271,14 +279,13 @@ export function useMesAvis(): {
           specialite: l.medecins?.specialites?.nom ?? "",
         }))
       );
-      setChargement(false);
     })();
     return () => {
       actif = false;
     };
   }, [version]);
 
-  return { avis, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { avis, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /** Modifie son propre avis (note et commentaire). */

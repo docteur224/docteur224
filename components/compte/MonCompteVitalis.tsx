@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from "react";
 import CouleursConsole from "@/components/admin/compte/CouleursConsole";
 import FenetreMotDePasse from "@/components/admin/FenetreMotDePasse";
+import ReglagePin from "@/components/compte/ReglagePin";
 import {
   Adresse, Attente, Avatar, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, Statut, type Ton,
 } from "@/components/vitalis/base";
 import { Champ, Onglets } from "@/components/vitalis/champs";
 import { BoutonFermer, Confirmation, Fenetre } from "@/components/vitalis/fenetres";
-import { Ban, Wallet } from "@/components/vitalis/icones";
+import { Ban, Download, Wallet } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import {
   basculerSuspension, droitsDuCompte, fermerMonCompte, LIBELLE_EVENEMENT, LIBELLE_STATUT_ABONNEMENT,
@@ -23,8 +24,6 @@ import { changerMotDePasse, useProfilConnecte } from "@/lib/patient";
  * « Mon compte » des espaces passés à VITALIS. Les autres gardent
  * components/compte/MonCompte tant que leur refonte n'est pas faite ; les
  * données et les écritures sont les mêmes.
- *
- * Reste à reprendre avec l'espace patient : le code PIN et l'export des données.
  */
 
 const MOT_DE_CONFIRMATION = "FERMER";
@@ -102,6 +101,16 @@ export default function MonCompteVitalis({ avant }: {
   const suspendu = profil?.statut === "suspendu";
   const nom = `${profil?.prenom ?? ""} ${profil?.nom ?? ""}`.trim() || profil?.email || "";
 
+  const reglageMotDePasse = (
+    <div className="vt-reglage">
+      <div>
+        <p className="vt-fort">Mot de passe</p>
+        <p className="vt-meta">Changez le mot de passe de connexion à votre compte.</p>
+      </div>
+      <Bouton aria-label="Modifier le mot de passe" onClick={() => setMotDePasse(true)}>Modifier</Bouton>
+    </div>
+  );
+
   return (
     <>
       <EnTetePage titre="Mon compte" description="Identité, sécurité, couleurs, abonnement et fermeture du compte" />
@@ -123,13 +132,8 @@ export default function MonCompteVitalis({ avant }: {
       </Carte>
 
       <Carte titre="Sécurité">
-        <div className="vt-reglage">
-          <div>
-            <p className="vt-fort">Mot de passe</p>
-            <p className="vt-meta">Changez le mot de passe de connexion à votre compte.</p>
-          </div>
-          <Bouton aria-label="Modifier le mot de passe" onClick={() => setMotDePasse(true)}>Modifier</Bouton>
-        </div>
+        {/* Seul un patient peut avoir ouvert son compte par téléphone. */}
+        {profil?.role === "patient" ? <ReglagePin repli={reglageMotDePasse} /> : reglageMotDePasse}
         <div className="vt-reglage">
           <div>
             <p className="vt-fort">Authentification à deux facteurs</p>
@@ -144,6 +148,21 @@ export default function MonCompteVitalis({ avant }: {
       {!profil ? <Carte titre="Abonnement"><Attente hauteur={96} /></Carte>
         : acces.aUnAbonnement ? <Abonnement formules={role?.formules} avecAssistants={profil.role === "medecin"} />
         : <Carte titre="Abonnement"><p>{MESSAGE_SANS_ABONNEMENT}</p></Carte>}
+
+      {/* L'export rassemble rendez-vous, proches et avis : vide pour un professionnel. */}
+      {profil?.role === "patient" && (
+        <Carte titre="Mes données">
+          <div className="vt-reglage">
+            <div>
+              <p className="vt-fort">Exporter mes données</p>
+              <p className="vt-meta">
+                Un fichier JSON avec votre profil, vos rendez-vous, vos proches, vos avis, vos favoris et vos documents.
+              </p>
+            </div>
+            <a href="/api/compte/export" download className="vt-btn vt-btn-secondaire"><Download taille={16} trait={2} />Télécharger</a>
+          </div>
+        </Carte>
+      )}
 
       {!profil || !role ? <Carte titre="Zone sensible"><Attente hauteur={96} /></Carte> : <ZoneSensible role={role} suspendu={suspendu} />}
 

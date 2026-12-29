@@ -1,13 +1,13 @@
 # VITALIS, l'identité des espaces connectés
 
-Espaces convertis : console d'administration (28/12/2026), établissement (29/12/2026), assistant (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
+Espaces convertis : console d'administration (28/12/2026), établissement, assistant et patient (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
 
 ## Fichiers
 
 | Fichier | Contenu |
 |---|---|
 | `vitalis.css` | Tokens clairs et sombres, thèmes personnalisés, pont des composants partagés, styles des composants |
-| `cadre.tsx` | `CadreVitalis` : police, thème et classe `.vt`, à poser dans le `layout.tsx` d'un espace |
+| `cadre.tsx` | `CadreVitalis` : police, thème et classe `.vt`, à poser dans le `layout.tsx` d'un espace. `confort` agrandit textes, champs et boutons sous 768 px : l'espace patient |
 | `coquille.tsx` | `Coquille` : barre latérale, en-tête, tiroir de menu, déconnexion. Chaque espace lui décrit son menu et son compte |
 | `base.tsx` | `Bouton`, `BoutonLien`, `BoutonIcone`, `Statut`, `Message`, `Avatar`, `Carte`, `Indicateurs`, `Indicateur`, `Progression`, `Attente` (squelette), `EtatVide`, `EtatErreur`, `Tableau`, `Ligne`, `Cellule`, `Adresse`, `LignesAttente`, `PiedPagination`, `EnTetePage` |
 | `champs.tsx` | `Champ`, `MotDePasse`, `ZoneTexte`, `Liste`, `Recherche`, `Choix` (case ou radio), `Valeur`, `Interrupteur`, `Segments` (filtre), `Onglets` |
@@ -18,15 +18,16 @@ Espaces convertis : console d'administration (28/12/2026), établissement (29/12
 | `graphes.tsx` | `GrapheBarres` (classement), `GrapheLigne` (évolution), `GrapheEmpile`, chacun avec son équivalent en tableau |
 | `icones.tsx` | Tracés Lucide 1.96.0, licence ISC |
 
-Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `EtablissementShell`, `AssistantShell`), et la liste des pages dans son menu (`menu-admin.ts`, `menu-etablissement.ts`, `menu-assistant.ts`).
+Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `EtablissementShell`, `AssistantShell`, `PatientShell`), et la liste des pages dans son menu (`menu-admin.ts`, `menu-etablissement.ts`, `menu-assistant.ts`, `menu-patient.ts`).
 
 ## Écrans communs aux espaces convertis
 
 | Composant | Remplace |
 |---|---|
-| `components/compte/MonCompteVitalis.tsx` | `MonCompte` : identité, mot de passe, couleurs, abonnement, suspension, fermeture. Les textes des quatre rôles y sont ; restent à reprendre le code PIN et l'export du patient |
+| `components/compte/MonCompteVitalis.tsx` | `MonCompte` : identité, mot de passe, couleurs, abonnement, suspension, fermeture ; pour le patient, code PIN (`ReglagePin.tsx`) et export de ses données. Les textes des quatre rôles y sont |
 | `components/compte/CompteSuspenduVitalis.tsx` | `CompteSuspendu` |
 | `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
+| `components/messages/FilConversation.tsx` | `FilMessages` : le fil d'une conversation, vu du patient ou du cabinet (`cote`). `FilPatient` (assistant) en est l'enveloppe |
 
 Les anciens restent tant qu'un espace non converti les emploie.
 
@@ -49,7 +50,7 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - `Segments` restreint une liste ; `Onglets` change de contenu.
 - Une donnée absente se dit (`valeur={null}` affiche « — » avec sa raison) ; un zéro est un vrai zéro. Les hooks de `lib/admin.ts` et `lib/etablissement.ts` rendent `erreur` pour les distinguer.
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
-- Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/assistant/communs.tsx`).
+- Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/vitalis/verrou.ts`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
 
 ```tsx

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { creneauReservable, versISO } from "@/lib/dates";
+import type { StatutRdv } from "@/lib/statuts-rdv";
 import { pousserEmails } from "@/lib/pousser-emails";
 import { creerRessourceSession, identifiantConnecte } from "@/lib/ressource-session";
 
@@ -170,7 +171,7 @@ export async function enregistrerProfilPatient(d: {
   prenom: string;
   telephone: string;
   dateNaissance: string;
-  genre: string; // "Féminin" | "Masculin"
+  genre: string; // "Féminin" | "Masculin", ou vide si non précisé
   villeId: string | null;
 }): Promise<{ erreur?: string }> {
   const supabase = creerClientNavigateur();
@@ -185,7 +186,7 @@ export async function enregistrerProfilPatient(d: {
     .from("patients")
     .update({
       date_naissance: d.dateNaissance || null,
-      genre: d.genre === "Masculin" ? "M" : "F",
+      genre: d.genre === "Masculin" ? "M" : d.genre ? "F" : null,
       ville_id: d.villeId,
     })
     .eq("id", auth.user.id)
@@ -285,10 +286,16 @@ const PARAMETRES_DEFAUT: ParametresPatient = {
 };
 
 export function useParametresPatient(): {
-  parametres: ParametresPatient;
-  basculer: (cle: keyof ParametresPatient, valeur: boolean) => void;
+  /** Nul tant que la lecture n'a pas abouti : un réglage deviné n'a pas à s'afficher. */
+  parametres: ParametresPatient | null;
+  erreur: boolean;
+  recharger: () => void;
+  /** Rend un message si le réglage n'a pas été enregistré ; il est alors rétabli. */
+  basculer: (cle: keyof ParametresPatient, valeur: boolean) => Promise<{ erreur?: string }>;
 } {
-  const [parametres, setParametres] = useState<ParametresPatient>(PARAMETRES_DEFAUT);
+  const [parametres, setParametres] = useState<ParametresPatient | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [version, setVersion] = useState(0);
 
   /*
    * Le rappel par e-mail ne vit plus dans `patients` mais dans
@@ -301,44 +308,54 @@ export function useParametresPatient(): {
     (async () => {
       const supabase = creerClientNavigateur();
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
-      const [{ data: p }, { data: e }] = await Promise.all([
+      if (!auth.user) {
+        if (actif) setErreur(true);
+        return;
+      }
+      const [{ data: p, error: e1 }, { data: e, error: e2 }] = await Promise.all([
         supabase.from("patients").select("pref_rappels_sms, pref_offres").eq("id", auth.user.id).single(),
         supabase.from("preferences_email").select("rappels").eq("utilisateur_id", auth.user.id).maybeSingle(),
       ]);
       if (!actif) return;
-      setParametres((prec) => ({
-        ...prec,
-        rappelsSms: p?.pref_rappels_sms ?? prec.rappelsSms,
-        rappelsEmail: e?.rappels ?? prec.rappelsEmail,
-        offres: p?.pref_offres ?? prec.offres,
-      }));
+      setErreur(!!(e1 || e2));
+      if (e1 || e2) return;
+      setParametres({
+        rappelsSms: p?.pref_rappels_sms ?? PARAMETRES_DEFAUT.rappelsSms,
+        rappelsEmail: e?.rappels ?? PARAMETRES_DEFAUT.rappelsEmail,
+        offres: p?.pref_offres ?? PARAMETRES_DEFAUT.offres,
+      });
     })();
     return () => {
       actif = false;
     };
-  }, []);
+  }, [version]);
 
-  function basculer(cle: keyof ParametresPatient, valeur: boolean) {
-    setParametres((p) => ({ ...p, [cle]: valeur }));
-    (async () => {
-      const supabase = creerClientNavigateur();
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
-      if (cle === "rappelsEmail") {
-        // `upsert` et non `update` : la ligne de préférences naît au premier
-        // courriel envoyé, or un patient peut régler ceci avant d'en recevoir un.
-        await supabase
+  async function ecrire(cle: keyof ParametresPatient, valeur: boolean): Promise<{ erreur?: string }> {
+    const supabase = creerClientNavigateur();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return { erreur: "Session expirée — reconnectez-vous." };
+    // `upsert` et non `update` : la ligne de préférences naît au premier
+    // courriel envoyé, or un patient peut régler ceci avant d'en recevoir un.
+    const { error } = cle === "rappelsEmail"
+      ? await supabase
           .from("preferences_email")
-          .upsert({ utilisateur_id: auth.user.id, rappels: valeur }, { onConflict: "utilisateur_id" });
-        return;
-      }
-      const colonne = cle === "rappelsSms" ? "pref_rappels_sms" : "pref_offres";
-      await supabase.from("patients").update({ [colonne]: valeur }).eq("id", auth.user.id);
-    })();
+          .upsert({ utilisateur_id: auth.user.id, rappels: valeur }, { onConflict: "utilisateur_id" })
+      : await supabase
+          .from("patients")
+          .update({ [cle === "rappelsSms" ? "pref_rappels_sms" : "pref_offres"]: valeur })
+          .eq("id", auth.user.id);
+    return error ? { erreur: error.message } : {};
   }
 
-  return { parametres, basculer };
+  async function basculer(cle: keyof ParametresPatient, valeur: boolean) {
+    const poser = (v: boolean) => setParametres((p) => p && { ...p, [cle]: v });
+    poser(valeur);
+    const res = await ecrire(cle, valeur).catch((e: Error) => ({ erreur: e.message }));
+    if (res.erreur) poser(!valeur);
+    return res;
+  }
+
+  return { parametres, erreur, recharger: () => setVersion((v) => v + 1), basculer };
 }
 
 /* ===== Proches ===== */
@@ -395,7 +412,14 @@ const versProche = (l: LigneProche): Proche => ({
   gradient: gradientProche(l.id),
 });
 
-export function useProches(): { proches: Proche[]; chargement: boolean; recharger: () => void } {
+export function useProches(): {
+  proches: Proche[];
+  chargement: boolean;
+  /** La dernière lecture a échoué ; `proches` garde la précédente, s'il y en a une. */
+  erreur: boolean;
+  recharger: () => void;
+} {
+  const [erreur, setErreur] = useState(false);
   const [proches, setProches] = useState<Proche[]>([]);
   const [chargement, setChargement] = useState(true);
   const [version, setVersion] = useState(0);
@@ -405,9 +429,10 @@ export function useProches(): { proches: Proche[]; chargement: boolean; recharge
       .from("proches")
       .select("id, nom, prenom, lien, date_naissance, genre")
       .order("cree_le")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (actif) {
-          setProches(((data ?? []) as LigneProche[]).map(versProche));
+          setErreur(!!error);
+          if (!error) setProches(((data ?? []) as LigneProche[]).map(versProche));
           setChargement(false);
         }
       });
@@ -415,7 +440,7 @@ export function useProches(): { proches: Proche[]; chargement: boolean; recharge
       actif = false;
     };
   }, [version]);
-  return { proches, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { proches, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /** Traduit les erreurs Postgres en message compréhensible par le patient. */
@@ -492,11 +517,12 @@ export interface RendezVousPatient {
   motif: string;
   pourQui: string;
   procheId?: string;
-  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent";
+  statut: StatutRdv;
   /** Où se tient la consultation (migration 0024). */
   lieu: "cabinet" | "domicile";
   /** Adresse de la visite quand  vaut « domicile ». */
   adresseDomicile: string;
+  medecinPhoto: string | null;
 }
 
 interface LigneRdv {
@@ -513,6 +539,7 @@ interface LigneRdv {
   medecins: {
     civilite: string;
     tarif_consultation: number | null;
+    photo_url: string | null;
     utilisateurs: { nom: string | null; prenom: string | null } | null;
     specialites: { nom: string } | null;
     villes: { nom: string } | null;
@@ -524,7 +551,7 @@ interface LigneRdv {
 const SELECTION_RDV = `
   id, medecin_id, date, heure, motif, statut, proche_id, patient_id, lieu, adresse_domicile,
   medecins (
-    civilite, tarif_consultation,
+    civilite, tarif_consultation, photo_url,
     utilisateurs ( nom, prenom ),
     specialites ( nom ),
     villes ( nom ),
@@ -543,6 +570,7 @@ function versRdv(l: LigneRdv): RendezVousPatient {
       : "Médecin",
     lieu: l.lieu === "domicile" ? "domicile" : "cabinet",
     adresseDomicile: l.adresse_domicile ?? "",
+    medecinPhoto: m?.photo_url ?? null,
     specialite: m?.specialites?.nom ?? "",
     etablissementNom: m?.etablissements?.nom ?? "Cabinet",
     ville: m?.villes?.nom ?? "",
@@ -558,9 +586,16 @@ function versRdv(l: LigneRdv): RendezVousPatient {
   };
 }
 
-export function useMesRendezVous(): { rdvs: RendezVousPatient[]; chargement: boolean; recharger: () => void } {
+export function useMesRendezVous(): {
+  rdvs: RendezVousPatient[];
+  chargement: boolean;
+  /** La dernière lecture a échoué ; `rdvs` garde la précédente, s'il y en a une. */
+  erreur: boolean;
+  recharger: () => void;
+} {
   const [rdvs, setRdvs] = useState<RendezVousPatient[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   // La liste se relit quand l'onglet redevient visible : entre-temps, le
   // cabinet a pu confirmer, déplacer, annuler ou qualifier un rendez-vous.
@@ -580,16 +615,17 @@ export function useMesRendezVous(): { rdvs: RendezVousPatient[]; chargement: boo
       .select(SELECTION_RDV)
       .order("date", { ascending: false })
       .order("heure", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
-        setRdvs(((data ?? []) as unknown as LigneRdv[]).map(versRdv));
+        if (!error) setRdvs(((data ?? []) as unknown as LigneRdv[]).map(versRdv));
+        setErreur(!!error);
         setChargement(false);
       });
     return () => {
       actif = false;
     };
   }, [version]);
-  return { rdvs, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { rdvs, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ----- Prochain rendez-vous (bandeau de la barre haute mobile) ----- */
@@ -699,7 +735,7 @@ interface LigneRdvDetail extends LigneRdv {
 const SELECTION_RDV_DETAIL = `
   id, medecin_id, date, heure, motif, statut, proche_id, patient_id, lieu, adresse_domicile,
   medecins (
-    civilite, tarif_consultation, telephone_secretariat, localisation, quartier,
+    civilite, tarif_consultation, photo_url, telephone_secretariat, localisation, quartier,
     utilisateurs ( nom, prenom ),
     specialites ( nom ),
     villes ( nom ),
@@ -710,21 +746,23 @@ const SELECTION_RDV_DETAIL = `
 
 /**
  * Un rendez-vous du patient connecté, avec les détails du lieu.
- * `null` = introuvable ou hors périmètre RLS (rendez-vous d'un autre patient).
+ * `null` sans `erreur` = introuvable ou hors périmètre RLS (rendez-vous d'un
+ * autre patient). Une relecture garde à l'écran le rendez-vous déjà connu :
+ * repasser en chargement démonterait la page, et un avis en cours d'écriture.
  */
 export function useRendezVous(id: string): {
   rdv: DetailRendezVous | null;
   chargement: boolean;
+  erreur: boolean;
   recharger: () => void;
 } {
-  // `resultat` porte la clé de la requête qui l'a produit : tant qu'elle ne
-  // correspond pas à la demande courante, on est en chargement — pas besoin
-  // d'un setState synchrone dans l'effet (interdit par le linter React).
-  const [resultat, setResultat] = useState<{ cle: string; rdv: DetailRendezVous | null } | null>(
+  // `resultat` porte le rendez-vous qui l'a produit : tant qu'il ne correspond
+  // pas à celui demandé, on est en chargement — pas besoin d'un setState
+  // synchrone dans l'effet (interdit par le linter React).
+  const [resultat, setResultat] = useState<{ id: string; rdv: DetailRendezVous | null; erreur: boolean } | null>(
     null
   );
   const [version, setVersion] = useState(0);
-  const cle = `${id}#${version}`;
 
   // Relecture au retour sur l'onglet : le cabinet a pu changer le statut
   // (confirmé, déplacé, annulé, honoré…) pendant que la page restait ouverte.
@@ -743,13 +781,19 @@ export function useRendezVous(id: string): {
       .select(SELECTION_RDV_DETAIL)
       .eq("id", id)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        // 22P02 : l'adresse ne porte pas un identifiant, il n'y a rien à relire.
+        if (error && error.code !== "22P02") {
+          setResultat((avant) => ({ id, rdv: avant?.id === id ? avant.rdv : null, erreur: true }));
+          return;
+        }
         const l = data as unknown as LigneRdvDetail | null;
         const m = l?.medecins;
         const etab = m?.etablissements ?? null;
         setResultat({
-          cle,
+          id,
+          erreur: false,
           rdv: l
             ? {
                 ...versRdv(l),
@@ -766,12 +810,13 @@ export function useRendezVous(id: string): {
     return () => {
       actif = false;
     };
-  }, [id, cle]);
+  }, [id, version]);
 
-  const aJour = resultat?.cle === cle;
+  const aJour = resultat?.id === id;
   return {
     rdv: aJour ? resultat.rdv : null,
     chargement: !aJour,
+    erreur: aJour && resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }

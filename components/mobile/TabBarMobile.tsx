@@ -45,10 +45,10 @@ const ONGLETS: Record<string, Onglet[]> = {
     { href: "/", icone: "maison", label: "Accueil", prefixes: ["/"] },
     { href: "/mes-rendez-vous", icone: "calendrier", label: "Mes RDV", prefixes: ["/mes-rendez-vous"] },
     { href: "/patient/messages", icone: "message", label: "Messages", prefixes: ["/patient/messages"] },
-    { href: "/resultats", icone: "loupe", label: "Recherche", prefixes: ["/resultats", "/medecin", "/patient"], pastille: false },
+    { href: "/resultats", icone: "loupe", label: "Recherche", prefixes: ["/resultats", "/medecin"], pastille: false },
     // Hub personnel du patient : la page documents EST son dossier médical
-    // (ordonnances, résultats, pièces remises). Préfixe plus long que le
-    // « /patient » de Recherche, donc c'est bien lui qui s'allume ici.
+    // (ordonnances, résultats, pièces remises). Les autres pages de l'espace
+    // n'ont pas d'onglet : aucun ne s'allume, plutôt que « Recherche ».
     // Pour un pro connecté, ce 5e onglet est remplacé par « Mon espace »
     // (voir HUB_PRO) : sans ça, il affichait « Mon dossier » et ne faisait que
     // rebondir vers l'espace pro (garde d'accès de /patient/*).

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { createElement, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import TabBarMobile from "@/components/mobile/TabBarMobile";
-import { Avatar, Bouton, BoutonIcone, BoutonLien, EtatVide } from "@/components/vitalis/base";
+import { Avatar, Bouton, BoutonIcone, BoutonLien, EtatErreur, EtatVide } from "@/components/vitalis/base";
 import { CroixFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { Infobulles, Menu, Popover, type EntreeFlottante } from "@/components/vitalis/flottants";
 import {
@@ -38,6 +38,8 @@ export interface EntreeMenu {
   icone: Icone;
   label: string;
   section: string;
+  /** Reste allumée sur ses pages de détail : /mes-rendez-vous/[id]. */
+  sousPages?: boolean;
 }
 
 export interface Espace {
@@ -48,6 +50,10 @@ export interface Espace {
   nomMenu: string;
   /** Toutes les pages, pour le fil d'Ariane. */
   menu: EntreeMenu[];
+  /** Grand bouton en tête du tiroir de menu. */
+  action?: { href: string; label: string; icone: Icone };
+  /** Liens du site propres à cet espace, à la suite des liens communs du tiroir. */
+  liensSite?: { href: string; label: string }[];
   /** Nom de la page affichée quand elle n'est pas au menu. */
   pageHorsMenu?: string;
   /** Files d'attente, par adresse de page. */
@@ -65,6 +71,9 @@ export interface Espace {
     entrees: EntreeFlottante[];
   };
 }
+
+const estOuverte = (entree: EntreeMenu, chemin: string) =>
+  chemin === entree.href || (!!entree.sousPages && chemin.startsWith(`${entree.href}/`));
 
 /** Liens du site public, tous repris des anciens bandeaux. */
 const LIENS_SITE = [
@@ -120,12 +129,13 @@ function LiensMenu({ espace, liens, auClic }: { espace: Espace; liens: EntreeMen
   return sections.map((section, i) => (
     <div key={section} role="group" aria-label={section}>
       <p className="vt-nav-titre" aria-hidden="true"><span>{section}</span></p>
-      {liens.filter((l) => l.section === section).map(({ href, icone: Pictogramme, label }) => {
+      {liens.filter((l) => l.section === section).map((entree) => {
+        const { href, icone: Pictogramme, label } = entree;
         const nombre = espace.compteurs?.[href] ?? 0;
         return (
           <Link
             key={href} href={href} className="vt-nav-lien" onClick={auClic}
-            aria-current={pathname === href ? "page" : undefined} data-infobulle={label}
+            aria-current={estOuverte(entree, pathname) ? "page" : undefined} data-infobulle={label}
           >
             <Pictogramme />
             <span className="vt-nav-libelle" data-libelle>{label}</span>
@@ -178,10 +188,15 @@ function TiroirMenu({ espace, liens, onFermer }: { espace: Espace; liens: Entree
         </div>
       }
     >
+      {espace.action && (
+        <BoutonLien niveau="principal" className="vt-tiroir-action" icone={espace.action.icone} href={espace.action.href} onClick={onFermer}>
+          {espace.action.label}
+        </BoutonLien>
+      )}
       <nav aria-label={espace.nomMenu}><LiensMenu espace={espace} liens={liens} auClic={onFermer} /></nav>
       <nav aria-label="Site public">
         <p className="vt-nav-titre" aria-hidden="true">Site public</p>
-        {[...LIENS_SITE, { href: "/centre-aide", label: "Centre d’aide" }].map((l) => (
+        {[...LIENS_SITE, ...(espace.liensSite ?? []), { href: "/centre-aide", label: "Centre d’aide" }].map((l) => (
           <Link key={l.href} href={l.href} className="vt-nav-lien">
             {l.href === "/centre-aide" ? <CircleHelp /> : <ExternalLink />}
             {l.label}
@@ -202,7 +217,7 @@ function EnTete({ espace, liens }: { espace: Espace; liens: EntreeMenu[] }) {
   const [menu, setMenu] = useState(false);
   const plie = useSyncExternalStore(sAbonnerPliage, instantanePliage, instantanePliageServeur) === "plie";
   const mode = useMode();
-  const page = espace.menu.find((l) => l.href === pathname);
+  const page = espace.menu.find((l) => estOuverte(l, pathname));
 
   return (
     <header className="vt-entete">
@@ -266,11 +281,14 @@ const ICONE_PAR_TYPE: [prefixe: string, icone: Icone][] = [
   ["demande_conseiller", Mail],
 ];
 
+export const IconeNotification = ({ type }: { type: string }) =>
+  createElement(ICONE_PAR_TYPE.find(([p]) => type.startsWith(p))?.[1] ?? Bell);
+
 /** Même source et mêmes actions que la cloche des autres espaces. */
 function Notifications() {
   const router = useRouter();
   const { profil } = useProfilConnecte();
-  const { notifications, nonLues, marquerLue, toutMarquerLu } = useNotifications();
+  const { notifications, nonLues, erreur, marquerLue, toutMarquerLu, recharger } = useNotifications();
   if (!profil) return null;
   const libelle = nonLues > 0 ? `Notifications, ${nonLues} non lue${nonLues > 1 ? "s" : ""}` : "Notifications";
   return (
@@ -289,32 +307,31 @@ function Notifications() {
             {nonLues > 0 && <Bouton niveau="tertiaire" petit onClick={toutMarquerLu}>Tout marquer lu</Bouton>}
           </div>
           <div className="vt-popover-corps">
-            {notifications.length === 0 ? (
+            {erreur && notifications.length === 0 ? (
+              <EtatErreur titre="Vos notifications n’ont pas pu être chargées" reessayer={recharger} />
+            ) : notifications.length === 0 ? (
               <EtatVide icone={Bell} titre="Aucune notification">
                 Les événements qui vous concernent s’afficheront ici.
               </EtatVide>
             ) : (
-              notifications.map((n) => {
-                const Pictogramme = ICONE_PAR_TYPE.find(([p]) => n.type.startsWith(p))?.[1] ?? Bell;
-                return (
-                  <button
-                    key={n.id} type="button" className="vt-notif"
-                    onClick={() => {
-                      marquerLue(n.id);
-                      fermer();
-                      if (n.lien) router.push(n.lien);
-                    }}
-                  >
-                    <Pictogramme />
-                    <span className="vt-ligne-texte">
-                      <b>{n.titre}</b>
-                      {n.corps && <span className="vt-meta vt-bloc">{n.corps}</span>}
-                      <time dateTime={n.creeLe} className="vt-meta vt-bloc">{ilYA(n.creeLe)}</time>
-                    </span>
-                    {!n.lu && <span className="vt-notif-point"><span className="vt-cache">Non lue</span></span>}
-                  </button>
-                );
-              })
+              notifications.map((n) => (
+                <button
+                  key={n.id} type="button" className="vt-notif"
+                  onClick={() => {
+                    marquerLue(n.id);
+                    fermer();
+                    if (n.lien) router.push(n.lien);
+                  }}
+                >
+                  <IconeNotification type={n.type} />
+                  <span className="vt-ligne-texte">
+                    <b>{n.titre}</b>
+                    {n.corps && <span className="vt-meta vt-bloc">{n.corps}</span>}
+                    <time dateTime={n.creeLe} className="vt-meta vt-bloc">{ilYA(n.creeLe)}</time>
+                  </span>
+                  {!n.lu && <span className="vt-notif-point"><span className="vt-cache">Non lue</span></span>}
+                </button>
+              ))
             )}
           </div>
         </>

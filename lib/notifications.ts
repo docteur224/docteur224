@@ -66,6 +66,8 @@ interface Etat {
   /** Vrai dès que la première lecture est revenue : permet aux écrans de
       montrer un squelette tant que c'est faux, plutôt qu'une liste vide. */
   charge: boolean;
+  /** La dernière lecture a échoué ; la liste est celle d'avant. */
+  erreur?: boolean;
 }
 const VIDE: Etat = { liste: [], horsListe: 0, charge: false };
 
@@ -102,7 +104,8 @@ async function charger(): Promise<void> {
     supabase.from("notifications").select("id", { count: "exact", head: true }).is("lu_le", null),
   ]);
   // Réponse d'une lecture dépassée, ou échec réseau : on garde l'affichage.
-  if (ce !== tour || error || erreurCompte) return;
+  if (ce !== tour) return;
+  if (error || erreurCompte) return diffuser({ ...(cache ?? VIDE), erreur: true });
   const liste = ((data ?? []) as LigneNotification[]).map(versNotification);
   diffuser({ liste, horsListe: Math.max(0, (count ?? 0) - liste.filter((n) => !n.lu).length), charge: true });
 }
@@ -138,6 +141,7 @@ export function useNotifications(): {
   notifications: Notification[];
   nonLues: number;
   chargement: boolean;
+  erreur: boolean;
   marquerLue: (id: string) => Promise<void>;
   toutMarquerLu: () => Promise<void>;
   recharger: () => void;
@@ -165,21 +169,24 @@ export function useNotifications(): {
     // fait pas attendre l'aller-retour réseau pour éteindre la pastille.
     const avant = cache ?? VIDE;
     diffuser({ ...avant, liste: avant.liste.map((n) => (n.id === id ? { ...n, lu: true } : n)) });
-    await creerClientNavigateur()
+    const { error } = await creerClientNavigateur()
       .from("notifications")
       .update({ lu_le: new Date().toISOString() })
       .eq("id", id);
+    if (error) charger(); // refusé : l'affichage revient à ce que dit la base
   }, []);
 
   const toutMarquerLu = useCallback(async () => {
     diffuser({ liste: (cache ?? VIDE).liste.map((n) => ({ ...n, lu: true })), horsListe: 0, charge: true });
-    await creerClientNavigateur().rpc("marquer_notifications_lues");
+    const { error } = await creerClientNavigateur().rpc("marquer_notifications_lues");
+    if (error) charger();
   }, []);
 
   return {
     notifications: etat.liste,
     nonLues: etat.liste.filter((n) => !n.lu).length + etat.horsListe,
     chargement: !etat.charge,
+    erreur: !!etat.erreur,
     marquerLue,
     toutMarquerLu,
     recharger: () => {

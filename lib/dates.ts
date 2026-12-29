@@ -172,6 +172,34 @@ export function formatDateIntl(
     .join("");
 }
 
+/** « Aujourd’hui », « Hier », « Il y a 3 mois »… pour un jour passé « AAAA-MM-JJ ». */
+export function ilYaJours(iso: string, maintenant = new Date()): string {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "";
+  const jours = Math.floor((maintenant.getTime() - d.getTime()) / 86_400_000);
+  if (jours <= 0) return "Aujourd’hui";
+  if (jours === 1) return "Hier";
+  if (jours < 7) return `Il y a ${jours} jours`;
+  if (jours < 30) {
+    const s = Math.floor(jours / 7);
+    return `Il y a ${s} semaine${s > 1 ? "s" : ""}`;
+  }
+  if (jours < 365) return `Il y a ${Math.floor(jours / 30)} mois`;
+  const a = Math.floor(jours / 365);
+  return `Il y a ${a} an${a > 1 ? "s" : ""}`;
+}
+
+/**
+ * Maintenant, à l'heure de Conakry (UTC+0 toute l'année), quel que soit le
+ * fuseau de l'appareil : les heures de rendez-vous sont celles de Guinée. Une
+ * date dont les lecteurs LOCAUX rendent l'heure guinéenne, à passer aux
+ * fonctions qui acceptent `maintenant`.
+ */
+export function maintenantConakry(): Date {
+  const d = new Date();
+  return new Date(d.getTime() + d.getTimezoneOffset() * 60_000);
+}
+
 /** « 2024-03-12 » → « 12/03/2024 ». */
 export function formatDateCourte(iso: string): string {
   const [annee, mois, jour] = iso.split("-");

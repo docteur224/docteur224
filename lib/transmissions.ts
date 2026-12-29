@@ -134,18 +134,21 @@ export interface TransmissionPatient {
 export function useTransmissionsMeConcernant(): {
   transmissions: TransmissionPatient[];
   chargement: boolean;
+  erreur: boolean;
   recharger: () => void;
 } {
   const [transmissions, setTransmissions] = useState<TransmissionPatient[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("transmissions_patient")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
         setTransmissions(
           (
             (data ?? []) as {
@@ -184,7 +187,7 @@ export function useTransmissionsMeConcernant(): {
     };
   }, [version]);
 
-  return { transmissions, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { transmissions, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===== Confrères adressables ===== */
