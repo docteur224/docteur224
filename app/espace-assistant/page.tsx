@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import AssistantShell from "@/components/assistant/AssistantShell";
-import { versISO } from "@/lib/dates";
+import DialogueAnnulationRdv from "@/components/pro/DialogueAnnulationRdv";
+import { capitaliser, formatDateLongue, versISO } from "@/lib/dates";
 import { confirmerRdvMedecin, useAgenda, useContextePro } from "@/lib/pro";
 import { useConversationsMedecin } from "@/lib/conversations";
 import {
@@ -35,6 +36,8 @@ export default function TableauDeBordAssistant() {
   const { medecin, permissions, utilisateur, chargement: chargementContexte } = useContextePro();
   const { creneauxJour, rdvs, recharger, chargement: chargementAgenda } = useAgenda(medecin?.id);
   const [erreur, setErreur] = useState("");
+  /* La demande qu'on s'apprête à refuser, le temps d'en saisir le motif. */
+  const [aRefuser, setARefuser] = useState<{ id: string; sousTitre: string } | null>(null);
 
   const chargement = chargementContexte || chargementAgenda;
 
@@ -75,21 +78,39 @@ export default function TableauDeBordAssistant() {
     .filter((r) => estConfirmable(r))
     .map((r) => ({
       id: r.id,
+      date: r.date,
       heure: r.heure,
       patient: r.beneficiaire,
       detail: `Demande pour le ${r.date}${r.motif ? ` · ${r.motif}` : ""}`,
     }));
 
-  async function traiterDemande(id: string) {
-    if (!permissions.confirmerAnnuler) {
-      setErreur(
-        "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
-      );
-      return;
+  /** Confirmer et refuser relèvent de la même permission. */
+  function autorise(): boolean {
+    if (permissions.confirmerAnnuler) {
+      setErreur("");
+      return true;
     }
-    setErreur("");
-    await confirmerRdvMedecin(id);
+    setErreur(
+      "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
+    );
+    return false;
+  }
+
+  async function confirmerDemande(id: string) {
+    if (!autorise()) return;
+    const resultat = await confirmerRdvMedecin(id);
+    if (resultat.erreur) return setErreur(resultat.erreur);
     recharger();
+  }
+
+  /* Refuser une demande, c'est l'annuler avec un motif, comme chez le
+     praticien. Ce bouton appelait la confirmation. */
+  function refuserDemande(demande: (typeof demandes)[number]) {
+    if (!autorise()) return;
+    setARefuser({
+      id: demande.id,
+      sousTitre: `${demande.patient} · ${capitaliser(formatDateLongue(demande.date))} à ${demande.heure}`,
+    });
   }
 
   return (
@@ -159,14 +180,14 @@ export default function TableauDeBordAssistant() {
                 <button
                   type="button"
                   className={`asa-btn prim${permissions.confirmerAnnuler ? "" : " off"}`}
-                  onClick={() => traiterDemande(demande.id)}
+                  onClick={() => confirmerDemande(demande.id)}
                 >
                   ✓ Confirmer
                 </button>
                 <button
                   type="button"
                   className={`asa-btn bad${permissions.confirmerAnnuler ? "" : " off"}`}
-                  onClick={() => traiterDemande(demande.id)}
+                  onClick={() => refuserDemande(demande)}
                 >
                   Refuser
                 </button>
@@ -318,7 +339,7 @@ export default function TableauDeBordAssistant() {
             <span className="flex gap-2">
               <button
                 type="button"
-                onClick={() => traiterDemande(demande.id)}
+                onClick={() => confirmerDemande(demande.id)}
                 className={`rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover ${
                   permissions.confirmerAnnuler ? "" : "opacity-50"
                 }`}
@@ -327,7 +348,7 @@ export default function TableauDeBordAssistant() {
               </button>
               <button
                 type="button"
-                onClick={() => traiterDemande(demande.id)}
+                onClick={() => refuserDemande(demande)}
                 className={`rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft ${
                   permissions.confirmerAnnuler ? "" : "opacity-50"
                 }`}
@@ -364,6 +385,16 @@ export default function TableauDeBordAssistant() {
         <AccesRapide tuiles={TUILES_ASSISTANT} />
       </div>
       </div>
+
+      {aRefuser && (
+        <DialogueAnnulationRdv
+          rdvId={aRefuser.id}
+          sousTitre={aRefuser.sousTitre}
+          parLePraticien={false}
+          onFermer={() => setARefuser(null)}
+          apres={recharger}
+        />
+      )}
     </AssistantShell>
   );
 }
