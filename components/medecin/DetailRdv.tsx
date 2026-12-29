@@ -1,56 +1,28 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import Dialogue from "@/components/site/Dialogue";
+import AnnulerRdv from "@/components/assistant/AnnulerRdv";
+import { StatutRdv, lisible } from "@/components/assistant/communs";
+import { Bouton, BoutonLien, Message, Statut } from "@/components/vitalis/base";
+import { Fenetre } from "@/components/vitalis/fenetres";
+import {
+  CalendarCheck, CalendarPlus, Check, FolderOpen, Hospital, House, Pencil, UserCheck, UserX, type Icone,
+} from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
+import { useVerrou } from "@/components/vitalis/verrou";
 import { calculerAge, capitaliser, formatDateCourte, formatDateLongue, versISO } from "@/lib/dates";
 import {
-  DUREE_CONSULTATION_MINUTES,
-  construireICS,
-  formatTelephone,
-  lienCarte,
-  numeroComposable,
-  telechargerICS,
-} from "@/lib/rdv-utils";
-import {
-  annulerRdvMedecin,
-  confirmerRdvMedecin,
-  marquerAbsentRdv,
-  qualifierRdv,
-  useContextePro,
-  type RdvAgenda,
+  confirmerRdvMedecin, marquerAbsentRdv, qualifierRdv, useContextePro, type RdvAgenda,
 } from "@/lib/pro";
 import {
-  classeStatut,
-  estCorrigeable,
-  estMarquablePresent,
-  libelleStatut,
-  motifsAnnulationRdv,
-  statutAffiche,
-} from "@/lib/statuts-rdv";
+  DUREE_CONSULTATION_MINUTES, construireICS, formatTelephone, lienCarte, numeroComposable, telechargerICS,
+} from "@/lib/rdv-utils";
+import { estCorrigeable, estMarquablePresent, statutAffiche } from "@/lib/statuts-rdv";
 
 /*
- * Détail d'un rendez-vous de l'agenda.
- *
- * Ce que le praticien vient y chercher, dans cet ordre :
- *   1. QUI vient, et comment le joindre — un patient qui ne s'est pas présenté
- *      s'appelle, et le numéro doit être à un clic, pas à trois écrans ;
- *   2. son DOSSIER — le bouton « Ouvrir la fiche » est la raison d'être de cet
- *      écran : depuis l'agenda, l'historique et les documents sont à un clic ;
- *   3. AGIR sur l'état du rendez-vous : confirmer, marquer honoré, annuler.
- *
- * L'annulation demande un motif, comme au centre d'appel : sans lui, personne
- * ne sait plus, une semaine après, si le patient s'était décommandé ou si
- * c'était une erreur de saisie. Rien n'est effacé — la ligne reste au dossier,
- * marquée annulée, et le trigger de la base prévient le patient.
- */
-
-/*
- * Les libellés et les teintes viennent de `lib/statuts-rdv.ts`, et non plus
- * d'une table locale. Celle-ci disait « Confirmé » d'un rendez-vous de la
- * semaine dernière que personne n'avait tranché — l'état « à qualifier », qui
- * se déduit de la date, lui était inconnu. Elle avait aussi fini par inverser
- * les teintes de « confirmé » et « honoré » par rapport au reste du site.
+ * Un rendez-vous de l'agenda : qui vient et comment le joindre, son dossier à
+ * un clic, puis les gestes sur son état. Annuler demande un motif et n'efface
+ * rien ; un statut déjà posé ne revient en arrière que par « Corriger ».
  */
 
 const LIBELLE_SOURCE: Record<string, string> = {
@@ -59,92 +31,87 @@ const LIBELLE_SOURCE: Record<string, string> = {
   telephone: "Pris par téléphone",
 };
 
-const BTN_LEGER =
-  "rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2 text-[12.5px] font-bold text-blue transition-colors hover:bg-bg disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_ROUGE =
-  "rounded-[10px] border-[1.5px] border-red-line bg-white px-3 py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft disabled:cursor-not-allowed disabled:opacity-40";
-const BTN_PLEIN =
-  "rounded-[10px] bg-teal px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover disabled:cursor-not-allowed disabled:opacity-50";
-
-const initiales = (nom: string) =>
-  nom
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((mot) => mot.charAt(0))
-    .join("")
-    .toUpperCase() || "?";
-
-/** « 14:00 » + 30 min → « 14:30 ». */
-function heureDeFin(heure: string): string {
+/** « 14:00 » + la durée d'une consultation → « 14:30 ». */
+export function heureDeFin(heure: string): string {
   const [h, min] = heure.split(":").map(Number);
   const total = h * 60 + min + DUREE_CONSULTATION_MINUTES;
   return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export default function DetailRdv({
-  rdv,
-  onFermer,
-  apres,
-}: {
+type Geste = { cle: string; libelle: string; icone?: Icone; danger?: boolean; fait: string; action: () => Promise<{ erreur?: string }> };
+
+export default function DetailRdv({ rdv, onFermer, apres }: {
   rdv: RdvAgenda;
   onFermer: () => void;
   /** Rechargement de l'agenda après un changement d'état. */
   apres: () => void;
 }) {
   const { medecin, permissions, role } = useContextePro();
-  const [vue, setVue] = useState<"detail" | "annuler">("detail");
-  const [motif, setMotif] = useState("");
-  const [autre, setAutre] = useState("");
-  const [enCours, setEnCours] = useState(false);
+  const verrou = useVerrou();
+  const [annulation, setAnnulation] = useState(false);
   const [corrige, setCorrige] = useState(false);
+  const [enCours, setEnCours] = useState<string | null>(null);
   const [erreur, setErreur] = useState("");
 
   const peutAgir = role !== "assistant" || permissions.confirmerAnnuler;
   const aujourdhui = versISO(new Date());
-  const passe = rdv.date < aujourdhui || (rdv.date === aujourdhui && heureDeFin(rdv.heure) <= new Date().toTimeString().slice(0, 5));
+  const maintenant = new Date().toTimeString().slice(0, 5);
+  const depasse = (heure: string) => rdv.date < aujourdhui || (rdv.date === aujourdhui && heure <= maintenant);
   const etat = statutAffiche(rdv);
-  // « Passé » au sens de la base (date + heure de début) : c'est ce que teste
+  // « Passé » au sens de la base (date et heure de début) : ce que teste
   // `qualifier_rdv` avant d'accepter « honoré » ou « non honoré ».
-  const horaireDepasse =
-    rdv.date < aujourdhui ||
-    (rdv.date === aujourdhui && rdv.heure.slice(0, 5) <= new Date().toTimeString().slice(0, 5));
+  const horaireDepasse = depasse(rdv.heure.slice(0, 5));
+  const domicile = rdv.lieu === "domicile";
+  const adresseCabinet = [medecin?.quartier, medecin?.ville].filter(Boolean).join(", ");
+  const carte = domicile ? lienCarte({ adresse: rdv.adresseDomicile, ville: medecin?.ville }) : null;
 
-  const carte =
-    rdv.lieu === "domicile"
-      ? lienCarte({ adresse: rdv.adresseDomicile, ville: medecin?.ville })
-      : lienCarte({
-          localisation: medecin?.localisation,
-          quartier: medecin?.quartier,
-          ville: medecin?.ville,
-        });
-
-  /**
-   * Un geste sur l'état du rendez-vous. On recharge l'agenda et on ferme : le
-   * `rdv` affiché est figé (une prop), le rouvrir montrera le nouvel état.
-   */
-  async function agir(action: () => Promise<{ erreur?: string }>) {
-    if (enCours) return;
-    setEnCours(true);
+  /* Le `rdv` affiché est figé : après un geste réussi, la fenêtre se ferme. */
+  async function agir(g: Geste) {
+    setEnCours(g.cle);
     setErreur("");
-    const res = await action();
-    setEnCours(false);
-    if (res.erreur) return setErreur(res.erreur);
+    const res = await g.action().catch((e: Error) => ({ erreur: e.message || "L’opération n’a pas abouti." }));
+    setEnCours(null);
+    if (res.erreur) return setErreur(lisible(res.erreur));
+    notifier(g.fait);
     apres();
     onFermer();
   }
 
-  async function annuler() {
-    const retenu = motif === "autre" ? autre.trim() : motif;
-    if (!retenu || enCours) return;
-    setEnCours(true);
-    setErreur("");
-    const res = await annulerRdvMedecin(rdv.id, retenu);
-    setEnCours(false);
-    if (res.erreur) return setErreur(res.erreur);
-    apres();
-    onFermer();
-  }
+  const bouton = (g: Geste) => (
+    <Bouton
+      key={g.cle} icone={g.icone} className={g.danger ? "vt-texte-danger" : undefined}
+      enCours={enCours === g.cle} disabled={enCours !== null && enCours !== g.cle} onClick={() => verrou(() => agir(g))}
+    >
+      {g.libelle}
+    </Bouton>
+  );
+
+  const gestes: (Geste | false)[] = [
+    etat === "en_attente" && !horaireDepasse && {
+      cle: "confirmer", libelle: "Confirmer", icone: Check, fait: "Rendez-vous confirmé.", action: () => confirmerRdvMedecin(rdv.id),
+    },
+    estMarquablePresent(rdv) && {
+      cle: "present", libelle: "Patient présent", icone: UserCheck, fait: "Patient marqué présent.", action: () => qualifierRdv(rdv.id, "present"),
+    },
+    (etat === "present" || etat === "a_qualifier") && {
+      cle: "honore", libelle: "Marquer honoré", icone: CalendarCheck, fait: "Rendez-vous marqué honoré.", action: () => qualifierRdv(rdv.id, "honore"),
+    },
+    etat === "a_qualifier" && {
+      cle: "absent", libelle: "Non honoré", icone: UserX, danger: true, fait: "Rendez-vous marqué non honoré.", action: () => marquerAbsentRdv(rdv.id),
+    },
+  ];
+  const corrections: (Geste | false)[] = [
+    rdv.statut !== "present" && {
+      cle: "c-present", libelle: "Présent", fait: "Statut corrigé : présent.", action: () => qualifierRdv(rdv.id, "present", true),
+    },
+    rdv.statut !== "honore" && horaireDepasse && {
+      cle: "c-honore", libelle: "Honoré", fait: "Statut corrigé : honoré.", action: () => qualifierRdv(rdv.id, "honore", true),
+    },
+    rdv.statut !== "absent" && horaireDepasse && {
+      cle: "c-absent", libelle: "Non honoré", fait: "Statut corrigé : non honoré.", action: () => marquerAbsentRdv(rdv.id, { correction: true }),
+    },
+  ];
+  const vrais = (liste: (Geste | false)[]) => liste.filter((g): g is Geste => !!g);
 
   function ajouterAuCalendrier() {
     telechargerICS(
@@ -154,347 +121,109 @@ export default function DetailRdv({
         date: rdv.date,
         heure: rdv.heure,
         titre: `${rdv.beneficiaire} — ${rdv.motif || "Consultation"}`,
-        lieu:
-          rdv.lieu === "domicile"
-            ? rdv.adresseDomicile || "Visite à domicile"
-            : [medecin?.quartier, medecin?.ville].filter(Boolean).join(", "),
+        lieu: domicile ? rdv.adresseDomicile || "Visite à domicile" : adresseCabinet,
         description: `${rdv.motif || "Consultation"}${rdv.telephone ? ` · ${rdv.telephone}` : ""}`,
       })
     );
   }
 
-  /* ---------- Vue « annuler » ---------- */
-
-  if (vue === "annuler") {
-    const retenu = motif === "autre" ? autre.trim() : motif;
+  if (annulation) {
     return (
-      <Dialogue
-        titre="Annuler le rendez-vous"
-        icone="✖️"
-        sousTitre={`${rdv.beneficiaire} · ${formatDateCourte(rdv.date)} à ${rdv.heure}`}
-        onFermer={onFermer}
-        pied={
-          <>
-            <button type="button" className={BTN_LEGER} onClick={() => setVue("detail")}>
-              Revenir
-            </button>
-            <button
-              type="button"
-              onClick={annuler}
-              disabled={!retenu || enCours}
-              className="flex-1 rounded-[10px] bg-red px-4 py-2 text-[12.5px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {enCours ? "Annulation…" : "Annuler et prévenir le patient"}
-            </button>
-          </>
-        }
-      >
-        <div className="p-4">
-          <p className="mb-3 text-[12.5px] leading-relaxed text-muted">
-            Le motif est obligatoire : dans une semaine, c’est la seule chose qui dira si le patient
-            s’était décommandé ou s’il s’agissait d’une erreur. Le patient est prévenu, le créneau
-            est libéré, et le rendez-vous reste au dossier marqué annulé.
-          </p>
-          {motifsAnnulationRdv(role !== "assistant").map((m) => (
-            <label key={m} className="mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold">
-              <input
-                type="radio"
-                name="motif-annulation-agenda"
-                checked={motif === m}
-                onChange={() => setMotif(m)}
-              />
-              {m}
-            </label>
-          ))}
-          <label className="mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold">
-            <input
-              type="radio"
-              name="motif-annulation-agenda"
-              checked={motif === "autre"}
-              onChange={() => setMotif("autre")}
-            />
-            Autre motif
-          </label>
-          {motif === "autre" && (
-            <input
-              className="w-full rounded-[11px] border border-line bg-white px-[13px] py-2.5 text-[13.5px] outline-none focus:border-teal"
-              placeholder="Précisez"
-              aria-label="Autre motif d’annulation"
-              value={autre}
-              onChange={(e) => setAutre(e.target.value)}
-            />
-          )}
-          {erreur && (
-            <p role="alert" className="mt-3 text-[12.5px] font-bold text-red">
-              ⚠️ {erreur}
-            </p>
-          )}
-        </div>
-      </Dialogue>
+      <AnnulerRdv
+        rdv={rdv} parLePraticien={role !== "assistant"} onFermer={() => setAnnulation(false)}
+        apres={() => { apres(); onFermer(); }}
+      />
     );
   }
 
-  /* ---------- Vue « détail » ---------- */
-
   return (
-    <Dialogue
+    <Fenetre
       titre={rdv.beneficiaire}
-      icone={
-        <span
-          aria-hidden
-          className="grid h-9 w-9 place-items-center rounded-[11px] bg-teal text-[12px] font-extrabold text-white"
-        >
-          {initiales(rdv.beneficiaire)}
-        </span>
-      }
       sousTitre={`${capitaliser(formatDateLongue(rdv.date))} · ${rdv.heure} – ${heureDeFin(rdv.heure)}`}
-      onFermer={onFermer}
+      onFermer={onFermer} bloquee={enCours !== null}
       pied={
         <>
-          {/* Le raccourci qui justifie cet écran : le dossier à un clic. */}
-          <Link href={`/espace-medecin/patients/${rdv.cle}`} className={`flex-1 text-center ${BTN_PLEIN}`}>
-            📁 Ouvrir la fiche patient
-          </Link>
-          <button type="button" className={BTN_LEGER} onClick={ajouterAuCalendrier}>
-            📆 .ics
-          </button>
+          <Bouton icone={CalendarPlus} aria-label="Ajouter à mon calendrier (.ics)" onClick={ajouterAuCalendrier}>.ics</Bouton>
+          <BoutonLien niveau="principal" icone={FolderOpen} href={`/espace-medecin/patients/${rdv.cle}`}>Ouvrir la fiche patient</BoutonLien>
         </>
       }
     >
-      <div className="grid gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${classeStatut(etat)}`}>
-            {libelleStatut(etat)}
-          </span>
-          <span
-            className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
-              rdv.lieu === "domicile" ? "bg-green-soft text-green" : "bg-bg text-muted"
-            }`}
-          >
-            {rdv.lieu === "domicile" ? "🏠 Visite à domicile" : "🏥 Au cabinet"}
-          </span>
-          {/* « Créneau passé » doublonnait avec le statut « À qualifier », qui
-              dit la même chose en nommant ce qu'il reste à faire. On ne le
-              garde que pour un rendez-vous déjà tranché ou annulé, où le
-              statut, lui, ne dit rien de la date. */}
-          {passe && etat !== "a_qualifier" && (
-            <span className="rounded-lg bg-bg px-2.5 py-1 text-[11.5px] font-bold text-muted">
-              Créneau passé
-            </span>
-          )}
+      <div className="vt-pile">
+        <div className="vt-rangee">
+          <StatutRdv rdv={rdv} />
+          <Statut ton={domicile ? "info" : "neutre"} icone={domicile ? House : Hospital}>
+            {domicile ? "Visite à domicile" : "Au cabinet"}
+          </Statut>
+          {/* « À qualifier » dit déjà que l'heure est passée. */}
+          {depasse(heureDeFin(rdv.heure)) && etat !== "a_qualifier" && <span className="vt-meta">Créneau passé</span>}
         </div>
 
-        {/* ---- Joindre ---- */}
-        <div className="rounded-[14px] bg-bg p-[13px]">
-          <small className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">
-            Joindre le patient
-          </small>
-          {rdv.telephone ? (
-            <a
-              href={`tel:${numeroComposable(rdv.telephone)}`}
-              className="text-[15px] font-extrabold text-blue underline decoration-dotted"
-            >
-              {formatTelephone(rdv.telephone)}
-            </a>
-          ) : (
-            <span className="text-[12.5px] text-muted">Aucun numéro enregistré</span>
-          )}
-          {rdv.email && (
-            <a
-              href={`mailto:${rdv.email}`}
-              className="mt-0.5 block truncate text-[12px] font-semibold text-teal underline"
-            >
-              {rdv.email}
-            </a>
-          )}
-          {rdv.typeFiche === "proche" && rdv.titulaire && (
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-              {capitaliser(rdv.lien || "proche")} de <b>{rdv.titulaire}</b> — c’est le titulaire du
-              compte que vous joignez.
-            </p>
-          )}
-        </div>
-
-        {/* ---- Le rendez-vous ---- */}
-        <dl className="grid gap-2 text-[12.5px]">
-          <Champ libelle="Motif">{rdv.motif || "Consultation"}</Champ>
-          <Champ libelle="Lieu">
-            {rdv.lieu === "domicile" ? (
-              <>
-                À domicile{rdv.adresseDomicile ? ` — ${rdv.adresseDomicile}` : " (adresse non précisée)"}
-                {carte && (
-                  <>
-                    {" · "}
-                    <a
-                      href={carte}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-teal underline"
-                    >
-                      Ouvrir la carte
-                    </a>
-                  </>
-                )}
-              </>
-            ) : (
-              [medecin?.quartier, medecin?.ville].filter(Boolean).join(", ") || "Au cabinet"
-            )}
-          </Champ>
-          <Champ libelle="Fiche">
-            {rdv.typeFiche === "compte"
-              ? "Compte patient"
-              : rdv.typeFiche === "proche"
-                ? "Proche d’un titulaire de compte"
-                : "Fiche créée au cabinet (sans compte)"}
-            {rdv.dateNaissance &&
-              ` · né(e) le ${formatDateCourte(rdv.dateNaissance)} (${calculerAge(rdv.dateNaissance)} ans)`}
-          </Champ>
-          <Champ libelle="Origine">
-            {LIBELLE_SOURCE[rdv.source] ?? "Pris en ligne"} · le{" "}
-            {formatDateCourte(rdv.creeLe.slice(0, 10))}
-          </Champ>
-          {rdv.motifAnnulation && (
-            <Champ libelle="Motif d’annulation">{rdv.motifAnnulation}</Champ>
-          )}
+        <dl className="vt-fiche">
+          <div>
+            <dt>Joindre le patient</dt>
+            <dd>
+              {rdv.telephone
+                ? <a className="vt-lien vt-num" href={`tel:${numeroComposable(rdv.telephone)}`}>{formatTelephone(rdv.telephone)}</a>
+                : "Aucun numéro enregistré"}
+              {rdv.email && <><br /><a className="vt-lien" href={`mailto:${rdv.email}`}>{rdv.email}</a></>}
+              {rdv.typeFiche === "proche" && rdv.titulaire && (
+                <p className="vt-meta">
+                  {capitaliser(rdv.lien || "proche")} de <b>{rdv.titulaire}</b> : c’est le titulaire du compte que vous joignez.
+                </p>
+              )}
+            </dd>
+          </div>
+          <div><dt>Motif</dt><dd>{rdv.motif || "Consultation"}</dd></div>
+          <div>
+            <dt>Lieu</dt>
+            <dd>
+              {domicile ? `À domicile : ${rdv.adresseDomicile || "adresse non précisée"}` : adresseCabinet || "Au cabinet"}
+              {carte && <>{" · "}<a className="vt-lien" href={carte} target="_blank" rel="noopener noreferrer">Ouvrir la carte</a></>}
+            </dd>
+          </div>
+          <div>
+            <dt>Fiche</dt>
+            <dd>
+              {rdv.typeFiche === "compte" ? "Compte patient"
+                : rdv.typeFiche === "proche" ? "Proche d’un titulaire de compte" : "Fiche créée au cabinet (sans compte)"}
+              {rdv.dateNaissance && ` · né(e) le ${formatDateCourte(rdv.dateNaissance)} (${calculerAge(rdv.dateNaissance)} ans)`}
+            </dd>
+          </div>
+          <div>
+            <dt>Origine</dt>
+            <dd>{LIBELLE_SOURCE[rdv.source] ?? "Pris en ligne"} · le {formatDateCourte(rdv.creeLe.slice(0, 10))}</dd>
+          </div>
+          {rdv.motifAnnulation && <div><dt>Motif d’annulation</dt><dd>{rdv.motifAnnulation}</dd></div>}
         </dl>
 
-        {/* ---- Agir ---- */}
-        {rdv.statut !== "annule" && (
-          <div className="border-t border-line pt-3">
-            {peutAgir ? (
-              <div className="flex flex-wrap gap-2">
-                {/* Encore à venir : on confirme. */}
-                {etat === "en_attente" && !horaireDepasse && (
-                  <button
-                    type="button"
-                    className={BTN_LEGER}
-                    disabled={enCours}
-                    onClick={() => agir(() => confirmerRdvMedecin(rdv.id))}
-                  >
-                    ✓ Confirmer
-                  </button>
-                )}
-                {/* Le patient arrive → présent. */}
-                {estMarquablePresent(rdv) && (
-                  <button
-                    type="button"
-                    className={BTN_LEGER}
-                    disabled={enCours}
-                    onClick={() => agir(() => qualifierRdv(rdv.id, "present"))}
-                  >
-                    🙋 Patient présent
-                  </button>
-                )}
-                {/* Présent, ou passé non tranché : la consultation a eu lieu. */}
-                {(etat === "present" || etat === "a_qualifier") && (
-                  <button
-                    type="button"
-                    className={BTN_LEGER}
-                    disabled={enCours}
-                    onClick={() => agir(() => qualifierRdv(rdv.id, "honore"))}
-                  >
-                    🩺 Marquer honoré
-                  </button>
-                )}
-                {/* Passé non tranché : le patient ne s'est pas présenté. */}
-                {etat === "a_qualifier" && (
-                  <button
-                    type="button"
-                    className={BTN_ROUGE}
-                    disabled={enCours}
-                    onClick={() => agir(() => marquerAbsentRdv(rdv.id))}
-                  >
-                    🚫 Non honoré
-                  </button>
-                )}
-                {/* Avant réalisation : l'annulation classique, avec motif. */}
-                {(rdv.statut === "en_attente" || rdv.statut === "confirme") && (
-                  <button
-                    type="button"
-                    className={BTN_ROUGE}
-                    disabled={enCours}
-                    onClick={() => {
-                      setErreur("");
-                      setVue("annuler");
-                    }}
-                  >
-                    ✖️ Annuler
-                  </button>
-                )}
-                {/* Reprise d'une erreur de saisie — seul chemin des retours arrière. */}
-                {estCorrigeable(rdv) && (
-                  <button
-                    type="button"
-                    className={BTN_LEGER}
-                    disabled={enCours}
-                    aria-expanded={corrige}
-                    onClick={() => setCorrige((v) => !v)}
-                  >
-                    ✏️ Corriger le statut
-                  </button>
-                )}
-
-                {corrige && estCorrigeable(rdv) && (
-                  <div className="flex w-full flex-wrap items-center gap-2 rounded-[12px] bg-bg p-2.5">
-                    <span className="text-[12px] font-semibold text-muted">Corriger en :</span>
-                    {rdv.statut !== "present" && (
-                      <button
-                        type="button"
-                        className={BTN_LEGER}
-                        disabled={enCours}
-                        onClick={() => agir(() => qualifierRdv(rdv.id, "present", true))}
-                      >
-                        Présent
-                      </button>
-                    )}
-                    {rdv.statut !== "honore" && horaireDepasse && (
-                      <button
-                        type="button"
-                        className={BTN_LEGER}
-                        disabled={enCours}
-                        onClick={() => agir(() => qualifierRdv(rdv.id, "honore", true))}
-                      >
-                        Honoré
-                      </button>
-                    )}
-                    {rdv.statut !== "absent" && horaireDepasse && (
-                      <button
-                        type="button"
-                        className={BTN_LEGER}
-                        disabled={enCours}
-                        onClick={() => agir(() => marquerAbsentRdv(rdv.id, { correction: true }))}
-                      >
-                        Non honoré
-                      </button>
-                    )}
-                  </div>
-                )}
+        {rdv.statut !== "annule" && (peutAgir ? (
+          <div className="vt-pile-serree">
+            <div className="vt-rangee" role="group" aria-label="État du rendez-vous">
+              {vrais(gestes).map(bouton)}
+              {(rdv.statut === "en_attente" || rdv.statut === "confirme") && (
+                <Bouton className="vt-texte-danger" disabled={enCours !== null} onClick={() => setAnnulation(true)}>Annuler</Bouton>
+              )}
+              {estCorrigeable(rdv) && (
+                <Bouton icone={Pencil} disabled={enCours !== null} aria-expanded={corrige} onClick={() => setCorrige((v) => !v)}>
+                  Corriger le statut
+                </Bouton>
+              )}
+            </div>
+            {corrige && estCorrigeable(rdv) && (
+              <div className="vt-rangee" role="group" aria-label="Corriger en">
+                <span className="vt-meta">Corriger en :</span>
+                {vrais(corrections).map(bouton)}
               </div>
-            ) : (
-              <p className="text-[11.5px] leading-relaxed text-muted">
-                ⛔ La permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée
-                par le médecin : cet écran reste consultable, mais l’état du rendez-vous ne s’y
-                modifie pas.
-              </p>
             )}
           </div>
-        )}
-
-        {erreur && (
-          <p role="alert" className="text-[12.5px] font-bold text-red">
-            ⚠️ {erreur}
-          </p>
-        )}
+        ) : (
+          <Message ton="neutre">
+            La permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin : cet écran reste
+            consultable, mais l’état du rendez-vous ne s’y modifie pas.
+          </Message>
+        ))}
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
       </div>
-    </Dialogue>
-  );
-}
-
-function Champ({ libelle, children }: { libelle: string; children: React.ReactNode }) {
-  return (
-    <div className="border-b border-line pb-2 last:border-b-0 last:pb-0">
-      <dt className="text-[11px] font-bold uppercase tracking-wide text-muted">{libelle}</dt>
-      <dd className="mt-0.5 leading-relaxed">{children}</dd>
-    </div>
+    </Fenetre>
   );
 }

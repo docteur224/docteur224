@@ -167,8 +167,8 @@ export function Indicateur({
   libelle: string;
   valeur: number | string | null;
   unite?: string;
-  /** Période, périmètre ou raison de l'absence. */
-  precision?: string;
+  /** Période, périmètre, raison de l'absence, ou lien vers le détail. */
+  precision?: ReactNode;
   icone?: Icone;
   chargement?: boolean;
 }) {

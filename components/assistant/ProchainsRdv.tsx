@@ -19,11 +19,19 @@ const jourCourt = (iso: string) => {
 };
 
 /** Les rendez-vous d'aujourd'hui, du prochain jour occupé, ou d'une date au choix. */
-export default function ProchainsRdv({ rdvs, chargement, erreur, recharger }: {
+export default function ProchainsRdv({
+  rdvs, chargement, erreur, recharger, horizon = HORIZON_RESERVATION_JOURS, lienFiche,
+  agenda = { href: "/espace-assistant/rendez-vous", libelle: "Gérer les rendez-vous" },
+}: {
   rdvs: RdvAgenda[];
   chargement: boolean;
   erreur: boolean;
   recharger: () => void;
+  /** Jours lus en avance : au-delà, une date vide ne voudrait rien dire. */
+  horizon?: number;
+  /** Médecin seulement : chaque ligne ouvre alors le dossier du patient. */
+  lienFiche?: (rdv: RdvAgenda) => string;
+  agenda?: { href: string; libelle: string; detail?: string };
 }) {
   const aujourdhui = versISO(new Date());
   const [jour, setJour] = useState(aujourdhui);
@@ -37,15 +45,15 @@ export default function ProchainsRdv({ rdvs, chargement, erreur, recharger }: {
   const passes = jour === aujourdhui ? duJour.filter((r) => rdvPasse(r.date, r.heure)) : [];
   const aVenir = duJour.filter((r) => !passes.includes(r));
   const limite = new Date();
-  limite.setDate(limite.getDate() + HORIZON_RESERVATION_JOURS);
+  limite.setDate(limite.getDate() + horizon);
 
   const choisir = (iso: string) => {
     setJour(iso);
     setVoirPasses(false);
   };
 
-  const ligne = (r: RdvAgenda) => (
-    <li key={r.id} className="vt-ligne">
+  const contenu = (r: RdvAgenda) => (
+    <>
       <b className="vt-num">{r.heure}</b>
       <div className="vt-ligne-texte">
         <p className="vt-fort">{r.beneficiaire}</p>
@@ -58,7 +66,16 @@ export default function ProchainsRdv({ rdvs, chargement, erreur, recharger }: {
         {r.lieu === "domicile" && <p className="vt-meta vt-avec-icone"><House taille={14} />À domicile</p>}
       </div>
       <StatutRdv rdv={r} />
+    </>
+  );
+  const ligne = (r: RdvAgenda) => lienFiche ? (
+    <li key={r.id}>
+      <Link href={lienFiche(r)} className="vt-ligne vt-ligne-lien">
+        {contenu(r)}<ChevronRight taille={16} /><span className="vt-cache">Ouvrir la fiche patient</span>
+      </Link>
     </li>
+  ) : (
+    <li key={r.id} className="vt-ligne">{contenu(r)}</li>
   );
 
   return (
@@ -92,7 +109,10 @@ export default function ProchainsRdv({ rdvs, chargement, erreur, recharger }: {
         <>
           {passes.length > 0 && (
             <div className="vt-ligne">
-              <p className="vt-ligne-texte vt-meta">{passes.length} rendez-vous déjà passé{passes.length > 1 ? "s" : ""}</p>
+              <p className="vt-ligne-texte vt-meta">
+                {passes.length} rendez-vous déjà passé{passes.length > 1 ? "s" : ""}
+                {lienFiche && ` : ${passes.map((r) => r.beneficiaire).join(", ")}`}
+              </p>
               <Bouton niveau="tertiaire" petit aria-expanded={voirPasses} onClick={() => setVoirPasses((v) => !v)}>
                 {voirPasses ? "Masquer" : "Afficher"}
               </Bouton>
@@ -107,8 +127,11 @@ export default function ProchainsRdv({ rdvs, chargement, erreur, recharger }: {
           )}
         </>
       )}
-      <Link href="/espace-assistant/rendez-vous" className="vt-ligne vt-ligne-lien">
-        <span className="vt-ligne-texte vt-fort">Gérer les rendez-vous</span>
+      <Link href={agenda.href} className="vt-ligne vt-ligne-lien">
+        <span className="vt-ligne-texte">
+          <span className="vt-fort vt-bloc">{agenda.libelle}</span>
+          {agenda.detail && <span className="vt-meta">{agenda.detail}</span>}
+        </span>
         <ChevronRight taille={16} />
       </Link>
     </Carte>

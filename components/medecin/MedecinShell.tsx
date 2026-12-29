@@ -7,6 +7,12 @@ import TabBarMobile from "@/components/mobile/TabBarMobile";
 import { useContextePro } from "@/lib/pro";
 import { useProfilConnecte } from "@/lib/patient";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
+import CompteSuspenduVitalis from "@/components/compte/CompteSuspenduVitalis";
+import { MENU_MEDECIN } from "@/components/medecin/menu-medecin";
+import { BoutonLien, Carte, EtatVide } from "@/components/vitalis/base";
+import { IdentiteVitalis } from "@/components/vitalis/cadre";
+import { Coquille } from "@/components/vitalis/coquille";
+import { ArrowLeft, CircleUser, KeyRound, Lock } from "@/components/vitalis/icones";
 import { useParcoursInscription } from "@/lib/inscription-pro";
 import BarreLaterale from "@/components/site/BarreLaterale";
 import TopNav from "@/components/site/TopNav";
@@ -61,10 +67,13 @@ const LIENS = [
 export default function MedecinShell({
   children,
   reserveAuMedecin = false,
+  refondu = false,
 }: {
   children: React.ReactNode;
   /** Page interdite aux assistant(e)s (dossier d’un patient, équipe, abonnement, paiements). */
   reserveAuMedecin?: boolean;
+  /** Page passée à VITALIS. Provisoire : à retirer avec la dernière page. */
+  refondu?: boolean;
 }) {
   const router = useRouter();
   const { medecin, chargement, role } = useContextePro();
@@ -106,6 +115,60 @@ export default function MedecinShell({
   // menu qui s'amputerait sous les yeux du médecin.
   const liens = LIENS.filter((lien) => !lien.medecinSeul || chargement || role === "medecin");
   const refuse = reserveAuMedecin && !chargement && role !== "medecin";
+
+  if (refondu) {
+    const nom = medecin ? `${medecin.civilite} ${medecin.prenom.charAt(0)}. ${medecin.nom}` : "";
+    return (
+      <IdentiteVitalis>
+        <Coquille
+          liens={MENU_MEDECIN.filter((lien) => !lien.medecinSeul || chargement || role === "medecin")}
+          espace={{
+            role: "medecin",
+            accueil: "/espace-medecin",
+            nomMenu: "Menu de l’espace médecin",
+            menu: MENU_MEDECIN,
+            pageHorsMenu: "Nouveau rendez-vous",
+            compte: {
+              libelle: "Mon compte",
+              titre: nom || "Médecin",
+              sousTitre: medecin?.specialite ?? "",
+              nomAvatar: medecin ? `${medecin.prenom} ${medecin.nom}` : "",
+              photo: medecin?.photoUrl,
+              entrees: [
+                { libelle: "Mon profil", icone: CircleUser, href: "/espace-medecin/profil" },
+                { libelle: "Mon compte", icone: KeyRound, href: "/espace-medecin/mon-compte" },
+              ],
+            },
+          }}
+        >
+          {enParcours ? (
+            <p className="vt-meta">Redirection…</p>
+          ) : profil?.statut === "suspendu" ? (
+            <CompteSuspenduVitalis
+              parAdmin={profil.suspenduParAdmin}
+              consequence={
+                role === "assistant"
+                  ? "Vous n’avez plus accès à l’agenda du cabinet."
+                  : "Votre fiche ne paraît plus dans la recherche et vous ne recevez plus de nouveaux rendez-vous."
+              }
+            />
+          ) : refuse ? (
+            <Carte corps={false}>
+              <EtatVide
+                icone={Lock} titre="Réservé au médecin"
+                action={<BoutonLien icone={ArrowLeft} href="/espace-medecin">Retour au tableau de bord</BoutonLien>}
+              >
+                Cette page est réservée au médecin : dossiers médicaux, composition de l’équipe, abonnement et paiements ne
+                sont pas accessibles aux assistant(e)s.
+              </EtatVide>
+            </Carte>
+          ) : (
+            children
+          )}
+        </Coquille>
+      </IdentiteVitalis>
+    );
+  }
 
   const medecinConnecte = medecin ?? {
     gradient: "var(--avatar-bleu)",

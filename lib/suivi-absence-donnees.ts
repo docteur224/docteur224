@@ -213,10 +213,14 @@ interface LigneSignal {
 export function useSignauxAbsence(medecinId: string | undefined): {
   signaux: Map<string, SignalAbsence>;
   chargement: boolean;
+  /** Lecture échouée : l'absence de signal ne dit alors rien du patient. */
+  erreur: boolean;
 } {
-  const [etat, setEtat] = useState<{ cle: string; signaux: Map<string, SignalAbsence> } | null>(
-    null
-  );
+  const [etat, setEtat] = useState<{
+    cle: string;
+    signaux: Map<string, SignalAbsence>;
+    erreur: boolean;
+  } | null>(null);
   const cle = medecinId ?? "";
 
   useEffect(() => {
@@ -224,7 +228,7 @@ export function useSignauxAbsence(medecinId: string | undefined): {
     let actif = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const [{ data: lignes }, { data: parametres }] = await Promise.all([
+      const [{ data: lignes, error: echec }, { data: parametres }] = await Promise.all([
         supabase.rpc("suivi_absence_signaux"),
         supabase
           .from("suivi_absence_parametres")
@@ -243,7 +247,7 @@ export function useSignauxAbsence(medecinId: string | undefined): {
           niveau: niveauRisque(comptes, seuils),
         });
       }
-      setEtat({ cle, signaux });
+      setEtat({ cle, signaux, erreur: !!echec });
     })();
     return () => {
       actif = false;
@@ -253,6 +257,7 @@ export function useSignauxAbsence(medecinId: string | undefined): {
   return {
     signaux: etat?.cle === cle && etat ? etat.signaux : AUCUN_SIGNAL,
     chargement: !!medecinId && etat?.cle !== cle,
+    erreur: etat?.cle === cle && !!etat?.erreur,
   };
 }
 
@@ -422,20 +427,21 @@ export function moisAbrege(iso: string): string {
 export function useRdvMensuels(
   medecinId: string | undefined,
   nbMois = 6
-): { mois: MoisRdv[]; chargement: boolean } {
-  const [etat, setEtat] = useState<{ cle: string; mois: MoisRdv[] } | null>(null);
+): { mois: MoisRdv[]; chargement: boolean; erreur: boolean } {
+  const [etat, setEtat] = useState<{ cle: string; mois: MoisRdv[]; erreur: boolean } | null>(null);
   const cle = medecinId ? `${medecinId}:${nbMois}` : "";
 
   useEffect(() => {
     if (!medecinId) return;
     let actif = true;
     (async () => {
-      const { data } = await creerClientNavigateur().rpc("rdv_mensuel_medecin", {
+      const { data, error } = await creerClientNavigateur().rpc("rdv_mensuel_medecin", {
         p_mois: nbMois,
       });
       if (!actif) return;
       setEtat({
         cle,
+        erreur: !!error,
         mois: ((data ?? []) as LigneMois[]).map((m) => ({
           mois: m.mois,
           total: Number(m.total),
@@ -450,7 +456,11 @@ export function useRdvMensuels(
     };
   }, [medecinId, nbMois, cle]);
 
-  return { mois: etat?.cle === cle && etat ? etat.mois : AUCUN_MOIS, chargement: etat?.cle !== cle };
+  return {
+    mois: etat?.cle === cle && etat ? etat.mois : AUCUN_MOIS,
+    chargement: etat?.cle !== cle,
+    erreur: etat?.cle === cle && !!etat?.erreur,
+  };
 }
 
 /* ===== Les deux gestes ===== */

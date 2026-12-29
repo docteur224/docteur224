@@ -82,11 +82,13 @@ const versTransmission = (l: LigneTransmission): Transmission => ({
 export function useTransmissions(sens: "recues" | "envoyees"): {
   transmissions: Transmission[];
   chargement: boolean;
+  /** La lecture a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
   recharger: () => void;
 } {
   // La clé de requête vit dans l'état : `chargement` s'en déduit sans
   // setState en tête d'effet (interdit par le linter React).
-  const [resultat, setResultat] = useState<{ cle: string; liste: Transmission[] } | null>(null);
+  const [resultat, setResultat] = useState<{ cle: string; liste: Transmission[]; erreur: boolean } | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${sens}#${version}`;
 
@@ -94,10 +96,11 @@ export function useTransmissions(sens: "recues" | "envoyees"): {
     let actif = true;
     creerClientNavigateur()
       .rpc("transmissions_medecin", { p_sens: sens })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           cle,
+          erreur: !!error,
           liste: ((data ?? []) as LigneTransmission[]).map(versTransmission),
         });
       });
@@ -110,6 +113,7 @@ export function useTransmissions(sens: "recues" | "envoyees"): {
   return {
     transmissions: aJour ? resultat.liste : [],
     chargement: !aJour,
+    erreur: aJour && resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
