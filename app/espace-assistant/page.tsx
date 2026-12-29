@@ -2,399 +2,194 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import AnnulerRdv from "@/components/assistant/AnnulerRdv";
 import AssistantShell from "@/components/assistant/AssistantShell";
-import DialogueAnnulationRdv from "@/components/pro/DialogueAnnulationRdv";
-import { capitaliser, formatDateLongue, versISO } from "@/lib/dates";
-import { confirmerRdvMedecin, useAgenda, useContextePro } from "@/lib/pro";
-import { useConversationsMedecin } from "@/lib/conversations";
+import { AgendaRestreint, BoutonPermis, CarteRdv, useAgendaAssistant, useGeste } from "@/components/assistant/communs";
+import { MENU_ASSISTANT } from "@/components/assistant/menu-assistant";
+import ProchainsRdv from "@/components/assistant/ProchainsRdv";
 import {
-  CarteProchainsRdv,
-  CarteATraiter,
-  messagesATraiter,
-  trierATraiter,
-  STATUT_RDV,
-} from "@/components/pro/CartesActivite";
-import AccesRapide, { type TuileAcces } from "@/components/pro/AccesRapide";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import { Squelette } from "@/components/ui/Squelette";
-import { estConfirmable, statutAffiche } from "@/lib/statuts-rdv";
-
-/* Raccourcis du tableau de bord assistant(e) (même carte que l'espace patient). */
-const TUILES_ASSISTANT: TuileAcces[] = [
-  { href: "/espace-assistant/rendez-vous", icone: "📅", label: "Rendez-vous" },
-  { href: "/espace-assistant/patients", icone: "👥", label: "Patients" },
-  { href: "/espace-assistant/creneaux", icone: "🕐", label: "Créneaux" },
-  { href: "/espace-assistant/messages", icone: "💬", label: "Messages" },
-];
+  Attente, Avatar, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, Indicateur, Indicateurs, Message,
+} from "@/components/vitalis/base";
+import { Calendar, CalendarCheck, ChevronRight, CircleCheck, Clock, Lock, MessageSquare } from "@/components/vitalis/icones";
+import { useConversationsMedecin } from "@/lib/conversations";
+import { HORIZON_RESERVATION_JOURS, capitaliser, formatDateLongue, versISO } from "@/lib/dates";
+import { labelObjet } from "@/lib/messagerie-objets";
+import { ilYA } from "@/lib/notifications";
+import { confirmerRdvMedecin, useContextePro, type RdvAgenda } from "@/lib/pro";
+import { estConfirmable } from "@/lib/statuts-rdv";
 
 /*
- * Tableau de bord assistant(e) — reproduit l'écran « asst-dash » de la
- * maquette web : bandeau d'accès limité, statistiques, demandes à
- * confirmer (vrais RDV en_attente, gérés selon la permission), raccourcis.
+ * Tableau de bord assistant(e) : quatre chiffres, les demandes à confirmer, les
+ * messages non lus, les prochains rendez-vous et les raccourcis.
+ *
+ * Tout est réel, et rien ne dépasse les permissions accordées : la RLS filtre
+ * les rendez-vous, `conversations_medecin()` les messages.
  */
+
+const RACCOURCIS = ["rendez-vous", "patients", "creneaux", "messages"].map(
+  (page) => MENU_ASSISTANT.find((l) => l.href === `/espace-assistant/${page}`)!
+);
+/** Au-delà, un bouton déplie la suite. */
+const DEMANDES_VISIBLES = 5;
+const MESSAGES_VISIBLES = 4;
+
+/** Lundi et dimanche de la semaine en cours. */
+function semaineEnCours(): [string, string] {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const lundi = versISO(d);
+  d.setDate(d.getDate() + 6);
+  return [lundi, versISO(d)];
+}
+
 export default function TableauDeBordAssistant() {
-  const { medecin, permissions, utilisateur, chargement: chargementContexte } = useContextePro();
-  const { creneauxJour, rdvs, recharger, chargement: chargementAgenda } = useAgenda(medecin?.id);
-  const [erreur, setErreur] = useState("");
-  /* La demande qu'on s'apprête à refuser, le temps d'en saisir le motif. */
-  const [aRefuser, setARefuser] = useState<{ id: string; sousTitre: string } | null>(null);
-
-  const chargement = chargementContexte || chargementAgenda;
-
-  /* « À traiter » assistant : messagerie non lue seule (pas de correspondance,
-     réservée au médecin). conversations_medecin() redirige vers le médecin. */
-  const { conversations, chargement: chargementMsg } = useConversationsMedecin(0);
-  const aTraiter = trierATraiter(messagesATraiter(conversations, "/espace-assistant/messages"));
-
-  /* Tuiles de statistiques : chiffres réels, plus les valeurs en dur héritées
-     de la maquette. Messages non lus = total non lu de la messagerie ;
-     confirmés = rendez-vous de la semaine en cours effectivement confirmés. */
-  const messagesNonLus = conversations.reduce((somme, c) => somme + c.nonLus, 0);
-  const jourSemaine = (new Date().getDay() + 6) % 7; // 0 = lundi
-  const lundi = new Date();
-  lundi.setDate(lundi.getDate() - jourSemaine);
-  const dimanche = new Date(lundi);
-  dimanche.setDate(lundi.getDate() + 6);
-  const debutSemaine = versISO(lundi);
-  const finSemaine = versISO(dimanche);
-  const confirmesSemaine = rdvs.filter(
-    (r) =>
-      r.date >= debutSemaine &&
-      r.date <= finSemaine &&
-      (r.statut === "confirme" || r.statut === "present" || r.statut === "honore")
-  ).length;
-
-  const prenomAssistant = utilisateur?.prenom ?? "";
-  const nomMedecin = medecin
-    ? `${medecin.civilite} ${medecin.prenom.charAt(0)}. ${medecin.nom}`
-    : "votre médecin";
+  const { medecin, permissions, utilisateur, role } = useContextePro();
+  // Une semaine en arrière pour les chiffres, tout l'horizon de réservation en
+  // avant : une demande prise pour dans trois mois se confirme aussi.
+  const { rdvs, recharger, chargement, erreur } = useAgendaAssistant(HORIZON_RESERVATION_JOURS, 7);
+  const [essai, setEssai] = useState(0);
+  const messagerie = useConversationsMedecin(essai);
+  const [aRefuser, setARefuser] = useState<RdvAgenda | null>(null);
+  const [toutes, setToutes] = useState(false);
+  const { enCours, faire } = useGeste(recharger);
 
   const aujourdhui = versISO(new Date());
-  const rdvJour = creneauxJour(aujourdhui).filter((c) => c.statut === "reserve");
-  // Demandes encore confirmables : en attente ET heure non passée (source
-  // unique estConfirmable). Une demande dont l'heure est passée quitte la
-  // liste — « à qualifier » puis clôturée en `expiree` au-delà de 72 h (0101).
-  const demandes = rdvs
-    .filter((r) => estConfirmable(r))
-    .map((r) => ({
-      id: r.id,
-      date: r.date,
-      heure: r.heure,
-      patient: r.beneficiaire,
-      detail: `Demande pour le ${r.date}${r.motif ? ` · ${r.motif}` : ""}`,
-    }));
+  const [lundi, dimanche] = semaineEnCours();
+  const rdvJour = rdvs.filter((r) => r.date === aujourdhui && r.statut !== "annule");
+  const confirmesSemaine = rdvs.filter(
+    (r) => r.date >= lundi && r.date <= dimanche && ["confirme", "present", "honore"].includes(r.statut)
+  );
+  // Encore confirmables : en attente, et l'heure n'est pas passée.
+  const demandes = rdvs.filter((r) => estConfirmable(r));
+  const nonLus = messagerie.conversations.filter((c) => c.nonLus > 0);
 
-  /** Confirmer et refuser relèvent de la même permission. */
-  function autorise(): boolean {
-    if (permissions.confirmerAnnuler) {
-      setErreur("");
-      return true;
-    }
-    setErreur(
-      "⛔ Action refusée : la permission « Confirmer / annuler les rendez-vous » ne vous a pas été accordée par le médecin."
-    );
-    return false;
-  }
-
-  async function confirmerDemande(id: string) {
-    if (!autorise()) return;
-    const resultat = await confirmerRdvMedecin(id);
-    if (resultat.erreur) return setErreur(resultat.erreur);
-    recharger();
-  }
-
-  /* Refuser une demande, c'est l'annuler avec un motif, comme chez le
-     praticien. Ce bouton appelait la confirmation. */
-  function refuserDemande(demande: (typeof demandes)[number]) {
-    if (!autorise()) return;
-    setARefuser({
-      id: demande.id,
-      sousTitre: `${demande.patient} · ${capitaliser(formatDateLongue(demande.date))} à ${demande.heure}`,
-    });
-  }
+  const nomMedecin = medecin ? `${medecin.civilite} ${medecin.prenom.charAt(0)}. ${medecin.nom}` : "votre médecin";
+  const sansMessagerie = role !== null && !permissions.messagerie;
+  const chiffreRdv = {
+    chargement,
+    precision: erreur ? "Lecture impossible" : role !== null && !permissions.voirAgenda ? "Vos réservations seulement" : undefined,
+  };
 
   return (
     <AssistantShell>
-      {/* ===== Version mobile (écran « m-asst-dash » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile variante="marque" />
-        <div className="appbar">
-          <h3 style={{ paddingLeft: 4 }}>
-            Bonjour{" "}
-            {chargementContexte ? (
-              <Squelette style={{ display: "inline-block", width: 90, height: 14, verticalAlign: "middle" }} />
-            ) : (
-              prenomAssistant
-            )}{" "}
-            👋
-          </h3>
-        </div>
-        <div className="pad">
-          <div className="abannerm">
-            <span aria-hidden>🔒</span>
-            <div>
-              Espace assistant(e) · vous assistez <b>{nomMedecin}</b>. Accès limité aux RDV et à
-              la communication.
-            </div>
-          </div>
-          <div className="statcards inpad">
-            <div className="sc b1">
-              <b>{chargement ? <Squelette className="mx-auto h-[18px] w-8" /> : rdvJour.length}</b>
-              <small>RDV aujourd&apos;hui</small>
-            </div>
-            <div className="sc b2">
-              <b>{chargement ? <Squelette className="mx-auto h-[18px] w-8" /> : demandes.length}</b>
-              <small>À confirmer</small>
-            </div>
-            <div className="sc b3">
-              <b>{chargementMsg ? <Squelette className="mx-auto h-[18px] w-8" /> : messagesNonLus}</b>
-              <small>Messages</small>
-            </div>
-          </div>
-          {erreur && (
-            <div className="noteboxm" style={{ marginTop: 12, background: "var(--red-soft)", borderColor: "var(--red-line)", color: "var(--red)" }}>
-              <div>{erreur}</div>
+      <EnTetePage
+        titre={utilisateur?.prenom ? `Bonjour ${utilisateur.prenom}` : "Tableau de bord"}
+        description={`Espace assistant(e) · vous assistez ${nomMedecin}`}
+      />
+      <Message>
+        Vous gérez les rendez-vous, les créneaux et la communication selon les permissions accordées par le médecin. Les
+        dossiers médicaux et les revenus ne vous sont pas visibles.
+      </Message>
+      <AgendaRestreint />
+
+      <Indicateurs>
+        <Indicateur libelle="RDV aujourd’hui" icone={Calendar} valeur={erreur ? null : rdvJour.length} {...chiffreRdv} />
+        <Indicateur libelle="À confirmer" icone={Clock} valeur={erreur ? null : demandes.length} {...chiffreRdv} />
+        <Indicateur
+          libelle="Messages non lus" icone={MessageSquare} chargement={messagerie.chargement}
+          valeur={messagerie.erreur || sansMessagerie ? null : nonLus.reduce((somme, c) => somme + c.nonLus, 0)}
+          precision={sansMessagerie ? "Messagerie non accordée" : messagerie.erreur ? "Lecture impossible" : undefined}
+        />
+        <Indicateur
+          libelle="Confirmés cette semaine" icone={CalendarCheck}
+          valeur={erreur ? null : confirmesSemaine.length} {...chiffreRdv}
+        />
+      </Indicateurs>
+
+      <div className="vt-duo">
+        <Carte titre="Demandes à confirmer" corps={false}>
+          {chargement ? (
+            [0, 1].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={56} /></div>)
+          ) : erreur ? (
+            <EtatErreur titre="Les demandes n’ont pas pu être chargées" reessayer={recharger} />
+          ) : demandes.length === 0 ? (
+            <EtatVide icone={CircleCheck} titre="Aucune demande en attente" />
+          ) : (
+            <div className="vt-rdvs">
+              <ul>
+                {demandes.slice(0, toutes ? undefined : DEMANDES_VISIBLES).map((r) => (
+                  <CarteRdv
+                    key={r.id} heure={r.heure} nom={r.beneficiaire}
+                    detail={[capitaliser(formatDateLongue(r.date)), r.motif].filter(Boolean).join(" · ")}
+                    actions={
+                      <>
+                        <BoutonPermis
+                          permission="confirmerAnnuler" niveau="principal" enCours={enCours === r.id}
+                          onClick={() => faire(r.id, () => confirmerRdvMedecin(r.id), () => "Rendez-vous confirmé.")}
+                        >
+                          Confirmer
+                        </BoutonPermis>
+                        <BoutonPermis permission="confirmerAnnuler" className="vt-texte-danger" onClick={() => setARefuser(r)}>
+                          Refuser
+                        </BoutonPermis>
+                      </>
+                    }
+                  />
+                ))}
+                {!toutes && demandes.length > DEMANDES_VISIBLES && (
+                  <li>
+                    <Bouton onClick={() => setToutes(true)}>
+                      Afficher les {demandes.length - DEMANDES_VISIBLES} autres demandes
+                    </Bouton>
+                  </li>
+                )}
+              </ul>
             </div>
           )}
-          <div className="asa-sectwrap" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <h3 className="section-t" style={{ margin: "18px 2px 11px" }}>
-              Demandes à confirmer
-            </h3>
-            {!chargement && demandes.length > 0 && (
-              <span className="badgec" style={{ marginLeft: "auto" }}>
-                {demandes.length}
-              </span>
-            )}
-          </div>
-          {demandes.map((demande) => (
-            <div key={demande.id} className="asa-card">
-              <div className="asa-top">
-                <div className="asa-time">{demande.heure}</div>
-                <div className="asa-who">
-                  <b>{demande.patient}</b>
-                  <span className="motif">{demande.detail}</span>
-                </div>
-              </div>
-              <div className="asa-sep" />
-              <div className="asa-acts">
-                <button
-                  type="button"
-                  className={`asa-btn prim${permissions.confirmerAnnuler ? "" : " off"}`}
-                  onClick={() => confirmerDemande(demande.id)}
-                >
-                  ✓ Confirmer
-                </button>
-                <button
-                  type="button"
-                  className={`asa-btn bad${permissions.confirmerAnnuler ? "" : " off"}`}
-                  onClick={() => refuserDemande(demande)}
-                >
-                  Refuser
-                </button>
-              </div>
-            </div>
-          ))}
-          {chargement ? (
-            <>
-              <Squelette className="h-[108px] rounded-2xl" />
-              <Squelette className="mt-[11px] h-[108px] rounded-2xl" />
-            </>
-          ) : demandes.length === 0 ? (
-            <div className="asa-card" style={{ textAlign: "center" }}>
-              <p className="muted" style={{ fontSize: 13, padding: "6px 0" }}>
-                Toutes les demandes ont été traitées. 👍
-              </p>
-            </div>
-          ) : null}
+        </Carte>
 
-          <h3 className="section-t" style={{ margin: "22px 2px 11px" }}>
-            Prochains rendez-vous
-          </h3>
-          {rdvJour.slice(0, 4).map((creneau) => (
-            <div key={creneau.heure} className="asa-card">
-              <div className="asa-top">
-                <div className="asa-time">{creneau.heure}</div>
-                <div className="asa-who">
-                  <b>{creneau.patient}</b>
-                  <span className="motif">
-                    {creneau.motif} ·{" "}
-                    {STATUT_RDV[
-                      statutAffiche({
-                        date: aujourdhui,
-                        heure: creneau.heure,
-                        statut: creneau.statutRdv ?? "",
-                      })
-                    ]?.t ?? "Réservé"}
-                  </span>
-                </div>
-                <Link href="/espace-assistant/rendez-vous" className="asa-go">
-                  Gérer
-                </Link>
-              </div>
-            </div>
-          ))}
-          {chargement ? (
-            <>
-              <Squelette className="h-[68px] rounded-2xl" />
-              <Squelette className="mt-[11px] h-[68px] rounded-2xl" />
-            </>
-          ) : rdvJour.length === 0 ? (
-            <div className="asa-card" style={{ textAlign: "center" }}>
-              <p className="muted" style={{ fontSize: 13, padding: "6px 0" }}>
-                Aucun rendez-vous aujourd&apos;hui.
-              </p>
-            </div>
-          ) : null}
-          <AccesRapide tuiles={TUILES_ASSISTANT} className="mt-[14px]" />
-        </div>
-      </div>
-
-      {/* ===== Version web (inchangée) ===== */}
-      <div className="hidden md:block">
-      <div className="mb-5">
-        <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">
-          Bonjour{" "}
-          {chargementContexte ? (
-            <Squelette style={{ display: "inline-block", width: 110, height: 18, verticalAlign: "middle" }} />
+        <Carte titre="Messages à traiter" corps={false}>
+          {messagerie.chargement ? (
+            [0, 1].map((i) => <div key={i} className="vt-ligne"><Attente hauteur={36} /></div>)
+          ) : sansMessagerie ? (
+            <EtatVide icone={Lock} titre="La messagerie ne vous est pas ouverte">
+              Le médecin peut vous accorder la permission « Messagerie patients ».
+            </EtatVide>
+          ) : messagerie.erreur ? (
+            <EtatErreur titre="Les messages n’ont pas pu être chargés" reessayer={() => setEssai((n) => n + 1)} />
           ) : (
-            prenomAssistant
-          )}{" "}
-          👋
-        </h2>
-        <small className="text-[13px] text-muted">
-          Espace assistant(e) · vous assistez {nomMedecin}
-        </small>
+            <>
+              {nonLus.length === 0 && <EtatVide icone={CircleCheck} titre="Aucun message non lu" />}
+              {nonLus.slice(0, MESSAGES_VISIBLES).map((c) => (
+                <Link key={c.patientId} href="/espace-assistant/messages" className="vt-ligne vt-ligne-lien">
+                  <Avatar nom={c.patient} />
+                  <span className="vt-ligne-texte">
+                    <span className="vt-fort vt-bloc">{c.patient}</span>
+                    <span className="vt-meta vt-une-ligne">{labelObjet(c.objet) || c.dernierMessage}</span>
+                    <time dateTime={c.dernierLe} className="vt-meta vt-bloc">{ilYA(c.dernierLe)}</time>
+                  </span>
+                  <span className="vt-compteur">{c.nonLus}<span className="vt-cache"> non lu{c.nonLus > 1 ? "s" : ""}</span></span>
+                </Link>
+              ))}
+              <Link href="/espace-assistant/messages" className="vt-ligne vt-ligne-lien">
+                <span className="vt-ligne-texte vt-fort">
+                  {nonLus.length > MESSAGES_VISIBLES
+                    ? `Voir les ${nonLus.length - MESSAGES_VISIBLES} autres dans la messagerie`
+                    : "Ouvrir la messagerie"}
+                </span>
+                <ChevronRight taille={16} />
+              </Link>
+            </>
+          )}
+        </Carte>
       </div>
 
-      <div className="mb-[18px] flex items-start gap-[9px] rounded-xl border border-teal-line bg-teal-soft px-[14px] py-3 text-[12.5px] font-semibold leading-relaxed text-blue">
-        <span aria-hidden>🔒</span>
-        <div>
-          Vous gérez les <b>rendez-vous</b>, les <b>créneaux</b> et la <b>communication</b> selon
-          les permissions accordées par le médecin. Les dossiers médicaux et les revenus ne vous
-          sont pas visibles.
-        </div>
+      <div className="vt-duo">
+        <ProchainsRdv rdvs={rdvs} chargement={chargement} erreur={erreur} recharger={recharger} />
+        <Carte titre="Accès rapide" corps={false}>
+          <nav aria-label="Accès rapide">
+            {RACCOURCIS.map(({ href, icone: Pictogramme, label }) => (
+              <Link key={href} href={href} className="vt-ligne vt-ligne-lien">
+                <Pictogramme />
+                <span className="vt-ligne-texte vt-fort">{label}</span>
+                <ChevronRight taille={16} />
+              </Link>
+            ))}
+          </nav>
+        </Carte>
       </div>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
-          <span className="text-lg" aria-hidden>
-            📅
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-blue">
-            {chargement ? <Squelette className="h-[26px] w-10" /> : rdvJour.length}
-          </b>
-          <small className="text-xs font-semibold text-muted">RDV aujourd’hui</small>
-        </div>
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
-          <span className="text-lg" aria-hidden>
-            ⏳
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-amber">
-            {chargement ? <Squelette className="h-[26px] w-10" /> : demandes.length}
-          </b>
-          <small className="text-xs font-semibold text-muted">À confirmer</small>
-        </div>
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
-          <span className="text-lg" aria-hidden>
-            💬
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-green">
-            {chargementMsg ? <Squelette className="h-[26px] w-10" /> : messagesNonLus}
-          </b>
-          <small className="text-xs font-semibold text-muted">Messages non lus</small>
-        </div>
-        <div className="rounded-2xl border border-line bg-white p-[18px]">
-          <span className="text-lg" aria-hidden>
-            ✅
-          </span>
-          <b className="mt-2 block text-[26px] font-extrabold tracking-[-0.6px] text-blue">
-            {chargement ? <Squelette className="h-[26px] w-10" /> : confirmesSemaine}
-          </b>
-          <small className="text-xs font-semibold text-muted">Confirmés cette semaine</small>
-        </div>
-      </div>
-
-      {erreur && (
-        <div className="mb-4 rounded-xl border border-red-line bg-red-soft px-[14px] py-3 text-[12.5px] font-bold text-red">
-          {erreur}
-        </div>
-      )}
-
-      {/* Demandes à confirmer + À traiter, côte à côte */}
-      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-white p-5">
-        <h3 className="mb-[14px] text-[15px] font-extrabold">Demandes à confirmer</h3>
-        {demandes.map((demande) => (
-          <div
-            key={demande.id}
-            className="mb-[10px] flex flex-wrap items-center gap-3 rounded-xl border border-line p-[13px] last:mb-0"
-          >
-            <span className="flex-none rounded-[9px] bg-teal-soft px-[11px] py-[9px] text-[13px] font-extrabold text-blue">
-              {demande.heure}
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block text-[13.5px]">{demande.patient}</b>
-              <small className="text-xs text-muted">{demande.detail}</small>
-            </span>
-            <span className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => confirmerDemande(demande.id)}
-                className={`rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-teal-hover ${
-                  permissions.confirmerAnnuler ? "" : "opacity-50"
-                }`}
-              >
-                Confirmer
-              </button>
-              <button
-                type="button"
-                onClick={() => refuserDemande(demande)}
-                className={`rounded-[9px] border-[1.5px] border-red-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-red transition-colors hover:bg-red-soft ${
-                  permissions.confirmerAnnuler ? "" : "opacity-50"
-                }`}
-              >
-                Refuser
-              </button>
-            </span>
-          </div>
-        ))}
-        {chargement ? (
-          <>
-            <Squelette className="mb-[10px] h-[58px] rounded-xl" />
-            <Squelette className="h-[58px] rounded-xl" />
-          </>
-        ) : demandes.length === 0 ? (
-          <p className="text-[13px] text-muted">Toutes les demandes ont été traitées. 👍</p>
-        ) : null}
-      </div>
-        <CarteATraiter
-          items={aTraiter}
-          lienMessagerie="/espace-assistant/messages"
-          chargement={chargementMsg}
-        />
-      </div>
-
-      {/* Prochains rendez-vous + Accès rapide, côte à côte */}
-      <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <CarteProchainsRdv
-          rdvs={rdvs}
-          demandesEnAttente={demandes.length}
-          lienAgenda="/espace-assistant/rendez-vous"
-          chargement={chargement}
-        />
-        <AccesRapide tuiles={TUILES_ASSISTANT} />
-      </div>
-      </div>
-
-      {aRefuser && (
-        <DialogueAnnulationRdv
-          rdvId={aRefuser.id}
-          sousTitre={aRefuser.sousTitre}
-          parLePraticien={false}
-          onFermer={() => setARefuser(null)}
-          apres={recharger}
-        />
-      )}
+      {aRefuser && <AnnulerRdv refus rdv={aRefuser} onFermer={() => setARefuser(null)} apres={recharger} />}
     </AssistantShell>
   );
 }

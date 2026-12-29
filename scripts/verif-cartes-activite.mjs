@@ -241,7 +241,7 @@ async function main() {
     // mais au moins : le libellé est suivi d'un entier).
     const tuiles = await a.eval(`(() => {
       const out = {};
-      for (const sc of document.querySelectorAll('.rounded-2xl')) {
+      for (const sc of document.querySelectorAll('.vt-indicateur')) {
         const t = sc.innerText || '';
         if (t.includes('Messages non lus')) out.messages = (t.match(/\\d+/) || [])[0] ?? null;
         if (t.includes('Confirmés cette semaine')) out.confirmes = (t.match(/\\d+/) || [])[0] ?? null;

@@ -310,10 +310,13 @@ export function useSuiviAbsence(
   mois: MoisRdv[];
   parametres: ParametresSuivi;
   chargement: boolean;
+  /** Une des lectures a échoué : des zéros ne veulent alors rien dire. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [etat, setEtat] = useState<{
     cle: string;
+    erreur: boolean;
     lignes: LigneSuivi[];
     resume: ResumeSuivi | null;
     mois: MoisRdv[];
@@ -327,7 +330,7 @@ export function useSuiviAbsence(
     let actif = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const [{ data: liste }, { data: resume }, { data: serie }, { data: parametres }] =
+      const [{ data: liste, error: e1 }, { data: resume, error: e2 }, { data: serie, error: e3 }, { data: parametres, error: e4 }] =
         await Promise.all([
           supabase.rpc("suivi_absence_liste", { p_mois: periodeMois }),
           supabase.rpc("suivi_absence_resume", { p_mois: periodeMois }),
@@ -363,6 +366,7 @@ export function useSuiviAbsence(
       const r = (resume ?? [])[0] as LigneResume | undefined;
       setEtat({
         cle,
+        erreur: !!(e1 || e2 || e3 || e4),
         lignes,
         resume: r
           ? {
@@ -395,6 +399,7 @@ export function useSuiviAbsence(
     mois: aJour ? etat.mois : AUCUN_MOIS,
     parametres: aJour ? etat.parametres : PARAMETRES_DEFAUT,
     chargement: !!medecinId && !aJour,
+    erreur: aJour && etat.erreur,
     recharger: useCallback(() => setVersion((v) => v + 1), []),
   };
 }
