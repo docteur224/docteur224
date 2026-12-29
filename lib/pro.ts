@@ -1546,22 +1546,29 @@ export interface TarifFormule {
 export function useAbonnement(): {
   abonnement: AbonnementCourant | null;
   tarifs: TarifFormule[];
+  chargement: boolean;
+  /** Lecture impossible : à ne pas confondre avec « aucun abonnement ». */
+  erreur: boolean;
   changerFormule: (formule: string, periode: string) => Promise<{ erreur?: string }>;
   recharger: () => void;
 } {
   const [abonnement, setAbonnement] = useState<AbonnementCourant | null>(null);
   const [tarifs, setTarifs] = useState<TarifFormule[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let actif = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const [{ data: abos }, { data: t }] = await Promise.all([
+      const [{ data: abos, error: echecAbo }, { data: t, error: echecTarifs }] = await Promise.all([
         supabase.from("abonnements").select("*").order("date_debut", { ascending: false }).limit(1),
         supabase.from("tarifs_plateforme").select("*"),
       ]);
       if (!actif) return;
+      setChargement(false);
+      setErreur(!!(echecAbo || echecTarifs));
       const a = abos?.[0];
       setAbonnement(
         a
@@ -1614,7 +1621,7 @@ export function useAbonnement(): {
     return {};
   }
 
-  return { abonnement, tarifs, changerFormule, recharger: () => setVersion((v) => v + 1) };
+  return { abonnement, tarifs, chargement, erreur, changerFormule, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===== Profil enrichi du médecin ===== */

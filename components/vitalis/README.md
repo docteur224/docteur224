@@ -1,12 +1,14 @@
-# VITALIS, l'identité de la console d'administration
+# VITALIS, l'identité des espaces connectés
 
-Tout vit sous la classe `.vt`, posée par `app/espace-admin/layout.tsx`. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
+Espaces convertis : console d'administration (28/12/2026), établissement (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
 
 ## Fichiers
 
 | Fichier | Contenu |
 |---|---|
 | `vitalis.css` | Tokens clairs et sombres, thèmes personnalisés, pont des composants partagés, styles des composants |
+| `cadre.tsx` | `CadreVitalis` : police, thème et classe `.vt`, à poser dans le `layout.tsx` d'un espace |
+| `coquille.tsx` | `Coquille` : barre latérale, en-tête, tiroir de menu, déconnexion. Chaque espace lui décrit son menu et son compte |
 | `base.tsx` | `Bouton`, `BoutonLien`, `BoutonIcone`, `Statut`, `Message`, `Avatar`, `Carte`, `Indicateurs`, `Indicateur`, `Progression`, `Attente` (squelette), `EtatVide`, `EtatErreur`, `Tableau`, `Ligne`, `Cellule`, `Adresse`, `LignesAttente`, `PiedPagination`, `EnTetePage` |
 | `champs.tsx` | `Champ`, `MotDePasse`, `ZoneTexte`, `Liste`, `Recherche`, `Choix` (case ou radio), `Valeur`, `Interrupteur`, `Segments` (filtre), `Onglets` |
 | `fenetres.tsx` | `Fenetre` (modale, large, tiroir, plein écran), `BoutonFermer`, `CroixFermer`, `Confirmation` |
@@ -15,14 +17,24 @@ Tout vit sous la classe `.vt`, posée par `app/espace-admin/layout.tsx`. Aucune 
 | `graphes.tsx` | `GrapheBarres` (classement), `GrapheLigne` (évolution), `GrapheEmpile`, chacun avec son équivalent en tableau |
 | `icones.tsx` | Tracés Lucide 1.96.0, licence ISC |
 
-L'ossature (barre latérale, en-tête, tiroir de menu) est dans `components/admin/EnTeteConsole.tsx`, et la liste des pages dans `components/admin/menu-admin.ts`.
+Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `EtablissementShell`), et la liste des pages dans son menu (`menu-admin.ts`, `menu-etablissement.ts`).
+
+## Écrans communs aux espaces convertis
+
+| Composant | Remplace |
+|---|---|
+| `components/compte/MonCompteVitalis.tsx` | `MonCompte` : identité, mot de passe, couleurs, abonnement, suspension, fermeture. Les textes des quatre rôles y sont ; restent à reprendre le code PIN et l'export du patient |
+| `components/compte/CompteSuspenduVitalis.tsx` | `CompteSuspendu` |
+| `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
+
+Les anciens restent tant qu'un espace non converti les emploie.
 
 ## Tokens
 
 - **Actions** : `--primary`, `--primary-hover`, `--primary-active`, `--on-primary`, `--accent`, `--accent-text`, `--focus`.
 - **Surfaces et textes** : `--bg`, `--surface`, `--tint`, `--line`, `--control`, `--ink`, `--muted`.
 - **Statuts** : `--success`, `--warning`, `--danger`, chacun avec son `-bg`. Ils ne changent jamais, quel que soit le thème.
-- **Graphiques** : `--chart-1` à `--chart-4`, dans cet ordre ; `--seq-1` à `--seq-5` pour une échelle.
+- **Graphiques** : `--chart-1` à `--chart-4`, dans cet ordre ; `--seq-1` à `--seq-5` pour une échelle ; `--serie-1` à `--serie-8` pour distinguer des personnes (un médecin par couleur dans l'agenda).
 - **Espacements** `--space-*`, **rayons** `--radius-*`, **durées** `--vite` (150 ms), `--moyen` (180 ms), `--lent` (220 ms).
 
 Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : fond `--line`, texte `--muted`.
@@ -32,7 +44,7 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - Un seul bouton `principal` par zone. Le libellé dit le résultat : « Suspendre le compte », pas « Valider ».
 - Un statut porte toujours une icône, un mot et une couleur.
 - `Segments` restreint une liste ; `Onglets` change de contenu.
-- Une donnée absente se dit (`valeur={null}` affiche « — » avec sa raison) ; un zéro est un vrai zéro. Les hooks de `lib/admin.ts` rendent `erreur` pour les distinguer.
+- Une donnée absente se dit (`valeur={null}` affiche « — » avec sa raison) ; un zéro est un vrai zéro. Les hooks de `lib/admin.ts` et `lib/etablissement.ts` rendent `erreur` pour les distinguer.
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
 
@@ -49,9 +61,9 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 
 ## Ajouter une page
 
-1. Écrire `<AdminShell permission="…">` puis `<EnTetePage>`.
+1. Écrire la coquille de l'espace (`<AdminShell permission="…">`, `<EtablissementShell>`) puis `<EnTetePage>`.
 2. Une seule interface pour toutes les largeurs : pas de bloc `md:hidden` doublé d'un bloc `hidden md:block`.
 3. Aucun emoji d'interface : une icône. Ceux des spécialités et des catégories sont des données ; `data-emoji-libre` les signale au contrôle.
 4. Contrôler clair, sombre, thème personnalisé, clavier, et 360 à 1920 px.
 
-La section 4 de `vitalis.css` donne les valeurs VITALIS aux noms du site (`--teal`, `--card`…) pour les seuls composants partagés avec les autres espaces : barre du bas du téléphone, compte suspendu, pièces jointes du chatbot, textes mis en forme. Une page de la console ne les emploie pas.
+La section 4 de `vitalis.css` donne les valeurs VITALIS aux noms du site (`--teal`, `--card`…) pour les seuls composants partagés avec les autres espaces : barre du bas du téléphone, compte suspendu de la console, pièces jointes du chatbot, textes mis en forme. Une page convertie ne les emploie pas.

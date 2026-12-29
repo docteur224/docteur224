@@ -17,18 +17,20 @@ export interface PointGraphe {
 }
 
 /** Barres verticales d'une seule série, avec son équivalent en tableau. */
-export function GrapheBarres({ titre, points, unite, colonne }: {
+export function GrapheBarres({ titre, points, unite, pluriel = `${unite}s`, colonne }: {
   titre: string;
   points: PointGraphe[];
   /** Nom de ce qui est compté, au singulier : « inscription ». */
   unite: string;
+  /** Quand il ne suffit pas d'ajouter un « s » : « rendez-vous ». */
+  pluriel?: string;
   /** Titre de la première colonne du tableau : « Mois ». */
   colonne: string;
 }) {
   const echelle = graduations(Math.max(...points.map((p) => p.valeur)));
   const haut = echelle[echelle.length - 1];
   const texte = (p: PointGraphe) =>
-    `${p.libelle} : ${p.valeur.toLocaleString("fr-FR")} ${unite}${p.valeur > 1 ? "s" : ""}`;
+    `${p.libelle} : ${p.valeur.toLocaleString("fr-FR")} ${p.valeur > 1 ? pluriel : unite}`;
   return (
     <>
       <div className="vt-graphe" role="img" aria-label={`${titre}. ${points.map(texte).join(", ")}.`}>
@@ -50,7 +52,7 @@ export function GrapheBarres({ titre, points, unite, colonne }: {
       </div>
       <details className="vt-details">
         <summary>Voir les valeurs en tableau</summary>
-        <Tableau legende={titre} colonnes={[{ titre: colonne }, { titre: `${unite.charAt(0).toUpperCase()}${unite.slice(1)}s`, droite: true }]}>
+        <Tableau legende={titre} colonnes={[{ titre: colonne }, { titre: pluriel.charAt(0).toUpperCase() + pluriel.slice(1), droite: true }]}>
           {points.map((p) => (
             <Ligne key={p.libelle}>
               <Cellule genre="principale">{p.libelle}</Cellule>

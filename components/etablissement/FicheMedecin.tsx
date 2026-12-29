@@ -1,184 +1,104 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Dialogue from "@/components/site/Dialogue";
+import { Attente, Avatar, Bouton, EtatErreur, EtatVide, Message } from "@/components/vitalis/base";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { UserX } from "@/components/vitalis/icones";
+import { formatNote } from "@/lib/format";
 import { chargerDetailMedecin, type DetailMedecin } from "@/lib/etablissement";
 import { formaterTelephoneGN, INDICATIF_GN } from "@/lib/telephone";
-import { formatNote } from "@/lib/format";
 
 /*
- * Fiche d'un médecin, en fenêtre — avant de l'inviter comme après son
- * rattachement. Les deux listes de l'écran « Médecins » n'affichent qu'un
- * nom et une spécialité : c'est trop peu pour reconnaître quelqu'un, et
- * c'est là qu'on se trompe de praticien.
- *
- * Elle a d'abord renvoyé vers la fiche publique dans un nouvel onglet.
- * Mauvaise idée : on quitte l'écran, on perd sa recherche, et on revient
- * avec une page entière (horaires, tarifs, avis, réservation) là où trois
- * lignes suffisent à lever un doute.
- *
- * Ce qui s'affiche est ce qui figure sur la fiche PUBLIQUE : identité
- * professionnelle, numéro d'ordre, lieu d'exercice, secrétariat. Ni
- * l'e-mail ni le téléphone personnels, que la RLS laisserait pourtant
- * lire : l'établissement gère un rattachement, il n'hérite pas du carnet
- * d'adresses privé du praticien — même règle que pour ses rendez-vous.
+ * Fiche professionnelle d'un médecin, vue par l'établissement : ce qui figure
+ * sur sa fiche publique, jamais ses coordonnées personnelles ni son activité.
  */
-
-const LIGNE = "flex items-start justify-between gap-4 border-b border-line py-3 last:border-b-0";
-const CLE = "flex-none text-[12px] font-bold text-muted";
-const VALEUR = "min-w-0 text-right text-[13px] font-semibold";
-
-export default function FicheMedecin({
-  medecinId,
-  onFermer,
-  onInviter,
-}: {
+export default function FicheMedecin({ medecinId, onFermer, onInviter }: {
   medecinId: string;
   onFermer: () => void;
-  /** Proposé quand la fiche s'ouvre depuis la recherche d'invitation. */
-  onInviter?: (nom: string) => void;
+  /** Absent si le médecin est déjà rattaché. Rend le message d'erreur éventuel. */
+  onInviter?: (nom: string) => Promise<string | undefined>;
 }) {
-  const [detail, setDetail] = useState<DetailMedecin | null>(null);
-  const [chargement, setChargement] = useState(true);
+  const [reponse, setReponse] = useState<{ essai: number; detail: DetailMedecin | null; erreur: boolean } | null>(null);
+  const [essai, setEssai] = useState(0);
+  const [enCours, setEnCours] = useState(false);
+  const [echec, setEchec] = useState<string | null>(null);
 
   useEffect(() => {
     let actif = true;
-    chargerDetailMedecin(medecinId).then((d) => {
-      if (!actif) return;
-      setDetail(d);
-      setChargement(false);
+    chargerDetailMedecin(medecinId).then((r) => {
+      if (actif) setReponse({ essai, ...r });
     });
     return () => {
       actif = false;
     };
-  }, [medecinId]);
+  }, [medecinId, essai]);
 
-  const lignes = detail
-    ? [
-        { cle: "Spécialité", valeur: detail.specialite || "Non renseignée" },
-        {
-          cle: "Numéro d’ordre",
-          valeur: detail.numeroOrdre || "Non renseigné",
-          alerte: !detail.numeroOrdre,
-        },
-        { cle: "Lieu d’exercice", valeur: detail.lieu || "Non renseigné" },
-        {
-          cle: "Expérience",
-          valeur:
-            detail.anneesExperience === null
-              ? "Non renseignée"
-              : `${detail.anneesExperience} an${detail.anneesExperience > 1 ? "s" : ""}`,
-        },
-        {
-          cle: "Langues",
-          valeur: detail.langues.length ? detail.langues.join(", ") : "Non renseignées",
-        },
-        {
-          cle: "Secrétariat",
-          valeur: detail.telephoneSecretariat
-            ? `${INDICATIF_GN} ${formaterTelephoneGN(detail.telephoneSecretariat)}`
-            : "Non renseigné",
-        },
-        {
-          cle: "Avis",
-          valeur:
-            detail.nbAvis > 0
-              ? `${formatNote(detail.note)} · ${detail.nbAvis} avis`
-              : "Aucun avis pour l’instant",
-        },
-      ]
-    : [];
+  const chargement = reponse?.essai !== essai;
+  const d = chargement ? null : reponse.detail;
+
+  async function inviter() {
+    if (!onInviter || !d) return;
+    setEchec(null);
+    setEnCours(true);
+    const erreur = await onInviter(d.nom);
+    setEnCours(false);
+    if (erreur) setEchec(erreur);
+    else onFermer();
+  }
 
   return (
-    <Dialogue
-      titre={detail?.nom ?? "Fiche du médecin"}
-      icone="👨‍⚕️"
-      sousTitre={detail?.specialite || undefined}
-      onFermer={onFermer}
+    <Fenetre
+      titre={d?.nom ?? "Fiche du médecin"} sousTitre={d ? d.specialite || "Spécialité non renseignée" : undefined}
+      onFermer={onFermer} bloquee={enCours}
       pied={
-        <div className="flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            onClick={onFermer}
-            className="rounded-[9px] border-[1.5px] border-line bg-white px-[14px] py-2 text-[12.5px] font-bold text-muted"
-          >
-            Fermer
-          </button>
-          {onInviter && detail && (
-            <button
-              type="button"
-              onClick={() => onInviter(detail.nom)}
-              className="rounded-[9px] bg-teal px-[14px] py-2 text-[12.5px] font-bold text-white"
-            >
-              Inviter ce médecin
-            </button>
-          )}
-        </div>
+        <>
+          <BoutonFermer disabled={enCours}>Fermer</BoutonFermer>
+          {onInviter && d && <Bouton niveau="principal" enCours={enCours} onClick={() => void inviter()}>Inviter ce médecin</Bouton>}
+        </>
       }
     >
-      <div className="p-4">
-        {chargement && <p className="text-[13px] text-muted">Chargement…</p>}
-
-        {!chargement && !detail && (
-          <p className="text-[13px] text-muted">
-            Fiche introuvable. Le compte a peut-être été fermé entre-temps.
-          </p>
-        )}
-
-        {detail && (
-          <>
-            <div className="mb-4 flex items-center gap-4">
-              {detail.photoUrl ? (
-                // URL Cloudinary déjà redimensionnée à l'envoi, comme partout
-                // ailleurs dans l'application.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={detail.photoUrl}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="h-16 w-16 flex-none rounded-[18px] object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid h-16 w-16 flex-none place-items-center rounded-[18px] text-lg font-extrabold text-white"
-                  style={{ background: detail.gradient }}
-                >
-                  {detail.initiales}
-                </span>
-              )}
-              <div className="min-w-0">
-                <b className="block text-[15px] font-extrabold">{detail.nom}</b>
-                <span className="text-[12.5px] text-muted">
-                  {detail.specialite || "Spécialité non renseignée"}
-                </span>
-              </div>
+      {chargement ? (
+        <div className="vt-pile"><Attente hauteur={72} /><Attente hauteur={160} /></div>
+      ) : reponse.erreur ? (
+        <EtatErreur titre="La fiche n’a pas pu être chargée" reessayer={() => setEssai((n) => n + 1)} />
+      ) : !d ? (
+        <EtatVide icone={UserX} titre="Fiche introuvable">Le compte a peut-être été fermé entre-temps.</EtatVide>
+      ) : (
+        <div className="vt-pile">
+          {echec && <Message ton="danger" annonce>{echec}</Message>}
+          <span className="vt-portrait"><Avatar nom={d.nom.replace(/^(Dr|Pr) /, "")} photo={d.photoUrl} /></span>
+          <dl className="vt-recap">
+            <div>
+              <dt>Numéro d’ordre</dt>
+              <dd>{d.numeroOrdre || <span className="vt-texte-attente">Non renseigné</span>}</dd>
             </div>
-
-            {lignes.map((l) => (
-              <div key={l.cle} className={LIGNE}>
-                <span className={CLE}>{l.cle}</span>
-                <span className={`${VALEUR} ${l.alerte ? "text-amber" : ""}`}>{l.valeur}</span>
-              </div>
-            ))}
-
-            {detail.presentation && (
-              <div className="mt-4">
-                <b className="mb-1 block text-[12px] font-bold text-muted">Présentation</b>
-                <p className="whitespace-pre-line text-[13px] leading-relaxed">
-                  {detail.presentation}
-                </p>
-              </div>
-            )}
-
-            <p className="mt-4 text-[11.5px] text-muted">
-              Agenda, patients et rendez-vous restent propres au praticien : l’établissement gère
-              le rattachement, pas son exercice.
-            </p>
-          </>
-        )}
-      </div>
-    </Dialogue>
+            <div><dt>Lieu d’exercice</dt><dd>{d.lieu || "Non renseigné"}</dd></div>
+            <div>
+              <dt>Expérience</dt>
+              <dd>{d.anneesExperience === null ? "Non renseignée" : `${d.anneesExperience} an${d.anneesExperience > 1 ? "s" : ""}`}</dd>
+            </div>
+            <div><dt>Langues</dt><dd>{d.langues.length ? d.langues.join(", ") : "Non renseignées"}</dd></div>
+            <div>
+              <dt>Secrétariat</dt>
+              <dd>{d.telephoneSecretariat ? `${INDICATIF_GN} ${formaterTelephoneGN(d.telephoneSecretariat)}` : "Non renseigné"}</dd>
+            </div>
+            <div>
+              <dt>Avis</dt>
+              <dd>{d.nbAvis > 0 ? `${formatNote(d.note)} · ${d.nbAvis} avis` : "Aucun avis pour l’instant"}</dd>
+            </div>
+          </dl>
+          {d.presentation && (
+            <div>
+              <p className="vt-legende">Présentation</p>
+              <p className="vt-texte-libre">{d.presentation}</p>
+            </div>
+          )}
+          <p className="vt-meta">
+            Agenda, patients et rendez-vous restent propres au praticien : l’établissement gère le rattachement, pas son
+            exercice.
+          </p>
+        </div>
+      )}
+    </Fenetre>
   );
 }

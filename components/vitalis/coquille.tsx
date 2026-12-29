@@ -2,25 +2,28 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { LIENS_SITE, MENU_ADMIN, type EntreeMenuAdmin } from "@/components/admin/menu-admin";
+import { useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import TabBarMobile from "@/components/mobile/TabBarMobile";
 import { Avatar, Bouton, BoutonIcone, BoutonLien, EtatVide } from "@/components/vitalis/base";
 import { CroixFermer, Fenetre } from "@/components/vitalis/fenetres";
-import { Menu, Popover } from "@/components/vitalis/flottants";
+import { Infobulles, Menu, Popover, type EntreeFlottante } from "@/components/vitalis/flottants";
 import {
-  Bell, CalendarCheck, CalendarX, Calendar, ChevronRight, CircleCheck, CircleHelp, CircleUser,
+  Bell, CalendarCheck, CalendarX, Calendar, ChevronRight, CircleCheck, CircleHelp,
   ExternalLink, FileText, Globe, LogOut, Mail, Menu as IconeMenu, Moon, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Star, Sun, TriangleAlert, type Icone,
 } from "@/components/vitalis/icones";
+import { ZoneNotifications } from "@/components/vitalis/notifications";
 import { seDeconnecter } from "@/lib/auth";
-import { useCompteursMenu, viderCompteurs } from "@/lib/compteurs-admin";
 import { basculerMode, instantaneMode, instantaneModeServeur, sAbonnerMode } from "@/lib/mode-affichage";
 import { ilYA, useNotifications } from "@/lib/notifications";
 import { useProfilConnecte } from "@/lib/patient";
 import { basculerPliage, instantanePliage, instantanePliageServeur, sAbonnerPliage } from "@/lib/pliage-menu";
 
 /*
- * Ossature de la console : barre latérale, en-tête unique et tiroir de menu.
+ * Ossature commune aux espaces VITALIS : barre latérale, en-tête unique,
+ * tiroir de menu, barre d'onglets du téléphone et zone de contenu. Chaque
+ * espace décrit la sienne par un objet `Espace` ; les gardes d'accès restent
+ * dans sa coquille (AdminShell, EtablissementShell).
  *
  *   ≥ 1200 px     barre ouverte (248 px), que l'on peut réduire (68 px) ;
  *   768 à 1199    barre réduite, le menu complet s'ouvre en tiroir ;
@@ -30,10 +33,53 @@ import { basculerPliage, instantanePliage, instantanePliageServeur, sAbonnerPlia
  * première peinture) : aucun saut au chargement.
  */
 
+export interface EntreeMenu {
+  href: string;
+  icone: Icone;
+  label: string;
+  section: string;
+}
+
+export interface Espace {
+  /** Rôle de la barre d'onglets du téléphone. */
+  role: ComponentProps<typeof TabBarMobile>["role"];
+  accueil: string;
+  /** Nom du menu, lu par un lecteur d'écran : « Menu de la console ». */
+  nomMenu: string;
+  /** Toutes les pages, pour le fil d'Ariane. */
+  menu: EntreeMenu[];
+  /** Nom de la page affichée quand elle n'est pas au menu. */
+  pageHorsMenu?: string;
+  /** Files d'attente, par adresse de page. */
+  compteurs?: Record<string, number>;
+  /** À faire une fois la session close, avant de quitter l'espace. */
+  apresDeconnexion?: () => void;
+  compte: {
+    /** Nom accessible du bouton. */
+    libelle: string;
+    titre: string;
+    sousTitre: string;
+    /** Pour les initiales ; la photo passe devant. */
+    nomAvatar: string;
+    photo?: string | null;
+    entrees: EntreeFlottante[];
+  };
+}
+
+/** Liens du site public, tous repris des anciens bandeaux. */
+const LIENS_SITE = [
+  { href: "/", label: "Accueil" },
+  { href: "/a-propos", label: "À propos" },
+  { href: "/conseils-sante", label: "Conseils santé" },
+  { href: "/blog", label: "Blog" },
+  { href: "/urgences", label: "Urgences" },
+  { href: "/inscription/professionnel", label: "Vous êtes médecin ?" },
+];
+
 const classeur = "/Docteur224_Logos_vectoriels/docteur224-";
 
 /** Versions claire et sombre ; `lazy` ne charge que celle qui s'affiche. */
-export function LogoConsole({ dessin, className, largeur, hauteur }: {
+export function LogoVitalis({ dessin, className, largeur, hauteur }: {
   dessin: "horizontal" | "symbole";
   className?: string;
   largeur: number;
@@ -50,12 +96,12 @@ export function LogoConsole({ dessin, className, largeur, hauteur }: {
   ));
 }
 
-/** Ferme réellement la session ; la garde de la console mène alors à la connexion. */
-export function useDeconnexion() {
+/** Ferme réellement la session ; la garde de l'espace mène alors à la connexion. */
+export function useDeconnexion(apres?: () => void) {
   const router = useRouter();
   return async () => {
     await seDeconnecter();
-    viderCompteurs();
+    apres?.();
     router.push("/");
   };
 }
@@ -67,16 +113,15 @@ function useMode() {
 
 /* ---- Liens du menu ----------------------------------------------------------- */
 
-function LiensMenu({ liens, auClic }: { liens: EntreeMenuAdmin[]; auClic?: () => void }) {
+function LiensMenu({ espace, liens, auClic }: { espace: Espace; liens: EntreeMenu[]; auClic?: () => void }) {
   const pathname = usePathname();
-  const compteurs = useCompteursMenu();
-  const deconnecter = useDeconnexion();
+  const deconnecter = useDeconnexion(espace.apresDeconnexion);
   const sections = [...new Set(liens.map((l) => l.section))];
   return sections.map((section, i) => (
     <div key={section} role="group" aria-label={section}>
       <p className="vt-nav-titre" aria-hidden="true"><span>{section}</span></p>
       {liens.filter((l) => l.section === section).map(({ href, icone: Pictogramme, label }) => {
-        const nombre = compteurs[href] ?? 0;
+        const nombre = espace.compteurs?.[href] ?? 0;
         return (
           <Link
             key={href} href={href} className="vt-nav-lien" onClick={auClic}
@@ -103,37 +148,37 @@ function LiensMenu({ liens, auClic }: { liens: EntreeMenuAdmin[]; auClic?: () =>
   ));
 }
 
-export function BarreConsole({ liens }: { liens: EntreeMenuAdmin[] }) {
+function Barre({ espace, liens }: { espace: Espace; liens: EntreeMenu[] }) {
   return (
-    <aside className="vt-barre" id="menu-console">
-      <Link href="/espace-admin" className="vt-barre-logo" aria-label="Docteur 224, tableau de bord">
-        <LogoConsole dessin="horizontal" className="vt-logo-long" largeur={150} hauteur={44} />
-        <LogoConsole dessin="symbole" className="vt-logo-court" largeur={32} hauteur={42} />
+    <aside className="vt-barre" id="menu-espace">
+      <Link href={espace.accueil} className="vt-barre-logo" aria-label="Docteur 224, tableau de bord">
+        <LogoVitalis dessin="horizontal" className="vt-logo-long" largeur={150} hauteur={44} />
+        <LogoVitalis dessin="symbole" className="vt-logo-court" largeur={32} hauteur={42} />
       </Link>
-      <nav className="vt-nav" aria-label="Menu de la console">
-        <LiensMenu liens={liens} />
+      <nav className="vt-nav" aria-label={espace.nomMenu}>
+        <LiensMenu espace={espace} liens={liens} />
       </nav>
     </aside>
   );
 }
 
 /** Menu complet, avec les liens que l'en-tête n'a pas la place de montrer. */
-function TiroirMenu({ liens, onFermer }: { liens: EntreeMenuAdmin[]; onFermer: () => void }) {
+function TiroirMenu({ espace, liens, onFermer }: { espace: Espace; liens: EntreeMenu[]; onFermer: () => void }) {
   const mode = useMode();
   const Mode = mode.icone;
   return (
     <Fenetre
       format="menu"
-      titre="Menu de la console"
+      titre={espace.nomMenu}
       onFermer={onFermer}
       enTete={
         <div className="vt-tiroir-tete">
-          <LogoConsole dessin="horizontal" largeur={143} hauteur={42} />
+          <LogoVitalis dessin="horizontal" largeur={143} hauteur={42} />
           <CroixFermer libelle="Fermer le menu" />
         </div>
       }
     >
-      <nav aria-label="Menu de la console"><LiensMenu liens={liens} auClic={onFermer} /></nav>
+      <nav aria-label={espace.nomMenu}><LiensMenu espace={espace} liens={liens} auClic={onFermer} /></nav>
       <nav aria-label="Site public">
         <p className="vt-nav-titre" aria-hidden="true">Site public</p>
         {[...LIENS_SITE, { href: "/centre-aide", label: "Centre d’aide" }].map((l) => (
@@ -152,30 +197,30 @@ function TiroirMenu({ liens, onFermer }: { liens: EntreeMenuAdmin[]; onFermer: (
 
 /* ---- En-tête -------------------------------------------------------------------- */
 
-export function EnTeteConsole({ liens }: { liens: EntreeMenuAdmin[] }) {
+function EnTete({ espace, liens }: { espace: Espace; liens: EntreeMenu[] }) {
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
   const plie = useSyncExternalStore(sAbonnerPliage, instantanePliage, instantanePliageServeur) === "plie";
   const mode = useMode();
-  const page = MENU_ADMIN.find((l) => l.href === pathname);
+  const page = espace.menu.find((l) => l.href === pathname);
 
   return (
     <header className="vt-entete">
       <BoutonIcone
         libelle={plie ? "Déplier le menu" : "Réduire le menu"} icone={plie ? PanelLeftOpen : PanelLeftClose}
-        className="vt-large" aria-expanded={!plie} aria-controls="menu-console" onClick={basculerPliage}
+        className="vt-large" aria-expanded={!plie} aria-controls="menu-espace" onClick={basculerPliage}
       />
       <BoutonIcone
         libelle="Ouvrir le menu" icone={IconeMenu} className="vt-pas-large"
         aria-haspopup="dialog" onClick={() => setMenu(true)}
       />
-      <Link href="/espace-admin" className="vt-entete-logo" aria-label="Docteur 224, tableau de bord">
-        <LogoConsole dessin="horizontal" largeur={143} hauteur={42} />
+      <Link href={espace.accueil} className="vt-entete-logo" aria-label="Docteur 224, tableau de bord">
+        <LogoVitalis dessin="horizontal" largeur={143} hauteur={42} />
       </Link>
       <nav className="vt-fil" aria-label="Fil d’Ariane">
         <ol>
           {page && <li>{page.section}<ChevronRight taille={16} /></li>}
-          <li aria-current="page">{page?.label ?? "Plus"}</li>
+          <li aria-current="page">{page?.label ?? espace.pageHorsMenu}</li>
         </ol>
       </nav>
 
@@ -200,9 +245,9 @@ export function EnTeteConsole({ liens }: { liens: EntreeMenuAdmin[] }) {
         </span>
         <BoutonIcone libelle={mode.libelle} icone={mode.icone} className="vt-md" onClick={basculerMode} />
         <Notifications />
-        <Compte />
+        <Compte espace={espace} />
       </div>
-      {menu && <TiroirMenu liens={liens} onFermer={() => setMenu(false)} />}
+      {menu && <TiroirMenu espace={espace} liens={liens} onFermer={() => setMenu(false)} />}
     </header>
   );
 }
@@ -278,27 +323,50 @@ function Notifications() {
   );
 }
 
-function Compte() {
+function Compte({ espace }: { espace: Espace }) {
   const { profil } = useProfilConnecte();
-  const deconnecter = useDeconnexion();
+  const deconnecter = useDeconnexion(espace.apresDeconnexion);
   const nom = profil ? `${profil.prenom} ${profil.nom}`.trim() : "";
+  const { libelle, titre, sousTitre, nomAvatar, photo, entrees } = espace.compte;
   return (
     <Menu
       libelle="Compte"
       entete={nom && <p className="vt-menu-entete">Connecté : <b>{nom}</b></p>}
-      entrees={[
-        { libelle: "Mon compte", icone: CircleUser, href: "/espace-admin/mon-compte" },
-        { libelle: "Déconnexion", icone: LogOut, action: deconnecter },
-      ]}
+      entrees={[...entrees, { libelle: "Déconnexion", icone: LogOut, action: deconnecter }]}
       declencheur={(props) => (
-        <button type="button" className="vt-compte" aria-label="Compte administrateur" {...props}>
-          <Avatar nom={nom || "Docteur Administrateur"} />
+        <button type="button" className="vt-compte" aria-label={libelle} {...props}>
+          <Avatar nom={nomAvatar} photo={photo} />
           <span className="vt-compte-nom">
-            <span className="vt-fort">Administrateur</span>
-            <span className="vt-meta">Docteur 224</span>
+            <span className="vt-fort vt-une-ligne">{titre}</span>
+            <span className="vt-meta">{sousTitre}</span>
           </span>
         </button>
       )}
     />
+  );
+}
+
+/* ---- Assemblage -------------------------------------------------------------------- */
+
+export function Coquille({ espace, liens = espace.menu, children }: {
+  espace: Espace;
+  /** Pages ouvertes à ce compte ; toutes par défaut. */
+  liens?: EntreeMenu[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="vt-cadre">
+      <a href="#contenu" className="vt-evitement">Aller au contenu</a>
+      <Barre espace={espace} liens={liens} />
+      <div className="vt-colonne">
+        <EnTete espace={espace} liens={liens} />
+        <main id="contenu" tabIndex={-1} className="vt-main ui-contenu-page with-tabbar">
+          <div className="vt-page">{children}</div>
+        </main>
+      </div>
+      <TabBarMobile role={espace.role} />
+      <ZoneNotifications />
+      <Infobulles />
+    </div>
   );
 }

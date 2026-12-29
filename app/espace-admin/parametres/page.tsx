@@ -3,7 +3,8 @@
 import { useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import CommunesCouvertes from "@/components/admin/CommunesCouvertes";
-import { useDeconnexion } from "@/components/admin/EnTeteConsole";
+import { useDeconnexion } from "@/components/vitalis/coquille";
+import { viderCompteurs } from "@/lib/compteurs-admin";
 import { CarteListe } from "@/components/admin/Referentiels";
 import SpecialitesProposees from "@/components/admin/SpecialitesProposees";
 import { Attente, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, Message } from "@/components/vitalis/base";
@@ -151,7 +152,7 @@ function Reglages() {
 }
 
 export default function ParametresAdmin() {
-  const deconnecter = useDeconnexion();
+  const deconnecter = useDeconnexion(viderCompteurs);
   return (
     <AdminShell permission="parametres">
       <EnTetePage titre="Paramètres" description="Contenu et réglages généraux de la plateforme." />

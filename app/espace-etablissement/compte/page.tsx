@@ -1,309 +1,144 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { FicheAbsente } from "@/components/etablissement/communs";
 import EtablissementShell from "@/components/etablissement/EtablissementShell";
-import Interrupteur from "@/components/patient/Interrupteur";
+import { Adresse, Attente, Bouton, Carte, EnTetePage, Message } from "@/components/vitalis/base";
+import { Interrupteur } from "@/components/vitalis/champs";
+import { ChevronRight, Hospital, LockKeyhole, Wallet } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import {
-  ETABLISSEMENT_VIDE,
-  enregistrerParametresEtablissement,
-  useEtablissementConnecte,
+  enregistrerParametresEtablissement, useEtablissementConnecte, useRappelsSmsPatients, type EtablissementConnecte,
 } from "@/lib/etablissement";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import { formaterTelephoneGN, INDICATIF_GN } from "@/lib/telephone";
 
-type ParametresEtablissement = {
-  affichagePublic: boolean;
-  notifEmail: boolean;
-  rappelsSms: boolean;
-  premiumVedette: boolean;
-};
-
 /*
- * Compte & paramètres — le compte du gestionnaire et les préférences de
- * l'établissement (écran « etab-compte » de la maquette web).
+ * Compte et paramètres : le gestionnaire, puis les réglages de l'établissement.
  *
- * AUDIT — trois boutons ne faisaient pas ce qu'ils annonçaient :
- *
- *   · « Déconnexion », sur mobile, était un <Link href="/"> : il ramenait
- *     à l'accueil en laissant la session OUVERTE. Sur un téléphone
- *     partagé, le compte suivant reprenait la main sur l'établissement.
- *     C'est le bug que EtablissementShell avait déjà corrigé de son côté ;
- *     le menu mobile, lui, était resté sur le lien.
- *
- *   · « Changer » (mot de passe) était `disabled`, avec l'infobulle
- *     « Disponible avec l'authentification » — alors que
- *     /espace-etablissement/mon-compte change le mot de passe depuis la
- *     migration 0045. Il mène désormais là-bas. La mention « Dernière
- *     modification il y a 3 mois » disparaît : elle était écrite en dur.
- *
- *   · le menu mobile n'ouvrait ni « Informations » ni « Mon compte ».
- *     Le second n'était atteignable par AUCUN chemin sur téléphone : ni
- *     menu, ni onglet — donc pas de mot de passe, pas de suspension, pas
- *     d'export de données sur mobile.
- *
- * Le bandeau « Préférences enregistrées sur cet appareil (mode
- * démonstration) » était faux lui aussi : elles vont dans
- * `etablissements.parametres`, donc sur le compte, et suivent le
- * gestionnaire d'un appareil à l'autre.
+ * Chaque réglage est lu quelque part :
+ *   · affichagePublic : listes publiques (lib/donnees) ;
+ *   · notifEmail : `email_autorise` (migration 0105) ;
+ *   · rappels SMS : `preferences_rappels`, comme chez le médecin.
  */
 
-const PARAMETRES: {
-  cle: keyof ParametresEtablissement;
-  titre: string;
-  detail: string;
-}[] = [
+const LIENS = [
+  { href: "/espace-etablissement/informations", icone: Hospital, titre: "Informations", detail: "Fiche publique, photos" },
+  { href: "/espace-etablissement/abonnement", icone: Wallet, titre: "Abonnement", detail: "Palier de l’établissement" },
   {
-    cle: "affichagePublic",
-    titre: "Fiche visible dans la recherche",
-    detail: "Les patients trouvent l'établissement et ses médecins",
-  },
-  {
-    cle: "notifEmail",
-    titre: "Notifications par e-mail",
-    detail: "Nouveaux rendez-vous, réponses aux invitations",
-  },
-  {
-    cle: "rappelsSms",
-    titre: "Rappels SMS aux patients",
-    detail: "Rappel automatique avant chaque rendez-vous",
-  },
-  {
-    cle: "premiumVedette",
-    titre: "Mise en avant Premium (en vedette)",
-    detail: "Établissement mis en avant dans les résultats de recherche",
-  },
-];
-
-/*
- * Mobile — Page « Compte & paramètres » en sections : gestion du compte et de
- * l'établissement seulement. La navigation (Tableau de bord, Médecins,
- * Statistiques) vit dans le tiroir latéral et sur la barre du bas ; la
- * Déconnexion est au tiroir (section Réglages). « Mon compte » devient
- * « Sécurité & connexion ».
- */
-const SECTIONS_COMPTE: { titre: string; entrees: { href: string; icone: string; titre: string; sous: string }[] }[] = [
-  {
-    titre: "Mon établissement",
-    entrees: [
-      {
-        href: "/espace-etablissement/informations",
-        icone: "🏥",
-        titre: "Informations",
-        sous: "Fiche publique, photos",
-      },
-      {
-        href: "/espace-etablissement/abonnement",
-        icone: "💳",
-        titre: "Abonnement",
-        sous: "Palier de l'établissement",
-      },
-    ],
-  },
-  {
-    titre: "Sécurité",
-    entrees: [
-      {
-        href: "/espace-etablissement/mon-compte",
-        icone: "🔐",
-        titre: "Sécurité & connexion",
-        sous: "Mot de passe, suspension, données",
-      },
-    ],
+    href: "/espace-etablissement/mon-compte", icone: LockKeyhole, titre: "Sécurité et connexion",
+    detail: "Mot de passe, couleurs, suspension et fermeture du compte",
   },
 ];
 
 export default function CompteEtablissement() {
-  const { etablissement, recharger } = useEtablissementConnecte();
-  const etab = etablissement ?? ETABLISSEMENT_VIDE;
-  const parametres = {
-    affichagePublic: true,
-    notifEmail: true,
-    rappelsSms: true,
-    premiumVedette: false,
-    ...etab.parametres,
-  };
-  const gestionnaire = etab.gestionnaire;
-  const telephoneLisible = gestionnaire.telephone
-    ? `${INDICATIF_GN} ${formaterTelephoneGN(gestionnaire.telephone)}`
-    : "Non renseigné";
-
-  async function basculer(cle: keyof ParametresEtablissement, valeur: boolean) {
-    if (!etablissement) return;
-    await enregistrerParametresEtablissement(etablissement.id, { ...parametres, [cle]: valeur });
-    recharger();
-  }
+  const { etablissement, chargement, erreur, recharger } = useEtablissementConnecte();
+  if (!chargement && !etablissement) return <FicheAbsente erreur={erreur} recharger={recharger} />;
+  const g = etablissement?.gestionnaire;
 
   return (
     <EtablissementShell>
-      {/* ===== Version mobile (écran « m-etab-compte » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile variante="marque" />
-        <div className="appbar">
-          <h3 style={{ paddingLeft: 4 }}>Compte &amp; paramètres</h3>
-        </div>
-        <div className="pad">
-          <div className="acctop">
-            <span className="av" aria-hidden style={{ background: etab.gradient }}>
-              🏥
-            </span>
-            <div>
-              <b>{etab.nomCourt}</b>
-              <small>Gestionnaire : {gestionnaire.nom || "—"}</small>
-            </div>
-          </div>
-          {SECTIONS_COMPTE.map((section) => (
-            <div key={section.titre}>
-              <p className="sect-titre">{section.titre}</p>
-              <div className="menu">
-                {section.entrees.map((e) => (
-                  <Link key={e.href} href={e.href} className="mrow">
-                    <span className="mi" aria-hidden>
-                      {e.icone}
-                    </span>
-                    <span>
-                      <b>{e.titre}</b>
-                      <small>{e.sous}</small>
-                    </span>
-                    <span className="ch" aria-hidden>
-                      ›
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-          <div className="card2" style={{ marginTop: 12 }}>
-            <h4>Gestionnaire</h4>
-            <div className="setrow">
-              <div>
-                <b>Nom</b>
-                <small>{gestionnaire.nom || "—"}</small>
-              </div>
-            </div>
-            <div className="setrow">
-              <div>
-                <b>Rôle</b>
-                <small>{gestionnaire.role}</small>
-              </div>
-            </div>
-            <div className="setrow">
-              <div>
-                <b>E-mail</b>
-                <small>{gestionnaire.email || "—"}</small>
-              </div>
-            </div>
-            <div className="setrow">
-              <div>
-                <b>Téléphone</b>
-                <small>{telephoneLisible}</small>
-              </div>
-            </div>
-            <div className="setrow">
-              <div>
-                <b>Mot de passe</b>
-                <small>Modifiable depuis « Mon compte »</small>
-              </div>
-              <Link href="/espace-etablissement/mon-compte" className="btnm gh">
-                Changer
+      <EnTetePage titre="Compte et paramètres" description="Le compte du gestionnaire et les préférences de l’établissement" />
+
+      <div className="vt-duo">
+        <Carte titre="Gestionnaire">
+          {!g ? <Attente hauteur={140} /> : (
+            <dl className="vt-recap">
+              <div><dt>Nom complet</dt><dd>{g.nom || "—"}</dd></div>
+              <div><dt>Rôle</dt><dd>{g.role}</dd></div>
+              <div><dt>E-mail</dt><dd>{g.email ? <Adresse>{g.email}</Adresse> : "—"}</dd></div>
+              <div><dt>Téléphone</dt><dd>{g.telephone ? `${INDICATIF_GN} ${formaterTelephoneGN(g.telephone)}` : "Non renseigné"}</dd></div>
+            </dl>
+          )}
+        </Carte>
+        <Carte titre="Gérer" corps={false}>
+          <nav aria-label="Gérer le compte">
+            {LIENS.map((l) => (
+              <Link key={l.href} href={l.href} className="vt-ligne vt-ligne-lien">
+                <l.icone />
+                <span className="vt-ligne-texte">
+                  <span className="vt-fort">{l.titre}</span>
+                  <span className="vt-meta vt-ligne-seconde">{l.detail}</span>
+                </span>
+                <ChevronRight taille={16} />
               </Link>
-            </div>
-          </div>
-          <div className="card2">
-            <h4>Paramètres</h4>
-            {PARAMETRES.map((parametre) => (
-              <div key={parametre.cle} className="setrow">
-                <div>
-                  <b>{parametre.titre}</b>
-                  <small>{parametre.detail}</small>
-                </div>
-                <Interrupteur
-                  actif={parametres[parametre.cle]}
-                  onChange={(val) => basculer(parametre.cle, val)}
-                  label={parametre.titre}
-                />
-              </div>
             ))}
-            <p className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-              Ces préférences sont enregistrées sur le compte de l&apos;établissement : vous les
-              retrouvez sur tous vos appareils.
-            </p>
-          </div>
-        </div>
+          </nav>
+        </Carte>
       </div>
 
-      {/* ===== Version web ===== */}
-      <div className="hidden md:block">
-        <div className="mb-5">
-          <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Compte &amp; paramètres</h2>
-          <small className="text-[13px] text-muted">
-            Le compte gestionnaire et les préférences de l’établissement
-          </small>
-        </div>
-
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">Compte du gestionnaire</h3>
-          {[
-            { titre: "Nom complet", valeur: gestionnaire.nom || "—" },
-            { titre: "Rôle", valeur: gestionnaire.role },
-            { titre: "E-mail", valeur: gestionnaire.email || "—" },
-            { titre: "Téléphone", valeur: telephoneLisible },
-          ].map((ligne) => (
-            <div
-              key={ligne.titre}
-              className="flex items-center justify-between gap-[14px] border-b border-line py-[15px]"
-            >
-              <div>
-                <b className="block text-[13.5px] font-bold">{ligne.titre}</b>
-                <small className="text-xs text-muted">{ligne.valeur}</small>
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center justify-between gap-[14px] py-[15px]">
-            <div>
-              <b className="block text-[13.5px] font-bold">Mot de passe</b>
-              <small className="text-xs text-muted">
-                Modifiable depuis « Mon compte », avec l’e-mail et la suspension
-              </small>
-            </div>
-            <Link
-              href="/espace-etablissement/mon-compte"
-              className="pointer-coarse:py-[13px] rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue transition-colors hover:bg-bg"
-            >
-              Changer
-            </Link>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">Paramètres de l’établissement</h3>
-          {PARAMETRES.map((parametre, i) => (
-            <div
-              key={parametre.cle}
-              className={`flex items-center justify-between gap-[14px] py-[15px] ${
-                i < PARAMETRES.length - 1 ? "border-b border-line" : ""
-              }`}
-            >
-              <div>
-                <b className="block text-[13.5px] font-bold">{parametre.titre}</b>
-                <small className="text-xs text-muted">{parametre.detail}</small>
-              </div>
-              <Interrupteur
-                actif={parametres[parametre.cle]}
-                onChange={(val) => basculer(parametre.cle, val)}
-                label={parametre.titre}
-              />
-            </div>
-          ))}
-          <div className="mt-1.5 flex items-start gap-[9px] rounded-xl bg-teal-soft px-[14px] py-3 text-[12.5px] font-semibold leading-relaxed text-blue">
-            <span aria-hidden>ℹ️</span>
-            <div>
-              Ces préférences sont enregistrées sur le compte de l’établissement — vous les
-              retrouvez sur tous vos appareils. Les notifications sont visibles dans le centre de
-              notifications (🔔).
-            </div>
-          </div>
-        </div>
-      </div>
+      {etablissement ? <Parametres etab={etablissement} /> : (
+        <Carte titre="Paramètres de l’établissement"><Attente hauteur={180} /></Carte>
+      )}
     </EtablissementShell>
+  );
+}
+
+const REGLAGES = [
+  {
+    cle: "affichagePublic", titre: "Fiche visible dans la recherche",
+    detail: "Les patients trouvent l’établissement sur l’accueil et dans la recherche. Vos médecins gardent leur propre fiche, et un lien direct vers la vôtre continue de fonctionner.",
+  },
+  {
+    cle: "notifEmail", titre: "Notifications par e-mail",
+    detail: "Réponses des médecins à vos invitations. Les messages liés au compte et à l’abonnement partent toujours.",
+  },
+] as const;
+
+function Parametres({ etab }: { etab: EtablissementConnecte }) {
+  /* Ce qui vient d'être écrit fait foi : deux gestes rapprochés ne s'effacent
+     pas l'un l'autre. */
+  const [ecrits, setEcrits] = useState(etab.parametres);
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const sms = useRappelsSmsPatients();
+
+  async function basculer(cle: string, titre: string, actif: boolean, ecrire: () => Promise<{ erreur?: string }>) {
+    if (enCours) return;
+    setEnCours(cle);
+    const res = await ecrire();
+    setEnCours(null);
+    if (res.erreur) notifier(`« ${titre} » n’a pas été enregistré. ${res.erreur}`, "erreur");
+    else notifier(`« ${titre} » : ${actif ? "activé" : "désactivé"}.`);
+  }
+
+  return (
+    <Carte
+      titre="Paramètres de l’établissement"
+      description="Enregistrés sur le compte de l’établissement : vous les retrouvez sur tous vos appareils."
+    >
+      {REGLAGES.map(({ cle, titre, detail }) => (
+        <div key={cle} className="vt-reglage">
+          <div>
+            <p className="vt-fort">{titre}</p>
+            <p className="vt-meta">{detail}</p>
+          </div>
+          <Interrupteur
+            libelle={titre} actif={ecrits[cle] ?? true}
+            onChange={(actif) => void basculer(cle, titre, actif, async () => {
+              const suivants = { ...ecrits, [cle]: actif };
+              const res = await enregistrerParametresEtablissement(etab.id, suivants);
+              if (!res.erreur) setEcrits(suivants);
+              return res;
+            })}
+          />
+        </div>
+      ))}
+      <div className="vt-reglage">
+        <div>
+          <p className="vt-fort">Rappels SMS aux patients</p>
+          <p className="vt-meta">
+            Autorise le SMS avant un rendez-vous, pour les patients de vos médecins qui l’acceptent et ne sont pas joints
+            par WhatsApp. Chaque SMS est décompté de votre quota mensuel.
+          </p>
+        </div>
+        {sms.erreur ? <Bouton petit onClick={sms.recharger}>Réessayer</Bouton> : (
+          <Interrupteur
+            libelle="Rappels SMS aux patients" actif={sms.actif} disabled={sms.chargement}
+            onChange={(actif) => void basculer("sms", "Rappels SMS aux patients", actif, () => sms.changer(actif))}
+          />
+        )}
+      </div>
+      {sms.erreur && <Message ton="danger" annonce>Le réglage des rappels SMS n’a pas pu être lu.</Message>}
+    </Carte>
   );
 }

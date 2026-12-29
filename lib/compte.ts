@@ -60,6 +60,9 @@ export interface DossierAbonnement {
   historique: EvenementAbonnement[];
   versements: VersementCompte[];
   chargement: boolean;
+  /** Une des lectures a échoué : les listes vides ne veulent rien dire. */
+  erreur: boolean;
+  recharger: () => void;
 }
 
 /** Libellés des événements de `historique_abonnements` (migration 0045). */
@@ -90,15 +93,17 @@ export const LIBELLE_STATUT_ABONNEMENT: Record<string, string> = {
  * lire, et calcule les jours restants en base — un calcul fait dans le
  * navigateur donnerait un chiffre différent selon le fuseau du téléphone.
  */
-const DOSSIER_VIDE: DossierAbonnement = {
+const DOSSIER_VIDE = {
   abonnement: null,
   historique: [],
   versements: [],
   chargement: false,
+  erreur: false,
 };
 
 export function useDossierAbonnement(actif = true): DossierAbonnement {
-  const [dossier, setDossier] = useState<DossierAbonnement | null>(null);
+  const [dossier, setDossier] = useState<Omit<DossierAbonnement, "recharger"> | null>(null);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     // Rien à charger pour un rôle sans abonnement : on ne pose PAS l'état
@@ -108,8 +113,7 @@ export function useDossierAbonnement(actif = true): DossierAbonnement {
     let vivant = true;
     (async () => {
       const supabase = creerClientNavigateur();
-      const [{ data: courant }, { data: histo }, { data: paiements }, { data: sms }] =
-        await Promise.all([
+      const lectures = await Promise.all([
           supabase.rpc("mon_abonnement"),
           supabase
             .from("historique_abonnements")
@@ -127,6 +131,7 @@ export function useDossierAbonnement(actif = true): DossierAbonnement {
             .order("cree_le", { ascending: false })
             .limit(50),
         ]);
+      const [{ data: courant }, { data: histo }, { data: paiements }, { data: sms }] = lectures;
       if (!vivant) return;
 
       const l = ((courant ?? []) as Record<string, unknown>[])[0];
@@ -184,15 +189,20 @@ export function useDossierAbonnement(actif = true): DossierAbonnement {
         })),
         versements,
         chargement: false,
+        erreur: lectures.some((l) => l.error),
       });
     })();
     return () => {
       vivant = false;
     };
-  }, [actif]);
+  }, [actif, version]);
 
-  if (!actif) return DOSSIER_VIDE;
-  return dossier ?? { ...DOSSIER_VIDE, chargement: true };
+  const recharger = () => {
+    setDossier(null);
+    setVersion((v) => v + 1);
+  };
+  if (!actif) return { ...DOSSIER_VIDE, recharger };
+  return { ...(dossier ?? { ...DOSSIER_VIDE, chargement: true }), recharger };
 }
 
 /* ===== Suspension et fermeture ===== */

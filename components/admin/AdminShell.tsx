@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import TabBarMobile from "@/components/mobile/TabBarMobile";
 import { ESPACE_PAR_ROLE, type Role } from "@/lib/auth";
 import { useProfilConnecte } from "@/lib/patient";
 import { useDroitsAdmin } from "@/lib/admin";
@@ -12,12 +11,11 @@ import {
   type Permission,
 } from "@/lib/permissions-admin";
 import CompteSuspendu from "@/components/compte/CompteSuspendu";
-import { BarreConsole, EnTeteConsole } from "@/components/admin/EnTeteConsole";
 import { MENU_ADMIN } from "@/components/admin/menu-admin";
 import { BoutonLien, EtatVide } from "@/components/vitalis/base";
-import { Infobulles } from "@/components/vitalis/flottants";
-import { LockKeyhole } from "@/components/vitalis/icones";
-import { ZoneNotifications } from "@/components/vitalis/notifications";
+import { Coquille } from "@/components/vitalis/coquille";
+import { CircleUser, LockKeyhole } from "@/components/vitalis/icones";
+import { useCompteursMenu, viderCompteurs } from "@/lib/compteurs-admin";
 import { etatMfaAdmin } from "@/lib/mfa";
 
 /**
@@ -41,6 +39,7 @@ export default function AdminShell({
   const pathname = usePathname();
   const { profil, chargement } = useProfilConnecte();
   const { droits, chargement: chargementDroits } = useDroitsAdmin();
+  const compteurs = useCompteursMenu();
 
   // Garde d'accès : l'espace admin exige un compte admin. Elle manquait — comme
   // elle manquait à PatientShell — et TOUT visiteur, y compris anonyme, ouvrait
@@ -106,20 +105,29 @@ export default function AdminShell({
       children
     );
 
+  const nom = profil ? `${profil.prenom} ${profil.nom}`.trim() : "";
   return (
-    <div className="vt-cadre">
-      <a href="#contenu" className="vt-evitement">Aller au contenu</a>
-      <BarreConsole liens={liens} />
-      <div className="vt-colonne">
-        <EnTeteConsole liens={liens} />
-        <main id="contenu" tabIndex={-1} className="vt-main ui-contenu-page with-tabbar">
-          <div className="vt-page">{contenu}</div>
-        </main>
-      </div>
-      <TabBarMobile role="admin" />
-      <ZoneNotifications />
-      <Infobulles />
-    </div>
+    <Coquille
+      liens={liens}
+      espace={{
+        role: "admin",
+        accueil: "/espace-admin",
+        nomMenu: "Menu de la console",
+        menu: MENU_ADMIN,
+        pageHorsMenu: "Plus",
+        compteurs,
+        apresDeconnexion: viderCompteurs,
+        compte: {
+          libelle: "Compte administrateur",
+          titre: "Administrateur",
+          sousTitre: "Docteur 224",
+          nomAvatar: nom || "Docteur Administrateur",
+          entrees: [{ libelle: "Mon compte", icone: CircleUser, href: "/espace-admin/mon-compte" }],
+        },
+      }}
+    >
+      {contenu}
+    </Coquille>
   );
 }
 

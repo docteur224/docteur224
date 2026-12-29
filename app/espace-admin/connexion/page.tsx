@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { LogoConsole } from "@/components/admin/EnTeteConsole";
+import { LogoVitalis } from "@/components/vitalis/coquille";
 import { Bouton, Message } from "@/components/vitalis/base";
 import { Champ, MotDePasse } from "@/components/vitalis/champs";
 import { seConnecter } from "@/lib/auth";
@@ -101,7 +101,7 @@ export default function ConnexionAdmin() {
 
   return (
     <main className="vt-connexion">
-      <Link href="/" aria-label="Docteur 224, accueil du site"><LogoConsole dessin="horizontal" largeur={204} hauteur={60} /></Link>
+      <Link href="/" aria-label="Docteur 224, accueil du site"><LogoVitalis dessin="horizontal" largeur={204} hauteur={60} /></Link>
       <div className="vt-carte">
         {etape2fa ? (
           <form
