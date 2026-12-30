@@ -16,6 +16,9 @@ import {
   estCorrigeable,
   libelleStatut,
   APPARENCE_STATUT,
+  estCreneauPris,
+  estRdvAVenir,
+  libelleStatutPatient,
 } from "../../lib/statuts-rdv.ts";
 
 // Un « maintenant » fixe : le 15 juin 2026 à 10 h 00, heure de Guinée (UTC+0).
@@ -83,4 +86,25 @@ test("chaque état a un libellé, « non honoré » pour absent", () => {
   for (const [cle, app] of Object.entries(APPARENCE_STATUT)) {
     assert.ok(app.libelle && app.classe, `apparence incomplète pour ${cle}`);
   }
+});
+
+test("salle d'attente : appelé, en consultation et parti sont des faits, même passés", () => {
+  for (const s of ["appele", "en_consultation", "parti"]) {
+    assert.equal(statutAffiche({ ...passe, statut: s }, MAINTENANT), s);
+    assert.equal(estCorrigeable({ statut: s }), true);
+    assert.equal(estMarquablePresent({ ...passe, statut: s }, MAINTENANT), false);
+    assert.equal(estRdvAVenir({ ...futur, statut: s }, MAINTENANT), false);
+    assert.ok(APPARENCE_STATUT[s].libelle);
+  }
+});
+
+test("le patient reparti ne lit pas de reproche", () => {
+  assert.equal(libelleStatutPatient({ ...passe, statut: "parti" }, MAINTENANT), "Passé");
+});
+
+test("créneau pris : même heure ou heure qui chevauche", () => {
+  assert.equal(estCreneauPris({ code: "23505" }), true);
+  assert.equal(estCreneauPris({ code: "23P01" }), true);
+  assert.equal(estCreneauPris({ code: "42501" }), false);
+  assert.equal(estCreneauPris(null), false);
 });

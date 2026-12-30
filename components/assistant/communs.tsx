@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Bouton, Message, Statut, type Ton } from "@/components/vitalis/base";
 import {
-  Ban, CalendarCheck, CalendarX, Check, CircleHelp, Clock, Lock, UserCheck, UserX, type Icone,
+  Ban, CalendarCheck, CalendarX, Check, CircleHelp, Clock, Lock, LogOut, Megaphone, Stethoscope, UserCheck, UserX, type Icone,
 } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { depuisISO, versISO } from "@/lib/dates";
@@ -25,6 +25,9 @@ const STATUTS: Record<StatutAffiche, [ton: Ton, icone: Icone]> = {
   annule: ["neutre", Ban],
   a_qualifier: ["attente", CircleHelp],
   expiree: ["neutre", CalendarX],
+  appele: ["info", Megaphone],
+  en_consultation: ["info", Stethoscope],
+  parti: ["neutre", LogOut],
 };
 
 /** Statut affiché, déduction « À qualifier » comprise (lib/statuts-rdv). */

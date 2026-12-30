@@ -7,7 +7,7 @@
  * « En attente de confirmation » là — et dont aucune ne connaissait la
  * valeur `absent` ajoutée par la migration 0063.
  *
- * Huit états affichables, dont un seul n'existe pas en base :
+ * Onze états affichables, dont un seul n'existe pas en base :
  *
  *   à qualifier — un rendez-vous dont l'heure est passée et que personne n'a
  *   tranché. Ce n'est pas un statut stocké, et il ne doit pas l'être : il se
@@ -25,7 +25,10 @@
  * Pur TypeScript : ni React, ni Supabase. Utilisable des deux côtés.
  */
 
-/** Les sept valeurs de l'enum `statut_rdv` en base. */
+/**
+ * Les dix valeurs de l'enum `statut_rdv` en base. Les trois dernières viennent
+ * de la salle d'attente (migration 0111) : elles ne concernent que le jour J.
+ */
 export type StatutRdv =
   | "en_attente"
   | "confirme"
@@ -33,9 +36,12 @@ export type StatutRdv =
   | "annule"
   | "honore"
   | "absent"
-  | "expiree";
+  | "expiree"
+  | "appele"
+  | "en_consultation"
+  | "parti";
 
-/** Ce que l'écran montre — les cinq précédents, plus l'état déduit. */
+/** Ce que l'écran montre : les statuts de la base, plus l'état déduit. */
 export type StatutAffiche = StatutRdv | "a_qualifier";
 
 interface Apparence {
@@ -61,6 +67,10 @@ export const APPARENCE_STATUT: Record<StatutAffiche, Apparence> = {
   // (ce n'est pas « Non honoré »), ni décision du cabinet (ce n'est pas
   // « Annulé ») — le gris dit « sans suite » sans juger personne.
   expiree: { libelle: "Expirée", classe: "bg-bg text-muted" },
+  appele: { libelle: "Appelé", classe: "bg-teal-soft text-teal" },
+  en_consultation: { libelle: "En consultation", classe: "bg-teal-soft text-blue" },
+  // Venu, puis reparti sans consulter : à ne pas confondre avec « Non honoré ».
+  parti: { libelle: "Parti", classe: "bg-bg text-muted" },
 };
 
 export const libelleStatut = (s: StatutAffiche): string =>
@@ -97,8 +107,9 @@ export function statutAffiche(
   // « Présent » est un fait d'accueil, au même titre qu'annulé, honoré ou
   // absent : la date ne le transforme pas en « à qualifier ». `expiree` est
   // lui aussi un fait acquis — la clôture d'une demande sans suite (0101).
-  if (s === "annule" || s === "honore" || s === "absent" || s === "present" || s === "expiree")
-    return s;
+  // Seuls ces deux états attendent encore quelque chose. Tous les autres sont
+  // des faits, ceux de la salle d'attente compris.
+  if (s !== "en_attente" && s !== "confirme") return s;
   return rdvPasse(rdv.date, rdv.heure, maintenant) ? "a_qualifier" : s;
 }
 
@@ -224,6 +235,9 @@ export const libelleStatutPatient = (
   // Dit au patient ce que c'est, de son point de vue : sa DEMANDE a expiré,
   // pas « son rendez-vous » — il n'en a jamais eu de confirmé.
   if (e === "expiree") return "Demande expirée";
+  // Reparti avant d'être reçu : le cabinet le note, le patient n'a pas à se le
+  // voir reprocher.
+  if (e === "parti") return "Passé";
   return libelleStatut(e);
 };
 
@@ -237,7 +251,14 @@ export const classeStatutPatient = (
 
 /** Un statut de présence déjà posé peut être repris pour corriger une erreur. */
 export const estCorrigeable = (rdv: { statut: string }): boolean =>
-  rdv.statut === "present" || rdv.statut === "honore" || rdv.statut === "absent";
+  ["present", "honore", "absent", "appele", "en_consultation", "parti"].includes(rdv.statut);
+
+/**
+ * Le créneau vient d'être pris par quelqu'un d'autre : même heure (23505), ou
+ * heure qui chevauche (23P01, contrainte `rdv_sans_chevauchement`, 0113).
+ */
+export const estCreneauPris = (erreur: { code?: string } | null | undefined): boolean =>
+  erreur?.code === "23505" || erreur?.code === "23P01";
 
 /**
  * Les motifs d'annulation proposés, selon QUI annule.

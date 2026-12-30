@@ -34,6 +34,9 @@ const LIBELLE_STATUT: Record<string, string> = {
   annule: "Annulé",
   honore: "Honoré",
   absent: "Absent",
+  appele: "Appelé",
+  en_consultation: "En consultation",
+  parti: "Parti",
 };
 
 const LIBELLE_SOURCE: Record<string, string> = {

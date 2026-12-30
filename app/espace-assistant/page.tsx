@@ -57,7 +57,7 @@ export default function TableauDeBordAssistant() {
   const [lundi, dimanche] = semaineEnCours();
   const rdvJour = rdvs.filter((r) => r.date === aujourdhui && r.statut !== "annule");
   const confirmesSemaine = rdvs.filter(
-    (r) => r.date >= lundi && r.date <= dimanche && ["confirme", "present", "honore"].includes(r.statut)
+    (r) => r.date >= lundi && r.date <= dimanche && ["confirme", "present", "appele", "en_consultation", "honore"].includes(r.statut)
   );
   // Encore confirmables : en attente, et l'heure n'est pas passée.
   const demandes = rdvs.filter((r) => estConfirmable(r));

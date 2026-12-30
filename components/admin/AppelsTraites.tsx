@@ -46,6 +46,8 @@ const STATUTS: Record<string, [ton: Ton, icone: Icone]> = {
   honore: ["info", CalendarCheck],
   annule: ["danger", Ban],
   absent: ["danger", UserX],
+  appele: ["info", CalendarCheck],
+  en_consultation: ["info", CalendarCheck],
 };
 
 const COLONNES = [

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { formatDateCourte, MOIS_ABREGES } from "@/lib/dates";
 import { chiffresTelephone } from "@/lib/telephone";
+import type { StatutRdv } from "@/lib/statuts-rdv";
 
 /*
  * Couche de données de l'espace établissement : profil du gestionnaire,
@@ -864,7 +865,7 @@ export interface RdvAgendaEtablissement {
   /** Heure « HH:MM:SS » rendue par la base. */
   heure: string;
   /** `expiree` : demande restée sans réponse, close par la plateforme (0101). */
-  statut: "en_attente" | "confirme" | "honore" | "present" | "absent" | "expiree";
+  statut: Exclude<StatutRdv, "annule">;
   medecinId: string;
 }
 

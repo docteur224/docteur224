@@ -5,7 +5,7 @@ import { Attente, Bouton, BoutonIcone, Carte, EtatErreur, EtatVide, Message, Sta
 import { Fenetre } from "@/components/vitalis/fenetres";
 import { Popover } from "@/components/vitalis/flottants";
 import {
-  Calendar, CalendarCheck, CalendarX, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, UserCheck, UserX, type Icone,
+  Calendar, CalendarCheck, CalendarX, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleHelp, Clock, LogOut, Megaphone, Stethoscope, UserCheck, UserX, type Icone,
 } from "@/components/vitalis/icones";
 import {
   JOURS_COURTS, MOIS_COURTS, capitaliser, depuisISO, formatDateLongue, versISO,
@@ -68,14 +68,22 @@ function formatPlageSemaine(debut: Date): string {
   return `${g} – ${d}`;
 }
 
-const STATUTS: Record<StatutRdv, { mot: string; ton: Ton; icone: Icone }> = {
+interface Apparence { mot: string; ton: Ton; icone: Icone }
+const STATUTS: Record<StatutRdv, Apparence> = {
   confirme: { mot: "Confirmé", ton: "succes", icone: CircleCheck },
   en_attente: { mot: "En attente", ton: "attente", icone: Clock },
   present: { mot: "Présent", ton: "info", icone: UserCheck },
   honore: { mot: "Honoré", ton: "succes", icone: CalendarCheck },
   absent: { mot: "Non honoré", ton: "danger", icone: UserX },
   expiree: { mot: "Expirée", ton: "neutre", icone: CalendarX },
+  appele: { mot: "Appelé", ton: "info", icone: Megaphone },
+  en_consultation: { mot: "En consultation", ton: "info", icone: Stethoscope },
+  parti: { mot: "Parti", ton: "neutre", icone: LogOut },
 };
+/** Un statut que cette version ne connaît pas ne doit jamais fermer l'agenda. */
+const apparence = (s: StatutRdv): Apparence => STATUTS[s] ?? { mot: "Autre", ton: "neutre", icone: CircleHelp };
+/** Ceux-là ne se montrent en filtre que s'ils existent dans la semaine. */
+const OCCASIONNELS: StatutRdv[] = ["expiree", "appele", "en_consultation", "parti"];
 const ORDRE_STATUTS = Object.keys(STATUTS) as StatutRdv[];
 
 /** Un rendez-vous enrichi de sa géométrie dans une colonne-jour. */
@@ -187,7 +195,7 @@ export default function AgendaEtablissement({
   };
 
   // « Expirée » reste rare : son filtre n'apparaît que si la semaine en compte.
-  const statuts = ORDRE_STATUTS.filter((s) => s !== "expiree" || rdvs.some((r) => r.statut === s));
+  const statuts = ORDRE_STATUTS.filter((s) => !OCCASIONNELS.includes(s) || rdvs.some((r) => r.statut === s));
 
   const filtreMedecins = medecins.map((m) => (
     <button
@@ -199,7 +207,7 @@ export default function AgendaEtablissement({
     </button>
   ));
   const filtreStatuts = statuts.map((s) => {
-    const { mot, icone: Pictogramme } = STATUTS[s];
+    const { mot, icone: Pictogramme } = apparence(s);
     return (
       <button
         key={s} type="button" className="vt-puce" aria-pressed={!statutsCaches.has(s)}
@@ -216,7 +224,7 @@ export default function AgendaEtablissement({
   ].filter((f) => f.total > 0);
 
   const bloc = ({ rdv, debut, col, cols }: Place) => {
-    const { mot, icone: Pictogramme } = STATUTS[rdv.statut];
+    const { mot, icone: Pictogramme } = apparence(rdv.statut);
     return (
       <button
         key={rdv.id} type="button" className="vt-agenda-rdv" data-serie={couleurDe(rdv.medecinId)} onClick={() => setOuvert(rdv)}
@@ -308,7 +316,7 @@ export default function AgendaEtablissement({
               <span className="vt-fort">{nomDe(r.medecinId)}</span>
               <span className="vt-meta vt-bloc">{medecinDe(r.medecinId)?.specialite}</span>
             </span>
-            <Statut ton={STATUTS[r.statut].ton} icone={STATUTS[r.statut].icone}>{STATUTS[r.statut].mot}</Statut>
+            <Statut ton={apparence(r.statut).ton} icone={apparence(r.statut).icone}>{apparence(r.statut).mot}</Statut>
           </button>
         </li>
       ))}
@@ -387,7 +395,7 @@ export default function AgendaEtablissement({
               <div><dt>Heure</dt><dd className="vt-fort">{ouvert.heure.slice(0, 5)}</dd></div>
               <div>
                 <dt>Statut</dt>
-                <dd><Statut ton={STATUTS[ouvert.statut].ton} icone={STATUTS[ouvert.statut].icone}>{STATUTS[ouvert.statut].mot}</Statut></dd>
+                <dd><Statut ton={apparence(ouvert.statut).ton} icone={apparence(ouvert.statut).icone}>{apparence(ouvert.statut).mot}</Statut></dd>
               </div>
             </dl>
             <Message>

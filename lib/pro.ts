@@ -16,6 +16,7 @@ import { creneauPasse, versISO } from "@/lib/dates";
 import { colonnesPermissions } from "@/lib/permissions-assistant";
 import type { Paiement } from "@/lib/paiements";
 import { JOURS_NOMS, horairesParJour, resumeHeures, resumeJours } from "@/lib/horaires";
+import { estCreneauPris, type StatutRdv } from "@/lib/statuts-rdv";
 
 /*
  * Couche de données de l'espace professionnel (médecin ET assistant) :
@@ -316,7 +317,7 @@ export interface CreneauAgenda {
   rdvId?: string;
   patient?: string;
   motif?: string;
-  statutRdv?: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
+  statutRdv?: StatutRdv;
   /** « domicile » quand le patient a demandé une visite chez lui. */
   lieu?: "cabinet" | "domicile";
   adresseDomicile?: string;
@@ -334,7 +335,7 @@ export interface RdvAgenda {
   date: string;
   heure: string;
   motif: string;
-  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
+  statut: StatutRdv;
   lieu: "cabinet" | "domicile";
   adresseDomicile: string;
   beneficiaire: string;
@@ -357,7 +358,7 @@ interface LigneRdvPro {
   date: string;
   heure: string;
   motif: string | null;
-  statut: "en_attente" | "confirme" | "present" | "annule" | "honore" | "absent" | "expiree";
+  statut: StatutRdv;
   patient_id: string | null;
   proche_id: string | null;
   patient_sans_compte_id: string | null;
@@ -751,6 +752,7 @@ export async function annulerRdvMedecin(rdvId: string, motif: string): Promise<{
 
 export async function reprogrammerRdv(rdvId: string, date: string, heure: string): Promise<{ erreur?: string }> {
   const { error } = await creerClientNavigateur().from("rendez_vous").update({ date, heure }).eq("id", rdvId);
+  if (estCreneauPris(error)) return { erreur: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
   return error ? { erreur: error.message } : {};
 }
 
@@ -1334,7 +1336,7 @@ export async function creerRdvDelegue(d: {
   const { data: u } = await supabase.from("utilisateurs").select("role").eq("id", auth.user.id).single();
   const role = u?.role === "assistant" ? "assistant" : u?.role === "admin" ? "admin" : "medecin";
   const refus = (e: { code?: string; message: string }) => ({
-    erreur: e.code === "23505" ? "Ce créneau vient d'être réservé." : e.message,
+    erreur: estCreneauPris(e) ? "Ce créneau vient d'être réservé." : e.message,
   });
 
   // Fiche et rendez-vous d'un seul bloc (migration 0107) : un créneau pris

@@ -62,6 +62,8 @@ function raisonFigee(statut: string): string {
     return "Cette demande n’a pas été confirmée à temps par le cabinet. Vous pouvez en reprendre une depuis la recherche.";
   }
   if (statut === "present") return "Le cabinet a enregistré votre arrivée.";
+  if (statut === "appele") return "Le cabinet vous appelle.";
+  if (statut === "en_consultation") return "Votre consultation est en cours.";
   return "Ce rendez-vous est passé. Réservez-en un nouveau depuis la recherche.";
 }
 

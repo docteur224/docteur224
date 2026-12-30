@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { creneauReservable, versISO } from "@/lib/dates";
-import type { StatutRdv } from "@/lib/statuts-rdv";
+import { estCreneauPris, type StatutRdv } from "@/lib/statuts-rdv";
 import { pousserEmails } from "@/lib/pousser-emails";
 import { creerRessourceSession, identifiantConnecte } from "@/lib/ressource-session";
 
@@ -903,7 +903,7 @@ export async function reserverRendezVous(d: {
     source: "en_ligne",
   });
   if (error) {
-    if (error.code === "23505") return { erreur: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
+    if (estCreneauPris(error)) return { erreur: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
     return { erreur: error.message };
   }
   oublierProchainRendezVous();
@@ -946,7 +946,7 @@ export async function reprogrammerRendezVous(
     .eq("id", id)
     .select("id");
   oublierProchainRendezVous();
-  if (error?.code === "23505") return { erreur: "Ce créneau vient d’être réservé. Choisissez-en un autre.", pris: true };
+  if (estCreneauPris(error)) return { erreur: "Ce créneau vient d’être réservé. Choisissez-en un autre.", pris: true };
   if (error) return { erreur: error.message };
   if (!data.length) return { erreur: "Ce rendez-vous n’a pas pu être modifié. Rechargez la page, puis réessayez." };
   pousserEmails();

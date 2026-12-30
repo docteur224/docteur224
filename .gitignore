@@ -55,3 +55,13 @@ apercus-email/
 /docs/identite_visuelle/
 /docs/prompts/
 /public/docteur224_stethoscope/
+
+# spécifications et maquette de la salle d'attente : gardées en local
+/docs/salle-attente/
+
+# base PostgreSQL jetable des tests (binaires et données), voir scripts/base-locale
+/.base-locale/
+
+# Playwright
+/test-results/
+/playwright-report/

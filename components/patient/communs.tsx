@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Statut, type Ton } from "@/components/vitalis/base";
 import { Confirmation } from "@/components/vitalis/fenetres";
 import {
-  Ban, CalendarCheck, CalendarX, Check, ChevronRight, CircleHelp, CircleUser, Clock, House, MapPin, UserCheck, UserX,
+  Ban, CalendarCheck, CalendarX, Check, ChevronRight, CircleHelp, CircleUser, Clock, House, LogOut, MapPin, Megaphone, Stethoscope, UserCheck, UserX,
   type Icone,
 } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
@@ -61,6 +61,9 @@ const STATUTS: Record<StatutAffiche, [ton: Ton, icone: Icone]> = {
   // Dit « Passé » au patient : la qualification est l'affaire du cabinet.
   a_qualifier: ["neutre", Clock],
   expiree: ["neutre", CalendarX],
+  appele: ["info", Megaphone],
+  en_consultation: ["info", Stethoscope],
+  parti: ["neutre", LogOut],
 };
 
 export function StatutRdv({ rdv }: { rdv: RendezVousPatient }) {

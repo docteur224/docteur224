@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import CarteArticle from "@/components/site/CarteArticle";
 import CouvertureArticle from "@/components/site/CouvertureArticle";
@@ -30,6 +30,8 @@ import {
 
 const PAR_PAGE = 6;
 
+const sansAbonnement = () => () => {};
+
 function normaliser(texte: string): string {
   return texte
     .normalize("NFD")
@@ -53,21 +55,17 @@ export default function BlogAccueil({
   reseaux: ReseauBlog[];
 }) {
   const [recherche, setRecherche] = useState("");
-  const [categorieSlug, setCategorieSlug] = useState<string | null>(null);
-  const [sujet, setSujet] = useState<string | null>(null);
+  // Filtres profonds lus dans l'URL, jamais au rendu serveur : la page reste
+  // pré-rendue avec son contenu complet (référencement, premier affichage).
+  // Liens : /blog?sujet=prévention ou /blog?categorie=actualites, posés depuis
+  // un article. `undefined` : le visiteur n'a rien choisi, l'URL décide.
+  const adresse = useSyncExternalStore(sansAbonnement, () => window.location.search, () => "");
+  const [choixCategorie, setCategorieSlug] = useState<string | null | undefined>(undefined);
+  const [choixSujet, setSujet] = useState<string | null | undefined>(undefined);
+  const demande = new URLSearchParams(adresse);
+  const categorieSlug = choixCategorie === undefined ? demande.get("categorie") || null : choixCategorie;
+  const sujet = choixSujet === undefined ? demande.get("sujet") || null : choixSujet;
   const [visibles, setVisibles] = useState(PAR_PAGE);
-
-  // Filtres profonds lus dans l'URL APRÈS le montage (jamais au rendu serveur,
-  // pour que la page reste pré-rendue avec son contenu complet — bon pour le
-  // référencement et le premier affichage). Liens : /blog?sujet=prévention ou
-  // /blog?categorie=actualites, posés depuis un article.
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const cat = p.get("categorie");
-    const suj = p.get("sujet");
-    if (cat) setCategorieSlug(cat);
-    if (suj) setSujet(suj);
-  }, []);
 
   // Compte d'articles par catégorie (pour la pastille du menu latéral).
   const comptes = useMemo(() => {
