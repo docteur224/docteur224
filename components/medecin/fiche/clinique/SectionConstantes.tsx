@@ -171,7 +171,6 @@ export default function SectionConstantes({ mesures, chargement, erreur, recharg
             ) : (
               <CourbeConstante
                 titre={`Évolution — ${nom}`} series={series} unite={mesure === "poids" ? "kg" : mesure === "tension" ? "mmHg" : "g/L"}
-                decimales={mesure === "glycemie" ? 2 : 1}
               />
             )}
             {nbPoints === 1 && <p className="vt-meta">Une seule mesure sur la période : la courbe se tracera dès la deuxième.</p>}

@@ -109,8 +109,8 @@ export function dansPeriode<T extends { le: string }>(
 
 /* ---------- Écriture française des nombres ---------- */
 
-/** « 72,5 », « 1,32 » : virgule décimale, sans zéros inutiles. */
-export function nombreFr(n: number, decimales = 1): string {
+/** « 72,5 », « 3,25 » : virgule décimale, sans zéros inutiles. */
+export function nombreFr(n: number, decimales = 2): string {
   return n.toLocaleString("fr-FR", { maximumFractionDigits: decimales });
 }
 
@@ -124,3 +124,6 @@ export function lireNombre(saisie: string): number | null {
   if (!t) return null;
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
 }
+
+/** Plus de deux décimales : la base ne peut pas garder la valeur telle quelle (migration 0108). */
+export const tropPrecis = (n: number | null): boolean => n !== null && Math.round(n * 100) / 100 !== n;

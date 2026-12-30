@@ -8,7 +8,7 @@ import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { useVerrou } from "@/components/vitalis/verrou";
 import { formatDateCourte } from "@/lib/dates";
 import { ajouterConstantes, type Beneficiaire } from "@/lib/dossier-clinique";
-import { evaluerGlycemie, evaluerTension, LIBELLES_CONTEXTE, lireNombre, type ContexteGlycemie } from "@/lib/normes-constantes";
+import { evaluerGlycemie, evaluerTension, LIBELLES_CONTEXTE, lireNombre, tropPrecis, type ContexteGlycemie } from "@/lib/normes-constantes";
 import type { RdvDossier } from "@/lib/pro";
 import { useSaisieEnCours } from "../contexte";
 import { StatutValeur } from "./commun";
@@ -53,8 +53,10 @@ export default function SaisieConstantes({ beneficiaire, nomPatient, consultatio
   const vGly = lireNombre(glycemie);
 
   // Ce qui empêche d'enregistrer, mesure par mesure.
-  const erreurPoids = Number.isNaN(vPoids) ? "Un nombre, par exemple 72,5." : null;
-  const erreurGlycemie = Number.isNaN(vGly) ? "Un nombre en g/L, par exemple 1,05." : null;
+  const erreurPoids = Number.isNaN(vPoids) ? "Un nombre, par exemple 72,5."
+    : tropPrecis(vPoids) ? "Deux décimales au plus, par exemple 3,25." : null;
+  const erreurGlycemie = Number.isNaN(vGly) ? "Un nombre en g/L, par exemple 1,05."
+    : tropPrecis(vGly) ? "Deux décimales au plus, par exemple 1,05." : null;
   const erreurTension =
     Number.isNaN(vSys) || Number.isNaN(vDia) ? "Tension : deux nombres entiers, par exemple 120 et 80."
       : (vSys === null) !== (vDia === null) ? "Tension : renseignez la systolique ET la diastolique."

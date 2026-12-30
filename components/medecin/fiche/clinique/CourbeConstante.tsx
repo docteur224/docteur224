@@ -70,14 +70,12 @@ export default function CourbeConstante({
   titre,
   series,
   unite,
-  decimales = 1,
   zone,
   hauteur = 220,
 }: {
   titre: string;
   series: SerieCourbe[];
   unite: string;
-  decimales?: number;
   /** Bande de référence (valeurs usuelles), dessinée en fond. */
   zone?: { min: number; max: number };
   hauteur?: number;
@@ -224,7 +222,7 @@ export default function CourbeConstante({
                 fill="var(--muted)"
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
-                {nombreFr(v, decimales)}
+                {nombreFr(v)}
               </text>
             </g>
           ))}
@@ -333,7 +331,7 @@ export default function CourbeConstante({
             <div key={s.id}>
               <i style={{ background: s.couleur }} />
               <b className="vt-num">
-                {nombreFr(p.v, decimales)} {unite}
+                {nombreFr(p.v)} {unite}
               </b>
               {plusieurs && <span className="vt-attenue">{s.nom}</span>}
             </div>
@@ -347,7 +345,7 @@ export default function CourbeConstante({
       {/* Annonce pour les lecteurs d'écran quand on parcourt au clavier. */}
       <div aria-live="polite" className="vt-cache">
         {instantActif !== null &&
-          `${dateLongue(instantActif)} : ${lecture.map(({ s, p }) => `${s.nom} ${nombreFr(p.v, decimales)} ${unite}${p.note ? `, ${p.note}` : ""}`).join(" ; ")}`}
+          `${dateLongue(instantActif)} : ${lecture.map(({ s, p }) => `${s.nom} ${nombreFr(p.v)} ${unite}${p.note ? `, ${p.note}` : ""}`).join(" ; ")}`}
       </div>
       </div>
     </div>
