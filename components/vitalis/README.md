@@ -24,12 +24,12 @@ Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `Et
 
 | Composant | Remplace |
 |---|---|
-| `components/compte/MonCompteVitalis.tsx` | `MonCompte` : identité, mot de passe, couleurs, abonnement, suspension, fermeture ; pour le patient, code PIN (`ReglagePin.tsx`) et export de ses données. Les textes des quatre rôles y sont |
+| `components/compte/MonCompteVitalis.tsx` | l'ancien `MonCompte`, supprimé : identité, mot de passe, couleurs, abonnement, suspension, fermeture ; pour le patient, code PIN (`ReglagePin.tsx`) et export de ses données. Les textes des quatre rôles y sont |
 | `components/compte/CompteSuspenduVitalis.tsx` | `CompteSuspendu` |
 | `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
 | `components/messages/FilConversation.tsx` | `FilMessages` : le fil d'une conversation, vu du patient ou du cabinet (`cote`). `FilPatient` (assistant) en est l'enveloppe |
 
-Les anciens restent tant qu'un espace non converti les emploie.
+Les anciens restent tant qu'un espace non converti, ou l'inscription des professionnels, les emploie.
 
 L'espace assistant a ses propres versions VITALIS, dans `components/assistant`, de composants que le médecin emploie encore sous leur ancienne forme : `Conges`, `FilPatient`, `SuiviAbsence`, `AnnulerRdv`. Les hooks de `lib/` restent communs. À la conversion du médecin, partir de ces versions plutôt que d'en écrire d'autres.
 
@@ -52,6 +52,8 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
 - Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/vitalis/verrou.ts`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
+- Une valeur à recopier (référence, numéro marchand) se place dans `.vt-copiable`, avec son bouton « Copier ».
+- Un PDF composé par le serveur s'ouvre par `lib/ouvrir-pdf.ts` : l'onglet s'ouvre au clic, puis reçoit le fichier.
 - Saisie faite dans la page, hors fenêtre : `GardeSaisie` (`garde.tsx`) prévient avant un lien, un rechargement ou une fermeture d'onglet. Le bouton « précédent » du navigateur n'est pas couvert.
 
 ```tsx
