@@ -251,25 +251,12 @@ export interface PlageHebdo {
   fin: string; // "17:00"
 }
 
-/** Remplace les horaires type de la semaine du médecin connecté. */
+/**
+ * Remplace les horaires type de la semaine du médecin connecté, d'un seul bloc
+ * (migration 0109) : en cas d'échec, les anciens restent en place.
+ */
 export async function enregistrerHorairesHebdo(plages: PlageHebdo[]): Promise<{ erreur?: string }> {
-  const supabase = creerClientNavigateur();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { erreur: "Session expirée." };
-  const { error: eDel } = await supabase
-    .from("horaires_types")
-    .delete()
-    .eq("medecin_id", auth.user.id);
-  if (eDel) return { erreur: eDel.message };
-  if (plages.length === 0) return {};
-  const { error } = await supabase.from("horaires_types").insert(
-    plages.map((p) => ({
-      medecin_id: auth.user.id,
-      jour_semaine: p.jour,
-      heure_debut: p.debut,
-      heure_fin: p.fin,
-    }))
-  );
+  const { error } = await creerClientNavigateur().rpc("enregistrer_horaires_hebdo", { p_plages: plages });
   return error ? { erreur: error.message } : {};
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { lireTout } from "@/lib/lecture-complete";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { creerRessourceSession } from "@/lib/ressource-session";
 import {
@@ -495,7 +496,12 @@ export function useAgenda(
     Promise.all([
       supabase.from("horaires_types").select("jour_semaine, heure_debut, heure_fin").eq("medecin_id", medecinId),
       supabase.from("creneaux_exceptions").select("date, heure, etat").eq("medecin_id", medecinId).gte("date", debut).lte("date", fin),
-      supabase.from("rendez_vous").select(SELECTION_RDV_PRO).eq("medecin_id", medecinId).gte("date", debut).lte("date", fin).order("date").order("heure"),
+      // Un an de rendez-vous peut dépasser le plafond d'une réponse : les plus
+      // lointains, demandes à confirmer comprises, manqueraient sans un mot.
+      lireTout<LigneRdvPro>((de, a) =>
+        supabase.from("rendez_vous").select(SELECTION_RDV_PRO).eq("medecin_id", medecinId).gte("date", debut).lte("date", fin)
+          .order("date").order("heure").order("id").range(de, a)
+      ).then((data) => ({ data, error: null }), (error: unknown) => ({ data: [] as LigneRdvPro[], error })),
       // Les congés ferment des journées entières : sans eux, la grille du
       // praticien montrerait ouvert ce que la fiche publique annonce fermé
       // (elle, passe par `heures_indisponibles`, qui les applique en base).
@@ -511,9 +517,7 @@ export function useAgenda(
         cle,
         plages: p.data ?? [],
         exceptions: map,
-        rdvs: ((r.data ?? []) as unknown as LigneRdvPro[]).map((l) =>
-          versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) })
-        ),
+        rdvs: r.data.map((l) => versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) })),
         absences: (a.data ?? []) as PeriodeAbsence[],
         erreur: !!(p.error || e.error || r.error || a.error),
       });
