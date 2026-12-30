@@ -53,7 +53,7 @@ export default function CompteMedecin() {
     .filter((s) => s.entrees.length > 0);
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage titre="Mon compte" description="Votre compte et votre pratique" />
       <InvitationsRecues rattachement="s’il existe" />
       <Carte>

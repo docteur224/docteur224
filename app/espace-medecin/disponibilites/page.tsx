@@ -20,7 +20,7 @@ export default function DisponibilitesMedecin() {
   const { medecin, permissions, role, chargement } = useContextePro();
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage
         titre="Mes disponibilités"
         description="Ouvrez ou fermez vos créneaux de consultation. Vos modifications s’enregistrent automatiquement."

@@ -120,7 +120,7 @@ export default function ProfilMedecin() {
 
   const nom = medecin ? `${medecin.civilite} ${medecin.prenom} ${medecin.nom}` : "";
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage
         titre="Mon profil"
         description={role === "assistant" ? "Informations affichées aux patients"

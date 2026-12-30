@@ -215,7 +215,7 @@ export default function AgendaMedecin() {
   };
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage
         titre="Mon agenda"
         description={

@@ -52,7 +52,7 @@ export default function EquipeMedecin() {
   const a = ouverte?.assistant;
 
   return (
-    <MedecinShell refondu reserveAuMedecin>
+    <MedecinShell reserveAuMedecin>
       <EnTetePage titre="Mes assistant(e)s" description="Définissez précisément les permissions de chaque assistant(e)">
         <Bouton niveau="principal" icone={UserPlus} disabled={!quota || !!blocage} onClick={() => setCreation(true)}>
           Ajouter un(e) assistant(e)

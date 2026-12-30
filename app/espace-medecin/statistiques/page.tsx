@@ -51,7 +51,7 @@ export default function StatistiquesMedecin() {
   const commentes = recus.avis.filter((a) => a.commentaire.trim()).slice(0, 3);
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage titre="Statistiques" description="Vos chiffres du mois et leur tendance">
         <BoutonLien icone={UserX} href="/espace-medecin/suivi-absence">Suivi d’absence</BoutonLien>
       </EnTetePage>

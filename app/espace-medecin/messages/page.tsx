@@ -8,7 +8,7 @@ import { useContextePro } from "@/lib/pro";
 export default function MessagesMedecin() {
   const { role } = useContextePro();
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage titre="Messages" description={role === "assistant" ? "Conversations de votre médecin" : "Échanges avec vos patients"} />
       <Messagerie
         chemin="/espace-medecin/messages"

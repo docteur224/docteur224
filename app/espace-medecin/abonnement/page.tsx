@@ -61,7 +61,7 @@ export default function AbonnementMedecin() {
   const reprendre = () => enAttente && setARegler({ formule: enAttente.formule === "premium" ? "premium" : "standard", reprise: true });
 
   return (
-    <MedecinShell refondu reserveAuMedecin>
+    <MedecinShell reserveAuMedecin>
       <EnTetePage titre="Mon abonnement" description="Votre présence sur Docteur 224" />
 
       {paiements.erreur && (

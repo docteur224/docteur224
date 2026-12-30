@@ -61,7 +61,7 @@ export default function MesPaiements() {
   const absent = erreur ? "Lecture impossible" : undefined;
 
   return (
-    <MedecinShell refondu reserveAuMedecin>
+    <MedecinShell reserveAuMedecin>
       <EnTetePage titre="Mes paiements" description="Abonnements, recharges SMS et remboursements" />
       <Indicateurs>
         <Indicateur libelle="Total réglé" icone={Wallet} chargement={chargement} valeur={somme(totalPaye)} precision={absent ?? "Remboursements déduits"} />

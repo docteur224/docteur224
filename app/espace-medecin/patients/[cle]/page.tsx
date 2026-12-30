@@ -76,7 +76,7 @@ function cleDepuisChemin(chemin: string | null): string | null {
 export default function DossierPatientMedecin({ params }: { params: Promise<{ cle: string }> }) {
   // `useSearchParams` exige une frontière Suspense.
   return (
-    <Suspense fallback={<MedecinShell reserveAuMedecin refondu><AttenteModule /></MedecinShell>}>
+    <Suspense fallback={<MedecinShell reserveAuMedecin><AttenteModule /></MedecinShell>}>
       <CadreDossier params={params} />
     </Suspense>
   );
@@ -137,7 +137,7 @@ function CadreDossier({ params }: { params: Promise<{ cle: string }> }) {
   );
 
   return (
-    <MedecinShell reserveAuMedecin refondu>
+    <MedecinShell reserveAuMedecin>
       <SignalerSaisie value={signalerSaisie}>
         <div className="vt-dossier">
           <PanneauPatientsDuJour medecinId={medecinId ?? undefined} cleActive={cle} onChoisir={choisirPatient} rdvActif={rdvActif} />

@@ -35,7 +35,7 @@ function dateLisible(iso: string): string {
 export default function AvisMedecinPage() {
   const { role } = useContextePro();
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage
         titre="Avis et notes"
         description="Ce que vos patients retiennent de leurs consultations. Vos réponses s’affichent publiquement sur votre fiche."

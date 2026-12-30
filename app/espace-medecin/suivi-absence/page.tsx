@@ -8,7 +8,7 @@ import { Attente, Carte } from "@/components/vitalis/base";
 /* `useSearchParams` exige une frontière Suspense en rendu statique. */
 export default function PageSuiviAbsenceMedecin() {
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <Suspense fallback={<Carte><Attente hauteur={240} /></Carte>}>
         <SuiviAbsence lienFiche={(cle) => `/espace-medecin/patients/${encodeURIComponent(cle)}`} />
       </Suspense>

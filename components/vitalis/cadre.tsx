@@ -20,21 +20,11 @@ export default function CadreVitalis({ confort, children }: {
           avec la base. Sans choix enregistré, la charte VITALIS vaut. */}
       <CharteLocale />
       <SuivreCharte />
-      <IdentiteVitalis confort={confort}>{children}</IdentiteVitalis>
+      {/* `vt` porte l'identité VITALIS et l'isole du reste du site ; `vt-pont`
+          lui transmet les couleurs personnalisées (voir vitalis.css). */}
+      <div className="vt-pont">
+        <div className={`vt${confort ? " vt-confort" : ""} ${inter.variable}`}>{children}</div>
+      </div>
     </>
-  );
-}
-
-/**
- * La classe seule, pour une page convertie dans un espace qui ne l'est pas
- * encore en entier : son layout pose déjà la charte.
- */
-export function IdentiteVitalis({ confort, children }: { confort?: boolean; children: React.ReactNode }) {
-  return (
-    // `vt` porte l'identité VITALIS et l'isole du reste du site ; `vt-pont`
-    // lui transmet les couleurs personnalisées (voir vitalis.css).
-    <div className="vt-pont">
-      <div className={`vt${confort ? " vt-confort" : ""} ${inter.variable}`}>{children}</div>
-    </div>
   );
 }

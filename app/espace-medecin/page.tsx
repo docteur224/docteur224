@@ -50,7 +50,7 @@ export default function TableauDeBordMedecin() {
   const illisible = erreur ? "Lecture impossible" : undefined;
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage
         titre={nom ? `Bonjour, ${nom}` : "Tableau de bord"}
         description={`${capitaliser(formatDateLongue(aujourdhui))}${chargement || erreur ? "" : ` · ${duJour} rendez-vous aujourd’hui`}`}

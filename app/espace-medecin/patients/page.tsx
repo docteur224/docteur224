@@ -41,7 +41,7 @@ export default function PatientsMedecin() {
   }, [saisie]);
 
   return (
-    <MedecinShell refondu>
+    <MedecinShell>
       <EnTetePage titre="Mes patients" description="Ouvrez un patient pour consulter son historique et les documents échangés" />
       <Carte
         titre="Patients suivis" corps={false}

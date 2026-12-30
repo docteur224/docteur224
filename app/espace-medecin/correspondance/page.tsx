@@ -30,7 +30,7 @@ const estVue = (v: string | null): v is Vue => v === "recues" || v === "envoyees
 
 export default function Correspondance() {
   return (
-    <MedecinShell reserveAuMedecin refondu>
+    <MedecinShell reserveAuMedecin>
       <EnTetePage
         titre="Correspondance" description="Dossiers reçus et adressés entre confrères, et documents partagés par vos patients"
       />

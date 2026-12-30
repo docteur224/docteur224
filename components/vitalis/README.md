@@ -1,6 +1,6 @@
 # VITALIS, l'identité des espaces connectés
 
-Espaces convertis : console d'administration (28/12/2026), établissement, assistant et patient (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
+Espaces convertis : console d'administration (28/12/2026), établissement, assistant et patient (29/12/2026), médecin (30/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
 
 ## Fichiers
 
@@ -29,9 +29,9 @@ Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `Et
 | `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
 | `components/messages/FilConversation.tsx` | `FilMessages` : le fil d'une conversation, vu du patient ou du cabinet (`cote`). `FilPatient` (assistant) en est l'enveloppe ; `integre` le pose dans une page (fiche patient) |
 
-Les anciens restent tant qu'un espace non converti, ou l'inscription des professionnels, les emploie.
+Les cinq espaces connectés sont convertis. Les anciens composants qui restent servent au site public et à l'inscription des professionnels.
 
-L'espace assistant a ses propres versions VITALIS, dans `components/assistant`, de composants que le médecin emploie encore sous leur ancienne forme : `Conges`, `FilPatient`, `SuiviAbsence`, `AnnulerRdv`. Les hooks de `lib/` restent communs. À la conversion du médecin, partir de ces versions plutôt que d'en écrire d'autres.
+Médecin et assistant(e) partagent leurs écrans : `components/pro` (`Creneaux`, `Messagerie`, `FormulaireRdv`) et `components/assistant` (`Conges`, `SuiviAbsence`, `AnnulerRdv`, `communs`).
 
 ## Tokens
 
