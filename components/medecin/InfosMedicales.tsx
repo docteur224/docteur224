@@ -8,6 +8,7 @@ import { Champ, Liste, ZoneTexte } from "@/components/vitalis/champs";
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { Pencil, Plus, X } from "@/components/vitalis/icones";
 import { useVerrou } from "@/components/vitalis/verrou";
+import { orthographeProche } from "@/lib/allergies";
 import { enregistrerInfosMedicales, GROUPES_SANGUINS, type DossierPatient, type InfosMedicales as Infos } from "@/lib/pro";
 
 /*
@@ -164,6 +165,24 @@ function FormulaireInfos({ infos, cle, onFermer, onEnregistre }: {
             />
             <Bouton icone={Plus} disabled={!saisie.trim()} onClick={ajouter}>Ajouter</Bouton>
           </div>
+          {allergies.map((a) => {
+            const juste = orthographeProche(a);
+            return juste && (
+              <Message
+                key={a} ton="attente"
+                action={
+                  <Bouton
+                    petit
+                    onClick={() => setAllergies([...new Set(allergies.map((x) => (x === a ? juste : x)))])}
+                  >
+                    Corriger
+                  </Bouton>
+                }
+              >
+                « {a} » : vouliez-vous écrire « {juste} » ?
+              </Message>
+            );
+          })}
           {allergies.length > 0 && (
             <ul className="vt-jetons" aria-label="Allergies enregistrées dans la liste">
               {allergies.map((a) => (

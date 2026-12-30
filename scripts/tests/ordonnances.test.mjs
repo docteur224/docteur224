@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allergiesConcernees, completerProduit, normaliser, referencesNommees } from "../../lib/allergies.ts";
+import { allergiesConcernees, completerProduit, normaliser, orthographeProche, referencesNommees } from "../../lib/allergies.ts";
 import { libelleMedicament, problemePrescription, resumePrescription, texteOrdonnance, LIGNE_VIDE } from "../../lib/prescription.ts";
 import { genererCode, normaliserCode, ALPHABET } from "../../lib/code-verification.ts";
 import { joursArret, remplirModele, dateLongue } from "../../lib/modeles-certificats.ts";
@@ -43,6 +43,30 @@ test("allergie : pas de fausse alerte", () => {
   assert.deepEqual(allergiesConcernees(para, ["Pénicilline", "Arachide", "Aspirine"]), []);
   assert.deepEqual(allergiesConcernees(amox, ["Iode", "Latex", "Sulfamides"]), []);
   assert.deepEqual(allergiesConcernees(amox, ["", "  ", "ab"]), [], "allergies vides ou trop courtes ignorées");
+});
+
+test("allergie : mal orthographiée, ou entourée d’autres mots", () => {
+  for (const a of ["Pénecilline", "peniciline", "Pennicilline", "Penicilin", "Pénicliline", "Pénicilline G", "Allergie à la pénicilline",
+    "Pénicilline (choc)", "arachide, pénicilline", "Amoxiciline", "allergie amoxicilline"]) {
+    assert.equal(allergiesConcernees(amox, [a]).length, 1, a);
+  }
+  for (const a of ["Asprine", "AINS (urticaire)", "Anti-inflammatoires non stéroïdiens", "Aspirine et anti-inflammatoires non stéroïdiens", "Ibuprofen"]) {
+    assert.equal(allergiesConcernees(ibu, [a]).length, 1, a);
+  }
+  assert.match(allergiesConcernees(amox, ["Pénecilline"])[0].raison, /classe : pénicillines, orthographe à vérifier/);
+  assert.equal(allergiesConcernees(amox, ["Pénicilline G"])[0].raison, "même classe : pénicillines");
+  const betadine = { libelle: "Povidone iodée 10 %", dci: "Povidone iodée", classe: "antiseptiques iodés" };
+  assert.deepEqual(allergiesConcernees(betadine, ["Produits de contraste"]), []);
+  for (const a of ["Arachides", "Latex", "Œufs", "Piqûres d’hyménoptères", "Aucune", "Pollen", "Poussière", "Aspirine", "Sulfamides"]) {
+    assert.deepEqual(allergiesConcernees(amox, [a]), [], a);
+  }
+});
+
+test("allergie : orthographe proposée", () => {
+  assert.equal(orthographeProche("Pénecilline"), "Pénicilline");
+  assert.equal(orthographeProche("arrachides"), "Arachides");
+  assert.equal(orthographeProche("asprine"), "Aspirine");
+  for (const a of ["Pénicilline", "penicilline", "PÉNICILLINES", "Arachide", "Latex", "Pénicilline G", "Ampicilline", "Œufs", ""]) assert.equal(orthographeProche(a), null, a);
 });
 
 test("allergie : produit saisi à la main, sans classe", () => {

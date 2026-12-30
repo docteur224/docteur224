@@ -8,8 +8,11 @@
  * casse, et passe par une table de synonymes — « allergique à la
  * pénicilline » doit alerter sur l'amoxicilline, qui ne contient pas le mot.
  *
- * C'est une AIDE : une allergie mal orthographiée, ou une molécule absente
- * de la base, passera. L'écran le dit.
+ * Le nom peut être entouré d'autres mots (« allergie à la pénicilline ») ou
+ * mal orthographié d'une ou deux lettres (« Pénecilline »).
+ *
+ * C'est une AIDE : un nom méconnaissable, ou une molécule absente de la base,
+ * passera. L'écran le dit.
  */
 
 export interface MedicamentCompare {
@@ -71,6 +74,77 @@ const SYNONYMES: Record<string, { classes?: string[]; molecules?: string[] }> = 
   iec: { classes: ["iec"] },
 };
 
+/** Ne vaut que seul : « produits de contraste iodés » n'est pas une allergie aux antiseptiques iodés. */
+const SEULS = new Set(["iode"]);
+
+/** Lettres d'écart admises dans un mot. Court, il doit être exact : à une lettre près, il en devient un autre. */
+const tolerance = (mot: string) => (mot.length < 6 ? 0 : mot.length < 9 ? 1 : 2);
+
+const mots = (texte: string) => normaliser(texte).split(" ").map(racine);
+
+/** Nombre de lettres ajoutées, retirées, changées ou interverties, compté jusqu'à `max` + 1. */
+function ecart(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let avant: number[] = [];
+  let ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const suivante = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const change = a[i - 1] === b[j - 1] ? 0 : 1;
+      suivante[j] = Math.min(ligne[j] + 1, suivante[j - 1] + 1, ligne[j - 1] + change);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) suivante[j] = Math.min(suivante[j], avant[j - 2] + 1);
+    }
+    [avant, ligne] = [ligne, suivante];
+  }
+  return ligne[b.length];
+}
+
+/** Lettres d'écart entre deux suites de mots, comparés un à un ; `null` si l'un d'eux est méconnaissable. */
+function ecartMots(lus: string[], attendus: string[]): number | null {
+  let total = 0;
+  for (const [i, mot] of attendus.entries()) {
+    const max = tolerance(mot);
+    const e = ecart(lus[i], mot, max);
+    if (e > max) return null;
+    total += e;
+  }
+  return total;
+}
+
+/** Le texte cite-t-il ce nom ? 0 : en toutes lettres ; plus : à autant de lettres près ; `null` : non. */
+function cite(texte: string, nom: string): number | null {
+  const lus = mots(texte);
+  const attendus = mots(nom);
+  if (attendus.join("").length < 3) return null;
+  let meilleur: number | null = null;
+  for (let i = 0; i + attendus.length <= lus.length; i++) {
+    const e = ecartMots(lus.slice(i, i + attendus.length), attendus);
+    if (e !== null && (meilleur === null || e < meilleur)) meilleur = e;
+  }
+  return meilleur;
+}
+
+/** L'allergie nomme la molécule ou la classe du médicament au milieu d'autres mots, ou avec une faute. */
+function rapprocher(allergie: string, medicament: MedicamentCompare): string | null {
+  const classe = normaliser(medicament.classe ?? "");
+  const molecules = (medicament.dci || medicament.libelle).split("+").map(normaliser);
+  const memeClasse = `même classe : ${medicament.classe}`;
+  const pistes: [nom: string, raison: string][] = molecules.map((m) => [m, "même molécule"]);
+  if (classe) pistes.push([classe, memeClasse]);
+  for (const [nom, vise] of Object.entries(SYNONYMES)) {
+    if (SEULS.has(nom)) continue;
+    if (vise.classes?.some((c) => racine(c) === racine(classe))) pistes.push([nom, memeClasse]);
+    else if (vise.molecules?.some((m) => molecules.some((x) => x.includes(m)))) pistes.push([nom, "même molécule"]);
+  }
+  let proche: string | null = null;
+  for (const [nom, raison] of pistes) {
+    const e = cite(allergie, nom);
+    if (e === 0) return raison;
+    if (e !== null) proche ??= `${raison}, orthographe à vérifier`;
+  }
+  return proche;
+}
+
 /** Les allergies déclarées qui concernent ce médicament, avec la raison. */
 export function allergiesConcernees(
   medicament: MedicamentCompare,
@@ -108,10 +182,35 @@ export function allergiesConcernees(
       }
       if (synonyme.molecules?.some((m) => molecule.includes(m))) {
         resultats.push({ allergie: brute, raison: "même molécule" });
+        continue;
       }
     }
+
+    // 4. Le nom est entouré d'autres mots, ou mal orthographié.
+    const raison = rapprocher(brute, medicament);
+    if (raison) resultats.push({ allergie: brute, raison });
   }
   return resultats;
+}
+
+/** Allergies courantes, telles qu'elles s'écrivent. */
+const ORTHOGRAPHES = [
+  "Pénicilline", "Amoxicilline", "Ampicilline", "Bêta-lactamines", "Céphalosporines", "Sulfamides", "Bactrim", "Cotrimoxazole", "Aspirine",
+  "Ibuprofène", "Paracétamol", "Macrolides", "Érythromycine", "Quinolones", "Fluoroquinolones", "Tétracyclines", "Aminosides",
+  "Gentamicine", "Métronidazole", "Morphine", "Codéine", "Opioïdes", "Quinine", "Artémisinine", "Arachides",
+];
+
+/** « Pénecilline » → « Pénicilline » ; `null` si le nom est juste, ou inconnu. */
+export function orthographeProche(allergie: string): string | null {
+  let proche: { nom: string; e: number } | null = null;
+  const lus = mots(allergie);
+  for (const nom of ORTHOGRAPHES) {
+    const attendus = mots(nom);
+    const e = lus.length === attendus.length ? ecartMots(lus, attendus) : null;
+    if (e === 0) return null;
+    if (e !== null && (!proche || e < proche.e)) proche = { nom, e };
+  }
+  return proche?.nom ?? null;
 }
 
 /**
