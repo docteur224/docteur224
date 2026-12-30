@@ -4,8 +4,8 @@ import { Allergies } from "@/components/medecin/fiche/BandeauAllergies";
 import { Bouton, BoutonIcone, Message } from "@/components/vitalis/base";
 import { Champ, Choix, ZoneTexte } from "@/components/vitalis/champs";
 import { Plus, X } from "@/components/vitalis/icones";
-import { allergiesConcernees } from "@/lib/allergies";
-import { rechercherMedicaments } from "@/lib/medicaments";
+import { allergiesConcernees, completerProduit } from "@/lib/allergies";
+import { rechercherMedicaments, reconnaitreMedicament } from "@/lib/medicaments";
 import { libelleMedicament, LIGNE_VIDE, ligneRemplie, type LignePrescription } from "@/lib/prescription";
 import ModelesOrdonnance from "./ModelesOrdonnance";
 import RechercheLigne from "./RechercheLigne";
@@ -95,10 +95,12 @@ export default function EditeurPrescription({
               ) : (
                 <RechercheLigne<Produit>
                   libelle={`Médicament ${i + 1}`} invite="Rechercher : amoxicilline, paracétamol…" minimum={3} autoFocus={i > 0}
-                  horsBase="Hors base : sans alerte par classe"
-                  panne="La base de médicaments n’a pas répondu. Un produit saisi à la main n’a pas d’alerte allergie par classe."
+                  horsBase="Hors base"
+                  panne="La base de médicaments n’a pas répondu : l’alerte allergie ne peut pas vérifier un produit saisi à la main."
                   chercher={chercher} libre={(libelle) => ({ ...SANS_PRODUIT, libelle })}
-                  onChoisir={(produit) => {
+                  reconnaitre={reconnaitreMedicament}
+                  onChoisir={(choix, references) => {
+                    const produit = completerProduit(choix, references, allergies);
                     modifier(i, produit);
                     // La confirmation ne vaut que pour les alertes qu'on a
                     // vues : un NOUVEAU médicament en alerte la redemande ;
@@ -115,6 +117,10 @@ export default function EditeurPrescription({
                   Allergie déclarée : {alertes[i].map((a) => `${a.allergie} (${a.raison})`).join(" ; ")}
                 </p>
               </Message>
+            )}
+            {/* Ni molécule ni classe connues : l'absence d'alerte ne veut rien dire. */}
+            {ligneRemplie(l) && allergies.length > 0 && !alertes[i].length && !l.dci && !l.classe && (
+              <Message ton="attente">Produit non reconnu dans la base : comparez-le vous-même aux allergies du patient.</Message>
             )}
             <div className="vt-posologie">
               <Champ

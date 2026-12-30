@@ -1,5 +1,6 @@
 "use client";
 
+import { delai } from "@/lib/medicaments";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { classerActes, normaliserRecherche, type ActeRef, type DomaineActe } from "@/lib/prescription-actes";
 
@@ -63,7 +64,8 @@ export async function rechercherActes(
     .eq("actif", true)
     .ilike("recherche", `%${propre}%`)
     .order("libelle")
-    .limit(RAMENES);
+    .limit(RAMENES)
+    .abortSignal(delai());
   const items = classerActes((data ?? []) as LigneActeRef[], propre)
     .slice(0, PROPOSES)
     .map((a) => ({ id: a.id, domaine: a.domaine, libelle: a.libelle, categorie: a.categorie }));
