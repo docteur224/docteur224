@@ -33,7 +33,7 @@ const versRef = (l: LigneMedicament): MedicamentRef => ({
 
 /** Une base qui ne répond pas ne doit pas empêcher de prescrire. */
 const DELAI_MS = 8000;
-function delai(): AbortSignal {
+export function delai(): AbortSignal {
   const arret = new AbortController();
   setTimeout(() => arret.abort(), DELAI_MS);
   return arret.signal;
@@ -60,14 +60,16 @@ export async function reconnaitreMedicament(libelle: string): Promise<Medicament
  * Médicaments actifs dont la DCI ou le nom commercial contient la saisie.
  * Les deux premiers caractères ne suffisent pas à cibler : on attend le
  * troisième, sinon « am » remonte la moitié de la liste.
+ *
+ * `erreur` : la base n'a pas répondu, ce qui ne dit rien du médicament.
  */
-export async function rechercherMedicaments(saisie: string): Promise<MedicamentRef[]> {
+export async function rechercherMedicaments(saisie: string): Promise<{ items: MedicamentRef[]; erreur: boolean }> {
   const q = saisie.trim();
-  if (q.length < 3) return [];
+  if (q.length < 3) return { items: [], erreur: false };
   // Les caractères spéciaux du filtre PostgREST (virgule, parenthèses) cassent
   // la requête : on les retire de la saisie.
   const propre = q.replace(/[,()%*]/g, " ").trim();
-  const { data } = await creerClientNavigateur()
+  const { data, error } = await creerClientNavigateur()
     .from("medicaments")
     .select("id, dci, nom_commercial, dosage, forme, classe")
     .eq("actif", true)
@@ -76,7 +78,7 @@ export async function rechercherMedicaments(saisie: string): Promise<MedicamentR
     .order("dosage")
     .limit(12)
     .abortSignal(delai());
-  return ((data ?? []) as LigneMedicament[]).map(versRef);
+  return { items: ((data ?? []) as LigneMedicament[]).map(versRef), erreur: !!error };
 }
 
 /*
@@ -96,7 +98,7 @@ export interface SignatureMedecin {
 }
 
 export function useSignature(revision: number) {
-  const [resultat, setResultat] = useState<{ revision: number; signature: SignatureMedecin | null } | null>(null);
+  const [resultat, setResultat] = useState<{ revision: number; signature: SignatureMedecin | null; erreur: boolean } | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -108,10 +110,11 @@ export function useSignature(revision: number) {
         .select("traits, ratio, maj_le")
         .eq("medecin_id", auth.user.id)
         .maybeSingle()
-        .then(({ data }) => {
+        .then(({ data, error }) => {
           if (!actif) return;
           setResultat({
             revision,
+            erreur: !!error,
             signature: data ? { traits: data.traits as Traits, ratio: Number(data.ratio), majLe: data.maj_le } : null,
           });
         });
@@ -121,7 +124,8 @@ export function useSignature(revision: number) {
     };
   }, [revision]);
 
-  return { signature: resultat?.signature ?? null, chargement: resultat === null };
+  /** `erreur` : lecture impossible, à ne pas confondre avec « aucune signature ». */
+  return { signature: resultat?.signature ?? null, chargement: resultat === null, erreur: resultat?.erreur ?? false };
 }
 
 export async function enregistrerSignature(traits: Traits, ratio: number): Promise<{ erreur?: string }> {

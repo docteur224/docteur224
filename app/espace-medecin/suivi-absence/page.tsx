@@ -1,22 +1,16 @@
 "use client";
 
 import { Suspense } from "react";
+import SuiviAbsence from "@/components/assistant/SuiviAbsence";
 import MedecinShell from "@/components/medecin/MedecinShell";
-import { SqueletteModule } from "@/components/medecin/fiche/ui";
-import EcranSuiviAbsence from "@/components/medecin/suivi/EcranSuiviAbsence";
+import { Attente, Carte } from "@/components/vitalis/base";
 
-/*
- * Suivi d'absence, côté médecin. La page ne porte que la coquille : l'écran
- * lui-même vit dans `components/medecin/suivi/EcranSuiviAbsence`, parce que
- * l'espace assistant le monte aussi, avec son propre menu.
- */
+/* `useSearchParams` exige une frontière Suspense en rendu statique. */
 export default function PageSuiviAbsenceMedecin() {
   return (
     <MedecinShell>
-      {/* `useSearchParams` exige une frontière Suspense ; le squelette tient
-          la place le temps du premier rendu. */}
-      <Suspense fallback={<SqueletteModule />}>
-        <EcranSuiviAbsence retourMobile="/espace-medecin/compte" />
+      <Suspense fallback={<Carte><Attente hauteur={240} /></Carte>}>
+        <SuiviAbsence lienFiche={(cle) => `/espace-medecin/patients/${encodeURIComponent(cle)}`} />
       </Suspense>
     </MedecinShell>
   );

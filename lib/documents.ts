@@ -28,8 +28,6 @@ export {
   TYPES_DOCUMENT,
   domaineActeDe,
   estFeminin,
-  glypheType,
-  iconeType,
   libellePdf,
   libellePublic,
   libelleType,
@@ -770,18 +768,22 @@ interface LigneDocumentPartage {
 export function useDocumentsPartagesAvecMoi(): {
   documents: DocumentPartage[];
   chargement: boolean;
+  /** La lecture a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [documents, setDocuments] = useState<DocumentPartage[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("documents_partages_medecin")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
         setDocuments(
           ((data ?? []) as LigneDocumentPartage[]).map((l) => ({
             documentId: l.document_id,
@@ -805,7 +807,7 @@ export function useDocumentsPartagesAvecMoi(): {
     };
   }, [version]);
 
-  return { documents, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { documents, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===== Partage avec un autre médecin (décidé par le patient seul) ===== */

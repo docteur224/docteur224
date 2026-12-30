@@ -668,6 +668,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
 /* Quatre chiffres : deux par deux plutôt que trois et un orphelin. */
 @media (min-width: 768px) { .vt .vt-indicateurs:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.vt .vt-indicateurs-quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1199px) { .vt .vt-indicateurs-quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1199px) { .vt .vt-indicateurs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vt .vt-indicateur { position: relative; display: grid; align-content: start; gap: var(--space-1); padding: var(--space-4); }
 .vt .vt-indicateur dt { padding-right: 28px; font-weight: 500; }
@@ -681,6 +683,9 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) .vt-indicateur { padding: var(--space-3); }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt svg { display: none; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dt { padding: 0; }
+  .vt .vt-indicateurs-quatre .vt-indicateur { padding: var(--space-3); }
+  .vt .vt-indicateurs-quatre dt svg { display: none; }
+  .vt .vt-indicateurs-quatre dt { padding: 0; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd:not(.vt-indicateur-precision) { font-size: 20px; line-height: 28px; }
   .vt .vt-indicateurs:has(> :is(:nth-child(4), :nth-child(6)):last-child) dd small { display: block; margin: 0; font-size: 12px; line-height: 16px; }
   .vt .vt-indicateurs-serres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -771,6 +776,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-apercu-bulle > i { display: grid; place-items: center; justify-self: end; width: 48px; height: 48px; border-radius: 50%; }
 .vt .vt-apercu-bulle > [data-cote="gauche"] { justify-self: start; }
 .vt .vt-puces { padding-left: 20px; list-style: disc; overflow-wrap: anywhere; }
+.vt ol.vt-numeros { list-style: decimal; }
 .vt .vt-une-ligne { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vt .vt-deux-lignes { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .vt .vt-texte-danger { color: var(--danger); font-weight: 600; }
@@ -840,6 +846,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-apercu-page span { padding: 6px var(--space-2); border: 1px solid #e3e6e0; border-radius: var(--radius-sm); background: #fff; }
 .vt .vt-apercu-page > p > b { padding: 2px var(--space-1); background: #fff; color: var(--site-accent); text-decoration: underline; }
 .vt .vt-qr { justify-self: center; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+/* Signature du médecin : tracée et relue sur fond blanc, comme sur le document. */
+.vt .vt-signature { position: relative; display: block; width: 100%; max-width: 480px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: #fff; color: #14244d; }
+.vt .vt-signature > :is(canvas, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.vt .vt-signature > canvas { cursor: crosshair; touch-action: none; }
+.vt .vt-signature > span { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.vt .vt-tarif { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); align-items: start; }
 .vt .vt-secret { display: block; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-weight: 600; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 
 /* Connexion à la console. */
@@ -940,6 +952,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-recap > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
 .vt .vt-recap dt { flex: none; color: var(--muted); }
 .vt .vt-recap dd { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+/* Référence ou numéro à recopier : jamais coupé, son bouton à côté ou dessous. */
+.vt .vt-copiable { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.vt .vt-copiable > b { white-space: nowrap; overflow-wrap: normal; }
+.vt .vt-recap > div:has(.vt-copiable) { flex-wrap: wrap; align-items: center; }
+.vt .vt-recap > div:has(.vt-copiable) > dd { margin-left: auto; }
+.vt .vt-reglage > .vt-droite { text-align: right; }
 .vt .vt-etape-numero { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 1; font-weight: 700; }
 .vt .vt-etape-numero.vt-faite { background: var(--success-bg); color: var(--success); }
 .vt .vt-etape-tete { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); }
@@ -954,6 +972,10 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-jours .vt-valeur { flex: none; display: grid; justify-items: center; min-width: 56px; padding: var(--space-1) var(--space-2); }
 .vt .vt-valeur.vt-pris { text-decoration: line-through; }
 /* Grille d'une journée : l'état est écrit sous l'heure, la couleur le double. */
+/* Heures d'ouverture, un bloc par jour de la semaine. */
+.vt .vt-ouverture { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: var(--space-2); }
+.vt .vt-delai { max-width: 320px; }
+.vt .vt-ouverture li { padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-creneaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--space-2); }
 .vt .vt-creneaux .vt-valeur { display: grid; justify-items: center; padding: var(--space-2) var(--space-1); font-weight: 600; }
 .vt .vt-creneaux .vt-valeur small { color: inherit; font-weight: 500; }
@@ -1060,6 +1082,13 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-saisie-note label:hover { background: var(--tint); }
 .vt .vt-saisie-note label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 
+/* Synthèse des avis : la moyenne, puis la répartition. */
+.vt .vt-synthese-avis { display: grid; gap: var(--space-4) var(--space-6); align-items: center; }
+.vt .vt-synthese-avis > p { display: grid; justify-items: center; gap: var(--space-1); }
+.vt .vt-synthese-avis > p b { font-size: 32px; line-height: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vt .vt-synthese-avis li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 32px; align-items: center; gap: var(--space-3); }
+.vt .vt-synthese-avis li b { text-align: right; font-weight: 600; }
+@media (min-width: 640px) { .vt .vt-synthese-avis { grid-template-columns: 176px minmax(0, 480px); } }
 .vt .vt-reponse { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--tint); }
 
 /* Liste d'éléments à plusieurs actions : documents, avis, favoris. */
@@ -1096,6 +1125,13 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-tableau td { height: 48px; padding: var(--space-1) var(--space-4); border-bottom: 1px solid var(--line); }
 .vt .vt-tableau tbody tr { transition: background-color var(--vite) ease-out; }
 .vt .vt-tableau tbody tr:hover { background: color-mix(in srgb, var(--tint) 45%, transparent); }
+/* Ligne ouverte par son nom : le lien couvre toute la ligne. */
+.vt .vt-tableau tbody tr:has(.vt-lien-ligne) { position: relative; }
+.vt .vt-lien-ligne { color: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.vt .vt-lien-ligne::after { content: ""; position: absolute; inset: 0; }
+.vt .vt-lien-ligne:hover { color: var(--primary-text); text-decoration: underline; text-underline-offset: 3px; }
+.vt .vt-lien-ligne:focus-visible { outline: 0; }
+.vt .vt-lien-ligne:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
 .vt .vt-tableau tbody tr:last-child td { border-bottom: 0; }
 .vt .vt-tableau .vt-droite { text-align: right; }
 .vt .vt-tableau td:is(.vt-droite, .vt-coin) { font-variant-numeric: tabular-nums; }
@@ -1337,14 +1373,14 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-details summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 
 /* ---- 15 bis. Agenda à plusieurs médecins ------------------------------------------------------ */
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="1"] { --serie: var(--serie-1); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="2"] { --serie: var(--serie-2); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="3"] { --serie: var(--serie-3); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="4"] { --serie: var(--serie-4); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="5"] { --serie: var(--serie-5); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="6"] { --serie: var(--serie-6); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="7"] { --serie: var(--serie-7); }
-.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-liste button)[data-serie="8"] { --serie: var(--serie-8); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="1"] { --serie: var(--serie-1); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="2"] { --serie: var(--serie-2); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="3"] { --serie: var(--serie-3); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="4"] { --serie: var(--serie-4); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="5"] { --serie: var(--serie-5); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="6"] { --serie: var(--serie-6); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="7"] { --serie: var(--serie-7); }
+.vt :is(.vt-puce, .vt-agenda-rdv, .vt-agenda-cle, .vt-agenda-liste button)[data-serie="8"] { --serie: var(--serie-8); }
 .vt .vt-puce { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--control); border-radius: var(--radius-full); background: var(--surface); font-size: 12px; line-height: 16px; font-weight: 600; transition: background-color var(--vite) ease-out; }
 .vt .vt-puce:hover { background: var(--tint); }
 .vt .vt-puce > i { width: 10px; height: 10px; border: 2px solid var(--serie); border-radius: 50%; background: var(--serie); }
@@ -1354,7 +1390,8 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-agenda-aller .vt-saisie { width: 152px; }
 .vt .vt-agenda-filtres { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3); }
 
-.vt .vt-agenda { display: flex; max-height: 68dvh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* `flex-start` : colonnes à leur vraie hauteur, traits et en-têtes collants vont jusqu’au bas. */
+.vt .vt-agenda { display: flex; align-items: flex-start; max-height: 68dvh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .vt .vt-agenda-heures { position: sticky; left: 0; z-index: 3; flex: none; width: 52px; background: var(--surface); }
 .vt .vt-agenda-heures > div { padding: 2px var(--space-2) 0 0; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; text-align: right; }
 .vt .vt-agenda-jour { flex: 1 0 112px; min-width: 112px; }
@@ -1380,6 +1417,161 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-agenda-liste { display: grid; gap: var(--space-2); }
 .vt .vt-agenda-liste button { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); width: 100%; min-height: 56px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-left: 4px solid var(--serie); border-radius: var(--radius-sm); text-align: left; }
 .vt .vt-agenda-liste .vt-ligne-texte { flex-basis: 120px; }
+
+/* Agenda d'un seul médecin : jours à choisir, créneaux libres et fermés, heure courante. */
+.vt .vt-agenda-cle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.vt .vt-agenda-cle::before { content: ""; width: 12px; height: 12px; border-left: 3px solid var(--serie); border-radius: 3px; background: color-mix(in srgb, var(--serie) 14%, var(--surface)); }
+.vt button.vt-agenda-tete { width: 100%; transition: background-color var(--vite) ease-out; }
+.vt button.vt-agenda-tete:hover { background: var(--tint); }
+.vt button.vt-agenda-tete:focus-visible { outline-offset: -2px; }
+.vt button.vt-agenda-tete[aria-pressed="true"] { background: var(--primary); }
+.vt button.vt-agenda-tete[aria-pressed="true"] > * { color: var(--on-primary); }
+.vt .vt-agenda-jour[data-choisi] .vt-agenda-piste { background-color: color-mix(in srgb, var(--tint) 45%, var(--surface)); }
+.vt .vt-agenda-piste > :is(.vt-agenda-rdv, .vt-agenda-libre, .vt-agenda-ferme) { left: 1px; right: 1px; }
+.vt .vt-agenda-libre { position: absolute; display: grid; place-content: center; border-radius: 4px; color: var(--primary-text); }
+.vt .vt-agenda-libre > svg { opacity: 0; }
+.vt .vt-agenda-libre:is(:hover, :focus-visible) { background: var(--tint); }
+.vt .vt-agenda-libre:is(:hover, :focus-visible) > svg { opacity: 1; }
+.vt .vt-agenda-libre:focus-visible { outline-offset: -2px; }
+.vt .vt-agenda-ferme { position: absolute; background: repeating-linear-gradient(45deg, var(--bg) 0 5px, var(--line) 5px 6px); }
+.vt .vt-agenda-maintenant { position: absolute; z-index: 1; left: 0; right: 0; height: 2px; background: var(--danger); pointer-events: none; }
+.vt .vt-agenda-maintenant::before { content: ""; position: absolute; left: -1px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.vt .vt-agenda-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); text-align: center; }
+/* Téléphone : les sept jours prennent toute la largeur, sous le nom de la semaine. */
+@media (max-width: 767px) {
+  .vt .vt-agenda-nav > .vt-agenda-bande { grid-column: 1 / -1; order: 1; }
+  .vt .vt-agenda-nav .vt-valeur { min-width: 0; }
+}
+.vt .vt-agenda-seul { --rangee: 36px; }
+.vt .vt-agenda-seul .vt-agenda-rdv { min-height: 0; }
+.vt .vt-agenda-seul .vt-agenda-piste { background-size: 100% calc(var(--rangee) * 2); }
+@media (pointer: coarse) { .vt .vt-agenda-seul { --rangee: 44px; } }
+.vt .vt-agenda-liste a { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-3); border: 1px dashed var(--control); border-radius: var(--radius-sm); color: var(--muted); transition: background-color var(--vite) ease-out; }
+.vt .vt-agenda-liste a:hover { background: var(--tint); color: var(--ink); }
+.vt a.vt-statut-lien:hover { text-decoration: underline; }
+@media (pointer: coarse), (max-width: 767px) { .vt a.vt-statut-lien { min-height: 44px; } }
+
+/* ---- 15 ter. Dossier d'un patient ---------------------------------------------------------
+   Panneau du jour, fiche, et zone de travail à onglets. Les allergies restent
+   en haut de l'écran, avec les onglets, dans toutes les rubriques. */
+.vt .vt-dossier-fiche { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.vt .vt-dossier-tete { position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 10; overflow: clip; }
+.vt .vt-dossier-tete > .vt-onglets { border-bottom: 0; }
+@media (max-width: 767px) { .vt .vt-dossier-tete > .vt-onglets { gap: var(--space-4); } }
+.vt .vt-dossier-tete > .vt-allergies { border-width: 0 0 1px; border-radius: 0; }
+.vt .vt-dossier-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.vt .vt-dossier-module:focus { outline: none; }
+.vt .vt-dossier-module:focus-visible { outline: 2px solid var(--focus); border-radius: var(--radius-md); }
+.vt .vt-main .vt-dossier-colonnes :is(a, button, input, select, textarea, summary) { scroll-margin-top: 180px; }
+.vt .vt-allergies { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); }
+.vt .vt-allergies > svg { flex: none; }
+.vt .vt-allergies > p { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.vt .vt-allergies[data-alerte] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); box-shadow: inset 4px 0 0 var(--danger); }
+.vt .vt-allergies[data-alerte] > p { font-size: 16px; line-height: 24px; font-weight: 700; }
+.vt button.vt-allergies { width: 100%; text-align: left; }
+.vt .vt-identite-patient { display: flex; align-items: center; gap: var(--space-3); }
+.vt .vt-identite-patient > .vt-avatar { width: 48px; height: 48px; font-size: 16px; }
+.vt .vt-identite-patient h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.vt .vt-sous-tete { padding-top: 0; }
+.vt .vt-pieces-trait { border-top: 1px solid var(--line); }
+/* Les gestes passent à droite du texte dès que la place le permet. */
+.vt .vt-pieces-cote { container-type: inline-size; }
+@container (min-width: 520px) {
+  .vt .vt-pieces-cote > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+
+.vt .vt-jour { display: none; }
+@media (min-width: 1024px) {
+  .vt .vt-dossier { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .vt .vt-jour { position: sticky; top: 88px; display: flex; flex-direction: column; width: 58px; max-height: calc(100dvh - 112px); overflow: hidden; }
+  .vt .vt-jour[data-deploye] { width: 272px; }
+  .vt .vt-dossier-colonnes { grid-template-columns: 300px minmax(0, 1fr); }
+}
+@media (min-width: 1440px) { .vt .vt-dossier-colonnes { grid-template-columns: 340px minmax(0, 1fr); } }
+/* Panneau déployé sur un écran moyen : deux colonnes seraient trop étroites. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .vt .vt-jour[data-deploye] + .vt-dossier-fiche > .vt-dossier-colonnes { grid-template-columns: minmax(0, 1fr); }
+}
+.vt .vt-jour-tete { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid var(--line); }
+.vt .vt-jour > ol { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); scrollbar-width: thin; }
+.vt .vt-jour-etat { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-2); }
+.vt .vt-jour-patient { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 48px; padding: var(--space-2); border-radius: var(--radius-sm); text-align: left; transition: background-color var(--vite) ease-out; }
+.vt button.vt-jour-patient:hover { background: var(--tint); }
+.vt button.vt-jour-patient:hover > .vt-avatar { background: var(--surface); }
+.vt .vt-jour-patient:focus-visible { outline-offset: -2px; }
+.vt .vt-jour-patient[aria-current] { background: var(--tint); box-shadow: inset 3px 0 0 var(--primary-text); }
+.vt .vt-jour-patient[aria-current] > .vt-avatar { background: var(--primary); color: var(--on-primary); }
+.vt .vt-jour-heure { display: grid; flex: none; justify-items: end; }
+.vt .vt-majuscules { text-transform: uppercase; }
+
+.vt .vt-mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: var(--space-3); }
+.vt .vt-mesures > div { display: grid; align-content: start; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-mesures dt { color: var(--muted); font-size: 12px; line-height: 16px; }
+.vt .vt-mesure-valeur { font-size: 20px; line-height: 28px; font-weight: 700; }
+/* Relevés datés : la date, les valeurs, puis l'état ou le geste. */
+.vt .vt-releves { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-releves > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); }
+.vt .vt-releves > li > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+.vt .vt-releves > li[data-erronee] > :last-child { grid-area: 3 / 1 / auto / -1; }
+/* Un état long passe sous le texte plutôt que d'écraser la date. */
+.vt .vt-releves-envois > li > :last-child { grid-area: 3 / 1 / auto / -1; }
+.vt .vt-releves > li + li { border-top: 1px solid var(--line); }
+.vt .vt-releves > li[data-erronee] > :not(:last-child) { color: var(--muted); text-decoration: line-through; }
+@container (min-width: 560px) {
+  .vt .vt-releves > li { grid-template-columns: minmax(140px, max-content) minmax(0, 1fr) auto; }
+  .vt .vt-releves > li > :nth-child(2), .vt .vt-releves-envois > li > :last-child { grid-area: auto; }
+  .vt .vt-releves > li[data-erronee] > :last-child { grid-area: auto / 2 / auto / -1; }
+}
+.vt .vt-courbe { position: relative; min-width: 0; }
+.vt .vt-courbe > svg { position: absolute; inset: 0 auto auto 0; display: block; overflow: visible; }
+.vt .vt-courbe rect[tabindex] { cursor: crosshair; }
+.vt .vt-courbe-cles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+.vt .vt-courbe-cles > span, .vt .vt-courbe-bulle > div { display: flex; align-items: center; gap: var(--space-2); }
+.vt :is(.vt-courbe-cles, .vt-courbe-bulle) i { width: 14px; height: 2px; border-radius: 1px; }
+.vt .vt-courbe-bulle { position: absolute; z-index: 1; min-width: 150px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); font-size: 12px; line-height: 16px; pointer-events: none; }
+
+.vt .vt-chrono > li { position: relative; }
+.vt .vt-chrono > li:not(:last-child)::before { content: ""; position: absolute; top: 40px; bottom: -4px; left: 20px; width: 1px; background: var(--line); }
+.vt .vt-chrono > li > * { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; min-height: 44px; padding: 6px var(--space-1); border-radius: var(--radius-sm); text-align: left; }
+.vt .vt-chrono button:hover { background: var(--bg); }
+.vt .vt-chrono button:focus-visible { outline-offset: -2px; }
+
+/* Fil posé dans la fiche : la page défile autour. */
+.vt .vt-fil-ouvert.vt-fil-integre { height: min(560px, calc(100dvh - 260px)); min-height: 400px; }
+
+.vt .vt-palette-bouton { color: var(--muted); font-weight: 500; }
+.vt .vt-touche { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--bg); font: inherit; font-size: 12px; line-height: 18px; }
+.vt .vt-palette [data-actif="true"] { background: var(--tint); }
+
+/* Ordonnances et documents. */
+.vt .vt-modale-redaction { width: min(760px, calc(100vw - 32px)); }
+.vt .vt-pied-message { flex: 1 0 100%; }
+@media (max-width: 479px) {
+  .vt .vt-fenetre-pied > .vt-pied-message { grid-column: 1 / -1; }
+  .vt .vt-fenetre-pied > .vt-pied-message ~ :nth-child(3) { grid-column: auto; }
+}
+.vt .vt-destinataire { grid-template-columns: minmax(0, 1fr); }
+.vt .vt-destinataire > .vt-recherche { width: 100%; }
+.vt .vt-prescription { display: grid; gap: var(--space-3); }
+.vt .vt-prescription > li { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-prescription > li[data-alerte] { border-color: var(--danger); }
+.vt .vt-prescription-tete { display: flex; align-items: center; gap: var(--space-2); }
+.vt .vt-numero { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--tint); font-size: 12px; font-weight: 700; }
+.vt .vt-posologie { display: grid; gap: var(--space-3); }
+@media (min-width: 640px) { .vt .vt-posologie { grid-template-columns: 1.6fr 1fr 1fr; } }
+.vt .vt-modeles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); }
+.vt .vt-modeles > .vt-champ { flex: 1 1 220px; }
+.vt .vt-recherche-ligne { position: relative; flex: 1; min-width: 0; }
+.vt .vt-recherche-ligne > .vt-suggestions { position: absolute; inset: calc(100% + 4px) 0 auto; z-index: 2; background: var(--surface); box-shadow: var(--shadow-pop); }
+.vt .vt-recherche-ligne li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.vt .vt-recherche-ligne li[role="option"] { cursor: pointer; }
+.vt .vt-recherche-ligne li[aria-selected="true"] { background: var(--tint); }
+.vt .vt-recherche-ligne li > small { display: block; }
+.vt .vt-cases { padding: var(--space-1) var(--space-3); }
+.vt .vt-cases .vt-choix { display: flex; }
+/* Lignes à relire : ce qui est prescrit ou joint, puis son détail ou son geste. */
+.vt .vt-relecture > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.vt .vt-relecture > li:first-child { border-top: 0; }
 
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
 @keyframes vt-fondu { from { opacity: 0; } }

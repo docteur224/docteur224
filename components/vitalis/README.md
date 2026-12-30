@@ -1,6 +1,6 @@
 # VITALIS, l'identité des espaces connectés
 
-Espaces convertis : console d'administration (28/12/2026), établissement, assistant et patient (29/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
+Espaces convertis : console d'administration (28/12/2026), établissement, assistant et patient (29/12/2026), médecin (30/12/2026). Tout vit sous la classe `.vt`, posée par `CadreVitalis` dans le `layout.tsx` de chaque espace converti. Aucune règle n'atteint le site public ni les autres espaces (`scripts/tests/vitalis.test.mjs` le vérifie).
 
 ## Fichiers
 
@@ -24,14 +24,14 @@ Les gardes d'accès restent dans la coquille de chaque espace (`AdminShell`, `Et
 
 | Composant | Remplace |
 |---|---|
-| `components/compte/MonCompteVitalis.tsx` | `MonCompte` : identité, mot de passe, couleurs, abonnement, suspension, fermeture ; pour le patient, code PIN (`ReglagePin.tsx`) et export de ses données. Les textes des quatre rôles y sont |
+| `components/compte/MonCompteVitalis.tsx` | l'ancien `MonCompte`, supprimé : identité, mot de passe, couleurs, abonnement, suspension, fermeture ; pour le patient, code PIN (`ReglagePin.tsx`) et export de ses données. Les textes des quatre rôles y sont |
 | `components/compte/CompteSuspenduVitalis.tsx` | `CompteSuspendu` |
 | `components/pro/PhotoVitalis.tsx`, `GalerieVitalis.tsx` | `PhotoProfil`, `GaleriePhotos` (médecin et établissement) |
-| `components/messages/FilConversation.tsx` | `FilMessages` : le fil d'une conversation, vu du patient ou du cabinet (`cote`). `FilPatient` (assistant) en est l'enveloppe |
+| `components/messages/FilConversation.tsx` | `FilMessages` : le fil d'une conversation, vu du patient ou du cabinet (`cote`). `FilPatient` (assistant) en est l'enveloppe ; `integre` le pose dans une page (fiche patient) |
 
-Les anciens restent tant qu'un espace non converti les emploie.
+Les cinq espaces connectés sont convertis. Les anciens composants qui restent servent au site public et à l'inscription des professionnels.
 
-L'espace assistant a ses propres versions VITALIS, dans `components/assistant`, de composants que le médecin emploie encore sous leur ancienne forme : `Conges`, `FilPatient`, `SuiviAbsence`, `AnnulerRdv`. Les hooks de `lib/` restent communs. À la conversion du médecin, partir de ces versions plutôt que d'en écrire d'autres.
+Médecin et assistant(e) partagent leurs écrans : `components/pro` (`Creneaux`, `Messagerie`, `FormulaireRdv`) et `components/assistant` (`Conges`, `SuiviAbsence`, `AnnulerRdv`, `communs`).
 
 ## Tokens
 
@@ -47,11 +47,16 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 
 - Un seul bouton `principal` par zone. Le libellé dit le résultat : « Suspendre le compte », pas « Valider ».
 - Un statut porte toujours une icône, un mot et une couleur.
-- `Segments` restreint une liste ; `Onglets` change de contenu.
+- `Segments` restreint une liste ; `Onglets` change de contenu. `idPanneau` relie chaque onglet à son panneau : une chaîne si le panneau est unique, une fonction s'il y en a un par onglet.
 - Une donnée absente se dit (`valeur={null}` affiche « — » avec sa raison) ; un zéro est un vrai zéro. Les hooks de `lib/admin.ts` et `lib/etablissement.ts` rendent `erreur` pour les distinguer.
 - `Confirmation` nomme l'élément dans son titre et énonce la conséquence. `onConfirmer` rend un message en cas d'échec : la fenêtre reste ouverte.
 - Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/vitalis/verrou.ts`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
+- Une valeur à recopier (référence, numéro marchand) se place dans `.vt-copiable`, avec son bouton « Copier ».
+- Un PDF composé par le serveur (`ouvrirPdf`) ou un fichier privé (`ouvrirDocument`) s'ouvre par `lib/ouvrir-pdf.ts` : l'onglet s'ouvre au clic, puis reçoit le fichier.
+- Les allergies d'un patient s'affichent partout par `Allergies` (`components/medecin/fiche/BandeauAllergies.tsx`), qui distingue « non lues » de « aucune renseignée ».
+- Une erreur qui empêche d'envoyer une longue fenêtre se place dans le pied, sous `.vt-pied-message` : elle reste visible sans défiler.
+- Saisie faite dans la page, hors fenêtre : `GardeSaisie` (`garde.tsx`) prévient avant un lien, un rechargement ou une fermeture d'onglet. Le bouton « précédent » du navigateur n'est couvert que dans la fiche patient du médecin (`useGardeRetour`), dont les formulaires se signalent par `useSaisieEnCours`.
 
 ```tsx
 {aSupprimer && (

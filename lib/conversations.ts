@@ -327,7 +327,9 @@ export function useNonLus(patientId: string | null, medecinId: string | null, re
 
 /** Le titulaire du compte d'un proche : c'est avec lui que l'on correspond. */
 export function useTitulaireDuProche(procheId: string | null) {
-  const [resultat, setResultat] = useState<{ procheId: string; patientId: string | null } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${procheId}|${version}`;
+  const [resultat, setResultat] = useState<{ cle: string; patientId: string | null } | null>(null);
   useEffect(() => {
     if (!procheId) return;
     let actif = true;
@@ -337,14 +339,16 @@ export function useTitulaireDuProche(procheId: string | null) {
       .eq("id", procheId)
       .maybeSingle()
       .then(({ data }) => {
-        if (actif) setResultat({ procheId, patientId: data?.patient_id ?? null });
+        if (actif) setResultat({ cle, patientId: data?.patient_id ?? null });
       });
     return () => {
       actif = false;
     };
-  }, [procheId]);
-  if (!procheId) return { patientId: null, chargement: false };
-  return { patientId: resultat?.procheId === procheId ? resultat.patientId : null, chargement: resultat?.procheId !== procheId };
+  }, [cle, procheId]);
+  const chargement = !!procheId && resultat?.cle !== cle;
+  const patientId = !chargement && procheId ? (resultat?.patientId ?? null) : null;
+  // Tout proche a un titulaire : une réponse vide est un échec de lecture.
+  return { patientId, chargement, erreur: !!procheId && !chargement && !patientId, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===================== Rappels ===================== */
@@ -360,7 +364,9 @@ export interface Consentement {
 }
 
 export function useConsentementRappels(patientId: string | null) {
-  const [resultat, setResultat] = useState<{ patientId: string; c: Consentement | null; erreur?: string } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${patientId}|${version}`;
+  const [resultat, setResultat] = useState<{ cle: string; c: Consentement | null; erreur?: string } | null>(null);
   useEffect(() => {
     if (!patientId) return;
     let actif = true;
@@ -370,7 +376,7 @@ export function useConsentementRappels(patientId: string | null) {
         if (!actif) return;
         const l = (data as Record<string, unknown>[] | null)?.[0];
         setResultat({
-          patientId,
+          cle,
           erreur: error?.message,
           c: l
             ? {
@@ -388,8 +394,10 @@ export function useConsentementRappels(patientId: string | null) {
     return () => {
       actif = false;
     };
-  }, [patientId]);
-  return { consentement: resultat?.c ?? null, chargement: !!patientId && resultat?.patientId !== patientId };
+  }, [cle, patientId]);
+  const chargement = !!patientId && resultat?.cle !== cle;
+  const consentement = chargement ? null : (resultat?.c ?? null);
+  return { consentement, chargement, erreur: !!patientId && !chargement && !consentement, recharger: () => setVersion((v) => v + 1) };
 }
 
 export interface Rappel {
@@ -407,7 +415,7 @@ export interface Rappel {
 /** Rappels des rendez-vous de ce patient avec le médecin connecté (la RLS limite au médecin). */
 export function useRappelsPatient(colonne: "patient_id" | "proche_id" | "patient_sans_compte_id", id: string, revision: number) {
   const cle = `${colonne}|${id}|${revision}`;
-  const [resultat, setResultat] = useState<{ cle: string; rappels: Rappel[] } | null>(null);
+  const [resultat, setResultat] = useState<{ cle: string; rappels: Rappel[]; erreur: boolean } | null>(null);
   useEffect(() => {
     const [col, val] = cle.split("|");
     let actif = true;
@@ -417,10 +425,11 @@ export function useRappelsPatient(colonne: "patient_id" | "proche_id" | "patient
       .eq(`rendez_vous.${col}`, val)
       .order("programme_pour", { ascending: false })
       .limit(50)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           cle,
+          erreur: !!error,
           rappels: (
             (data ?? []) as unknown as {
               id: string;
@@ -449,5 +458,5 @@ export function useRappelsPatient(colonne: "patient_id" | "proche_id" | "patient
       actif = false;
     };
   }, [cle]);
-  return { rappels: resultat?.rappels ?? [], chargement: resultat?.cle !== cle };
+  return { rappels: resultat?.rappels ?? [], chargement: resultat?.cle !== cle, erreur: resultat?.cle === cle && resultat.erreur };
 }

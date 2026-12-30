@@ -12,11 +12,13 @@ import { motifsAnnulationRdv } from "@/lib/statuts-rdv";
 
 /**
  * Annuler un rendez-vous, ou refuser une demande : la même écriture, avec un
- * motif que la base exige (migration 0096). Jumeau de
- * components/pro/DialogueAnnulationRdv, qui sert encore à l'espace médecin.
+ * motif que la base exige (migration 0096). Commun aux espaces médecin et
+ * assistant(e).
  */
-export default function AnnulerRdv({ rdv, refus, onFermer, apres }: {
+export default function AnnulerRdv({ rdv, refus, parLePraticien = false, onFermer, apres }: {
   rdv: RdvAgenda;
+  /** Le médecin dit « je suis indisponible », son secrétariat « le praticien ». */
+  parLePraticien?: boolean;
   /** La demande n'était pas encore confirmée. */
   refus?: boolean;
   onFermer: () => void;
@@ -58,11 +60,17 @@ export default function AnnulerRdv({ rdv, refus, onFermer, apres }: {
     >
       <div className="vt-pile">
         <p>
+          {parLePraticien && (
+            <>
+              Dans une semaine, le motif sera la seule chose qui dira si le patient s’était décommandé ou s’il s’agissait
+              d’une erreur.{" "}
+            </>
+          )}
           Le patient est prévenu et le créneau est libéré. Le rendez-vous reste au dossier, marqué annulé, avec ce motif.
         </p>
         <fieldset className="vt-pile-serree">
           <legend className="vt-legende">Motif obligatoire</legend>
-          {[...motifsAnnulationRdv(false), "autre"].map((m) => (
+          {[...motifsAnnulationRdv(parLePraticien), "autre"].map((m) => (
             <Choix key={m} type="radio" name="motif-annulation-rdv" checked={motif === m} onChange={() => setMotif(m)}>
               {m === "autre" ? "Autre motif" : m}
             </Choix>

@@ -11,7 +11,7 @@ import {
   debutPeriode,
   evaluerGlycemie,
   evaluerTension,
-  lireNombre,
+  lireNombre, tropPrecis,
   nombreFr,
   variationPoids,
 } from "../../lib/normes-constantes.ts";
@@ -75,4 +75,10 @@ test("affichage : virgule décimale", () => {
   assert.equal(nombreFr(72.5), "72,5");
   assert.equal(nombreFr(1.32, 2), "1,32");
   assert.equal(nombreFr(73), "73");
+});
+
+test("précision : deux décimales gardées, au-delà refusé", () => {
+  for (const v of [null, 3.25, 72.5, 80, 1.15, 0.07, 399.99]) assert.equal(tropPrecis(v), false, String(v));
+  for (const v of [3.255, 1.005, 72.501]) assert.equal(tropPrecis(v), true, String(v));
+  assert.equal(nombreFr(3.25), "3,25");
 });

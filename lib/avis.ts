@@ -81,10 +81,13 @@ function versAvis(l: LigneAvis): AvisMedecin {
 export function useAvisRecus(): {
   avis: AvisMedecin[];
   chargement: boolean;
+  /** La dernière lecture a échoué : `avis` n'est pas à jour. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [avis, setAvis] = useState<AvisMedecin[]>([]);
   const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -96,21 +99,23 @@ export function useAvisRecus(): {
         if (actif) setChargement(false);
         return;
       }
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("avis")
         .select(SELECTION_AVIS)
         .eq("medecin_id", auth.user.id)
         .order("cree_le", { ascending: false });
       if (!actif) return;
-      setAvis(((data ?? []) as unknown as LigneAvis[]).map(versAvis));
+      setErreur(!!error);
       setChargement(false);
+      if (error) return;
+      setAvis(((data ?? []) as unknown as LigneAvis[]).map(versAvis));
     })();
     return () => {
       actif = false;
     };
   }, [version]);
 
-  return { avis, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { avis, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /** Répond (ou corrige la réponse) à un avis reçu. Une réponse vide l'efface. */

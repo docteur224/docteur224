@@ -82,11 +82,13 @@ const versTransmission = (l: LigneTransmission): Transmission => ({
 export function useTransmissions(sens: "recues" | "envoyees"): {
   transmissions: Transmission[];
   chargement: boolean;
+  /** La lecture a échoué : une liste vide ne veut alors rien dire. */
+  erreur: boolean;
   recharger: () => void;
 } {
   // La clé de requête vit dans l'état : `chargement` s'en déduit sans
   // setState en tête d'effet (interdit par le linter React).
-  const [resultat, setResultat] = useState<{ cle: string; liste: Transmission[] } | null>(null);
+  const [resultat, setResultat] = useState<{ cle: string; liste: Transmission[]; erreur: boolean } | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${sens}#${version}`;
 
@@ -94,10 +96,11 @@ export function useTransmissions(sens: "recues" | "envoyees"): {
     let actif = true;
     creerClientNavigateur()
       .rpc("transmissions_medecin", { p_sens: sens })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           cle,
+          erreur: !!error,
           liste: ((data ?? []) as LigneTransmission[]).map(versTransmission),
         });
       });
@@ -110,6 +113,7 @@ export function useTransmissions(sens: "recues" | "envoyees"): {
   return {
     transmissions: aJour ? resultat.liste : [],
     chargement: !aJour,
+    erreur: aJour && resultat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
@@ -201,24 +205,35 @@ export interface Confrere {
 }
 
 /** Praticiens validés, hors soi-même. Recherche par nom, spécialité ou établissement. */
-export function useConfreres(recherche: string): { confreres: Confrere[]; chargement: boolean } {
-  const [resultat, setResultat] = useState<{ cle: string; liste: Confrere[] } | null>(null);
+export function useConfreres(recherche: string): {
+  confreres: Confrere[];
+  chargement: boolean;
+  /** La recherche a échoué : à ne pas confondre avec « aucun confrère ». */
+  erreur: boolean;
+  recharger: () => void;
+} {
+  const [resultat, setResultat] = useState<{ cle: string; liste: Confrere[]; erreur: boolean } | null>(null);
+  const [version, setVersion] = useState(0);
+  const cle = `${recherche}#${version}`;
 
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("rechercher_confreres", { p_recherche: recherche, p_limite: 20 })
-      .then(({ data }) => {
-        if (actif) setResultat({ cle: recherche, liste: (data ?? []) as Confrere[] });
+      .then(({ data, error }) => {
+        if (actif) setResultat({ cle, liste: (data ?? []) as Confrere[], erreur: !!error });
       });
     return () => {
       actif = false;
     };
-  }, [recherche]);
+  }, [cle, recherche]);
 
+  const aJour = resultat?.cle === cle;
   return {
-    confreres: resultat?.cle === recherche ? resultat.liste : [],
-    chargement: resultat?.cle !== recherche,
+    confreres: aJour ? resultat.liste : [],
+    chargement: !aJour,
+    erreur: aJour && resultat.erreur,
+    recharger: () => setVersion((v) => v + 1),
   };
 }
 
@@ -248,7 +263,11 @@ export async function envoyerTransmission(d: {
   urgence: NiveauUrgence;
   /** Identifiants des documents à joindre. */
   documents: string[];
-}): Promise<{ erreur?: string }> {
+}): Promise<{
+  erreur?: string;
+  /** Partie sans ses pièces : la renvoyer ferait un doublon chez le confrère. */
+  partielle?: boolean;
+}> {
   if (!d.destinataireId) return { erreur: "Choisissez le confrère destinataire." };
   if (!d.motif.trim()) return { erreur: "Indiquez le motif de l'adressage." };
 
@@ -283,6 +302,7 @@ export async function envoyerTransmission(d: {
       // La transmission est partie mais sans ses pièces : le dire plutôt que
       // laisser croire à un envoi complet.
       return {
+        partielle: true,
         erreur: `Transmission envoyée, mais les pièces jointes n'ont pas pu être attachées : ${eJointes.message}`,
       };
     }

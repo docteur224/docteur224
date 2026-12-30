@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import Dialogue from "@/components/site/Dialogue";
+import { useState } from "react";
+import { lisible } from "@/components/assistant/communs";
+import { Bouton, Message } from "@/components/vitalis/base";
+import { Liste, ZoneTexte } from "@/components/vitalis/champs";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { useVerrou } from "@/components/vitalis/verrou";
 import { formatDateCourte } from "@/lib/dates";
 import { derniere, enregistrerNote, type Beneficiaire, type NoteConsultation } from "@/lib/dossier-clinique";
 import type { RdvDossier } from "@/lib/pro";
-import { BTN_NEUTRE, BTN_PRIMAIRE } from "../ui";
-import { CLASSE_CHAMP, CLASSE_ETIQUETTE } from "./commun";
+import { useSaisieEnCours } from "../contexte";
 
 /*
  * Rédaction d'une note de consultation, ou d'une nouvelle version.
@@ -19,21 +22,15 @@ import { CLASSE_CHAMP, CLASSE_ETIQUETTE } from "./commun";
 
 const LIMITE = 5000;
 
-const CHAMPS: { cle: "motif" | "examen" | "diagnostic" | "conduite"; libelle: string; aide: string; lignes: number }[] = [
+const CHAMPS = [
   { cle: "motif", libelle: "Motif", aide: "Pourquoi le patient consulte", lignes: 2 },
   { cle: "examen", libelle: "Examen", aide: "Interrogatoire, examen clinique, constantes relevées", lignes: 4 },
   { cle: "diagnostic", libelle: "Diagnostic", aide: "Hypothèse ou diagnostic retenu", lignes: 2 },
   { cle: "conduite", libelle: "Conduite à tenir", aide: "Traitement, examens demandés, prochain contrôle", lignes: 4 },
-];
+] as const;
 
 export default function EditeurNote({
-  beneficiaire,
-  nomPatient,
-  note,
-  rdvInitial,
-  consultations,
-  onFermer,
-  onEnregistre,
+  beneficiaire, nomPatient, note, rdvInitial, consultations, rattachement, onFermer, onEnregistre,
 }: {
   beneficiaire: Beneficiaire;
   nomPatient: string;
@@ -43,119 +40,80 @@ export default function EditeurNote({
   rdvInitial?: string | null;
   /** Consultations passées du patient, proposées au rattachement. */
   consultations: RdvDossier[];
+  /** Nomme un rendez-vous rattaché qui n'est pas parmi elles : annulé, manqué, non lu. */
+  rattachement: (rdvId: string | null) => string | null;
   onFermer: () => void;
   onEnregistre: (message: string) => void;
 }) {
   const depart = note ? derniere(note) : null;
+  const rdvDepart = note?.rendezVousId ?? rdvInitial ?? "";
   const [champs, setChamps] = useState({
     motif: depart?.motif ?? "",
     examen: depart?.examen ?? "",
     diagnostic: depart?.diagnostic ?? "",
     conduite: depart?.conduite ?? "",
   });
-  const [rdv, setRdv] = useState<string>(note?.rendezVousId ?? rdvInitial ?? "");
+  const [rdv, setRdv] = useState(rdvDepart);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const verrou = useVerrou();
 
   const remplie = Object.values(champs).some((v) => v.trim() !== "");
-  const inchangee =
-    !!depart &&
-    champs.motif === (depart.motif ?? "") &&
-    champs.examen === (depart.examen ?? "") &&
-    champs.diagnostic === (depart.diagnostic ?? "") &&
-    champs.conduite === (depart.conduite ?? "") &&
-    rdv === (note?.rendezVousId ?? "");
-
-  // Fonction stable : le dialogue réarme son piège de focus à chaque
-  // changement de `onFermer`, ce qui renverrait le curseur au premier champ
-  // à chaque frappe.
-  const fermer = useCallback(() => {
-    if (!enCours) onFermer();
-  }, [enCours, onFermer]);
+  const modifiee = rdv !== rdvDepart || CHAMPS.some(({ cle }) => champs[cle] !== (depart?.[cle] ?? ""));
+  const envoyable = remplie && (!note || modifiee);
+  useSaisieEnCours(modifiee);
 
   async function enregistrer() {
-    if (!remplie || enCours || inchangee) return;
+    if (!envoyable) return;
     setEnCours(true);
     setErreur(null);
-    const res = await enregistrerNote(beneficiaire, { ...champs, rendezVousId: rdv || null }, note?.id);
+    const res = await enregistrerNote(beneficiaire, { ...champs, rendezVousId: rdv || null }, note?.id)
+      .catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
-    if (res.erreur) {
-      setErreur(res.erreur);
-      return;
-    }
+    if (res.erreur) return setErreur(lisible(res.erreur));
     onEnregistre(
       note
-        ? `Version ${note.versionCourante + 1} enregistrée — la précédente reste consultable`
-        : "Note de consultation enregistrée"
+        ? `Version ${note.versionCourante + 1} enregistrée. La précédente reste consultable.`
+        : "Note de consultation enregistrée."
     );
   }
 
   return (
-    <Dialogue
-      titre={note ? "Modifier la note" : "Nouvelle note de consultation"}
-      sousTitre={`${nomPatient} · visible par vous seul`}
-      icone="🩺"
-      largeur="640px"
-      onFermer={fermer}
+    <Fenetre
+      titre={note ? "Modifier la note" : "Nouvelle note de consultation"} sousTitre={`${nomPatient} · visible par vous seul`}
+      format="large" modifiee={modifiee} bloquee={enCours} onFermer={onFermer} onEnvoyer={() => verrou(enregistrer)}
       pied={
         <>
-          <button type="button" onClick={enregistrer} disabled={!remplie || enCours || inchangee} className={BTN_PRIMAIRE}>
-            {enCours ? "Enregistrement…" : note ? `Enregistrer la version ${note.versionCourante + 1}` : "Enregistrer la note"}
-          </button>
-          <button type="button" onClick={fermer} className={BTN_NEUTRE}>
-            Annuler
-          </button>
-          {erreur && (
-            <p role="alert" className="w-full text-[12.5px] font-bold text-red">
-              {erreur}
-            </p>
-          )}
+          <BoutonFermer disabled={enCours}>Annuler</BoutonFermer>
+          <Bouton type="submit" niveau="principal" enCours={enCours} disabled={!envoyable}>
+            {note ? `Enregistrer la version ${note.versionCourante + 1}` : "Enregistrer la note"}
+          </Bouton>
         </>
       }
     >
-      <div className="grid gap-4 p-4">
-        <div>
-          <label htmlFor="note-rdv" className={CLASSE_ETIQUETTE}>
-            Consultation
-          </label>
-          <select id="note-rdv" value={rdv} onChange={(e) => setRdv(e.target.value)} className={CLASSE_CHAMP}>
-            <option value="">Sans rendez-vous (note libre)</option>
-            {consultations.map((r) => (
-              <option key={r.id} value={r.id}>
-                {formatDateCourte(r.date)} à {r.heure}
-                {r.motif ? ` · ${r.motif}` : ""}
-              </option>
-            ))}
-          </select>
-        </div>
-
+      <div className="vt-pile">
+        <Liste libelle="Consultation" value={rdv} onChange={(e) => setRdv(e.target.value)}>
+          <option value="">Sans rendez-vous (note libre)</option>
+          {rdvDepart && !consultations.some((r) => r.id === rdvDepart) && <option value={rdvDepart}>{rattachement(rdvDepart)}</option>}
+          {consultations.map((r) => (
+            <option key={r.id} value={r.id}>
+              {formatDateCourte(r.date)} à {r.heure}{r.motif ? ` · ${r.motif}` : ""}
+            </option>
+          ))}
+        </Liste>
         {CHAMPS.map((c) => (
-          <div key={c.cle}>
-            <label htmlFor={`note-${c.cle}`} className={CLASSE_ETIQUETTE}>
-              {c.libelle}
-              <span className="ml-1.5 font-semibold text-muted">· {c.aide}</span>
-            </label>
-            <textarea
-              id={`note-${c.cle}`}
-              rows={c.lignes}
-              maxLength={LIMITE}
-              value={champs[c.cle]}
-              onChange={(e) => setChamps((s) => ({ ...s, [c.cle]: e.target.value }))}
-              className={`${CLASSE_CHAMP} resize-y leading-relaxed`}
-            />
-            {champs[c.cle].length > LIMITE * 0.8 && (
-              <small className="text-[11.5px] text-muted">
-                {champs[c.cle].length} / {LIMITE} caractères
-              </small>
-            )}
-          </div>
+          <ZoneTexte
+            key={c.cle} libelle={c.libelle} rows={c.lignes} maxLength={LIMITE} value={champs[c.cle]}
+            aide={champs[c.cle].length > LIMITE * 0.8 ? `${champs[c.cle].length} / ${LIMITE} caractères` : c.aide}
+            onChange={(e) => setChamps((s) => ({ ...s, [c.cle]: e.target.value }))}
+          />
         ))}
-
-        <p className="rounded-xl bg-bg px-3 py-2.5 text-[12px] leading-relaxed text-muted">
+        <p className="vt-meta">
           Cette note n’est visible ni par le patient, ni par votre assistant(e), ni par un confrère.
           {note && " Modifier crée une nouvelle version ; les précédentes restent consultables."}
         </p>
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
       </div>
-    </Dialogue>
+    </Fenetre>
   );
 }

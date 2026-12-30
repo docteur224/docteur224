@@ -16,7 +16,7 @@ export function Etoiles({ note }: { note: number }) {
   return (
     <span className="vt-etoiles">
       {LIBELLES.map((_, i) => <Star key={i} taille={18} className={i < Math.round(note) ? "vt-pleine" : undefined} />)}
-      <span className="vt-cache">Note : {note} sur 5</span>
+      <span className="vt-cache">Note : {note.toLocaleString("fr-FR")} sur 5</span>
     </span>
   );
 }

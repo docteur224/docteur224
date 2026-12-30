@@ -41,8 +41,13 @@ interface LigneModele {
 export function useModelesOrdonnance<L>(
   domaine: DomaineModele,
   revision: number
-): { modeles: ModeleOrdonnance<L>[]; chargement: boolean } {
-  const [resultat, setResultat] = useState<{ cle: string; modeles: ModeleOrdonnance<L>[] } | null>(null);
+): {
+  modeles: ModeleOrdonnance<L>[];
+  chargement: boolean;
+  /** La lecture a échoué : à ne pas confondre avec « aucun modèle ». */
+  erreur: boolean;
+} {
+  const [resultat, setResultat] = useState<{ cle: string; modeles: ModeleOrdonnance<L>[]; erreur: boolean } | null>(null);
   const cle = `${domaine}:${revision}`;
 
   useEffect(() => {
@@ -52,10 +57,11 @@ export function useModelesOrdonnance<L>(
       .select("id, nom, lignes, remarques, options")
       .eq("domaine", domaine)
       .order("nom")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
         setResultat({
           cle,
+          erreur: !!error,
           modeles: ((data ?? []) as LigneModele[]).map((m) => ({
             id: m.id,
             nom: m.nom,
@@ -70,7 +76,8 @@ export function useModelesOrdonnance<L>(
     };
   }, [cle, domaine]);
 
-  return { modeles: resultat?.cle === cle ? resultat.modeles : [], chargement: resultat?.cle !== cle };
+  const aJour = resultat?.cle === cle;
+  return { modeles: aJour ? resultat.modeles : [], chargement: !aJour, erreur: aJour && resultat.erreur };
 }
 
 /** Enregistre la prescription courante comme modèle ; même nom = mise à jour. */

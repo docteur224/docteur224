@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import FilMessages from "@/components/site/FilMessages";
-import Icone from "@/components/site/Icone";
+import { useState } from "react";
+import { lisible } from "@/components/assistant/communs";
+import FilConversation from "@/components/messages/FilConversation";
+import { Attente, BoutonLien, Carte, EtatErreur, EtatVide, Statut, type Ton } from "@/components/vitalis/base";
+import { Bell, Check, Clock, MessageSquare, Phone, Settings, X } from "@/components/vitalis/icones";
 import { useConsentementRappels, useRappelsPatient, useTitulaireDuProche, type Rappel } from "@/lib/conversations";
 import { formatDateCourte } from "@/lib/dates";
 import { lirePatientCle } from "@/lib/pro";
-import type { ContexteFiche } from "../contexte";
-import { CARTE, COMPTE, EtatVide, Squelettes, TITRE_SECTION } from "../ui";
+import { useSaisieEnCours, type ContexteFiche } from "../contexte";
 
 /*
  * Module « Relation patient » de la fiche (migration 0066) :
@@ -20,15 +21,15 @@ import { CARTE, COMPTE, EtatVide, Squelettes, TITRE_SECTION } from "../ui";
  *  - TÉLÉCONSULTATION : annoncée, pas encore ouverte.
  */
 
-const ETATS: Record<Rappel["etat"], { libelle: string; classe: string }> = {
-  programme: { libelle: "Prévu", classe: "bg-teal-soft text-blue" },
-  en_cours: { libelle: "Envoi en cours", classe: "bg-teal-soft text-blue" },
-  envoye: { libelle: "Envoyé", classe: "bg-green-soft text-green" },
-  simule: { libelle: "Simulé (mode test)", classe: "bg-amber-soft text-amber" },
-  echec: { libelle: "Échec, nouvel essai", classe: "bg-red-soft text-red" },
-  abandonne: { libelle: "Non envoyé", classe: "bg-red-soft text-red" },
-  annule: { libelle: "Annulé", classe: "bg-bg text-muted" },
-  ignore: { libelle: "Non envoyé", classe: "bg-bg text-muted" },
+const ETATS: Record<Rappel["etat"], [ton: Ton, libelle: string]> = {
+  programme: ["info", "Prévu"],
+  en_cours: ["info", "Envoi en cours"],
+  envoye: ["succes", "Envoyé"],
+  simule: ["attente", "Simulé (mode test)"],
+  echec: ["danger", "Échec, nouvel essai"],
+  abandonne: ["danger", "Non envoyé"],
+  annule: ["neutre", "Annulé"],
+  ignore: ["neutre", "Non envoyé"],
 };
 
 const delai = (h: number) => (h >= 24 ? `J-${h / 24}` : `H-${h}`);
@@ -37,181 +38,154 @@ const quand = (iso: string) =>
 
 export default function ModuleRelation({ ctx }: { ctx: ContexteFiche }) {
   const { type, id } = lirePatientCle(ctx.cle);
-  const { patientId: titulaireProche, chargement: chargementProche } = useTitulaireDuProche(type === "proche" ? id : null);
+  const titulaire = useTitulaireDuProche(type === "proche" ? id : null);
   // À qui l'on écrit : le patient lui-même, ou le titulaire du compte du proche.
-  const patientId = type === "compte" ? id : type === "proche" ? titulaireProche : null;
+  const patientId = type === "compte" ? id : type === "proche" ? titulaire.patientId : null;
   const colonne = type === "compte" ? "patient_id" : type === "proche" ? "proche_id" : "patient_sans_compte_id";
+  const [brouillon, setBrouillon] = useState(false);
+  useSaisieEnCours(brouillon);
 
   return (
-    <div className="grid gap-4">
-      <section className={CARTE} aria-labelledby="titre-messagerie">
-        <h3 id="titre-messagerie" className={`${TITRE_SECTION} mb-1`}>
-          Messagerie
-        </h3>
-        {type === "sans_compte" ? (
-          <EtatVide
-            icone="message"
-            titre="Pas de messagerie pour une fiche cabinet"
-            texte="Ce patient n’a pas de compte Docteur 224 : il ne peut ni lire ni recevoir de message. Appelez-le au numéro de sa fiche."
-          />
-        ) : chargementProche || !patientId || !ctx.medecinId ? (
-          <Squelettes n={2} hauteur={80} />
-        ) : (
-          <>
-            <p className="mb-3 text-[12px] text-muted">
+    <div className="vt-pile">
+      {type === "sans_compte" ? (
+        <Carte titre="Messagerie" corps={false}>
+          <EtatVide icone={MessageSquare} titre="Pas de messagerie pour une fiche cabinet">
+            Ce patient n’a pas de compte Docteur 224 : il ne peut ni lire ni recevoir de message. Appelez-le au numéro de sa fiche.
+          </EtatVide>
+        </Carte>
+      ) : titulaire.erreur ? (
+        <Carte titre="Messagerie" corps={false}>
+          <EtatErreur titre="Le titulaire du compte n’a pas pu être lu" reessayer={titulaire.recharger} />
+        </Carte>
+      ) : !patientId || !ctx.medecinId || !ctx.dossier ? (
+        <Carte titre="Messagerie"><Attente hauteur={160} /></Carte>
+      ) : (
+        <FilConversation
+          integre cote="cabinet" patientId={patientId} medecinId={ctx.medecinId} traduire={lisible}
+          interlocuteur={type === "proche" ? ctx.dossier.titulaire || "le titulaire du compte" : ctx.nomComplet}
+          sousTitre={
+            <p className="vt-meta">
               {type === "proche"
-                ? `Vous correspondez avec ${ctx.dossier?.titulaire ?? "le titulaire du compte"}, qui gère le compte de ${ctx.nomComplet}.`
-                : "Le patient est prévenu de chaque nouveau message par une notification."}{" "}
+                ? `Messagerie. Vous correspondez avec ${ctx.dossier.titulaire || "le titulaire du compte"}, qui gère le compte de ${ctx.nomComplet}.`
+                : "Messagerie. Le patient est prévenu de chaque nouveau message par une notification."}{" "}
               Pas d’urgence par message : il n’y a pas de garde.
             </p>
-            <FilMessages
-              patientId={patientId}
-              medecinId={ctx.medecinId}
-              moiId={ctx.medecinId}
-              interlocuteur={type === "proche" ? (ctx.dossier?.titulaire ?? "le titulaire") : ctx.nomComplet}
-              procheId={type === "proche" ? id : null}
-              prochesNoms={type === "proche" ? { [id]: ctx.nomComplet } : {}}
-              idChamp="message-fiche"
-              onActivite={() => ctx.signalerChangement("relation")}
-              onErreur={ctx.signalerEchec}
-            />
-          </>
-        )}
-      </section>
+          }
+          procheId={type === "proche" ? id : null} prochesNoms={type === "proche" ? { [id]: ctx.nomComplet } : {}}
+          onActivite={() => ctx.signalerChangement("relation")} onBrouillon={setBrouillon}
+        />
+      )}
 
-      <SectionRappels patientId={patientId} colonne={colonne} id={id} sansCompte={type === "sans_compte"} />
+      <SectionRappels
+        patientId={patientId} colonne={colonne} id={id} sansCompte={type === "sans_compte"} titulaireNonLu={titulaire.erreur}
+      />
 
-      <section className={CARTE} aria-labelledby="titre-teleconsultation">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="titre-teleconsultation" className={TITRE_SECTION}>
-            Téléconsultation
-          </h3>
-          <span className="rounded-full bg-amber-soft px-3 py-1 text-[11.5px] font-bold text-amber">Bientôt disponible</span>
-        </div>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+      <Carte titre="Téléconsultation" action={<Statut ton="attente" icone={Clock}>Bientôt disponible</Statut>}>
+        <p>
           Consultations vidéo depuis l’agenda : lien sécurisé envoyé au patient, salle d’attente, compte rendu versé au
           dossier clinique. Cette section les accueillera.
         </p>
-      </section>
+      </Carte>
     </div>
   );
 }
 
-function SectionRappels({
-  patientId,
-  colonne,
-  id,
-  sansCompte,
-}: {
+function SectionRappels({ patientId, colonne, id, sansCompte, titulaireNonLu }: {
   patientId: string | null;
   colonne: "patient_id" | "proche_id" | "patient_sans_compte_id";
   id: string;
   sansCompte: boolean;
+  /** L'erreur est déjà dite par la messagerie, avec son bouton. */
+  titulaireNonLu: boolean;
 }) {
-  const { consentement: c, chargement } = useConsentementRappels(sansCompte ? null : patientId);
-  const { rappels, chargement: chargementRappels } = useRappelsPatient(colonne, id, 0);
-  const simules = rappels.some((r) => r.etat === "simule");
+  const [relances, setRelances] = useState(0);
+  const { consentement: c, erreur, recharger } = useConsentementRappels(sansCompte ? null : patientId);
+  const { rappels, chargement: chargementRappels, erreur: erreurRappels } = useRappelsPatient(colonne, id, relances);
 
-  const pastille = (ok: boolean, libelle: string) => (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold ${
-        ok ? "bg-green-soft text-green" : "bg-bg text-muted"
-      }`}
-    >
-      <Icone nom={ok ? "coche" : "croix"} taille={11} epaisseur={2.6} />
-      {libelle}
-    </span>
+  const accord = (ok: boolean, libelle: string) => (
+    <Statut ton={ok ? "succes" : "neutre"} icone={ok ? Check : X}>{libelle}{!ok && " : non"}</Statut>
   );
 
   return (
-    <section className={CARTE} aria-labelledby="titre-rappels">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 id="titre-rappels" className={TITRE_SECTION}>
-          Rappels de rendez-vous <span className={COMPTE}>SMS · WhatsApp</span>
-        </h3>
-        <Link
-          href="/espace-medecin/abonnement"
-          className="inline-flex min-h-9 items-center text-[12.5px] font-bold text-teal hover:underline pointer-coarse:min-h-11"
-        >
-          Régler mes rappels
-        </Link>
-      </div>
-
-      {sansCompte ? (
-        <p className="text-[12.5px] text-muted">
-          Fiche cabinet sans compte : aucun consentement enregistré, aucun rappel ne part par SMS ni WhatsApp.
-        </p>
-      ) : chargement || !c ? (
-        <Squelettes n={1} hauteur={50} />
-      ) : (
-        <div className="grid gap-2.5">
-          <div>
-            <div className="mb-1.5 text-[11.5px] font-bold text-muted">Consentement du patient</div>
-            <div className="flex flex-wrap gap-1.5">
-              {pastille(c.whatsapp, "WhatsApp")}
-              {pastille(c.sms, "SMS")}
-              {pastille(c.telephone, "Numéro renseigné")}
+    <Carte
+      titre="Rappels de rendez-vous" description="SMS · WhatsApp"
+      action={<BoutonLien icone={Settings} href="/espace-medecin/abonnement">Régler mes rappels</BoutonLien>}
+    >
+      <div className="vt-pile">
+        {sansCompte ? (
+          <p>Fiche cabinet sans compte : aucun consentement enregistré, aucun rappel ne part par SMS ni WhatsApp.</p>
+        ) : erreur ? (
+          <EtatErreur titre="Le consentement du patient n’a pas pu être lu" reessayer={recharger} />
+        ) : titulaireNonLu ? (
+          <p className="vt-meta">Consentement non lu : le titulaire du compte n’a pas pu être lu.</p>
+        ) : !c ? (
+          <Attente hauteur={72} />
+        ) : (
+          <div className="vt-pile-serree">
+            <p className="vt-meta">Consentement du patient</p>
+            <div className="vt-rangee">
+              {accord(c.whatsapp, "WhatsApp")}
+              {accord(c.sms, "SMS")}
+              <Statut ton={c.telephone ? "succes" : "neutre"} icone={c.telephone ? Phone : X}>
+                {c.telephone ? "Numéro renseigné" : "Aucun numéro"}
+              </Statut>
             </div>
+            <p>
+              <span className="vt-attenue">Vos réglages : </span>
+              {c.rappelsActifs
+                ? `${c.delais.map(delai).join(" et ")} · WhatsApp ${c.whatsappAutorise ? "autorisé" : "désactivé"} · SMS ${
+                    c.smsAutorise ? "autorisé (décompté de votre quota)" : "désactivé"}`
+                : "rappels désactivés"}
+            </p>
+            <p className="vt-fort">
+              {!c.rappelsActifs
+                ? "Aucun rappel ne partira : vous les avez désactivés."
+                : !c.telephone
+                  ? "Aucun rappel ne partira : le patient n’a pas de numéro."
+                  : c.whatsapp && c.whatsappAutorise
+                    ? "Ses rappels partiront par WhatsApp."
+                    : c.sms && c.smsAutorise
+                      ? "Ses rappels partiront par SMS."
+                      : "Aucun rappel ne partira : le patient n’a consenti à aucun des canaux que vous autorisez."}
+            </p>
           </div>
-          <p className="text-[12.5px]">
-            <span className="text-muted">Vos réglages : </span>
-            {c.rappelsActifs ? (
-              <>
-                {c.delais.map(delai).join(" et ")} · WhatsApp {c.whatsappAutorise ? "autorisé" : "désactivé"} · SMS{" "}
-                {c.smsAutorise ? "autorisé (décompté de votre quota)" : "désactivé"}
-              </>
-            ) : (
-              "rappels désactivés"
-            )}
-          </p>
-          <p className="text-[12.5px] font-semibold">
-            {!c.rappelsActifs
-              ? "Aucun rappel ne partira : vous les avez désactivés."
-              : !c.telephone
-                ? "Aucun rappel ne partira : le patient n’a pas de numéro."
-                : c.whatsapp && c.whatsappAutorise
-                  ? "Ses rappels partiront par WhatsApp."
-                  : c.sms && c.smsAutorise
-                    ? "Ses rappels partiront par SMS."
-                    : "Aucun rappel ne partira : le patient n’a consenti à aucun des canaux que vous autorisez."}
-          </p>
-        </div>
-      )}
+        )}
 
-      <h4 className="mb-2 mt-4 text-[13px] font-extrabold">Historique des envois</h4>
-      {chargementRappels ? (
-        <Squelettes n={1} hauteur={44} />
-      ) : rappels.length === 0 ? (
-        <p className="text-[12.5px] text-muted">
-          Aucun rappel programmé pour l’instant : ils se créent avec chaque rendez-vous à venir.
-        </p>
-      ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {rappels.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-[12.5px]">
-              <b className="min-w-[150px]">
-                RDV du {formatDateCourte(r.rdvDate)} · {r.rdvHeure.slice(0, 5)}
-              </b>
-              <span className="text-muted">
-                {delai(r.delaiHeures)} · {r.canal ? (r.canal === "whatsapp" ? "WhatsApp" : "SMS") : "aucun canal"} ·{" "}
-                {r.envoyeLe ? `parti le ${quand(r.envoyeLe)}` : `prévu le ${quand(r.programmePour)}`}
-              </span>
-              <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${ETATS[r.etat].classe}`}>
-                {/* Un échec repasse « programmé » jusqu'à trois tentatives. */}
-                {r.etat === "programme" && r.erreur ? "Nouvel essai prévu" : ETATS[r.etat].libelle}
-              </span>
-              {r.erreur && r.etat !== "envoye" && r.etat !== "simule" && (
-                <span className="w-full text-[11.5px] text-muted">{r.erreur}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {simules && (
-        <p className="mt-2 text-[11.5px] text-muted">
-          « Simulé » : aucun fournisseur SMS/WhatsApp n’est encore configuré. Le rappel est compté, pas envoyé.
-        </p>
-      )}
-    </section>
+        <div className="vt-pile-serree">
+          <h3 className="vt-fort">Historique des envois</h3>
+          {chargementRappels ? (
+            <Attente hauteur={44} />
+          ) : erreurRappels ? (
+            <EtatErreur titre="Les envois n’ont pas pu être lus" reessayer={() => setRelances((r) => r + 1)} />
+          ) : rappels.length === 0 ? (
+            <EtatVide icone={Bell} titre="Aucun rappel programmé pour l’instant">
+              Ils se créent avec chaque rendez-vous à venir.
+            </EtatVide>
+          ) : (
+            <ul className="vt-lignes vt-releves vt-releves-envois">
+              {rappels.map((r) => (
+                <li key={r.id}>
+                  <b className="vt-fort vt-num">RDV du {formatDateCourte(r.rdvDate)} · {r.rdvHeure.slice(0, 5)}</b>
+                  <div className="vt-coupe">
+                    <p className="vt-meta vt-num">
+                      {delai(r.delaiHeures)} · {r.canal ? (r.canal === "whatsapp" ? "WhatsApp" : "SMS") : "aucun canal"} ·{" "}
+                      {r.envoyeLe ? `parti le ${quand(r.envoyeLe)}` : `prévu le ${quand(r.programmePour)}`}
+                    </p>
+                    {r.erreur && r.etat !== "envoye" && r.etat !== "simule" && <p className="vt-meta">{r.erreur}</p>}
+                  </div>
+                  {/* Un échec repasse « programmé » jusqu'à trois tentatives. */}
+                  <Statut ton={ETATS[r.etat][0]}>{r.etat === "programme" && r.erreur ? "Nouvel essai prévu" : ETATS[r.etat][1]}</Statut>
+                </li>
+              ))}
+            </ul>
+          )}
+          {rappels.some((r) => r.etat === "simule") && (
+            <p className="vt-meta">
+              « Simulé » : aucun fournisseur SMS/WhatsApp n’est encore configuré. Le rappel est compté, pas envoyé.
+            </p>
+          )}
+        </div>
+      </div>
+    </Carte>
   );
 }

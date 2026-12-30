@@ -1,5 +1,6 @@
 "use client";
 
+import { delai } from "@/lib/medicaments";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { classerActes, normaliserRecherche, type ActeRef, type DomaineActe } from "@/lib/prescription-actes";
 
@@ -43,23 +44,30 @@ const PROPOSES = 12;
  * La recherche porte sur la colonne `recherche`, que la base tient à jour
  * (libellé + code + synonymes, sans accents ni casse) : c'est ce qui permet
  * de trouver « NFS (hémogramme) » en tapant « hemogramme ».
+ *
+ * `erreur` : la base n'a pas répondu, ce qui ne dit rien de l'acte.
  */
-export async function rechercherActes(domaine: DomaineActe, saisie: string): Promise<ActeRef[]> {
+export async function rechercherActes(
+  domaine: DomaineActe,
+  saisie: string
+): Promise<{ items: ActeRef[]; erreur: boolean }> {
   const q = normaliserRecherche(saisie);
-  if (q.length < 2) return [];
+  if (q.length < 2) return { items: [], erreur: false };
   // Les caractères spéciaux du filtre PostgREST (virgule, parenthèses)
   // casseraient la requête : on les retire de la saisie.
   const propre = q.replace(/[,()%*]/g, " ").trim();
-  if (propre.length < 2) return [];
-  const { data } = await creerClientNavigateur()
+  if (propre.length < 2) return { items: [], erreur: false };
+  const { data, error } = await creerClientNavigateur()
     .from("actes_prescriptibles")
     .select("id, domaine, libelle, categorie, recherche")
     .eq("domaine", domaine)
     .eq("actif", true)
     .ilike("recherche", `%${propre}%`)
     .order("libelle")
-    .limit(RAMENES);
-  return classerActes((data ?? []) as LigneActeRef[], propre)
+    .limit(RAMENES)
+    .abortSignal(delai());
+  const items = classerActes((data ?? []) as LigneActeRef[], propre)
     .slice(0, PROPOSES)
     .map((a) => ({ id: a.id, domaine: a.domaine, libelle: a.libelle, categorie: a.categorie }));
+  return { items, erreur: !!error };
 }

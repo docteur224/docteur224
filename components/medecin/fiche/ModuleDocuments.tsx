@@ -5,54 +5,23 @@ import AdresserConfrere from "@/components/medecin/AdresserConfrere";
 import AnnulerDocument from "@/components/medecin/AnnulerDocument";
 import ApercuDocument from "@/components/medecin/ApercuDocument";
 import DeposerDocument from "@/components/medecin/DeposerDocument";
-import Icone, { type NomIcone } from "@/components/site/Icone";
+import { Attente, Bouton, Carte, EtatErreur, EtatVide, Statut } from "@/components/vitalis/base";
+import { Ban, Check, Pencil, Pill, Plus, Send } from "@/components/vitalis/icones";
 import { calculerAge } from "@/lib/dates";
-import {
-  glypheType,
-  heureDe,
-  jourDe,
-  resumeDocument,
-  structureDe,
-  titreDocument,
-  useMesDocuments,
-  type DocumentPatient,
-} from "@/lib/documents";
+import { heureDe, jourDe, resumeDocument, structureDe, titreDocument, useMesDocuments, type DocumentPatient } from "@/lib/documents";
 import type { ContexteFiche } from "./contexte";
-import {
-  BTN_CONTOUR,
-  BTN_DANGER,
-  BTN_NEUTRE,
-  BTN_PRIMAIRE,
-  CARTE,
-  COMPTE,
-  EtatVide,
-  Squelettes,
-  TITRE_SECTION,
-} from "./ui";
 
 /*
- * Module « Ordonnances et documents » de la fiche patient.
+ * Ordonnances et documents d'un patient : remis par le médecin, reçus du
+ * patient, partagés par un confrère.
  *
- * Reprend tel quel ce qu'affichait la colonne droite : documents remis (avec
- * Corriger / Annuler / Ouvrir), pièces reçues du patient, pièces partagées
- * par un confrère. Les règles n'ont pas bougé :
+ *  - une pièce remise ne se supprime JAMAIS. Corriger crée une version, annuler
+ *    la barre et exige un motif (migration 0063) ;
+ *  - « le vôtre » se juge sur l'AUTEUR, pas sur le dossier : la RLS renvoie aussi
+ *    les pièces d'un confrère que le patient a partagées, qui ne se modifient pas.
  *
- *  - une pièce remise ne se supprime JAMAIS. Corriger crée une version,
- *    annuler la barre et exige un motif (migration 0063) ;
- *
- *  - « le vôtre » se juge sur l'AUTEUR, pas sur le dossier : la RLS renvoie
- *    aussi les pièces d'un confrère que le patient a partagées. Sans ce
- *    tri, elles portaient des boutons Corriger/Annuler voués à l'échec.
- *
- * Seul changement visible : le titre d'une ordonnance est désormais calculé
- * (« Ordonnance du JJ/MM/AAAA », voir titreDocument), et la ligne du dessous
- * cite les premiers médicaments, pour distinguer deux ordonnances du même
- * jour sans les ouvrir.
- *
- * Chaque section n'affiche par défaut que les pièces des 6 derniers mois, par
- * blocs de 5 (« Voir plus »). Les pièces plus anciennes ne sont PAS supprimées
- * — un document remis reste au dossier à vie — mais repliées derrière « Voir
- * les anciennes », pour désencombrer sans rien perdre.
+ * Chaque section montre les pièces des 6 derniers mois par blocs de 5 ; les plus
+ * anciennes restent au dossier, repliées derrière « Voir les anciennes ».
  */
 const PAR_SECTION = 5;
 const MOIS_ARCHIVE = 6;
@@ -64,118 +33,96 @@ function seuilArchive(): number {
   return d.getTime();
 }
 
-/** Liste dépliable par blocs de 5 (« Voir plus » / « Voir moins »). */
-function ListePliable({
-  items,
-  rendu,
-}: {
-  items: DocumentPatient[];
-  rendu: (d: DocumentPatient) => ReactNode;
-}) {
+type Variante = "remis" | "recu" | "partage";
+type Rendu = (d: DocumentPatient) => ReactNode;
+
+function Pieces({ items, rendu }: { items: DocumentPatient[]; rendu: Rendu }) {
   const [tout, setTout] = useState(false);
-  const visibles = tout ? items : items.slice(0, PAR_SECTION);
   const reste = items.length - PAR_SECTION;
   return (
     <>
-      <div className="grid gap-3">{visibles.map(rendu)}</div>
+      <ul className="vt-pieces vt-pieces-trait vt-pieces-cote">{(tout ? items : items.slice(0, PAR_SECTION)).map(rendu)}</ul>
       {reste > 0 && (
-        <button
-          type="button"
-          onClick={() => setTout((v) => !v)}
-          aria-expanded={tout}
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-bold text-teal hover:underline"
-        >
-          <Icone nom="chevron-droite" taille={14} className={tout ? "-rotate-90" : "rotate-90"} />
-          {tout ? "Voir moins" : `Voir les ${reste} de plus`}
-        </button>
-      )}
-    </>
-  );
-}
-
-/**
- * Une section : les pièces des 6 derniers mois d'abord, les plus anciennes
- * repliées. `seuil` est l'instant de bascule, calculé une fois par le parent.
- */
-function SectionPaginee({
-  items,
-  seuil,
-  rendu,
-}: {
-  items: DocumentPatient[];
-  seuil: number;
-  rendu: (d: DocumentPatient) => ReactNode;
-}) {
-  const [anciennesVisibles, setAnciennesVisibles] = useState(false);
-  // Les listes arrivent déjà triées du plus récent au plus ancien ; le filtre
-  // préserve cet ordre.
-  const recentes = items.filter((d) => new Date(d.creeLe).getTime() >= seuil);
-  const anciennes = items.filter((d) => new Date(d.creeLe).getTime() < seuil);
-
-  return (
-    <>
-      {recentes.length > 0 ? (
-        <ListePliable items={recentes} rendu={rendu} />
-      ) : (
-        anciennes.length > 0 && (
-          <p className="text-[12.5px] text-muted">Rien dans les 6 derniers mois.</p>
-        )
-      )}
-
-      {anciennes.length > 0 && (
-        <div className="mt-3 border-t border-line pt-3">
-          <button
-            type="button"
-            onClick={() => setAnciennesVisibles((v) => !v)}
-            aria-expanded={anciennesVisibles}
-            className="inline-flex min-h-11 items-center gap-1.5 text-[12.5px] font-bold text-muted hover:text-ink hover:underline"
-          >
-            <Icone
-              nom="chevron-droite"
-              taille={14}
-              className={anciennesVisibles ? "-rotate-90" : "rotate-90"}
-            />
-            {anciennesVisibles
-              ? "Masquer les anciennes"
-              : `Voir les ${anciennes.length} anciennes · + de 6 mois`}
-          </button>
-          {anciennesVisibles && (
-            <div className="mt-3">
-              <ListePliable items={anciennes} rendu={rendu} />
-            </div>
-          )}
+        <div className="vt-carte-corps">
+          <Bouton aria-expanded={tout} onClick={() => setTout((v) => !v)}>{tout ? "Voir moins" : reste > 1 ? `Voir les ${reste} de plus` : "Voir 1 de plus"}</Bouton>
         </div>
       )}
     </>
   );
 }
 
+/** Les pièces récentes d'abord, les anciennes repliées. */
+function PiecesParAge({ items, rendu }: { items: DocumentPatient[]; rendu: Rendu }) {
+  const [anciennesVisibles, setAnciennesVisibles] = useState(false);
+  const [seuil] = useState(seuilArchive);
+  const estRecente = (d: DocumentPatient) => new Date(d.creeLe).getTime() >= seuil;
+  const recentes = items.filter(estRecente);
+  const anciennes = items.filter((d) => !estRecente(d));
+  return (
+    <>
+      {recentes.length > 0
+        ? <Pieces items={recentes} rendu={rendu} />
+        : <p className="vt-carte-corps vt-meta">Rien dans les 6 derniers mois.</p>}
+      {anciennes.length > 0 && (
+        <>
+          <div className="vt-carte-corps">
+            <Bouton aria-expanded={anciennesVisibles} onClick={() => setAnciennesVisibles((v) => !v)}>
+              {anciennesVisibles ? "Masquer les anciennes"
+                : anciennes.length > 1 ? `Voir les ${anciennes.length} anciennes · plus de 6 mois` : "Voir 1 ancienne · plus de 6 mois"}
+            </Bouton>
+          </div>
+          {anciennesVisibles && <Pieces items={anciennes} rendu={rendu} />}
+        </>
+      )}
+    </>
+  );
+}
+
+function StatutPiece({ d, variante }: { d: DocumentPatient; variante: Variante }) {
+  if (d.annuleLe) return <Statut ton="danger" icone={Ban}>Annulée</Statut>;
+  if (d.version > 1) return <Statut ton="attente" icone={Pencil}>Corrigée · v{d.version}</Statut>;
+  return variante === "remis" && <Statut ton="neutre" icone={Check}>Remise</Statut>;
+}
+
+function precision(d: DocumentPatient, variante: Variante): string {
+  const jour = jourDe(d.creeLe);
+  if (variante === "recu") return `Reçu le ${jour} · envoyé par le patient`;
+  if (variante === "partage") return `${jour} · ${d.origine === "patient" ? "transmis par le patient" : `rédigé par ${d.medecinNom}`}`;
+  const heure = heureDe(d.creeLe);
+  const resume = structureDe(d.type) ? resumeDocument(d) : "";
+  return `Émise le ${jour}${heure && ` à ${heure}`}${d.annuleLe ? ` · annulée, motif : ${d.motifAnnulation}` : resume && ` · ${resume}`}`;
+}
+
 export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
-  const { cle, pour, dossier, nomComplet, medecinId, medecin, annoncer, signalerEchec, relireInfos } = ctx;
-  // Ce que l'ordonnance (alerte allergie) et les certificats (pré-remplissage)
-  // ont besoin de savoir du patient.
-  const patient = dossier
-    ? { allergies: dossier.infos?.allergies ?? null, naissance: dossier.dateNaissance, genre: dossier.genre }
-    : undefined;
-  const { documents, chargement, recharger } = useDocumentsDuDossier(pour);
+  const { cle, pour, dossier, nomComplet, medecinId, medecin, annoncer, relireInfos } = ctx;
+  const allergies = dossier?.infos?.allergies ?? null;
+  // Une fiche sans compte n'a pas d'espace patient, donc aucun document.
+  // `toutesVersions` : l'aperçu propose de rouvrir les versions précédentes.
+  const lecture = useMesDocuments(pour ?? { patientId: "aucun" }, { toutesVersions: true });
+  const chargement = !!pour && lecture.chargement;
+  const erreur = !!pour && lecture.erreur;
+  const documents = pour ? lecture.documents : [];
+
   const [apercu, setApercu] = useState<DocumentPatient | null>(null);
   const [aAnnuler, setAAnnuler] = useState<DocumentPatient | null>(null);
+  const [adressage, setAdressage] = useState(false);
+  /** `n` renouvelle la fenêtre pour un autre document. */
+  const [depot, setDepot] = useState<{ n: number; document?: DocumentPatient } | null>(null);
 
   /** Après toute écriture : la liste ET le compteur de l'onglet se rechargent. */
   const apresEcriture = (message: string) => {
-    recharger();
+    lecture.recharger();
     ctx.signalerChangement("documents");
     annoncer(message);
   };
 
+  // Seules les versions EN COURS sont listées.
+  const enCours = documents.filter((d) => !d.remplaceParId);
   const estMoi = (d: DocumentPatient) => d.medecinId === medecinId;
-  // Seules les versions EN COURS sont listées : les précédentes se relisent
-  // depuis l'aperçu de la pièce, pas comme des documents séparés.
-  const remis = documents.filter((d) => d.origine === "medecin" && estMoi(d) && !d.remplaceParId);
-  const recus = documents.filter((d) => d.origine === "patient" && estMoi(d) && !d.remplaceParId);
-  const partages = documents.filter((d) => !estMoi(d) && !d.remplaceParId);
-  // Bascule « récent / ancien », la même pour les trois sections.
-  const seuil = seuilArchive();
+  const remis = enCours.filter((d) => d.origine === "medecin" && estMoi(d));
+  const recus = enCours.filter((d) => d.origine === "patient" && estMoi(d));
+  const partages = enCours.filter((d) => !estMoi(d));
+  const lu = !chargement && !erreur;
 
   /** Les versions antérieures d'une pièce, de la plus récente à la plus ancienne. */
   const versionsDe = (d: DocumentPatient) => {
@@ -185,216 +132,108 @@ export default function ModuleDocuments({ ctx }: { ctx: ContexteFiche }) {
       .sort((a, b) => b.version - a.version);
   };
 
-  const carteDocument = (d: DocumentPatient, variante: "remis" | "recu" | "partage") => {
-    const annule = !!d.annuleLe;
-    const etiquette = annule
-      ? { texte: "Annulée", classe: "bg-red-soft text-red" }
-      : d.version > 1
-        ? { texte: `Corrigée · v${d.version}`, classe: "bg-amber-soft text-amber" }
-        : variante === "remis"
-          ? { texte: "Remise", classe: "bg-bg text-muted" }
-          : null;
-
-    const icone: NomIcone = glypheType(d.type);
-    const teinte =
-      variante === "remis"
-        ? "bg-teal-soft text-blue"
-        : variante === "recu"
-          ? "bg-green-soft text-green"
-          : "bg-amber-soft text-amber";
-
-    const jour = jourDe(d.creeLe);
-    const heure = heureDe(d.creeLe);
-    const resume = structureDe(d.type) ? resumeDocument(d) : "";
-    const dateLigne =
-      variante === "recu"
-        ? `Reçu le ${jour} · envoyé par le patient`
-        : variante === "partage"
-          ? `${jour} · ${
-              d.origine === "patient" ? "transmis par le patient" : `rédigé par ${d.medecinNom}`
-            }`
-          : `Émise le ${jour}${heure ? ` à ${heure}` : ""}${
-              annule ? ` · annulée, motif : ${d.motifAnnulation}` : resume ? ` · ${resume}` : ""
-            }`;
-
+  const piece = (variante: Variante) => function Piece(d: DocumentPatient) {
+    const titre = titreDocument(d);
     return (
-      <article
-        key={d.id}
-        className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3.5 transition-colors hover:border-line"
-      >
-        <span className={`grid h-[38px] w-[38px] flex-none place-items-center rounded-[10px] ${teinte}`}>
-          <Icone nom={icone} taille={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <b className={`text-[14px] font-extrabold ${annule ? "text-muted line-through" : ""}`}>
-              {titreDocument(d)}
-            </b>
-            {etiquette && (
-              <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${etiquette.classe}`}>
-                {etiquette.texte}
-              </span>
-            )}
+      <li key={d.id}>
+        <div className="vt-piece-texte">
+          <div className="vt-rangee">
+            <b className={`vt-fort vt-coupe${d.annuleLe ? " vt-barre-texte" : ""}`}>{titre}</b>
+            <StatutPiece d={d} variante={variante} />
           </div>
-          <div className="mt-0.5 text-[12px] text-muted">{dateLigne}</div>
+          <p className="vt-meta">{precision(d, variante)}</p>
         </div>
-        <div className="flex w-full flex-wrap justify-end gap-2 md:w-auto">
-          {variante === "remis" && !annule && (
+        <div className="vt-rangee" role="group" aria-label={`Actions, ${titre}`}>
+          <Bouton onClick={() => setApercu(d)}>Ouvrir</Bouton>
+          {variante === "remis" && !d.annuleLe && (
             <>
-              <DeposerDocument
-                cle={cle}
-                nomPatient={nomComplet}
-                patient={patient}
-                onRelireAllergies={relireInfos}
-                medecin={medecin}
-                document={d}
-                classeDeclencheur={`${BTN_NEUTRE} max-md:flex-1`}
-                apres={apresEcriture}
-              />
-              <button
-                type="button"
-                onClick={() => setAAnnuler(d)}
-                className={`${BTN_DANGER} max-md:flex-1`}
-              >
-                Annuler
-              </button>
+              <Bouton icone={Pencil} onClick={() => setDepot({ n: 0, document: d })}>Corriger</Bouton>
+              <Bouton icone={Ban} className="vt-texte-danger" onClick={() => setAAnnuler(d)}>Annuler</Bouton>
             </>
           )}
-          <button
-            type="button"
-            onClick={() => setApercu(d)}
-            className={`${variante === "partage" ? BTN_CONTOUR : BTN_PRIMAIRE} max-md:flex-1`}
-          >
-            Ouvrir
-          </button>
         </div>
-      </article>
+      </li>
     );
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="vt-pile">
+      <Carte
+        titre={lu ? `Documents remis (${remis.length})` : "Documents remis"} corps={false}
+        action={pour && (
+          <div className="vt-rangee">
+            <Bouton icone={Send} onClick={() => setAdressage(true)}>Adresser à un confrère</Bouton>
+            <Bouton niveau="principal" icone={Plus} onClick={() => setDepot({ n: 0 })}>Nouveau document</Bouton>
+          </div>
+        )}
+      >
+        {!pour ? (
+          <p className="vt-carte-corps vt-meta">Fiche créée au cabinet : ce patient n’a pas d’espace où consulter un document.</p>
+        ) : chargement ? (
+          <div className="vt-carte-corps vt-pile"><Attente hauteur={64} /><Attente hauteur={64} /></div>
+        ) : erreur ? (
+          <EtatErreur titre="Les documents du dossier n’ont pas pu être lus" reessayer={lecture.recharger} />
+        ) : remis.length === 0 ? (
+          <EtatVide icone={Pill} titre="Aucun document remis pour l’instant">
+            « Nouveau document » génère une ordonnance à votre en-tête ou joint une pièce existante.
+          </EtatVide>
+        ) : (
+          <PiecesParAge items={remis} rendu={piece("remis")} />
+        )}
+      </Carte>
+
+      {lu && (
+        <Carte titre={`Reçus du patient (${recus.length})`} corps={false}>
+          {recus.length === 0 ? (
+            <p className="vt-carte-corps vt-meta">
+              Rien pour l’instant. Le patient peut vous transmettre un résultat d’analyse depuis son espace.
+            </p>
+          ) : (
+            <PiecesParAge items={recus} rendu={piece("recu")} />
+          )}
+        </Carte>
+      )}
+
+      {partages.length > 0 && (
+        <Carte
+          titre={`Partagés par un confrère (${partages.length})`} corps={false}
+          description="Le patient a donné accès à des documents rédigés ou reçus par un autre médecin. Vous pouvez les lire, pas les modifier."
+        >
+          <PiecesParAge items={partages} rendu={piece("partage")} />
+        </Carte>
+      )}
+
+      {depot && (
+        <DeposerDocument
+          key={depot.n} cle={cle} nomPatient={nomComplet} medecin={medecin} document={depot.document}
+          patient={dossier ? { allergies, naissance: dossier.dateNaissance, genre: dossier.genre } : undefined}
+          onRelireAllergies={relireInfos} onFermer={() => setDepot(null)} onAutre={() => setDepot({ n: depot.n + 1 })} apres={apresEcriture}
+        />
+      )}
+      {adressage && (
+        // Les pièces que ce médecin a le droit de joindre : ses dépôts et ce que le patient lui a adressé.
+        <AdresserConfrere
+          cle={cle} nomPatient={nomComplet} documents={lu ? [...remis, ...recus] : null} onFermer={() => setAdressage(false)} apres={apresEcriture}
+        />
+      )}
       {apercu && dossier && (
         <ApercuDocument
-          document={apercu}
-          versions={versionsDe(apercu)}
-          destinataire={pour ?? null}
+          document={apercu} versions={versionsDe(apercu)} destinataire={pour ?? null}
           patient={{
-            nom: nomComplet,
-            age: dossier.dateNaissance ? calculerAge(dossier.dateNaissance) : null,
-            ville: dossier.ville,
-            allergies: dossier.infos?.allergies ?? null,
+            nom: nomComplet, age: dossier.dateNaissance ? calculerAge(dossier.dateNaissance) : null, ville: dossier.ville, allergies,
           }}
-          onRelireAllergies={relireInfos}
-          onFermer={() => setApercu(null)}
-          onErreur={signalerEchec}
+          onRelireAllergies={relireInfos} onFermer={() => setApercu(null)}
         />
       )}
-
       {aAnnuler && (
         <AnnulerDocument
-          document={aAnnuler}
-          onFermer={() => setAAnnuler(null)}
-          onErreur={signalerEchec}
+          document={aAnnuler} onFermer={() => setAAnnuler(null)}
           onAnnule={() => {
             setAAnnuler(null);
-            apresEcriture("Document annulé — il reste au dossier, barré, avec son motif");
+            apresEcriture("Document annulé : il reste au dossier, barré, avec son motif.");
           }}
         />
       )}
-
-      {/* ---- Documents remis ---- */}
-      <section className={CARTE} aria-labelledby="titre-docs-remis">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-          <h3 id="titre-docs-remis" className={TITRE_SECTION}>
-            Documents remis <span className={COMPTE}>({remis.length})</span>
-          </h3>
-          {pour && (
-            <div className="flex w-full gap-2 md:w-auto">
-              <DeposerDocument
-                cle={cle}
-                nomPatient={nomComplet}
-                patient={patient}
-                onRelireAllergies={relireInfos}
-                medecin={medecin}
-                declencheur="+ Document"
-                classeDeclencheur={`${BTN_PRIMAIRE} flex-1 md:flex-none`}
-                apres={apresEcriture}
-              />
-              {/* Les pièces proposées sont celles que ce médecin a le droit
-                  de joindre : ses dépôts et ce que le patient lui a adressé. */}
-              <AdresserConfrere
-                cle={cle}
-                nomPatient={nomComplet}
-                documents={[...remis, ...recus]}
-                classeDeclencheur={`${BTN_CONTOUR} flex-1 md:flex-none`}
-                apres={apresEcriture}
-              />
-            </div>
-          )}
-        </div>
-
-        {!pour ? (
-          <p className="text-[12.5px] text-muted">
-            Fiche créée au cabinet : ce patient n’a pas d’espace où consulter un document.
-          </p>
-        ) : chargement ? (
-          <Squelettes n={2} />
-        ) : remis.length === 0 ? (
-          <EtatVide
-            icone="gelule"
-            titre="Aucun document remis pour l’instant"
-            texte="« + Document » génère une ordonnance à votre en-tête ou joint une pièce existante."
-          />
-        ) : (
-          <SectionPaginee items={remis} seuil={seuil} rendu={(d) => carteDocument(d, "remis")} />
-        )}
-      </section>
-
-      {/* ---- Reçus du patient ---- */}
-      <section className={CARTE} aria-labelledby="titre-docs-recus">
-        <h3 id="titre-docs-recus" className={`${TITRE_SECTION} mb-3`}>
-          Reçus du patient <span className={COMPTE}>({recus.length})</span>
-        </h3>
-        {chargement && pour ? (
-          <Squelettes n={1} />
-        ) : recus.length === 0 ? (
-          <p className="text-[12.5px] text-muted">
-            Rien pour l’instant. Le patient peut vous transmettre un résultat d’analyse depuis son
-            espace.
-          </p>
-        ) : (
-          <SectionPaginee items={recus} seuil={seuil} rendu={(d) => carteDocument(d, "recu")} />
-        )}
-      </section>
-
-      {/* ---- Partagés par un confrère ---- */}
-      {partages.length > 0 && (
-        <section className={CARTE} aria-labelledby="titre-docs-partages">
-          <h3 id="titre-docs-partages" className={`${TITRE_SECTION} mb-1.5`}>
-            Partagés par un confrère <span className={COMPTE}>({partages.length})</span>
-          </h3>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Le patient a donné accès à des documents rédigés ou reçus par un autre médecin. Vous
-            pouvez les lire, pas les modifier.
-          </p>
-          <SectionPaginee items={partages} seuil={seuil} rendu={(d) => carteDocument(d, "partage")} />
-        </section>
-      )}
-
     </div>
   );
-}
-
-/**
- * Enveloppe de `useMesDocuments` : une fiche sans compte n'a pas d'espace
- * patient, donc aucun document. On le dit ici une fois plutôt que de semer
- * des `pour ?? { patientId: "aucun" }` dans le module.
- */
-function useDocumentsDuDossier(pour?: { patientId?: string; procheId?: string }) {
-  // `toutesVersions` : la fiche a besoin de la chaîne entière pour offrir les
-  // versions précédentes dans l'aperçu. Elle écarte elle-même les versions
-  // remplacées des listes.
-  const resultat = useMesDocuments(pour ?? { patientId: "aucun" }, { toutesVersions: true });
-  return pour ? resultat : { ...resultat, documents: [], chargement: false };
 }

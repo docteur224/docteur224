@@ -90,12 +90,15 @@ export function usePaiements(): {
   /** Vrai tant que rien n'est facturé — le paiement n'a alors pas lieu d'être. */
   gratuit: boolean;
   chargement: boolean;
+  /** Lecture incomplète : ne rien proposer à payer sur cette base. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [moyens, setMoyens] = useState<MoyenPaiement[]>([]);
   const [paiements, setPaiements] = useState<Paiement[]>([]);
   const [gratuit, setGratuit] = useState(false);
   const [charge, setCharge] = useState(false);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -105,7 +108,7 @@ export function usePaiements(): {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user || !actif) return;
 
-      const [{ data: comptes }, { data: reglages }, { data: lignes }, reponse] = await Promise.all([
+      const [{ data: comptes, error: e1 }, { data: reglages, error: e2 }, { data: lignes, error: e3 }, reponse] = await Promise.all([
         supabase.from("comptes_encaissement").select("*").order("ordre"),
         supabase
           .from("parametres_plateforme")
@@ -140,9 +143,11 @@ export function usePaiements(): {
       );
       setPaiements((lignes ?? []).map(versPaiement));
 
-      if (reponse?.ok) {
-        const corps = await reponse.json().catch(() => null);
-        const g = corps?.gratuite;
+      const corps = reponse?.ok ? await reponse.json().catch(() => null) : null;
+      if (!actif) return;
+      setErreur(!!(e1 || e2 || e3) || !corps);
+      if (corps) {
+        const g = corps.gratuite;
         setGratuit(!!g && (g.periodeGratuite || g.essaiGratuit));
       }
       setCharge(true);
@@ -157,6 +162,7 @@ export function usePaiements(): {
     paiements,
     enAttente: paiements.find((p) => p.statut === "en_attente") ?? null,
     gratuit,
+    erreur,
     chargement: !charge,
     recharger: () => setVersion((v) => v + 1),
   };
@@ -296,10 +302,13 @@ export function useHistoriquePaiements(): {
   totalEnAttente: number;
   totalRembourse: number;
   chargement: boolean;
+  /** Lecture impossible : les totaux ne valent alors rien. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [mouvements, setMouvements] = useState<MouvementPaiement[]>([]);
   const [charge, setCharge] = useState(false);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -310,7 +319,7 @@ export function useHistoriquePaiements(): {
       if (!auth.user || !actif) return;
       const uid = auth.user.id;
 
-      const [{ data: abos }, { data: sms }, { data: rembours }] = await Promise.all([
+      const [{ data: abos, error: e1 }, { data: sms, error: e2 }, { data: rembours, error: e3 }] = await Promise.all([
         supabase
           .from("paiements_abonnement")
           .select("*")
@@ -331,6 +340,9 @@ export function useHistoriquePaiements(): {
           .limit(200),
       ]);
       if (!actif) return;
+      setCharge(true);
+      setErreur(!!(e1 || e2 || e3));
+      if (e1 || e2 || e3) return;
 
       const lignes: MouvementPaiement[] = [
         ...(abos ?? []).map((p) => ({
@@ -373,7 +385,6 @@ export function useHistoriquePaiements(): {
       ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 
       setMouvements(lignes);
-      setCharge(true);
     })();
     return () => {
       actif = false;
@@ -391,6 +402,7 @@ export function useHistoriquePaiements(): {
     totalEnAttente: somme((m) => m.statut === "en_attente"),
     totalRembourse: somme((m) => m.famille === "remboursement"),
     chargement: !charge,
+    erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }

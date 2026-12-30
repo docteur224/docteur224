@@ -17,8 +17,7 @@ import { JOURS_NOMS, ORDRE_SEMAINE } from "@/lib/horaires";
 import { useContextePro } from "@/lib/pro";
 
 /*
- * Congés et absences du médecin, vus par l'assistant(e). Jumeau de
- * components/pro/CongesAbsences, qui sert encore à l'espace médecin. La
+ * Congés et absences du médecin, pour les espaces médecin et assistant. La
  * fermeture des créneaux est jugée en base (`absence_couvre`).
  */
 const TONS: Record<EtatAbsence, [Ton, Icone?]> = {

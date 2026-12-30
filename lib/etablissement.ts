@@ -720,10 +720,13 @@ export function useInvitationsRecues(): {
   invitations: InvitationRecue[];
   rattachement: { nom: string; type: string } | null;
   chargement: boolean;
+  /** Une des deux lectures a échoué : « aucune invitation » ne se dit pas. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [invitations, setInvitations] = useState<InvitationRecue[]>([]);
   const [rattachement, setRattachement] = useState<{ nom: string; type: string } | null>(null);
+  const [erreur, setErreur] = useState(false);
   const [chargement, setChargement] = useState(true);
   const [version, setVersion] = useState(0);
 
@@ -736,7 +739,7 @@ export function useInvitationsRecues(): {
         if (actif) setChargement(false);
         return;
       }
-      const [{ data: inv }, { data: moi }] = await Promise.all([
+      const [{ data: inv, error: echecInv }, { data: moi, error: echecMoi }] = await Promise.all([
         supabase
           .from("invitations_etablissement")
           .select("id, statut, cree_le, etablissement_id, etablissements ( nom, type )")
@@ -769,6 +772,7 @@ export function useInvitationsRecues(): {
       const e = (moi as unknown as { etablissements: { nom: string; type: string } | null } | null)
         ?.etablissements;
       setRattachement(e ? { nom: e.nom, type: e.type } : null);
+      setErreur(!!(echecInv || echecMoi));
       setChargement(false);
     })();
     return () => {
@@ -776,7 +780,7 @@ export function useInvitationsRecues(): {
     };
   }, [version]);
 
-  return { invitations, rattachement, chargement, recharger: () => setVersion((v) => v + 1) };
+  return { invitations, rattachement, chargement, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /* ===== Statistiques consolidées ===== */

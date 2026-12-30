@@ -1,131 +1,74 @@
 "use client";
 
 import { useState } from "react";
-import Dialogue from "@/components/site/Dialogue";
-import Icone from "@/components/site/Icone";
-import { formatDateCourte } from "@/lib/dates";
-import {
-  annulerDocument,
-  libelleType,
-  MOTIFS_ANNULATION_DOCUMENT,
-  type DocumentPatient,
-} from "@/lib/documents";
+import { lisible } from "@/components/assistant/communs";
+import { useSaisieEnCours } from "@/components/medecin/fiche/contexte";
+import { Bouton, Message } from "@/components/vitalis/base";
+import { Champ, Valeur } from "@/components/vitalis/champs";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { useVerrou } from "@/components/vitalis/verrou";
+import { annulerDocument, jourDe, libelleType, MOTIFS_ANNULATION_DOCUMENT, type DocumentPatient } from "@/lib/documents";
 
-/*
- * Annulation d'une pièce remise.
- *
- * Le bouton s'appelait « Retirer » et supprimait la ligne. Pour une
- * ordonnance, c'est indéfendable : le patient l'a peut-être déjà présentée
- * en pharmacie, et après suppression plus personne — ni lui, ni le
- * pharmacien, ni le médecin six mois plus tard — ne peut dire ce qui avait
- * été prescrit.
- *
- * Donc : la pièce reste, barrée, avec son motif. Et le motif est EXIGÉ,
- * parce que c'est la première question qu'on posera. « Erreur de
- * prescription » et « changement de traitement » n'appellent pas du tout la
- * même suite.
+/**
+ * Annulation d'une pièce remise. Elle n'est pas supprimée : le patient l'a
+ * peut-être déjà présentée en pharmacie, et il faut pouvoir dire ce qui avait
+ * été prescrit. Elle reste donc, barrée, avec son motif, EXIGÉ : c'est la
+ * première question qu'on posera.
  */
-
-export default function AnnulerDocument({
-  document: doc,
-  onFermer,
-  onAnnule,
-  onErreur,
-}: {
+export default function AnnulerDocument({ document: doc, onFermer, onAnnule }: {
   document: DocumentPatient;
   onFermer: () => void;
   onAnnule: () => void;
-  onErreur: (message: string) => void;
 }) {
-  const [motif, setMotif] = useState<string | null>(null);
+  const verrou = useVerrou();
+  const [motif, setMotif] = useState("");
   const [autre, setAutre] = useState("");
   const [enCours, setEnCours] = useState(false);
-
-  const retenu = motif === "Autre" ? autre.trim() : (motif ?? "");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const retenu = motif === "Autre" ? autre.trim() : motif;
+  const modifiee = motif === "Autre" && !!autre.trim();
+  useSaisieEnCours(modifiee);
 
   async function confirmer() {
-    if (!retenu || enCours) return;
+    if (!retenu) return;
+    setErreur(null);
     setEnCours(true);
-    const res = await annulerDocument(doc.id, retenu);
+    const res = await annulerDocument(doc.id, retenu).catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
-    if (res.erreur) {
-      onErreur(res.erreur);
-      return;
-    }
+    if (res.erreur) return setErreur(lisible(res.erreur));
     onAnnule();
   }
 
   return (
-    <Dialogue
-      titre="Annuler ce document ?"
-      icone={<Icone nom="interdit" taille={18} />}
-      sousTitre={`${libelleType(doc.type)} · émis le ${formatDateCourte(doc.creeLe.slice(0, 10))}`}
-      onFermer={onFermer}
+    <Fenetre
+      titre="Annuler ce document ?" sousTitre={`${libelleType(doc.type)} · émis le ${jourDe(doc.creeLe)}`}
+      modifiee={modifiee} bloquee={enCours} onFermer={onFermer} onEnvoyer={() => verrou(confirmer)}
       pied={
         <>
-          <button
-            type="button"
-            onClick={onFermer}
-            className="min-h-11 flex-1 rounded-[10px] border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:border-muted md:flex-none"
-          >
-            Retour
-          </button>
-          <button
-            type="button"
-            onClick={confirmer}
-            disabled={!retenu || enCours}
-            className="min-h-11 flex-1 rounded-[10px] bg-red px-4 text-[13px] font-bold text-white transition-colors hover:bg-orange disabled:opacity-45 md:flex-none"
-          >
-            {enCours ? "Annulation…" : "Confirmer l’annulation"}
-          </button>
+          <BoutonFermer disabled={enCours}>Retour</BoutonFermer>
+          <Bouton type="submit" niveau="destructif" enCours={enCours} disabled={!retenu}>Annuler le document</Bouton>
         </>
       }
     >
-      <div className="flex flex-col gap-3.5 p-4">
-        <p className="m-0 text-[13px] leading-relaxed text-muted">
-          Le document restera visible dans l’historique, barré, avec la mention « Annulée ». Le
-          patient est prévenu : il saura que la pièce qu’il a en main n’est plus valable.
+      <div className="vt-pile">
+        <p>
+          Le document restera visible dans l’historique, barré, avec la mention « Annulée ». Le patient est prévenu : il saura que
+          la pièce qu’il a en main n’est plus valable.
         </p>
-
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-2 p-0 text-[13px] font-extrabold">Motif</legend>
-          <div className="flex flex-wrap gap-2">
-            {MOTIFS_ANNULATION_DOCUMENT.map((m) => {
-              const choisi = motif === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={choisi}
-                  onClick={() => setMotif(m)}
-                  className={`min-h-11 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${
-                    choisi
-                      ? "border-blue bg-blue text-white"
-                      : "border-line bg-white text-ink hover:border-muted"
-                  }`}
-                >
-                  {m}
-                </button>
-              );
-            })}
+        <div className="vt-pile-serree" role="group" aria-label="Motif">
+          <p className="vt-legende">Motif</p>
+          <div className="vt-rangee">
+            {MOTIFS_ANNULATION_DOCUMENT.map((m) => <Valeur key={m} actif={motif === m} onClick={() => setMotif(m)}>{m}</Valeur>)}
           </div>
-        </fieldset>
-
+        </div>
         {motif === "Autre" && (
-          <label className="block text-[13px] font-semibold">
-            Précisez le motif
-            <input
-              type="text"
-              value={autre}
-              maxLength={300}
-              autoFocus
-              onChange={(e) => setAutre(e.target.value)}
-              placeholder="En quelques mots"
-              className="mt-1.5 block min-h-11 w-full rounded-[10px] border border-line px-3 text-[13px] font-normal outline-none focus:border-teal"
-            />
-          </label>
+          <Champ
+            libelle="Précisez le motif" required autoFocus maxLength={300} placeholder="En quelques mots" value={autre}
+            onChange={(e) => setAutre(e.target.value)}
+          />
         )}
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
       </div>
-    </Dialogue>
+    </Fenetre>
   );
 }
