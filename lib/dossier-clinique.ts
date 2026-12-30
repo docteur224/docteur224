@@ -142,8 +142,9 @@ export function useNotes(b: Beneficiaire, revision: number) {
 
   return {
     notes: resultat?.cle === cle ? resultat.notes : (resultat?.notes ?? []),
-    chargement: resultat === null,
-    erreur: resultat?.erreur,
+    // Une relecture après un échec repasse par l'attente : l'erreur ne dure pas sous « Réessayer ».
+    chargement: resultat === null || (!!resultat.erreur && resultat.cle !== cle),
+    erreur: resultat?.cle === cle ? resultat.erreur : undefined,
   };
 }
 
@@ -243,8 +244,9 @@ export function useConstantes(b: Beneficiaire, revision: number) {
 
   return {
     mesures: resultat?.cle === cle ? resultat.mesures : (resultat?.mesures ?? []),
-    chargement: resultat === null,
-    erreur: resultat?.erreur,
+    // Une relecture après un échec repasse par l'attente : l'erreur ne dure pas sous « Réessayer ».
+    chargement: resultat === null || (!!resultat.erreur && resultat.cle !== cle),
+    erreur: resultat?.cle === cle ? resultat.erreur : undefined,
   };
 }
 
@@ -355,8 +357,8 @@ export function useChronologie(b: Beneficiaire, types: TypeEvenement[] | null, p
     evenements: resultat?.evenements ?? [],
     total: resultat?.total ?? 0,
     // Premier chargement seulement : un « Voir plus » garde la liste affichée.
-    chargement: resultat === null,
+    chargement: resultat === null || (!!resultat.erreur && !aJour),
     enCours: !aJour,
-    erreur: resultat?.erreur,
+    erreur: aJour ? resultat.erreur : undefined,
   };
 }

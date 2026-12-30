@@ -11,9 +11,7 @@ import {
 import { formatDateIntl } from "@/lib/dates";
 
 /*
- * Fil d'une conversation patient ↔ cabinet, vu de l'un ou de l'autre. Jumeau de
- * components/site/FilMessages, qui sert encore à la fiche patient : mêmes lectures,
- * mêmes envois.
+ * Fil d'une conversation patient ↔ cabinet, vu de l'un ou de l'autre.
  *
  *  - ce qui s'affiche est aussitôt marqué lu ;
  *  - tout message qui n'est pas du patient vient du cabinet (médecin ou
@@ -34,7 +32,7 @@ function libelleJour(jour: string): string {
 
 export default function FilConversation({
   cote, patientId, medecinId, interlocuteur, sousTitre, vide, procheId, prochesNoms = {}, objet, avantSaisie, traduire,
-  onFermer, onActivite, onBrouillon,
+  integre, onFermer, onActivite, onBrouillon,
 }: {
   /** La partie qui regarde. */
   cote: "cabinet" | "patient";
@@ -53,8 +51,10 @@ export default function FilConversation({
   avantSaisie?: ReactNode;
   /** Rend lisible une erreur brute. */
   traduire: (erreur: string) => string;
+  /** Posé dans une page plus longue : pas de liste où revenir, et ni focus ni défilement à l'ouverture. */
+  integre?: boolean;
   /** Retour à la liste, sur téléphone. */
-  onFermer: () => void;
+  onFermer?: () => void;
   /** Après un envoi ou une lecture : la liste recompte ses non-lus. */
   onActivite: () => void;
   /** Un message ou un fichier attend d'être envoyé. */
@@ -112,10 +112,10 @@ export default function FilConversation({
 
   // Sur téléphone, le fil remplace la liste : le focus l'y suit.
   useEffect(() => {
-    if (window.innerWidth >= 1024) return;
+    if (integre || window.innerWidth >= 1024) return;
     panneau.current?.focus({ preventScroll: true });
     panneau.current?.scrollIntoView({ block: "start" });
-  }, []);
+  }, [integre]);
 
   const retirerFichier = () => {
     setFichier(null);
@@ -153,10 +153,10 @@ export default function FilConversation({
 
   const dernierEnvoi = messages?.findLast(deMoi)?.id;
   return (
-    <section ref={panneau} tabIndex={-1} aria-label={`Conversation avec ${interlocuteur}`} className="vt-carte vt-fil-ouvert">
+    <section ref={panneau} tabIndex={-1} aria-label={`Conversation avec ${interlocuteur}`} className={`vt-carte vt-fil-ouvert${integre ? " vt-fil-integre" : ""}`}>
       <header>
         <div className="vt-rangee">
-          <span className="vt-fils-retour"><BoutonIcone libelle="Retour à la liste" icone={ArrowLeft} onClick={onFermer} /></span>
+          {!integre && <span className="vt-fils-retour"><BoutonIcone libelle="Retour à la liste" icone={ArrowLeft} onClick={onFermer} /></span>}
           <h2>{interlocuteur}</h2>
         </div>
         {sousTitre}

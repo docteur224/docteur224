@@ -1,135 +1,66 @@
 "use client";
 
-import { Suspense, use, useCallback, useMemo, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import MedecinShell from "@/components/medecin/MedecinShell";
-import {
-  idOnglet,
-  idPanneau,
-  OngletsBureau,
-  PucesMobile,
-  type OngletFiche,
-} from "@/components/medecin/fiche/BarreModules";
+import BandeauAllergies, { bandeauCollant, RappelAllergies } from "@/components/medecin/fiche/BandeauAllergies";
 import CarteIdentite from "@/components/medecin/fiche/CarteIdentite";
 import CarteRendezVous from "@/components/medecin/fiche/CarteRendezVous";
+import { SignalerSaisie, type ContexteFiche } from "@/components/medecin/fiche/contexte";
+import { AttenteModule, MODULE_PAR_DEFAUT, MODULES, useNombresModules } from "@/components/medecin/fiche/modules";
 import PanneauPatientsDuJour from "@/components/medecin/fiche/PanneauPatientsDuJour";
-import type { ContexteFiche } from "@/components/medecin/fiche/contexte";
-import { MODULE_PAR_DEFAUT, MODULES } from "@/components/medecin/fiche/modules";
-import { BTN_NEUTRE, BTN_PRIMAIRE, CARTE, SqueletteModule } from "@/components/medecin/fiche/ui";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import Icone from "@/components/site/Icone";
-import Toast, { useToast } from "@/components/site/Toast";
-import { lirePatientCle, useContextePro, useDossierPatient } from "@/lib/pro";
-import { useSignauxAbsence } from "@/lib/suivi-absence-donnees";
+import InfosMedicales from "@/components/medecin/InfosMedicales";
+import MedecinShell from "@/components/medecin/MedecinShell";
 import PaletteCommandes, { type ActionPalette } from "@/components/medecin/PaletteCommandes";
+import { Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide } from "@/components/vitalis/base";
+import { Onglets } from "@/components/vitalis/champs";
+import { Confirmation } from "@/components/vitalis/fenetres";
+import GardeSaisie from "@/components/vitalis/garde";
+import { ArrowLeft, ArrowRight, Phone, Plus, Users } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
+import { lirePatientCle, useContextePro, useDossierPatient } from "@/lib/pro";
 import { numeroComposable } from "@/lib/rdv-utils";
+import { useSignauxAbsence } from "@/lib/suivi-absence-donnees";
 
 /*
  * Dossier d'un patient, côté médecin.
  *
- * La page ne porte plus que le cadre : l'en-tête, la colonne de gauche
- * (identité, bloc médical, rendez-vous) et une zone de travail à onglets
- * dont les modules sont déclarés dans components/medecin/fiche/modules.tsx.
- * Ajouter un module ne touche pas à ce fichier.
+ * La page ne porte que le cadre : l'en-tête, les allergies, la colonne de
+ * gauche (identité, bloc médical, rendez-vous) et une zone de travail dont les
+ * modules sont déclarés dans components/medecin/fiche/modules.tsx.
  *
  * L'onglet ouvert vit dans l'URL (`?tab=`) : un lien, un rafraîchissement ou
  * une notification rouvrent le bon. L'écriture passe par
  * `history.replaceState`, que Next répercute sur `useSearchParams` sans
- * aller-retour serveur — changer d'onglet est instantané et n'empile pas
- * d'entrées dans l'historique.
+ * aller-retour serveur.
  *
- * Mise en page :
- *  - ≥ lg : deux colonnes ; la gauche est toujours visible, la droite porte
- *    la barre d'onglets des modules ;
- *  - < lg : une colonne et UNE rangée de puces — Patient, Rendez-vous, puis
- *    les modules. Sans `?tab`, le téléphone ouvre sur « Patient » (qui l'on
- *    a devant soi), l'ordinateur sur le module par défaut ; la colonne de
- *    gauche y est de toute façon visible.
+ * Une seule interface pour toutes les largeurs. Dès 1024 px, la colonne de
+ * gauche est toujours visible et les onglets sont les modules ; en dessous,
+ * « Patient » et « Rendez-vous » deviennent deux onglets de plus. Sans `?tab`,
+ * le téléphone ouvre sur « Patient », l'ordinateur sur le premier module.
  */
 
-/** Vues propres au téléphone : sur ordinateur, elles sont toujours affichées. */
-const VUES_COLONNE = ["patient", "rdv"] as const;
+const LARGE = "(min-width: 1024px)";
 
-export default function DossierPatientMedecin({
-  params,
-}: {
-  params: Promise<{ cle: string }>;
-}) {
-  // `useSearchParams` (lecture de ?rdv) exige une frontière Suspense : le
-  // cadre du dossier est donc enveloppé, comme l'est déjà la fiche elle-même.
-  return (
-    <Suspense fallback={<MedecinShell reserveAuMedecin><SqueletteModule /></MedecinShell>}>
-      <CadreDossier params={params} />
-    </Suspense>
-  );
-}
-
-function CadreDossier({
-  params,
-}: {
-  params: Promise<{ cle: string }>;
-}) {
-  const { cle: cleRoute } = use(params);
-  const { medecinId } = useContextePro();
-  // Rendez-vous ouvert depuis une carte du tableau de bord : le panneau du
-  // jour montrera CE rendez-vous pour le patient concerné.
-  const rdvActif = useSearchParams().get("rdv") ?? undefined;
-
-  /*
-   * Le dossier affiché suit l'URL, pas seulement le paramètre de route : le
-   * panneau des patients du jour change de patient par `history.pushState`,
-   * que Next répercute sur `usePathname` sans aller-retour serveur. La page,
-   * la coquille et le panneau restent en place ; seule la fiche est remontée
-   * (clé `key`), avec un état neuf — exactement comme une ouverture directe.
-   * Précédent/Suivant du navigateur repassent par le même chemin.
-   */
-  const chemin = usePathname();
-  const cle = cleDepuisChemin(chemin) ?? cleRoute;
-
-  const choisirPatient = useCallback(
-    (nouvelle: string) => {
-      if (nouvelle === cle) return;
-      // L'onglet ouvert (`?tab=`) est conservé ; le `?rdv` du patient qu'on
-      // quitte est retiré — il ne vaut que pour le dossier d'où l'on vient.
-      const recherche = new URLSearchParams(window.location.search);
-      recherche.delete("rdv");
-      const suffixe = recherche.toString();
-      window.history.pushState(
-        null,
-        "",
-        `/espace-medecin/patients/${encodeURIComponent(nouvelle)}${suffixe ? `?${suffixe}` : ""}`
-      );
-      const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" });
+function useDeuxColonnes() {
+  return useSyncExternalStore(
+    (rappel) => {
+      const media = window.matchMedia(LARGE);
+      media.addEventListener("change", rappel);
+      return () => media.removeEventListener("change", rappel);
     },
-    [cle]
-  );
-
-  return (
-    <MedecinShell reserveAuMedecin>
-      <div className="lg:flex lg:items-start">
-        {/* Collé au menu principal et sur toute la hauteur : les marges
-            négatives annulent le retrait de <main> (30 px / 26 px). */}
-        <div className="hidden lg:-mb-[26px] lg:-ml-[30px] lg:-mt-[26px] lg:mr-6 lg:block lg:self-stretch">
-          <PanneauPatientsDuJour
-            medecinId={medecinId ?? undefined}
-            cleActive={cle}
-            onChoisir={choisirPatient}
-            rdvActif={rdvActif}
-          />
-        </div>
-        <div className="min-w-0 lg:flex-1">
-          {/* `useSearchParams` exige une frontière Suspense ; le squelette tient
-              la place le temps du premier rendu. */}
-          <Suspense fallback={<SqueletteModule />}>
-            <FichePatient key={cle} cle={cle} />
-          </Suspense>
-        </div>
-      </div>
-    </MedecinShell>
+    () => window.matchMedia(LARGE).matches,
+    () => true
   );
 }
+
+/** Onglets propres au téléphone : sur ordinateur, ils sont toujours affichés. */
+const VUES_COLONNE = [
+  { id: "patient", libelle: "Patient" },
+  { id: "rdv", libelle: "Rendez-vous" },
+];
+
+const idPanneau = (id: string) => `panneau-fiche-${id}`;
 
 /** « /espace-medecin/patients/c-… » → « c-… » ; null hors de cette route. */
 function cleDepuisChemin(chemin: string | null): string | null {
@@ -142,35 +73,150 @@ function cleDepuisChemin(chemin: string | null): string | null {
   }
 }
 
-function FichePatient({ cle }: { cle: string }) {
+export default function DossierPatientMedecin({ params }: { params: Promise<{ cle: string }> }) {
+  // `useSearchParams` exige une frontière Suspense.
+  return (
+    <Suspense fallback={<MedecinShell reserveAuMedecin refondu><AttenteModule /></MedecinShell>}>
+      <CadreDossier params={params} />
+    </Suspense>
+  );
+}
+
+function CadreDossier({ params }: { params: Promise<{ cle: string }> }) {
+  const { cle: cleRoute } = use(params);
+  const { medecinId } = useContextePro();
+  const recherche = useSearchParams();
+  // Rendez-vous ouvert depuis une carte du tableau de bord : le panneau du
+  // jour montrera CE rendez-vous pour le patient concerné.
+  const rdvActif = recherche.get("rdv") ?? undefined;
+
+  /*
+   * Le dossier affiché suit l'URL, pas seulement le paramètre de route : le
+   * panneau des patients du jour change de patient par `history.pushState`,
+   * que Next répercute sur `usePathname` sans aller-retour serveur. La page,
+   * la coquille et le panneau restent en place ; seule la fiche est remontée
+   * (clé `key`), avec un état neuf — exactement comme une ouverture directe :
+   * rien du patient précédent ne peut y rester.
+   */
+  const chemin = usePathname();
+  const cle = cleDepuisChemin(chemin) ?? cleRoute;
+
+  /* ---------- Saisies non enregistrées : on ne quitte pas sans demander ---------- */
+  const [saisies, setSaisies] = useState<string[]>([]);
+  const signalerSaisie = useCallback(
+    (source: string, enCours: boolean) =>
+      setSaisies((s) => (s.includes(source) === enCours ? s : enCours ? [...s, source] : s.filter((x) => x !== source))),
+    []
+  );
+  const saisieEnCours = saisies.length > 0;
+  const [depart, setDepart] = useState<{ partir: () => void } | null>(null);
+  const demander = useCallback((partir: () => void) => setDepart({ partir }), []);
+  useGardeRetour(saisieEnCours, demander);
+  const quitter = useCallback(
+    (partir: () => void) => (saisieEnCours ? demander(partir) : partir()),
+    [saisieEnCours, demander]
+  );
+
+  const choisirPatient = useCallback(
+    (nouvelle: string) => {
+      if (nouvelle === cle) return;
+      quitter(() => {
+        // L'onglet ouvert (`?tab=`) est conservé ; le `?rdv` du patient qu'on
+        // quitte est retiré — il ne vaut que pour le dossier d'où l'on vient.
+        const parametres = new URLSearchParams(window.location.search);
+        parametres.delete("rdv");
+        const suffixe = parametres.toString();
+        window.history.pushState(
+          null, "", `/espace-medecin/patients/${encodeURIComponent(nouvelle)}${suffixe ? `?${suffixe}` : ""}`
+        );
+        const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduit ? "auto" : "smooth" });
+      });
+    },
+    [cle, quitter]
+  );
+
+  return (
+    <MedecinShell reserveAuMedecin refondu>
+      <SignalerSaisie value={signalerSaisie}>
+        <div className="vt-dossier">
+          <PanneauPatientsDuJour medecinId={medecinId ?? undefined} cleActive={cle} onChoisir={choisirPatient} rdvActif={rdvActif} />
+          <FichePatient key={cle} cle={cle} quitter={quitter} />
+        </div>
+      </SignalerSaisie>
+      <GardeSaisie active={saisieEnCours} titre={QUITTER.titre} action={QUITTER.action}>{QUITTER.texte}</GardeSaisie>
+      {depart && (
+        <Confirmation
+          destructif titre={QUITTER.titre} action={QUITTER.action} annuler="Continuer à écrire"
+          onConfirmer={depart.partir} onFermer={() => setDepart(null)}
+        >
+          {QUITTER.texte}
+        </Confirmation>
+      )}
+    </MedecinShell>
+  );
+}
+
+const QUITTER = {
+  titre: "Abandonner la saisie en cours ?",
+  action: "Abandonner la saisie",
+  texte: "Ce que vous avez écrit dans ce dossier n’est ni enregistré ni envoyé. Si vous continuez, ce sera perdu.",
+};
+
+/** Ce que cette page emploie de l'API Navigation, que TypeScript ne décrit pas encore. */
+interface DepartNavigation extends Event {
+  navigationType: string;
+  destination: { key: string };
+}
+interface ApiNavigation extends EventTarget {
+  traverseTo: (cle: string) => unknown;
+}
+
+/**
+ * Bouton « précédent » (ou « suivant ») du navigateur pendant une saisie.
+ * L'API Navigation permet d'annuler le départ avant qu'il n'ait lieu ; sur
+ * `popstate`, Next a déjà changé de page. Un navigateur sans cette API part sans
+ * demander. Le retour vers un autre document relève de `beforeunload`.
+ */
+function useGardeRetour(active: boolean, demander: (partir: () => void) => void) {
+  useEffect(() => {
+    const { navigation } = window as { navigation?: ApiNavigation };
+    if (!active || !navigation) return;
+    let libre = false;
+    const auDepart = (evenement: Event) => {
+      const e = evenement as DepartNavigation;
+      if (libre || e.navigationType !== "traverse" || !e.cancelable) return;
+      const { key } = e.destination;
+      e.preventDefault();
+      demander(() => {
+        libre = true;
+        navigation.traverseTo(key);
+      });
+    };
+    navigation.addEventListener("navigate", auDepart);
+    return () => navigation.removeEventListener("navigate", auDepart);
+  }, [active, demander]);
+}
+
+function FichePatient({ cle, quitter }: { cle: string; quitter: (partir: () => void) => void }) {
   /* `medecinId` et non `medecin` : la fiche n'a besoin que de l'identifiant,
-     publié dès qu'il est connu. Attendre l'objet complet — tarifs, horaires,
-     assurances — retardait la première requête du dossier d'une seconde. */
+     publié dès qu'il est connu, bien avant l'objet complet. */
   const { medecinId, medecin, role } = useContextePro();
   const {
-    dossier,
-    chargement,
-    chargementRdvs,
-    recharger: rechargerDossier,
-    relireInfos,
+    dossier, chargement, erreur, recharger, chargementRdvs, erreurRdvs, rechargerRdvs, relireInfos,
   } = useDossierPatient(cle, medecinId ?? undefined);
-  /* Les patients signalés du praticien : un seul appel, et l'absence
-     d'entrée pour cette clé vaut « aucun signal ». */
-  const { signaux } = useSignauxAbsence(medecinId ?? undefined);
-  const { avis, annoncer, signalerEchec } = useToast();
+  const { signaux, erreur: signauxPerdus } = useSignauxAbsence(medecinId ?? undefined);
   const recherche = useSearchParams();
+  const router = useRouter();
+  const deuxColonnes = useDeuxColonnes();
 
   const { type, id } = lirePatientCle(cle);
   // Une fiche sans compte n'a pas d'espace patient : aucun document, aucun message.
   const pour = useMemo(
-    () =>
-      type === "compte" ? { patientId: id } : type === "proche" ? { procheId: id } : undefined,
+    () => (type === "compte" ? { patientId: id } : type === "proche" ? { procheId: id } : undefined),
     [type, id]
   );
-
-  const nomComplet = dossier ? `${dossier.prenom} ${dossier.nom}` : "";
-  const introuvable = !chargement && !dossier;
-  const router = useRouter();
+  const nomComplet = dossier ? `${dossier.prenom} ${dossier.nom}`.trim() : "";
 
   /* ---------- Révisions : un module signale qu'il a écrit ---------- */
   const [revisions, setRevisions] = useState<Record<string, number>>({});
@@ -180,249 +226,133 @@ function FichePatient({ cle }: { cle: string }) {
   );
 
   const ctx: ContexteFiche = {
-    cle,
-    pour,
-    dossier,
-    relireInfos,
-    nomComplet,
+    cle, pour, dossier, chargementRdvs, erreurRdvs, rechargerRdvs, relireInfos, nomComplet,
     medecinId: medecinId ?? null,
     medecin: medecin
       ? { nom: `${medecin.civilite} ${medecin.prenom} ${medecin.nom}`.trim(), specialite: medecin.specialite }
       : null,
     role,
-    annoncer,
-    signalerEchec,
+    annoncer: (message) => notifier(message),
+    signalerEchec: (message) => notifier(message, "erreur"),
     revision: (module) => revisions[module] ?? 0,
     signalerChangement,
   };
+  const nombres = useNombresModules(ctx);
 
   /* ---------- Modules permis et onglet courant ---------- */
 
-  // Tant que le rôle n'est pas connu, on ne retire rien : le menu ne doit
-  // pas clignoter. La RLS, elle, ne laisse rien passer entre-temps.
+  // Tant que le rôle n'est pas connu, on ne retire rien : les onglets ne
+  // doivent pas clignoter. La RLS ne laisse rien passer entre-temps.
   const modules = MODULES.filter((m) => role === null || !m.permission || m.permission(ctx));
-  const idsModules = modules.map((m) => m.id);
-  const estModule = (v: string | null): v is string => !!v && idsModules.includes(v);
+  const estModule = (v: string) => modules.some((m) => m.id === v);
+  const demande = recherche.get("tab") ?? "";
+  const moduleActif = estModule(demande) ? demande : estModule(MODULE_PAR_DEFAUT) ? MODULE_PAR_DEFAUT : (modules[0]?.id ?? "");
+  const vue = deuxColonnes || estModule(demande) ? moduleActif : VUES_COLONNE.some((v) => v.id === demande) ? demande : "patient";
 
-  const demande = recherche.get("tab");
-  const vueMobile =
-    estModule(demande) || (VUES_COLONNE as readonly string[]).includes(demande ?? "")
-      ? (demande as string)
-      : "patient";
-  const moduleActif = estModule(demande)
-    ? demande
-    : idsModules.includes(MODULE_PAR_DEFAUT)
-      ? MODULE_PAR_DEFAUT
-      : (idsModules[0] ?? "");
-
-  /* Les modules déjà ouverts restent montés (masqués) : revenir sur un
-     onglet ne recharge ni son code ni ses données. Les autres ne sont
-     montés qu'à la première visite — c'est le chargement à la demande. */
+  /* Les modules déjà ouverts restent montés (masqués) : y revenir ne recharge
+     ni leur code ni leurs données, et garde un message commencé. */
   const [visites, setVisites] = useState<string[]>([]);
+  const monte = (m: string) => m === moduleActif || visites.includes(m);
 
-  function choisir(vue: string) {
+  function choisir(nouvelle: string) {
     const parametres = new URLSearchParams(window.location.search);
-    parametres.set("tab", vue);
+    parametres.set("tab", nouvelle);
     window.history.replaceState(null, "", `?${parametres.toString()}`);
-    if (estModule(vue)) setVisites((v) => (v.includes(vue) ? v : [...v, vue]));
+    setVisites((v) => [...new Set([...v, moduleActif, nouvelle])]);
   }
 
-  const ongletModule = (m: (typeof MODULES)[number]): OngletFiche => ({
-    id: m.id,
-    libelle: m.libelle,
-    icone: m.icone,
-    compteur: m.Compteur ? <m.Compteur ctx={ctx} /> : undefined,
+  const rubriques = [...VUES_COLONNE, ...modules.map((m) => ({ id: m.id, libelle: m.libelleCourt }))];
+  const onglets = (deuxColonnes ? modules : rubriques).map((o) => ({
+    cle: o.id, libelle: o.libelle, nombre: nombres[o.id] || undefined,
+  }));
+  /** Un panneau d'onglet, ou une simple zone quand il est toujours affiché. */
+  const panneau = (cible: string, libelle: string, onglet: boolean) => ({
+    id: idPanneau(cible),
+    hidden: onglet && vue !== cible,
+    ...(onglet ? { role: "tabpanel", "aria-label": libelle } : {}),
   });
 
-  const puces: OngletFiche[] = [
-    { id: "patient", libelle: "Patient", icone: "utilisateur" },
-    { id: "rdv", libelle: "Rendez-vous", icone: "calendrier" },
-    ...modules.map((m) => ({ ...ongletModule(m), libelle: m.libelleCourt ?? m.libelle })),
+  const lienAppel = useRef<HTMLAnchorElement>(null);
+
+  /* Palette (Ctrl/Cmd + K) : les gestes de CET écran, rien d'autre. */
+  const nouveauRdv = `/espace-medecin/nouveau-rdv?patient=${encodeURIComponent(cle)}`;
+  const telephone = dossier?.telephone ? `tel:${numeroComposable(dossier.telephone)}` : null;
+  const actions: ActionPalette[] = [
+    { id: "rdv", groupe: "Actions", icone: Plus, label: "Nouveau RDV pour ce patient", run: () => quitter(() => router.push(nouveauRdv)) },
+    ...(telephone
+      ? [{ id: "appel", groupe: "Actions", icone: Phone, label: "Appeler le patient", sous: dossier?.telephone, run: () => lienAppel.current?.click() }]
+      : []),
+    ...rubriques.map((r) => ({
+      id: `section-${r.id}`, groupe: "Aller à la section", icone: ArrowRight, label: r.libelle, run: () => choisir(r.id),
+    })),
   ];
 
-  /** Visible sur téléphone seulement si c'est la vue choisie ; toujours au-delà de lg. */
-  const surMobile = (vue: string) => (vueMobile === vue ? "" : "max-lg:hidden");
+  const retour = <Link href="/espace-medecin/patients" className="vt-retour"><ArrowLeft taille={16} />Mes patients</Link>;
 
-  /* Actions de la fiche, pour la palette (Ctrl/Cmd+K) : aller à une section,
-     prendre un RDV, appeler. Rien d'autre que les gestes de CET écran. */
-  const actionsFiche: ActionPalette[] = dossier
-    ? [
-        {
-          id: "act-rdv",
-          groupe: "Actions",
-          icone: <Icone nom="plus" taille={15} epaisseur={2.4} />,
-          label: "Nouveau RDV pour ce patient",
-          run: () => router.push(`/espace-medecin/nouveau-rdv?patient=${encodeURIComponent(cle)}`),
-        },
-        ...(dossier.telephone
-          ? [
-              {
-                id: "act-appel",
-                groupe: "Actions",
-                icone: <Icone nom="telephone" taille={15} />,
-                label: "Appeler le patient",
-                sous: dossier.telephone,
-                run: () => {
-                  window.location.href = `tel:${numeroComposable(dossier.telephone)}`;
-                },
-              } satisfies ActionPalette,
-            ]
-          : []),
-        ...puces.map((p) => ({
-          id: `act-section-${p.id}`,
-          groupe: "Aller à la section",
-          icone: <Icone nom={p.icone} taille={15} />,
-          label: p.libelle,
-          run: () => choisir(p.id),
-        })),
-      ]
-    : [];
+  if (!chargement && !dossier) {
+    return (
+      <div className="vt-dossier-fiche">
+        {retour}
+        <EnTetePage titre="Dossier" />
+        <Carte corps={false}>
+          {erreur
+            ? <EtatErreur titre="Le dossier n’a pas pu être lu" reessayer={recharger} />
+            : <EtatVide icone={Users} titre="Dossier introuvable">Il n’existe pas, ou il est hors de votre patientèle.</EtatVide>}
+        </Carte>
+      </div>
+    );
+  }
+
+  const collant = bandeauCollant(dossier);
+  const allergies = <BandeauAllergies dossier={dossier} onRelire={relireInfos} />;
 
   return (
-    <>
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-medecin/patients" titre={nomComplet || "Dossier"} />
-      </div>
-
-      <Toast avis={avis} />
-
-      {/* data-fiche : repère de la vérification navigateur, qui mesure les
-          zones tactiles de CET écran et non celles de la coquille. */}
-      <div data-fiche className="px-4 pb-8 md:px-0 md:pb-0">
-        {/* ---- En-tête ---- */}
-        <div className="hidden md:block">
-          <Link
-            href="/espace-medecin/patients"
-            className="inline-flex min-h-11 items-center gap-1 text-[12.5px] font-bold text-muted hover:text-teal"
-          >
-            <Icone nom="chevron-gauche" taille={14} epaisseur={2.2} />
-            Mes patients
-          </Link>
-        </div>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3 pt-3 md:pt-1">
-          <div>
-            <h2 className="text-[22px] font-extrabold tracking-[-0.3px] md:text-[25px]">
-              {nomComplet || (chargement ? "Chargement…" : "Dossier")}
-            </h2>
-            <small className="text-[13px] text-muted">
-              Dossier clinique, ordonnances et suivi du patient
-            </small>
-          </div>
-          {dossier && (
-            <div className="flex w-full flex-wrap items-center gap-2.5 md:w-auto md:flex-nowrap">
-              {/* Palette d'actions de la fiche : à gauche des boutons, bureau
-                  seulement, séparée par une marge généreuse. */}
-              <div className="hidden md:block md:mr-10 md:w-[440px]">
-                <PaletteCommandes
-                  actions={actionsFiche}
-                  libelleBouton="Rechercher une action de la fiche…"
-                />
-              </div>
-              {dossier.telephone ? (
-                <a
-                  href={`tel:${numeroComposable(dossier.telephone)}`}
-                  className={`${BTN_NEUTRE} flex-1 md:flex-none`}
-                >
-                  <Icone nom="telephone" taille={15} />
-                  Appeler
-                </a>
-              ) : (
-                <span className={`${BTN_NEUTRE} pointer-events-none flex-1 opacity-45 md:flex-none`}>
-                  <Icone nom="telephone" taille={15} />
-                  Sans numéro
-                </span>
-              )}
-              <Link
-                href={`/espace-medecin/nouveau-rdv?patient=${encodeURIComponent(cle)}`}
-                className={`${BTN_PRIMAIRE} flex-1 md:flex-none`}
-              >
-                <Icone nom="plus" taille={15} epaisseur={2.4} />
-                Nouveau RDV
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {introuvable ? (
-          <div className={`${CARTE} py-12 text-center text-[13px] text-muted`}>
-            Dossier introuvable, ou hors de votre patientèle.
-          </div>
-        ) : (
+    <div className="vt-dossier-fiche">
+      {retour}
+      <EnTetePage titre={nomComplet || "Chargement…"} description="Dossier clinique, ordonnances et suivi du patient">
+        {dossier && (
           <>
-            <PucesMobile onglets={puces} actif={vueMobile} onChoisir={choisir} />
-
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
-              {/* ================= Colonne gauche =================
-                  Masquée en entier sur téléphone quand un module est
-                  affiché : vide mais présente, elle ajoutait l'écart de la
-                  grille sous les puces. */}
-              <div className={`grid gap-4 ${estModule(vueMobile) ? "max-lg:hidden" : ""}`}>
-                <section
-                  id={idPanneau("patient")}
-                  role="tabpanel"
-                  aria-labelledby="puce-fiche-patient"
-                  className={`${CARTE} ${surMobile("patient")}`}
-                >
-                  <CarteIdentite
-                    dossier={dossier}
-                    chargement={chargement}
-                    cle={cle}
-                    modifiable={role === "medecin"}
-                    signal={signaux.get(cle)}
-                    onEnregistre={(m) => {
-                      rechargerDossier();
-                      annoncer(m);
-                    }}
-                    onErreur={signalerEchec}
-                    onRelire={relireInfos}
-                  />
-                </section>
-
-                <section
-                  id={idPanneau("rdv")}
-                  role="tabpanel"
-                  aria-labelledby="puce-fiche-rdv"
-                  className={`${CARTE} ${surMobile("rdv")}`}
-                >
-                  <CarteRendezVous
-                    rdvsInitiaux={dossier?.rdvs ?? []}
-                    chargement={chargementRdvs}
-                    annoncer={annoncer}
-                    signalerEchec={signalerEchec}
-                  />
-                </section>
-              </div>
-
-              {/* ================= Zone de travail : modules ================= */}
-              <div className={`min-w-0 ${estModule(vueMobile) ? "" : "max-lg:hidden"}`}>
-                <OngletsBureau
-                  onglets={modules.map(ongletModule)}
-                  actif={moduleActif}
-                  onChoisir={choisir}
-                />
-
-                {modules
-                  .filter((m) => m.id === moduleActif || visites.includes(m.id))
-                  .map((m) => (
-                    <div
-                      key={m.id}
-                      id={idPanneau(m.id)}
-                      role="tabpanel"
-                      aria-labelledby={idOnglet(m.id)}
-                      hidden={m.id !== moduleActif}
-                      // Le contenu reçoit le focus après Tab depuis l'onglet,
-                      // comme le prévoit le motif ARIA.
-                      tabIndex={0}
-                      className="outline-none focus-visible:rounded-2xl focus-visible:ring-2 focus-visible:ring-teal/40"
-                    >
-                      <m.Composant ctx={ctx} />
-                    </div>
-                  ))}
-              </div>
-            </div>
+            <PaletteCommandes actions={actions} libelle="Rechercher une action de la fiche…" />
+            {telephone
+              ? <a ref={lienAppel} href={telephone} className="vt-btn vt-btn-secondaire"><Phone taille={16} trait={2} />Appeler</a>
+              : <Bouton icone={Phone} disabled>Sans numéro</Bouton>}
+            <BoutonLien niveau="principal" icone={Plus} href={nouveauRdv}>Nouveau RDV</BoutonLien>
           </>
         )}
+      </EnTetePage>
+
+      {!collant && allergies}
+      <div className="vt-carte vt-dossier-tete">
+        {collant ? allergies : <RappelAllergies nombre={dossier?.infos?.allergies.length ?? 0} />}
+        <Onglets libelle="Rubriques du dossier" onglets={onglets} valeur={vue} onChange={choisir} idPanneau={idPanneau} />
       </div>
-    </>
+
+      <div className="vt-dossier-colonnes">
+        <div className="vt-pile" hidden={!deuxColonnes && estModule(vue)}>
+          <div className="vt-pile" {...panneau("patient", "Patient", !deuxColonnes)}>
+            <CarteIdentite dossier={dossier} signal={signaux.get(cle)} signalPerdu={signauxPerdus} />
+            <InfosMedicales
+              dossier={dossier} modifiable={role === "medecin"} onRelire={relireInfos}
+              onEnregistre={async () => {
+                await relireInfos();
+                notifier("Informations médicales enregistrées.");
+              }}
+            />
+          </div>
+          <div {...panneau("rdv", "Rendez-vous", !deuxColonnes)}>
+            <CarteRendezVous rdvs={dossier?.rdvs ?? []} chargement={chargementRdvs} erreur={erreurRdvs} recharger={rechargerRdvs} />
+          </div>
+        </div>
+
+        <div hidden={!estModule(vue)}>
+          {modules.filter((m) => monte(m.id)).map((m) => (
+            // Le contenu reçoit le focus après Tab depuis l'onglet, comme le prévoit le motif ARIA.
+            <div key={m.id} {...panneau(m.id, m.libelle, true)} tabIndex={0} className="vt-dossier-module">
+              <m.Composant ctx={ctx} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

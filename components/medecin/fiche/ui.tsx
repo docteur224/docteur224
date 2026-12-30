@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import Icone, { type NomIcone } from "@/components/site/Icone";
 
 /*
- * Vocabulaire visuel de la fiche patient, partagé par la page et par chacun
- * de ses modules. Un module ajouté plus tard pioche ici : ses cartes, ses
- * boutons et ses états vides ressembleront d'office aux autres.
+ * Vocabulaire visuel d'avant la refonte : ne sert plus qu'au module
+ * « Ordonnances et documents » (ModuleDocuments), jusqu'à sa conversion.
  */
 
 export const CARTE = "rounded-2xl border border-line bg-white p-4 md:p-5";
@@ -29,19 +28,6 @@ export function Squelettes({ n, hauteur = 66 }: { n: number; hauteur?: number })
           style={{ height: hauteur }}
         />
       ))}
-    </div>
-  );
-}
-
-/**
- * Squelette d'un module entier, le temps que son code arrive : un titre et
- * trois lignes, la silhouette de ce qui va s'afficher plutôt qu'une roue.
- */
-export function SqueletteModule() {
-  return (
-    <div className={CARTE} aria-busy="true" aria-label="Chargement du module">
-      <div className="mb-4 h-5 w-44 animate-pulse rounded-md bg-bg" />
-      <Squelettes n={3} />
     </div>
   );
 }

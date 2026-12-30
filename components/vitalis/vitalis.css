@@ -1451,6 +1451,102 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt a.vt-statut-lien:hover { text-decoration: underline; }
 @media (pointer: coarse), (max-width: 767px) { .vt a.vt-statut-lien { min-height: 44px; } }
 
+/* ---- 15 ter. Dossier d'un patient ---------------------------------------------------------
+   Panneau du jour, fiche, et zone de travail à onglets. Les allergies restent
+   en haut de l'écran, avec les onglets, dans toutes les rubriques. */
+.vt .vt-dossier-fiche { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.vt .vt-dossier-tete { position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 10; overflow: clip; }
+.vt .vt-dossier-tete > .vt-onglets { border-bottom: 0; }
+@media (max-width: 767px) { .vt .vt-dossier-tete > .vt-onglets { gap: var(--space-4); } }
+.vt .vt-dossier-tete > .vt-allergies { border-width: 0 0 1px; border-radius: 0; }
+.vt .vt-dossier-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.vt .vt-dossier-module:focus { outline: none; }
+.vt .vt-dossier-module:focus-visible { outline: 2px solid var(--focus); border-radius: var(--radius-md); }
+.vt .vt-main .vt-dossier-colonnes :is(a, button, input, select, textarea, summary) { scroll-margin-top: 180px; }
+.vt .vt-allergies { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--muted); }
+.vt .vt-allergies > svg { flex: none; }
+.vt .vt-allergies > p { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.vt .vt-allergies[data-alerte] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); box-shadow: inset 4px 0 0 var(--danger); }
+.vt .vt-allergies[data-alerte] > p { font-size: 16px; line-height: 24px; font-weight: 700; }
+.vt button.vt-allergies { width: 100%; text-align: left; }
+.vt .vt-identite-patient { display: flex; align-items: center; gap: var(--space-3); }
+.vt .vt-identite-patient > .vt-avatar { width: 48px; height: 48px; font-size: 16px; }
+.vt .vt-identite-patient h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.vt .vt-sous-tete { padding-top: 0; }
+.vt .vt-pieces-trait { border-top: 1px solid var(--line); }
+/* Les gestes passent à droite du texte dès que la place le permet. */
+.vt .vt-pieces-cote { container-type: inline-size; }
+@container (min-width: 520px) {
+  .vt .vt-pieces-cote > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+
+.vt .vt-jour { display: none; }
+@media (min-width: 1024px) {
+  .vt .vt-dossier { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .vt .vt-jour { position: sticky; top: 88px; display: flex; flex-direction: column; width: 58px; max-height: calc(100dvh - 112px); overflow: hidden; }
+  .vt .vt-jour[data-deploye] { width: 272px; }
+  .vt .vt-dossier-colonnes { grid-template-columns: 300px minmax(0, 1fr); }
+}
+@media (min-width: 1440px) { .vt .vt-dossier-colonnes { grid-template-columns: 340px minmax(0, 1fr); } }
+/* Panneau déployé sur un écran moyen : deux colonnes seraient trop étroites. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .vt .vt-jour[data-deploye] + .vt-dossier-fiche > .vt-dossier-colonnes { grid-template-columns: minmax(0, 1fr); }
+}
+.vt .vt-jour-tete { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid var(--line); }
+.vt .vt-jour > ol { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); scrollbar-width: thin; }
+.vt .vt-jour-etat { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-2); }
+.vt .vt-jour-patient { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 48px; padding: var(--space-2); border-radius: var(--radius-sm); text-align: left; transition: background-color var(--vite) ease-out; }
+.vt button.vt-jour-patient:hover { background: var(--tint); }
+.vt button.vt-jour-patient:hover > .vt-avatar { background: var(--surface); }
+.vt .vt-jour-patient:focus-visible { outline-offset: -2px; }
+.vt .vt-jour-patient[aria-current] { background: var(--tint); box-shadow: inset 3px 0 0 var(--primary-text); }
+.vt .vt-jour-patient[aria-current] > .vt-avatar { background: var(--primary); color: var(--on-primary); }
+.vt .vt-jour-heure { display: grid; flex: none; justify-items: end; }
+.vt .vt-majuscules { text-transform: uppercase; }
+
+.vt .vt-mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: var(--space-3); }
+.vt .vt-mesures > div { display: grid; align-content: start; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-mesures dt { color: var(--muted); font-size: 12px; line-height: 16px; }
+.vt .vt-mesure-valeur { font-size: 20px; line-height: 28px; font-weight: 700; }
+/* Relevés datés : la date, les valeurs, puis l'état ou le geste. */
+.vt .vt-releves { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-releves > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); }
+.vt .vt-releves > li > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+.vt .vt-releves > li[data-erronee] > :last-child { grid-area: 3 / 1 / auto / -1; }
+/* Un état long passe sous le texte plutôt que d'écraser la date. */
+.vt .vt-releves-envois > li > :last-child { grid-area: 3 / 1 / auto / -1; }
+.vt .vt-releves > li + li { border-top: 1px solid var(--line); }
+.vt .vt-releves > li[data-erronee] > :not(:last-child) { color: var(--muted); text-decoration: line-through; }
+@container (min-width: 560px) {
+  .vt .vt-releves > li { grid-template-columns: minmax(140px, max-content) minmax(0, 1fr) auto; }
+  .vt .vt-releves > li > :nth-child(2), .vt .vt-releves-envois > li > :last-child { grid-area: auto; }
+  .vt .vt-releves > li[data-erronee] > :last-child { grid-area: auto / 2 / auto / -1; }
+}
+.vt .vt-courbe { position: relative; min-width: 0; }
+.vt .vt-courbe > svg { position: absolute; inset: 0 auto auto 0; display: block; overflow: visible; }
+.vt .vt-courbe rect[tabindex] { cursor: crosshair; }
+.vt .vt-courbe-cles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+.vt .vt-courbe-cles > span, .vt .vt-courbe-bulle > div { display: flex; align-items: center; gap: var(--space-2); }
+.vt :is(.vt-courbe-cles, .vt-courbe-bulle) i { width: 14px; height: 2px; border-radius: 1px; }
+.vt .vt-courbe-bulle { position: absolute; z-index: 1; min-width: 150px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--shadow-pop); font-size: 12px; line-height: 16px; pointer-events: none; }
+
+.vt .vt-chrono > li { position: relative; }
+.vt .vt-chrono > li:not(:last-child)::before { content: ""; position: absolute; top: 40px; bottom: -4px; left: 20px; width: 1px; background: var(--line); }
+.vt .vt-chrono > li > * { display: flex; align-items: flex-start; gap: var(--space-3); width: 100%; min-height: 44px; padding: 6px var(--space-1); border-radius: var(--radius-sm); text-align: left; }
+.vt .vt-chrono button:hover { background: var(--bg); }
+.vt .vt-chrono button:focus-visible { outline-offset: -2px; }
+
+/* Fil posé dans la fiche : la page défile autour. */
+.vt .vt-fil-ouvert.vt-fil-integre { height: min(560px, calc(100dvh - 260px)); min-height: 400px; }
+
+.vt .vt-palette-bouton { color: var(--muted); font-weight: 500; }
+.vt .vt-touche { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--bg); font: inherit; font-size: 12px; line-height: 18px; }
+.vt .vt-palette [data-actif="true"] { background: var(--tint); }
+
+/* Ancienne fenêtre d'un module pas encore refondu (ordonnances, documents) :
+   elle vit dans la page, et passerait sous le menu et la barre du téléphone. */
+.vt .vt-main:has([role="dialog"][aria-modal="true"]) { z-index: 55; }
+
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
 @keyframes vt-fondu { from { opacity: 0; } }
 @keyframes vt-glisse { from { opacity: 0; transform: translateY(-4px); } }

@@ -1,297 +1,193 @@
 "use client";
 
 import { useState } from "react";
-import AllergiesNonLues from "@/components/medecin/AllergiesNonLues";
-import Dialogue from "@/components/site/Dialogue";
-import Icone from "@/components/site/Icone";
-import {
-  enregistrerInfosMedicales,
-  GROUPES_SANGUINS,
-  type InfosMedicales as Infos,
-} from "@/lib/pro";
+import { lisible } from "@/components/assistant/communs";
+import { useSaisieEnCours } from "@/components/medecin/fiche/contexte";
+import { Attente, Bouton, BoutonIcone, Carte, Message } from "@/components/vitalis/base";
+import { Champ, Liste, ZoneTexte } from "@/components/vitalis/champs";
+import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
+import { Pencil, Plus, X } from "@/components/vitalis/icones";
+import { useVerrou } from "@/components/vitalis/verrou";
+import { enregistrerInfosMedicales, GROUPES_SANGUINS, type DossierPatient, type InfosMedicales as Infos } from "@/lib/pro";
 
 /*
  * Le bloc médical de la fiche : groupe sanguin, allergies, antécédents,
- * traitements en cours.
+ * traitements en cours — ce qu'on relit avant de prescrire. Les allergies ont
+ * leur propre liste plutôt qu'une ligne de texte : noyées dans un paragraphe
+ * d'antécédents, elles se ratent.
  *
- * Ces quatre champs n'existaient nulle part en base avant la migration 0063,
- * alors que ce sont exactement ceux qu'on relit avant de prescrire. Les
- * allergies ont leur propre liste plutôt qu'une ligne de texte : énumérées
- * une par une, elles se repèrent d'un coup d'œil et se rappellent dans
- * l'aperçu d'ordonnance — noyées dans un paragraphe d'antécédents, elles se
- * ratent.
- *
- * L'écriture est réservée au médecin (la base le vérifie aussi) : un(e)
- * assistant(e) prépare la consultation, il/elle ne pose pas un groupe
- * sanguin.
+ * L'écriture est réservée au médecin ; la base le vérifie aussi.
  */
-
-export default function InfosMedicales({
-  infos,
-  cle,
-  modifiable,
-  onEnregistre,
-  onErreur,
-  onRelire,
-}: {
-  /** `null` = lecture échouée : on le dit, et « Modifier » disparaît. */
-  infos: Infos | null;
-  /** « c-<uuid> », « p-<uuid> » ou « s-<uuid> ». */
-  cle: string;
+export default function InfosMedicales({ dossier, modifiable, onEnregistre, onRelire }: {
+  dossier: DossierPatient | null;
   modifiable: boolean;
-  onEnregistre: (message: string) => void;
-  onErreur: (message: string) => void;
+  /** Après l'écriture : relit le dossier, la fenêtre se ferme ensuite. */
+  onEnregistre: () => Promise<void>;
   onRelire: () => Promise<void>;
 }) {
   const [ouvert, setOuvert] = useState(false);
+  const [relecture, setRelecture] = useState(false);
+  const infos = dossier?.infos;
+
+  if (!dossier) return <Carte titre="Informations médicales"><Attente hauteur={96} /></Carte>;
 
   /* Rien n'est modifiable tant que rien n'est lu : l'enregistrement remplace
      les quatre rubriques, un formulaire ouvert à vide les effacerait. */
   if (!infos) {
     return (
-      <div className="mt-4 border-t border-line pt-4">
-        <AllergiesNonLues
-          suite="Groupe sanguin, antécédents et traitements non plus."
-          onRelire={onRelire}
-        />
-      </div>
+      <Carte titre="Informations médicales">
+        <div className="vt-pile">
+          <Message ton="danger" titre="Non lues">
+            La lecture a échoué : groupe sanguin, allergies, antécédents et traitements sont inconnus de cet écran.
+          </Message>
+          <div>
+            <Bouton
+              enCours={relecture}
+              onClick={async () => {
+                setRelecture(true);
+                await onRelire();
+                setRelecture(false);
+              }}
+            >
+              Réessayer
+            </Bouton>
+          </div>
+        </div>
+      </Carte>
     );
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-2.5 border-t border-line pt-4 text-[13px]">
-      <div className="flex items-center justify-between gap-2">
-        <b className="flex items-center gap-1.5 font-extrabold">
-          <Icone nom="pouls" taille={15} epaisseur={2.2} className="text-green" />
-          Informations médicales
-        </b>
-        {modifiable && (
-          <button
-            type="button"
-            onClick={() => setOuvert(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-line px-2.5 text-[11.5px] font-bold text-ink transition-colors hover:border-muted"
-          >
-            <Icone nom="crayon" taille={13} />
-            Modifier
-          </button>
-        )}
-      </div>
-
-      <div className="flex justify-between gap-3">
-        <span className="text-muted">Groupe sanguin</span>
-        <b className="font-bold">{infos.groupeSanguin || "—"}</b>
-      </div>
-
-      <div>
-        <div className="mb-1.5 text-muted">Allergies</div>
-        {infos.allergies.length === 0 ? (
-          <span className="font-semibold text-muted">Aucune renseignée</span>
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {infos.allergies.map((a) => (
-              <span
-                key={a}
-                className="rounded-[7px] bg-red-soft px-2 py-0.5 text-[12px] font-semibold text-red"
-              >
-                {a}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted">Antécédents</div>
-        <div className="font-semibold">{infos.antecedents || "—"}</div>
-      </div>
-
-      <div>
-        <div className="mb-1 text-muted">Traitements en cours</div>
-        <div className="font-semibold">{infos.traitements || "—"}</div>
-      </div>
-
-      {ouvert && (
-        <FormulaireInfos
-          infos={infos}
-          cle={cle}
-          onFermer={() => setOuvert(false)}
-          onEnregistre={(m) => {
-            setOuvert(false);
-            onEnregistre(m);
-          }}
-          onErreur={onErreur}
-        />
+    <Carte
+      titre="Informations médicales"
+      action={modifiable && (
+        <Bouton icone={Pencil} aria-label="Modifier les informations médicales" onClick={() => setOuvert(true)}>Modifier</Bouton>
       )}
-    </div>
+    >
+      <dl className="vt-fiche">
+        <div><dt>Groupe sanguin</dt><dd className="vt-fort">{infos.groupeSanguin || "—"}</dd></div>
+        <div>
+          <dt>Allergies</dt>
+          <dd className={infos.allergies.length ? "vt-texte-danger" : undefined}>
+            {infos.allergies.length ? infos.allergies.join(", ") : "Aucune renseignée"}
+          </dd>
+        </div>
+        <div><dt>Antécédents</dt><dd className="vt-texte-libre">{infos.antecedents || "—"}</dd></div>
+        <div><dt>Traitements en cours</dt><dd className="vt-texte-libre">{infos.traitements || "—"}</dd></div>
+      </dl>
+      {ouvert && (
+        <FormulaireInfos infos={infos} cle={dossier.cle} onFermer={() => setOuvert(false)} onEnregistre={onEnregistre} />
+      )}
+    </Carte>
   );
 }
 
-const CHAMP =
-  "mt-1.5 block w-full rounded-[10px] border border-line px-3 py-2.5 text-[13px] font-normal outline-none focus:border-teal";
-
-function FormulaireInfos({
-  infos,
-  cle,
-  onFermer,
-  onEnregistre,
-  onErreur,
-}: {
+function FormulaireInfos({ infos, cle, onFermer, onEnregistre }: {
   infos: Infos;
   cle: string;
   onFermer: () => void;
-  onEnregistre: (message: string) => void;
-  onErreur: (message: string) => void;
+  onEnregistre: () => Promise<void>;
 }) {
-  const [groupe, setGroupe] = useState(infos.groupeSanguin ?? "");
-  const [allergies, setAllergies] = useState<string[]>(infos.allergies);
+  // Valeurs de départ figées : la relecture qui suit l'écriture ne les change pas.
+  const [depart] = useState(infos);
+  const verrou = useVerrou();
+  const [groupe, setGroupe] = useState(depart.groupeSanguin ?? "");
+  const [allergies, setAllergies] = useState<string[]>(depart.allergies);
   const [saisie, setSaisie] = useState("");
-  const [antecedents, setAntecedents] = useState(infos.antecedents);
-  const [traitements, setTraitements] = useState(infos.traitements);
+  const [aAjouter, setAAjouter] = useState<string | null>(null);
+  const [antecedents, setAntecedents] = useState(depart.antecedents);
+  const [traitements, setTraitements] = useState(depart.traitements);
   const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
-  function ajouterAllergie() {
+  const modifiee =
+    groupe !== (depart.groupeSanguin ?? "") || !!saisie.trim() || antecedents !== depart.antecedents ||
+    traitements !== depart.traitements || allergies.join("\n") !== depart.allergies.join("\n");
+  useSaisieEnCours(modifiee);
+
+  function ajouter() {
     const propre = saisie.trim();
+    setAAjouter(null);
     if (!propre) return;
-    // Comparaison insensible à la casse : « Pénicilline » et « pénicilline »
-    // sont la même allergie, et deux entrées pour une seule font douter.
-    if (!allergies.some((a) => a.toLowerCase() === propre.toLowerCase())) {
-      setAllergies([...allergies, propre]);
-    }
+    // Insensible à la casse : « Pénicilline » et « pénicilline » sont la même
+    // allergie, et deux entrées pour une seule font douter.
+    if (!allergies.some((a) => a.toLowerCase() === propre.toLowerCase())) setAllergies([...allergies, propre]);
     setSaisie("");
   }
 
   async function enregistrer() {
-    if (enCours) return;
-    setEnCours(true);
-    const res = await enregistrerInfosMedicales(cle, {
-      groupeSanguin: groupe || null,
-      allergies,
-      antecedents: antecedents.trim(),
-      traitements: traitements.trim(),
-      majLe: null,
-    });
-    setEnCours(false);
-    if (res.erreur) {
-      onErreur(res.erreur);
-      return;
+    // Tapée mais pas ajoutée : l'enregistrement la perdrait sans un mot.
+    if (saisie.trim()) {
+      return setAAjouter(`« ${saisie.trim()} » n’est pas encore dans la liste. Appuyez sur « Ajouter », ou videz le champ.`);
     }
-    onEnregistre("Informations médicales enregistrées");
+    setEnCours(true);
+    setErreur(null);
+    const res = await enregistrerInfosMedicales(cle, {
+      groupeSanguin: groupe || null, allergies, antecedents: antecedents.trim(), traitements: traitements.trim(), majLe: null,
+    }).catch((e: Error) => ({ erreur: e.message }));
+    if (res.erreur) {
+      setEnCours(false);
+      return setErreur(lisible(res.erreur));
+    }
+    await onEnregistre();
+    onFermer();
   }
 
   return (
-    <Dialogue
-      titre="Informations médicales"
-      icone={<Icone nom="pouls" taille={18} />}
-      sousTitre="Ce que vous relirez avant de prescrire"
-      onFermer={onFermer}
+    <Fenetre
+      titre="Informations médicales" sousTitre="Ce que vous relirez avant de prescrire" format="large"
+      modifiee={modifiee} bloquee={enCours} onFermer={onFermer} onEnvoyer={() => verrou(enregistrer)}
       pied={
         <>
-          <button
-            type="button"
-            onClick={onFermer}
-            className="min-h-11 flex-1 rounded-[10px] border border-line bg-white px-4 text-[13px] font-bold text-ink transition-colors hover:border-muted md:flex-none"
-          >
-            Annuler
-          </button>
-          <button
-            type="button"
-            onClick={enregistrer}
-            disabled={enCours}
-            className="min-h-11 flex-1 rounded-[10px] bg-teal px-4 text-[13px] font-bold text-white transition-colors hover:bg-blue disabled:opacity-45 md:flex-none"
-          >
-            {enCours ? "Enregistrement…" : "Enregistrer"}
-          </button>
+          <BoutonFermer disabled={enCours}>Annuler</BoutonFermer>
+          <Bouton type="submit" niveau="principal" enCours={enCours}>Enregistrer</Bouton>
         </>
       }
     >
-      <div className="flex flex-col gap-4 p-4">
-        <label className="block text-[13px] font-semibold">
-          Groupe sanguin
-          <select
-            value={groupe}
-            onChange={(e) => setGroupe(e.target.value)}
-            className={`${CHAMP} min-h-11`}
-          >
-            <option value="">Non renseigné</option>
-            {GROUPES_SANGUINS.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="text-[13px] font-semibold">
-          Allergies
-          <div className="mt-1.5 flex gap-2">
-            <input
-              type="text"
-              value={saisie}
-              maxLength={80}
-              placeholder="Pénicilline, arachides…"
-              onChange={(e) => setSaisie(e.target.value)}
+      <div className="vt-pile">
+        <Liste libelle="Groupe sanguin" value={groupe} onChange={(e) => setGroupe(e.target.value)}>
+          <option value="">Non renseigné</option>
+          {GROUPES_SANGUINS.map((g) => <option key={g} value={g}>{g}</option>)}
+        </Liste>
+        <div className="vt-pile-serree">
+          <div className="vt-champ-action">
+            <Champ
+              libelle="Allergies" value={saisie} maxLength={80} placeholder="Pénicilline, arachides…" autoComplete="off" erreur={aAjouter}
+              onChange={(e) => { setSaisie(e.target.value); setAAjouter(null); }}
               onKeyDown={(e) => {
-                // Entrée ajoute l'allergie et ne soumet rien : c'est le geste
+                // Entrée ajoute l'allergie et n'envoie rien : c'est le geste
                 // qu'on fait d'instinct après avoir tapé le mot.
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  ajouterAllergie();
-                }
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                ajouter();
               }}
-              className="min-h-11 flex-1 rounded-[10px] border border-line px-3 text-[13px] font-normal outline-none focus:border-teal"
             />
-            <button
-              type="button"
-              onClick={ajouterAllergie}
-              disabled={!saisie.trim()}
-              className="min-h-11 flex-none rounded-[10px] border border-line bg-white px-3.5 text-[13px] font-bold text-ink transition-colors hover:border-muted disabled:opacity-45"
-            >
-              Ajouter
-            </button>
+            <Bouton icone={Plus} disabled={!saisie.trim()} onClick={ajouter}>Ajouter</Bouton>
           </div>
           {allergies.length > 0 && (
-            <ul className="mt-2 flex list-none flex-wrap gap-1.5 p-0">
+            <ul className="vt-jetons" aria-label="Allergies enregistrées dans la liste">
               {allergies.map((a) => (
-                <li key={a}>
-                  <button
-                    type="button"
+                <li key={a} className="vt-jeton">
+                  <span className="vt-texte-danger">{a}</span>
+                  <BoutonIcone
+                    petit libelle={`Retirer l’allergie ${a}`} icone={X}
                     onClick={() => setAllergies(allergies.filter((x) => x !== a))}
-                    aria-label={`Retirer l’allergie ${a}`}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] bg-red-soft px-2.5 text-[12.5px] font-semibold text-red transition-opacity hover:opacity-75"
-                  >
-                    {a}
-                    <Icone nom="croix" taille={12} epaisseur={2.4} />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
           )}
         </div>
-
-        <label className="block text-[13px] font-semibold">
-          Antécédents
-          <textarea
-            value={antecedents}
-            rows={3}
-            maxLength={1000}
-            placeholder="Hypertension · paludisme (2024)…"
-            onChange={(e) => setAntecedents(e.target.value)}
-            className={`${CHAMP} resize-y`}
-          />
-        </label>
-
-        <label className="block text-[13px] font-semibold">
-          Traitements en cours
-          <textarea
-            value={traitements}
-            rows={3}
-            maxLength={1000}
-            placeholder="Amlodipine 5 mg · 1 par jour…"
-            onChange={(e) => setTraitements(e.target.value)}
-            className={`${CHAMP} resize-y`}
-          />
-        </label>
+        <ZoneTexte
+          libelle="Antécédents" rows={3} maxLength={1000} placeholder="Hypertension · paludisme (2024)…"
+          value={antecedents} onChange={(e) => setAntecedents(e.target.value)}
+        />
+        <ZoneTexte
+          libelle="Traitements en cours" rows={3} maxLength={1000} placeholder="Amlodipine 5 mg · 1 par jour…"
+          value={traitements} onChange={(e) => setTraitements(e.target.value)}
+        />
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
       </div>
-    </Dialogue>
+    </Fenetre>
   );
 }

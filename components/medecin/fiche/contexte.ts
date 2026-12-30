@@ -1,5 +1,4 @@
-import type { ComponentType } from "react";
-import type { NomIcone } from "@/components/site/Icone";
+import { createContext, useContext, useEffect, useId, type ComponentType } from "react";
 import type { ContextePro, DossierPatient } from "@/lib/pro";
 
 /*
@@ -19,6 +18,10 @@ export interface ContexteFiche {
    */
   pour: { patientId?: string; procheId?: string } | undefined;
   dossier: DossierPatient | null;
+  /** Rendez-vous pas encore lus, ou non lus : `dossier.rdvs` est alors vide faute de réponse. */
+  chargementRdvs: boolean;
+  erreurRdvs: boolean;
+  rechargerRdvs: () => void;
   /** Relit allergies et antécédents après un échec, sans fermer ce qui est ouvert. */
   relireInfos: () => Promise<void>;
   nomComplet: string;
@@ -41,13 +44,26 @@ export interface ModuleFiche {
   /** Identifiant stable : c'est lui qui paraît dans l'URL (`?tab=`). */
   id: string;
   libelle: string;
-  /** Libellé de la puce sur téléphone, quand le libellé complet est long. */
-  libelleCourt?: string;
-  icone: NomIcone;
+  /** Libellé de l'onglet sur téléphone. */
+  libelleCourt: string;
   /** Le contenu de l'onglet, chargé à la première ouverture. */
   Composant: ComponentType<{ ctx: ContexteFiche }>;
-  /** Pastille chiffrée à côté du libellé ; ne rend rien tant qu'elle ne sait pas. */
-  Compteur?: ComponentType<{ ctx: ContexteFiche }>;
   /** Le module n'est proposé qu'à qui y a droit (ex. : le médecin, pas l'assistant). */
   permission?: (ctx: ContexteFiche) => boolean;
+}
+
+/** Fourni par la page du dossier, qui garde la saisie quand on veut en sortir. */
+export const SignalerSaisie = createContext<(cle: string, enCours: boolean) => void>(() => {});
+
+/**
+ * Une saisie de ce dossier n'est pas enregistrée : changer de patient, suivre
+ * un lien ou revenir en arrière demandera d'abord confirmation.
+ */
+export function useSaisieEnCours(enCours: boolean) {
+  const signaler = useContext(SignalerSaisie);
+  const cle = useId();
+  useEffect(() => {
+    signaler(cle, enCours);
+    return () => signaler(cle, false);
+  }, [signaler, cle, enCours]);
 }

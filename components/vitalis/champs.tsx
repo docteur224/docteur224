@@ -215,7 +215,8 @@ export function Onglets<C extends string>({ libelle, onglets, valeur, onChange, 
   onglets: readonly Option<C>[];
   valeur: C;
   onChange: (cle: C) => void;
-  idPanneau: string;
+  /** Une fonction quand chaque onglet a son propre panneau. */
+  idPanneau: string | ((cle: C) => string);
 }) {
   const barre = useRef<HTMLDivElement>(null);
   const trait = useRef<HTMLSpanElement>(null);
@@ -233,11 +234,13 @@ export function Onglets<C extends string>({ libelle, onglets, valeur, onChange, 
     return () => observateur.disconnect();
   }, [valeur, onglets]);
 
-  // Sur téléphone la rangée défile : l'onglet ouvert doit y être visible.
+  // Sur téléphone la rangée défile : l'onglet ouvert doit y être visible, y
+  // compris quand un compteur arrive après coup et élargit les onglets.
+  const nombres = onglets.map((o) => o.nombre ?? "").join();
   useLayoutEffect(() => {
     const actif = barre.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (actif && barre.current) barre.current.scrollLeft = actif.offsetLeft - (barre.current.clientWidth - actif.offsetWidth) / 2;
-  }, [valeur]);
+  }, [valeur, nombres]);
 
   const auClavier = (e: KeyboardEvent) => {
     const i = onglets.findIndex((o) => o.cle === valeur);
@@ -254,7 +257,7 @@ export function Onglets<C extends string>({ libelle, onglets, valeur, onChange, 
       {onglets.map((o) => (
         <button
           key={o.cle} type="button" role="tab" data-cle={o.cle} aria-selected={o.cle === valeur}
-          aria-controls={idPanneau} tabIndex={o.cle === valeur ? 0 : -1} onClick={() => onChange(o.cle)}
+          aria-controls={typeof idPanneau === "string" ? idPanneau : idPanneau(o.cle)} tabIndex={o.cle === valeur ? 0 : -1} onClick={() => onChange(o.cle)}
         >
           {o.libelle}
           {o.nombre !== undefined && <span className="vt-compteur">{o.nombre > 99 ? "99+" : o.nombre}</span>}

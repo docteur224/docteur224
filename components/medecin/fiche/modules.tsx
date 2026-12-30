@@ -1,78 +1,64 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Attente, Carte } from "@/components/vitalis/base";
 import { useNonLus } from "@/lib/conversations";
 import { useNombreDocuments } from "@/lib/documents";
 import { lirePatientCle } from "@/lib/pro";
 import type { ContexteFiche, ModuleFiche } from "./contexte";
-import { SqueletteModule } from "./ui";
 
 /*
  * LES MODULES DE LA FICHE PATIENT — configuration unique.
  *
- * Ajouter un onglet = ajouter une entrée ici. La barre d'onglets (desktop),
- * les puces (téléphone), l'URL (`?tab=<id>`), le chargement à la demande et
- * le squelette suivent sans autre modification.
+ * Ajouter un onglet = ajouter une entrée ici. La barre d'onglets, l'URL
+ * (`?tab=<id>`), le chargement à la demande et l'attente suivent sans autre
+ * modification.
  *
  * Chaque `Composant` passe par `dynamic()` : son code n'est téléchargé qu'à
- * la première ouverture de l'onglet. Le premier écran de la fiche ne paie
- * que pour l'onglet affiché.
- *
- * L'ordre du tableau est l'ordre d'affichage ; le premier est l'onglet par
- * défaut.
+ * la première ouverture de l'onglet. L'ordre du tableau est l'ordre
+ * d'affichage ; le premier est l'onglet par défaut.
  */
 
-const charger = () => <SqueletteModule />;
+export function AttenteModule() {
+  return (
+    <div aria-busy="true" aria-label="Chargement du module">
+      <Carte><div className="vt-pile"><Attente largeur={180} hauteur={24} /><Attente hauteur={72} /><Attente hauteur={72} /></div></Carte>
+    </div>
+  );
+}
+
+const charger = () => <AttenteModule />;
 
 const ModuleDossierClinique = dynamic(() => import("./clinique/ModuleDossierClinique"), { loading: charger });
 const ModuleDocuments = dynamic(() => import("./ModuleDocuments"), { loading: charger });
 const ModuleRelation = dynamic(() => import("./relation/ModuleRelation"), { loading: charger });
 
-/** Pastille de l'onglet Documents : le nombre de pièces en cours au dossier. */
-function CompteurDocuments({ ctx }: { ctx: ContexteFiche }) {
-  const n = useNombreDocuments(ctx.pour, ctx.revision("documents"));
-  return n ? <>{n}</> : null;
-}
-
 /**
- * Pastille de l'onglet Relation patient : les messages non lus du patient.
- * Pour la fiche d'un proche, la conversation est celle du titulaire : pas de
- * pastille (il faudrait d'abord lire qui il est).
+ * Chiffres des onglets : pièces en cours au dossier, messages non lus du
+ * patient. Pour la fiche d'un proche, la conversation est celle du titulaire :
+ * pas de chiffre (il faudrait d'abord lire qui il est). `null` : pas encore su.
  */
-function CompteurRelation({ ctx }: { ctx: ContexteFiche }) {
+export function useNombresModules(ctx: ContexteFiche): Record<string, number | null> {
   const { type, id } = lirePatientCle(ctx.cle);
-  const n = useNonLus(type === "compte" ? id : null, ctx.medecinId, ctx.revision("relation"));
-  return n ? <>{n}</> : null;
+  const documents = useNombreDocuments(ctx.pour, ctx.revision("documents"));
+  const relation = useNonLus(type === "compte" ? id : null, ctx.medecinId, ctx.revision("relation"));
+  return { documents, relation };
 }
 
 const seulementMedecin = (ctx: ContexteFiche) => ctx.role === "medecin";
 
 export const MODULES: ModuleFiche[] = [
   {
-    id: "dossier",
-    libelle: "Dossier clinique",
-    libelleCourt: "Clinique",
-    icone: "pouls",
-    Composant: ModuleDossierClinique,
-    permission: seulementMedecin,
+    id: "dossier", libelle: "Dossier clinique", libelleCourt: "Clinique",
+    Composant: ModuleDossierClinique, permission: seulementMedecin,
   },
   {
-    id: "documents",
-    libelle: "Ordonnances et documents",
-    libelleCourt: "Ordonnances",
-    icone: "gelule",
-    Composant: ModuleDocuments,
-    Compteur: CompteurDocuments,
-    permission: seulementMedecin,
+    id: "documents", libelle: "Ordonnances et documents", libelleCourt: "Ordonnances",
+    Composant: ModuleDocuments, permission: seulementMedecin,
   },
   {
-    id: "relation",
-    libelle: "Relation patient",
-    libelleCourt: "Relation",
-    icone: "message",
-    Composant: ModuleRelation,
-    Compteur: CompteurRelation,
-    permission: seulementMedecin,
+    id: "relation", libelle: "Relation patient", libelleCourt: "Relation",
+    Composant: ModuleRelation, permission: seulementMedecin,
   },
 ];
 

@@ -36,8 +36,8 @@ export interface SerieCourbe {
 
 const COULEUR_ETAT: Record<Niveau, string | null> = {
   normal: null,
-  attention: "var(--amber)",
-  alerte: "var(--red)",
+  attention: "var(--warning)",
+  alerte: "var(--danger)",
 };
 
 const MARGE = { haut: 14, droite: 14, bas: 28, gauche: 42 };
@@ -179,26 +179,26 @@ export default function CourbeConstante({
           .filter((l): l is { s: SerieCourbe; p: PointCourbe } => !!l.p);
 
   return (
-    <div className="w-full">
+    <div>
       {plusieurs && (
         // Légende : toujours présente dès deux séries, clé en trait comme la marque.
-        <div className="mb-2 flex flex-wrap justify-end gap-3 text-[11.5px] font-semibold text-muted">
+        <div className="vt-courbe-cles">
           {series.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="inline-block h-[2px] w-3.5 rounded" style={{ background: s.couleur }} />
+            <span key={s.id}>
+              <i style={{ background: s.couleur }} />
               {s.nom}
             </span>
           ))}
         </div>
       )}
 
-      <div ref={boite} className="relative w-full" style={{ height: hauteur }}>
+      <div ref={boite} className="vt-courbe" style={{ height: hauteur }}>
       {geo && (
         /* Positionné en absolu dans la boîte (même coin, même rendu) : ainsi
            sa largeur en pixels ne pèse pas sur celle des conteneurs. En flux,
            elle les empêchait de rétrécir — panneau des patients du jour
            déployé, menu déplié — et la courbe restait figée, débordante. */
-        <svg width={largeur} height={hauteur} role="group" aria-label={titre} className="absolute left-0 top-0 block overflow-visible">
+        <svg width={largeur} height={hauteur} role="group" aria-label={titre}>
           {/* Zone de référence */}
           {zone && (
             <rect
@@ -272,7 +272,7 @@ export default function CourbeConstante({
                       cy={geo.y(p.v)}
                       r={actif ? 5.5 : 4}
                       fill={(p.niveau && COULEUR_ETAT[p.niveau]) || s.couleur}
-                      stroke="var(--card)"
+                      stroke="var(--surface)"
                       strokeWidth={2}
                     />
                   );
@@ -310,7 +310,6 @@ export default function CourbeConstante({
             }}
             onKeyDown={auClavier}
             onBlur={() => setIndex(null)}
-            className="cursor-crosshair outline-none focus-visible:outline-2 focus-visible:outline-teal"
           />
         </svg>
       )}
@@ -318,7 +317,7 @@ export default function CourbeConstante({
       {/* Info-bulle : la valeur d'abord, le nom de série ensuite. */}
       {geo && instantActif !== null && lecture.length > 0 && (
         <div
-          className="pointer-events-none absolute z-10 min-w-[150px] rounded-xl border border-line bg-white px-3 py-2 text-[12px] shadow-card"
+          className="vt-courbe-bulle"
           style={{
             top: 4,
             // À droite du réticule s'il y a la place, à gauche sinon : collée
@@ -329,26 +328,24 @@ export default function CourbeConstante({
                 : Math.max(0, geo.x(instantActif) - 12 - 190),
           }}
         >
-          <div className="mb-1 text-[11px] text-muted">{dateLongue(instantActif)}</div>
+          <p className="vt-meta">{dateLongue(instantActif)}</p>
           {lecture.map(({ s, p }) => (
-            <div key={s.id} className="flex items-center gap-2">
-              <span aria-hidden className="inline-block h-[2px] w-3 rounded" style={{ background: s.couleur }} />
-              <b className="text-[13px] font-extrabold" style={{ fontVariantNumeric: "tabular-nums" }}>
+            <div key={s.id}>
+              <i style={{ background: s.couleur }} />
+              <b className="vt-num">
                 {nombreFr(p.v, decimales)} {unite}
               </b>
-              {plusieurs && <span className="text-muted">{s.nom}</span>}
+              {plusieurs && <span className="vt-attenue">{s.nom}</span>}
             </div>
           ))}
           {lecture.some(({ p }) => p.note) && (
-            <div className="mt-1 text-[11.5px] font-bold text-ink">
-              {[...new Set(lecture.map(({ p }) => p.note).filter(Boolean))].join(" · ")}
-            </div>
+            <p className="vt-fort">{[...new Set(lecture.map(({ p }) => p.note).filter(Boolean))].join(" · ")}</p>
           )}
         </div>
       )}
 
       {/* Annonce pour les lecteurs d'écran quand on parcourt au clavier. */}
-      <div aria-live="polite" className="sr-only">
+      <div aria-live="polite" className="vt-cache">
         {instantActif !== null &&
           `${dateLongue(instantActif)} : ${lecture.map(({ s, p }) => `${s.nom} ${nombreFr(p.v, decimales)} ${unite}${p.note ? `, ${p.note}` : ""}`).join(" ; ")}`}
       </div>

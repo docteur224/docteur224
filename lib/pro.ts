@@ -604,8 +604,12 @@ export function usePatientsDuJour(
 ): {
   patients: PatientDuJour[];
   chargement: boolean;
+  /** Dernière lecture échouée : la liste est vide faute de réponse, ou périmée. */
+  erreur: boolean;
+  recharger: () => void;
 } {
   const [charge, setCharge] = useState<{ cle: string; lignes: LignePatientJour[] } | null>(null);
+  const [echec, setEchec] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const cle = `${medecinId ?? ""}|${version}`;
 
@@ -627,8 +631,9 @@ export function usePatientsDuJour(
       .eq("date", versISO(new Date()))
       .neq("statut", "annule")
       .order("heure")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        if (error) return setEchec(cle);
         const lignes: LignePatientJour[] = [];
         for (const l of (data ?? []) as unknown as LigneRdvPro[]) {
           const r = versRdvAgenda({ ...l, heure: l.heure.slice(0, 5) });
@@ -680,7 +685,8 @@ export function usePatientsDuJour(
   }, [charge, rdvActif]);
 
   /* Pendant une relecture, la liste déjà affichée reste : pas de clignotement. */
-  return { patients, chargement: charge === null };
+  const erreur = echec === cle;
+  return { patients, chargement: charge === null && !erreur, erreur, recharger: () => setVersion((v) => v + 1) };
 }
 
 /**
@@ -1034,13 +1040,19 @@ export function useDossierPatient(
   dossier: DossierPatient | null;
   /** Identité et bloc médical : ce qui remplit la carte du patient. */
   chargement: boolean;
+  /** Identité non lue : à ne pas confondre avec un patient introuvable. */
+  erreur: boolean;
   /** Les rendez-vous arrivent après, sans retenir le reste de la fiche. */
   chargementRdvs: boolean;
+  /** Rendez-vous non lus : `dossier.rdvs` est vide faute de réponse. */
+  erreurRdvs: boolean;
   recharger: () => void;
+  /** Relit les seuls rendez-vous : identité et saisies en cours restent en place. */
+  rechargerRdvs: () => void;
   /** Relit le seul bloc médical : une ordonnance en cours de saisie reste ouverte. */
   relireInfos: () => Promise<void>;
 } {
-  const [resultat, setResultat] = useState<{ cle: string; dossier: DossierPatient | null } | null>(
+  const [resultat, setResultat] = useState<{ cle: string; dossier: DossierPatient | null; erreur: boolean } | null>(
     null
   );
   const [version, setVersion] = useState(0);
@@ -1062,12 +1074,14 @@ export function useDossierPatient(
       const { type, id } = lirePatientCle(cle);
 
       let base: Omit<DossierPatient, "rdvs" | "infos"> | null = null;
+      let erreur = false;
       if (type === "compte") {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("patients")
           .select("id, date_naissance, genre, quartier, utilisateurs ( nom, prenom, telephone, email ), villes ( nom )")
           .eq("id", id)
           .maybeSingle();
+        erreur = !!error;
         const u = data?.utilisateurs as unknown as
           | { nom: string | null; prenom: string | null; telephone: string | null; email: string }
           | null;
@@ -1081,11 +1095,12 @@ export function useDossierPatient(
           };
         }
       } else if (type === "proche") {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("proches")
           .select("id, nom, prenom, lien, date_naissance, genre, patients ( utilisateurs ( nom, prenom, telephone, email ) )")
           .eq("id", id)
           .maybeSingle();
+        erreur = !!error;
         const t = (data?.patients as unknown as { utilisateurs: { nom: string | null; prenom: string | null; telephone: string | null; email: string } | null } | null)?.utilisateurs;
         if (data) {
           base = {
@@ -1097,11 +1112,12 @@ export function useDossierPatient(
           };
         }
       } else {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("patients_sans_compte")
           .select("id, nom, prenom, telephone")
           .eq("id", id)
           .maybeSingle();
+        erreur = !!error;
         if (data) {
           base = {
             cle, type, nom: data.nom, prenom: data.prenom,
@@ -1116,6 +1132,7 @@ export function useDossierPatient(
       if (!actif) return;
       setResultat({
         cle: cleRequete,
+        erreur,
         dossier: base
           ? {
               ...base,
@@ -1133,15 +1150,16 @@ export function useDossierPatient(
   /* Les rendez-vous, dès que l'identifiant du praticien est connu. Ils
      arrivent dans leur propre état : la carte d'identité n'a pas à les
      attendre, et la liste affiche ses propres squelettes. */
-  const [rdvs, setRdvs] = useState<{ cle: string; liste: RdvDossier[] } | null>(null);
-  const cleRdv = `${cle}#${medecinId}#${version}`;
+  const [rdvs, setRdvs] = useState<{ cle: string; liste: RdvDossier[]; erreur: boolean } | null>(null);
+  const [versionRdvs, setVersionRdvs] = useState(0);
+  const cleRdv = `${cle}#${medecinId}#${version}#${versionRdvs}`;
 
   useEffect(() => {
     if (!medecinId) return;
     let actif = true;
     (async () => {
       const { type, id } = lirePatientCle(cle);
-      const { data } = await creerClientNavigateur()
+      const { data, error } = await creerClientNavigateur()
         .from("rendez_vous")
         .select("id, date, heure, motif, statut")
         .eq("medecin_id", medecinId)
@@ -1151,6 +1169,7 @@ export function useDossierPatient(
       if (!actif) return;
       setRdvs({
         cle: cleRdv,
+        erreur: !!error,
         liste: (data ?? []).map((r) => ({
           id: r.id,
           date: r.date,
@@ -1179,7 +1198,10 @@ export function useDossierPatient(
       ? resultat.dossier && { ...resultat.dossier, rdvs: rdvsAJour ? rdvs.liste : [] }
       : null,
     chargement: !aJour,
+    erreur: aJour && resultat.erreur,
     chargementRdvs: !rdvsAJour,
+    erreurRdvs: rdvsAJour && rdvs.erreur,
+    rechargerRdvs: () => setVersionRdvs((v) => v + 1),
     recharger: () => setVersion((v) => v + 1),
     relireInfos,
   };

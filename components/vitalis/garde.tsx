@@ -22,8 +22,11 @@ export default function GardeSaisie({ active, titre, action, children }: {
 
   useEffect(() => {
     if (!active) return;
+    let appel = 0;
     const auClic = (e: MouseEvent) => {
       const lien = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      // « tel: » ouvre le téléphone sans quitter la page, mais déclenche quand même beforeunload.
+      if (lien && /^(tel|mailto):$/.test(lien.protocol)) appel = Date.now();
       if (!lien || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (lien.target === "_blank" || lien.hasAttribute("download") || lien.origin !== location.origin) return;
       // Avant Next, qui changerait de page sans demander.
@@ -31,7 +34,9 @@ export default function GardeSaisie({ active, titre, action, children }: {
       e.stopPropagation();
       setCible(lien.pathname + lien.search + lien.hash);
     };
-    const auDepart = (e: BeforeUnloadEvent) => e.preventDefault();
+    const auDepart = (e: BeforeUnloadEvent) => {
+      if (Date.now() - appel > 1000) e.preventDefault();
+    };
     document.addEventListener("click", auClic, true);
     window.addEventListener("beforeunload", auDepart);
     return () => {
