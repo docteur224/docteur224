@@ -233,7 +233,6 @@ function FichePatient({ cle, quitter }: { cle: string; quitter: (partir: () => v
       : null,
     role,
     annoncer: (message) => notifier(message),
-    signalerEchec: (message) => notifier(message, "erreur"),
     revision: (module) => revisions[module] ?? 0,
     signalerChangement,
   };

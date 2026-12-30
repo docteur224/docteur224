@@ -34,14 +34,16 @@ const versRef = (l: LigneMedicament): MedicamentRef => ({
  * Médicaments actifs dont la DCI ou le nom commercial contient la saisie.
  * Les deux premiers caractères ne suffisent pas à cibler : on attend le
  * troisième, sinon « am » remonte la moitié de la liste.
+ *
+ * `erreur` : la base n'a pas répondu, ce qui ne dit rien du médicament.
  */
-export async function rechercherMedicaments(saisie: string): Promise<MedicamentRef[]> {
+export async function rechercherMedicaments(saisie: string): Promise<{ items: MedicamentRef[]; erreur: boolean }> {
   const q = saisie.trim();
-  if (q.length < 3) return [];
+  if (q.length < 3) return { items: [], erreur: false };
   // Les caractères spéciaux du filtre PostgREST (virgule, parenthèses) cassent
   // la requête : on les retire de la saisie.
   const propre = q.replace(/[,()%*]/g, " ").trim();
-  const { data } = await creerClientNavigateur()
+  const { data, error } = await creerClientNavigateur()
     .from("medicaments")
     .select("id, dci, nom_commercial, dosage, forme, classe")
     .eq("actif", true)
@@ -49,7 +51,7 @@ export async function rechercherMedicaments(saisie: string): Promise<MedicamentR
     .order("dci")
     .order("dosage")
     .limit(12);
-  return ((data ?? []) as LigneMedicament[]).map(versRef);
+  return { items: ((data ?? []) as LigneMedicament[]).map(versRef), erreur: !!error };
 }
 
 /*

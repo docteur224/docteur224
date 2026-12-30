@@ -1543,9 +1543,35 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-touche { padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--bg); font: inherit; font-size: 12px; line-height: 18px; }
 .vt .vt-palette [data-actif="true"] { background: var(--tint); }
 
-/* Ancienne fenêtre d'un module pas encore refondu (ordonnances, documents) :
-   elle vit dans la page, et passerait sous le menu et la barre du téléphone. */
-.vt .vt-main:has([role="dialog"][aria-modal="true"]) { z-index: 55; }
+/* Ordonnances et documents. */
+.vt .vt-modale-redaction { width: min(760px, calc(100vw - 32px)); }
+.vt .vt-pied-message { flex: 1 0 100%; }
+@media (max-width: 479px) {
+  .vt .vt-fenetre-pied > .vt-pied-message { grid-column: 1 / -1; }
+  .vt .vt-fenetre-pied > .vt-pied-message ~ :nth-child(3) { grid-column: auto; }
+}
+.vt .vt-destinataire { grid-template-columns: minmax(0, 1fr); }
+.vt .vt-destinataire > .vt-recherche { width: 100%; }
+.vt .vt-prescription { display: grid; gap: var(--space-3); }
+.vt .vt-prescription > li { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-prescription > li[data-alerte] { border-color: var(--danger); }
+.vt .vt-prescription-tete { display: flex; align-items: center; gap: var(--space-2); }
+.vt .vt-numero { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--tint); font-size: 12px; font-weight: 700; }
+.vt .vt-posologie { display: grid; gap: var(--space-3); }
+@media (min-width: 640px) { .vt .vt-posologie { grid-template-columns: 1.6fr 1fr 1fr; } }
+.vt .vt-modeles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); }
+.vt .vt-modeles > .vt-champ { flex: 1 1 220px; }
+.vt .vt-recherche-ligne { position: relative; flex: 1; min-width: 0; }
+.vt .vt-recherche-ligne > .vt-suggestions { position: absolute; inset: calc(100% + 4px) 0 auto; z-index: 2; background: var(--surface); box-shadow: var(--shadow-pop); }
+.vt .vt-recherche-ligne li { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.vt .vt-recherche-ligne li[role="option"] { cursor: pointer; }
+.vt .vt-recherche-ligne li[aria-selected="true"] { background: var(--tint); }
+.vt .vt-recherche-ligne li > small { display: block; }
+.vt .vt-cases { padding: var(--space-1) var(--space-3); }
+.vt .vt-cases .vt-choix { display: flex; }
+/* Lignes à relire : ce qui est prescrit ou joint, puis son détail ou son geste. */
+.vt .vt-relecture > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.vt .vt-relecture > li:first-child { border-top: 0; }
 
 /* ---- 16. Mouvement --------------------------------------------------------------------------- */
 @keyframes vt-fondu { from { opacity: 0; } }

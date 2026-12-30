@@ -30,7 +30,6 @@ export interface ContexteFiche {
   medecin: { nom: string; specialite: string } | null;
   role: ContextePro["role"];
   annoncer: (message: string) => void;
-  signalerEchec: (message: string) => void;
   /**
    * Compteur de changements d'un module. Un module l'incrémente après une
    * écriture (`signalerChangement`) ; son compteur d'onglet, qui en dépend,

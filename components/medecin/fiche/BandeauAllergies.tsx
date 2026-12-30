@@ -18,7 +18,7 @@ export const bandeauCollant = (dossier: DossierPatient | null) =>
   (dossier?.infos?.allergies.join(", ").length ?? 0) <= LONGUEUR_COLLANTE;
 
 /**
- * Allergies du patient, en tête du dossier et dans toutes ses rubriques.
+ * Allergies d'un patient : dossier, ordonnance, relecture d'un document.
  *
  * Quatre états, tous écrits : en cours de lecture, NON LUES, aucune
  * renseignée, ou la liste entière. Ne jamais dire « aucune » après un échec :
@@ -26,20 +26,22 @@ export const bandeauCollant = (dossier: DossierPatient | null) =>
  * replier ni tronquer. Les couleurs sont celles des statuts, qu'aucune
  * couleur personnalisée ne change.
  */
-export default function BandeauAllergies({ dossier, onRelire }: {
-  dossier: DossierPatient | null;
+export function Allergies({ id, allergies, consigne, onRelire }: {
+  id?: string;
+  /** `undefined` : lecture en cours ; `null` : lecture échouée. */
+  allergies: string[] | null | undefined;
+  /** Ce que l'échec empêche, sur l'écran où l'on se trouve. */
+  consigne: string;
   onRelire: () => Promise<void>;
 }) {
   const [enCours, setEnCours] = useState(false);
 
-  if (!dossier) return <div className="vt-allergies"><p>Allergies : lecture en cours…</p></div>;
-
-  const { infos } = dossier;
-  if (!infos) {
+  if (allergies === undefined) return <div className="vt-allergies"><p>Allergies : lecture en cours…</p></div>;
+  if (allergies === null) {
     return (
       <div className="vt-allergies" data-alerte="" role="alert">
         <ShieldAlert />
-        <p>Allergies non lues : la lecture du dossier a échoué. Ne prescrivez pas sans les avoir vérifiées.</p>
+        <p>Allergies non lues : la lecture du dossier a échoué. {consigne}</p>
         <Bouton
           enCours={enCours}
           onClick={async () => {
@@ -53,12 +55,25 @@ export default function BandeauAllergies({ dossier, onRelire }: {
       </div>
     );
   }
-  if (infos.allergies.length === 0) return <div className="vt-allergies"><p>Allergies : aucune renseignée</p></div>;
+  if (allergies.length === 0) return <div className="vt-allergies"><p>Allergies : aucune renseignée</p></div>;
   return (
-    <div id={ID_LISTE} className="vt-allergies" data-alerte="">
+    <div id={id} className="vt-allergies" data-alerte="">
       <ShieldAlert />
-      <p>{infos.allergies.length > 1 ? "Allergies" : "Allergie"} : {infos.allergies.join(", ")}</p>
+      <p>{allergies.length > 1 ? "Allergies" : "Allergie"} : {allergies.join(", ")}</p>
     </div>
+  );
+}
+
+/** En tête du dossier, dans toutes ses rubriques. */
+export default function BandeauAllergies({ dossier, onRelire }: {
+  dossier: DossierPatient | null;
+  onRelire: () => Promise<void>;
+}) {
+  return (
+    <Allergies
+      id={ID_LISTE} allergies={dossier ? (dossier.infos?.allergies ?? null) : undefined}
+      consigne="Ne prescrivez pas sans les avoir vérifiées." onRelire={onRelire}
+    />
   );
 }
 

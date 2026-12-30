@@ -53,7 +53,9 @@ Une couleur ne s'écrit qu'à sa définition, dans `vitalis.css`. Désactivé : 
 - Un envoi se protège du double appui par une référence, pas seulement par un état : deux appuis du même instant précèdent le rendu qui bloque le bouton (`useVerrou`, `components/vitalis/verrou.ts`).
 - `Fenetre` : passer `modifiee` dès qu'une saisie n'est pas enregistrée, `bloquee` pendant l'envoi.
 - Une valeur à recopier (référence, numéro marchand) se place dans `.vt-copiable`, avec son bouton « Copier ».
-- Un PDF composé par le serveur s'ouvre par `lib/ouvrir-pdf.ts` : l'onglet s'ouvre au clic, puis reçoit le fichier.
+- Un PDF composé par le serveur (`ouvrirPdf`) ou un fichier privé (`ouvrirDocument`) s'ouvre par `lib/ouvrir-pdf.ts` : l'onglet s'ouvre au clic, puis reçoit le fichier.
+- Les allergies d'un patient s'affichent partout par `Allergies` (`components/medecin/fiche/BandeauAllergies.tsx`), qui distingue « non lues » de « aucune renseignée ».
+- Une erreur qui empêche d'envoyer une longue fenêtre se place dans le pied, sous `.vt-pied-message` : elle reste visible sans défiler.
 - Saisie faite dans la page, hors fenêtre : `GardeSaisie` (`garde.tsx`) prévient avant un lien, un rechargement ou une fermeture d'onglet. Le bouton « précédent » du navigateur n'est couvert que dans la fiche patient du médecin (`useGardeRetour`), dont les formulaires se signalent par `useSaisieEnCours`.
 
 ```tsx
