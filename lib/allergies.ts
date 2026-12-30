@@ -113,3 +113,24 @@ export function allergiesConcernees(
   }
   return resultats;
 }
+
+/**
+ * Références de la base que désigne un produit tapé à la main : leur DCI, l'une
+ * de ses molécules ou leur nom commercial s'y trouve en toutes lettres.
+ *
+ * Sans cela, « amoxicilline » saisi au clavier n'aurait pas de classe, et
+ * n'alerterait pas pour une allergie à la pénicilline.
+ */
+export function referencesNommees<M extends { dci: string; nomCommercial: string | null }>(libelle: string, references: M[]): M[] {
+  const texte = ` ${normaliser(libelle)} `;
+  const nomme = (nom: string) => normaliser(nom).length >= 3 && texte.includes(` ${normaliser(nom)} `);
+  return references.filter((m) => [m.dci, ...m.dci.split("+"), m.nomCommercial ?? ""].some(nomme));
+}
+
+/** Complète un produit tapé à la main : d'abord par la référence qui déclenche l'alerte. */
+export function completerProduit<P extends MedicamentCompare, M extends { dci: string; classe: string | null }>(
+  produit: P, references: M[], allergies: string[]
+): P {
+  const complets = references.map((m) => ({ ...produit, dci: m.dci, classe: m.classe }));
+  return complets.find((p) => allergiesConcernees(p, allergies).length > 0) ?? complets[0] ?? produit;
+}

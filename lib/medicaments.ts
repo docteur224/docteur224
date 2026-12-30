@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { normaliser, referencesNommees } from "@/lib/allergies";
 import type { MedicamentRef } from "@/lib/prescription";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
@@ -30,6 +31,31 @@ const versRef = (l: LigneMedicament): MedicamentRef => ({
   classe: l.classe,
 });
 
+/** Une base qui ne répond pas ne doit pas empêcher de prescrire. */
+const DELAI_MS = 8000;
+function delai(): AbortSignal {
+  const arret = new AbortController();
+  setTimeout(() => arret.abort(), DELAI_MS);
+  return arret.signal;
+}
+
+/**
+ * Références désignées par un produit tapé à la main, pour l'alerte allergie.
+ * Les voyelles et les « c » sont remplacés par « _ » (un caractère quelconque) :
+ * « cefixime » doit trouver « Céfixime ». Le tri exact se fait ensuite.
+ */
+export async function reconnaitreMedicament(libelle: string): Promise<MedicamentRef[]> {
+  const mots = [...new Set(normaliser(libelle).split(" "))].filter((m) => /^[a-z]{3,}$/.test(m)).slice(0, 8);
+  if (!mots.length) return [];
+  const { data } = await creerClientNavigateur()
+    .from("medicaments")
+    .select("id, dci, nom_commercial, dosage, forme, classe")
+    .or(mots.map((m) => m.replace(/[aeiouyc]/g, "_")).flatMap((m) => [`dci.ilike.%${m}%`, `nom_commercial.ilike.%${m}%`]).join(","))
+    .limit(500)
+    .abortSignal(delai());
+  return referencesNommees(libelle, ((data ?? []) as LigneMedicament[]).map(versRef));
+}
+
 /**
  * Médicaments actifs dont la DCI ou le nom commercial contient la saisie.
  * Les deux premiers caractères ne suffisent pas à cibler : on attend le
@@ -48,7 +74,8 @@ export async function rechercherMedicaments(saisie: string): Promise<MedicamentR
     .or(`dci.ilike.%${propre}%,nom_commercial.ilike.%${propre}%`)
     .order("dci")
     .order("dosage")
-    .limit(12);
+    .limit(12)
+    .abortSignal(delai());
   return ((data ?? []) as LigneMedicament[]).map(versRef);
 }
 

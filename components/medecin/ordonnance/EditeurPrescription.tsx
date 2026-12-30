@@ -3,7 +3,7 @@
 import { useState } from "react";
 import AllergiesNonLues from "@/components/medecin/AllergiesNonLues";
 import Icone from "@/components/site/Icone";
-import { allergiesConcernees } from "@/lib/allergies";
+import { allergiesConcernees, completerProduit } from "@/lib/allergies";
 import { enregistrerModele, supprimerModele, useModelesOrdonnance } from "@/lib/modeles-ordonnance";
 import { LIGNE_VIDE, ligneRemplie, type LignePrescription } from "@/lib/prescription";
 import RechercheMedicament from "./RechercheMedicament";
@@ -216,7 +216,8 @@ export default function EditeurPrescription({
                   <RechercheMedicament
                     idChamp={`med-${i}`}
                     autoFocus={i > 0}
-                    onChoisir={(c) => {
+                    onChoisir={(choix, references) => {
+                      const c = completerProduit(choix, references, allergies);
                       modifier(i, { ...c });
                       // La confirmation ne vaut que pour les alertes qu'on a
                       // vues : un NOUVEAU médicament en alerte la redemande ;
@@ -252,6 +253,14 @@ export default function EditeurPrescription({
                   Allergie déclarée :{" "}
                   {alertes[i].map((a) => `${a.allergie} (${a.raison})`).join(" ; ")}
                 </span>
+              </p>
+            )}
+
+            {/* Ni molécule ni classe connues : l'absence d'alerte ne veut rien dire. */}
+            {ligneRemplie(l) && allergies.length > 0 && !alertes[i]?.length && !l.dci && !l.classe && (
+              <p className="mb-2 flex items-start gap-1.5 rounded-lg bg-amber-soft px-2.5 py-2 text-[12px] font-semibold text-ink">
+                <Icone nom="alerte" taille={14} className="mt-px flex-none text-amber" />
+                <span>Produit non reconnu dans la base : comparez-le vous-même aux allergies du patient.</span>
               </p>
             )}
 

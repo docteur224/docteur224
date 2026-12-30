@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allergiesConcernees, normaliser } from "../../lib/allergies.ts";
+import { allergiesConcernees, completerProduit, normaliser, referencesNommees } from "../../lib/allergies.ts";
 import { libelleMedicament, problemePrescription, resumePrescription, texteOrdonnance, LIGNE_VIDE } from "../../lib/prescription.ts";
 import { genererCode, normaliserCode, ALPHABET } from "../../lib/code-verification.ts";
 import { joursArret, remplirModele, dateLongue } from "../../lib/modeles-certificats.ts";
@@ -49,6 +49,29 @@ test("allergie : produit saisi à la main, sans classe", () => {
   const libre = { libelle: "Augmentin 1 g", dci: null, classe: null };
   assert.deepEqual(allergiesConcernees(libre, ["Pénicilline"]), [], "sans classe connue, rien à déduire");
   assert.equal(allergiesConcernees(libre, ["Augmentin"]).length, 1, "le nom tapé reste comparé");
+});
+
+test("allergie : produit saisi à la main, reconnu par la base", () => {
+  const base = [
+    { dci: "Amoxicilline", nomCommercial: "Amoxil", classe: "pénicillines" },
+    { dci: "Amoxicilline + acide clavulanique", nomCommercial: "Augmentin", classe: "pénicillines" },
+    { dci: "Paracétamol", nomCommercial: null, classe: "antalgiques" },
+    { dci: "Céfixime", nomCommercial: null, classe: "céphalosporines" },
+  ];
+  const alerte = (libelle, allergies) => {
+    const p = completerProduit({ libelle, dci: null, classe: null }, referencesNommees(libelle, base), allergies);
+    return allergiesConcernees(p, allergies).length;
+  };
+  assert.equal(alerte("amoxicilline", ["Pénicilline"]), 1);
+  assert.equal(alerte("AMOXICILLINE 1g sirop", ["Pénicilline"]), 1);
+  assert.equal(alerte("augmentin 1 g", ["Pénicilline"]), 1, "par le nom commercial");
+  assert.equal(alerte("cefixime", ["bêta-lactamines"]), 1, "sans accent");
+  assert.equal(alerte("paracétamol et amoxicilline", ["Pénicilline"]), 1, "la molécule qui alerte prime");
+  assert.equal(alerte("acide clavulanique", ["Pénicilline"]), 1, "une molécule d'une association");
+  assert.equal(alerte("paracétamol", ["Pénicilline"]), 0);
+  assert.deepEqual(referencesNommees("amoxi", base), [], "un début de nom ne suffit pas");
+  assert.deepEqual(referencesNommees("Crème inconnue", base), []);
+  assert.equal(completerProduit({ libelle: "Crème", dci: null, classe: null }, [], ["Iode"]).classe, null);
 });
 
 test("normalisation", () => {
