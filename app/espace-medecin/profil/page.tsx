@@ -1,1284 +1,485 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { lisible, useVerrou } from "@/components/assistant/communs";
+import InvitationsRecues from "@/components/medecin/InvitationsRecues";
 import MedecinShell from "@/components/medecin/MedecinShell";
-import EnTeteMobile from "@/components/mobile/EnTeteMobile";
-import PhotoProfil from "@/components/pro/PhotoProfil";
-import GaleriePhotos from "@/components/pro/GaleriePhotos";
-import SignatureElectronique from "@/components/medecin/SignatureElectronique";
-import GrilleTarifs from "@/components/pro/GrilleTarifs";
-import HorairesHebdo, {
-  JOURS_DEFAUT,
-  depuisPlages,
-  premiereErreurHoraires,
-  versPlages,
-  type JourEdition,
-} from "@/components/pro/HorairesHebdo";
-import ChampCommune from "@/components/site/ChampCommune";
-import Interrupteur from "@/components/patient/Interrupteur";
-import { CIVILITES } from "@/lib/civilites";
-import ChampTelephoneGN from "@/components/site/ChampTelephoneGN";
-import InvitationsEtablissement from "@/components/medecin/InvitationsEtablissement";
-import { chargerEtablissementParId } from "@/lib/donnees";
-import { enregistrerHorairesHebdo } from "@/lib/inscription-pro";
+import { ChampAuto, Commune, ZoneAuto, type Envoyer } from "@/components/medecin/profil/champs";
+import Horaires from "@/components/medecin/profil/Horaires";
+import { Assurances, ListeFiche } from "@/components/medecin/profil/Listes";
+import Signature from "@/components/medecin/profil/Signature";
+import Tarifs from "@/components/medecin/profil/Tarifs";
+import GalerieVitalis from "@/components/pro/GalerieVitalis";
+import PhotoVitalis from "@/components/pro/PhotoVitalis";
+import { Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, Message, Statut } from "@/components/vitalis/base";
+import { Interrupteur, Liste, Valeur } from "@/components/vitalis/champs";
+import GardeSaisie from "@/components/vitalis/garde";
+import { FileText, Lock, MapPin, Upload } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import { trierParDemande } from "@/lib/catalogue-specialites";
-import { creerClientNavigateur } from "@/lib/supabase/client";
+import { CIVILITES } from "@/lib/civilites";
+import { formatGNF } from "@/lib/format";
+import { estCoordonnees, formaterPosition, lienCarte, recupererPositionActuelle } from "@/lib/geolocalisation";
+import type { PlageHoraire } from "@/lib/horaires";
 import {
-  MESSAGE_TELEPHONE_GN,
-  chiffresTelephone,
-  telephoneGuineenValide,
-} from "@/lib/telephone";
-import {
-  estCoordonnees as sontDesCoordonnees,
-  formaterPosition,
-  lienCarte,
-  recupererPositionActuelle,
-} from "@/lib/geolocalisation";
-import type { Etablissement } from "@/types";
-import {
-  enregistrerIdentiteMedecin,
-  enregistrerProfilMedecin,
-  televerserDocumentValidation,
-  useAssurancesMedecin,
-  useContextePro,
+  enregistrerIdentiteMedecin, enregistrerProfilMedecin, relireContextePro, televerserDocumentValidation, useContextePro,
   useDocumentsValidation,
 } from "@/lib/pro";
+import { creerClientNavigateur } from "@/lib/supabase/client";
+import { chiffresTelephone, formaterTelephoneGN, INDICATIF_GN, MESSAGE_TELEPHONE_GN, telephoneGuineenValide } from "@/lib/telephone";
+import { LIBELLES_LIEU } from "@/lib/tarifs";
+import type { Medecin } from "@/types";
 
 /*
- * Mon profil (médecin) — spec C.4.5.
- *
- * Tout ce qui est saisi pendant le parcours d'inscription doit être
- * corrigeable ici : c'est le même dossier, vu après coup. L'écran ne
- * montrait jusqu'à présent qu'une fiche d'identité EN LECTURE SEULE
- * (spécialité, expérience, téléphone, tarif, présentation) — un médecin
- * qui changeait de cabinet ou de tarif n'avait aucun moyen de le dire,
- * sinon en écrivant au support.
- *
- * Chaque champ s'enregistre à la sortie du champ (« au blur »), comme les
- * listes de puces le faisaient déjà : c'est ce que promet le bandeau
- * « Modifications enregistrées automatiquement ». Seule la grille horaire
- * a un bouton, parce qu'un jour ouvert sans heures cohérentes ne doit pas
- * partir en base à mi-saisie.
+ * Mon profil : tout ce qui a été saisi à l'inscription se corrige ici. Chaque
+ * champ s'enregistre quand on en sort ; seuls les horaires et la signature ont
+ * un bouton. L'assistant(e) consulte la fiche sans pouvoir la modifier.
  */
-
-const LIBELLES_STATUT_DOC: Record<string, string> = {
-  en_attente: "En vérification",
-  valide: "Validé",
-  refuse: "Refusé",
-};
-
-const MEDECIN_VIDE = {
-  id: "",
-  gradient: "var(--avatar-bleu)",
-  initiales: "…",
-  photoUrl: null as string | null,
-  civilite: "Dr" as const,
-  genre: null as "femme" | "homme" | null,
-  prenom: "",
-  nom: "",
-  specialite: "",
-  etablissementId: "",
-  ville: "",
-  commune: "",
-  quartier: "",
-  numeroOrdre: "",
-  rccm: "",
-  visiteDomicile: false,
-  zoneDomicile: "",
-  anneesExperience: 0,
-  tarifConsultation: 0,
-  telephoneSecretariat: "",
-  aPropos: "",
-  soinsEtActes: [] as string[],
-  diplomes: [] as { titre: string; lieu: string }[],
-  parcours: [] as { lieu: string; duree: string }[],
-  langues: [] as string[],
-};
-
-/** Champs texte du dossier, tels qu'ils sont édités à l'écran. */
-interface Formulaire {
+interface Dossier {
   prenom: string;
   nom: string;
   civilite: string;
   specialiteId: string;
   numeroOrdre: string;
   rccm: string;
-  visiteDomicile: boolean;
-  zoneDomicile: string;
   experience: string;
   presentation: string;
   villeId: string;
   commune: string;
   quartier: string;
   telephoneSecretariat: string;
+  visiteDomicile: boolean;
+  zoneDomicile: string;
+  localisation: string;
+  genre: string;
+  langues: string[];
+  diplomes: { titre: string; lieu: string }[];
+  parcours: { lieu: string; duree: string }[];
+}
+interface Lu {
+  dossier: Dossier;
+  specialites: { id: string; nom: string }[];
+  villes: { id: string; nom: string }[];
+  plages: PlageHoraire[];
+}
+
+const STATUT_DOC = {
+  en_attente: { ton: "attente", mot: "En vérification" }, valide: { ton: "succes", mot: "Validé" }, refuse: { ton: "danger", mot: "Refusé" },
+} as const;
+const SEXES = [["femme", "Femme"], ["homme", "Homme"], ["", "Ne pas préciser"]];
+
+/** Le dossier du médecin connecté. Une lecture qui échoue ne passe jamais pour un dossier vide. */
+async function lireDossier(medecinId: string): Promise<Lu | null> {
+  const supabase = creerClientNavigateur();
+  const [specs, villes, m, u, h] = await Promise.all([
+    supabase.from("specialites").select("id, nom"),
+    supabase.from("villes").select("id, nom").order("nom"),
+    supabase.from("medecins").select(`
+      civilite, specialite_id, ville_id, commune, quartier, numero_ordre, rccm, visite_domicile, zone_domicile, annees_experience,
+      presentation, telephone_secretariat, localisation, genre, langues, diplomes, parcours
+    `).eq("id", medecinId).maybeSingle(),
+    supabase.from("utilisateurs").select("nom, prenom").eq("id", medecinId).maybeSingle(),
+    supabase.from("horaires_types").select("jour_semaine, heure_debut, heure_fin").eq("medecin_id", medecinId),
+  ]);
+  if (specs.error || villes.error || h.error || !m.data || !u.data) return null;
+  const d = m.data;
+  return {
+    specialites: trierParDemande(specs.data ?? [], (s: { nom: string }) => s.nom),
+    villes: villes.data ?? [],
+    plages: h.data ?? [],
+    dossier: {
+      prenom: u.data.prenom ?? "", nom: u.data.nom ?? "", civilite: d.civilite ?? "Dr", specialiteId: d.specialite_id ?? "",
+      numeroOrdre: d.numero_ordre ?? "", rccm: d.rccm ?? "", experience: d.annees_experience != null ? String(d.annees_experience) : "",
+      presentation: d.presentation ?? "", villeId: d.ville_id ?? "", commune: d.commune ?? "", quartier: d.quartier ?? "",
+      telephoneSecretariat: chiffresTelephone(d.telephone_secretariat ?? ""), visiteDomicile: !!d.visite_domicile,
+      zoneDomicile: d.zone_domicile ?? "", localisation: d.localisation ?? "", genre: d.genre ?? "",
+      langues: d.langues ?? [], diplomes: d.diplomes ?? [], parcours: d.parcours ?? [],
+    },
+  };
 }
 
 export default function ProfilMedecin() {
-  const { medecin } = useContextePro();
-  const medecinConnecte = medecin ?? MEDECIN_VIDE;
-  const [etab, setEtab] = useState<Etablissement | undefined>();
-  /* Nom retenu après une invitation acceptée sur cet écran — voir plus bas. */
-  const [rattachementAccepte, setRattachementAccepte] = useState<string | null>(null);
-  useEffect(() => {
-    if (medecin?.etablissementId) {
-      chargerEtablissementParId(medecin.etablissementId).then(setEtab);
-    }
-  }, [medecin?.etablissementId]);
-
-  const { documents: docsBase, recharger: rechargerDocs } = useDocumentsValidation();
-  const { referentiel, actives, basculer } = useAssurancesMedecin(medecin?.id);
-
-  /* ---------- Dossier éditable (chargé une fois, puis tenu en local) ---------- */
-  const [specialites, setSpecialites] = useState<{ id: string; nom: string }[]>([]);
-  const [villes, setVilles] = useState<{ id: string; nom: string }[]>([]);
-  const [formulaire, setFormulaire] = useState<Formulaire | null>(null);
-  const [jours, setJours] = useState<Record<number, JourEdition> | null>(null);
-  const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+  const { medecin, medecinId, role, chargement } = useContextePro();
+  const [lu, setLu] = useState<Lu | null>(null);
+  const [erreur, setErreur] = useState(false);
+  const [essai, setEssai] = useState(0);
+  const titulaire = role === "medecin" ? medecinId : null;
 
   useEffect(() => {
+    if (!titulaire) return;
     let actif = true;
-    (async () => {
-      const supabase = creerClientNavigateur();
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return;
-      const [{ data: specs }, { data: vls }, { data: m }, { data: u }, { data: h }] =
-        await Promise.all([
-          supabase.from("specialites").select("id, nom"),
-          supabase.from("villes").select("id, nom").order("nom"),
-          supabase
-            .from("medecins")
-            .select(
-              "civilite, specialite_id, ville_id, commune, quartier, numero_ordre, rccm, visite_domicile, zone_domicile, annees_experience, presentation, telephone_secretariat"
-            )
-            .eq("id", auth.user.id)
-            .maybeSingle(),
-          supabase.from("utilisateurs").select("nom, prenom").eq("id", auth.user.id).maybeSingle(),
-          supabase
-            .from("horaires_types")
-            .select("jour_semaine, heure_debut, heure_fin")
-            .eq("medecin_id", auth.user.id),
-        ]);
+    lireDossier(titulaire).catch(() => null).then((d) => {
       if (!actif) return;
-      // Les plus consultées en tête, comme partout ailleurs sur le site.
-      setSpecialites(trierParDemande(specs ?? [], (s) => s.nom));
-      setVilles(vls ?? []);
-      setJours(h && h.length > 0 ? depuisPlages(h) : JOURS_DEFAUT);
-      if (m) {
-        setFormulaire({
-          prenom: u?.prenom ?? "",
-          nom: u?.nom ?? "",
-          civilite: m.civilite ?? "Dr",
-          specialiteId: m.specialite_id ?? "",
-          numeroOrdre: m.numero_ordre ?? "",
-          rccm: m.rccm ?? "",
-          visiteDomicile: !!m.visite_domicile,
-          zoneDomicile: m.zone_domicile ?? "",
-          experience: m.annees_experience != null ? String(m.annees_experience) : "",
-          presentation: m.presentation ?? "",
-          villeId: m.ville_id ?? "",
-          commune: m.commune ?? "",
-          quartier: m.quartier ?? "",
-          telephoneSecretariat: chiffresTelephone(m.telephone_secretariat ?? ""),
-        });
-      }
-    })();
+      setErreur(!d);
+      setLu(d);
+    });
     return () => {
       actif = false;
     };
-  }, []);
+  }, [titulaire, essai]);
 
-  // Surcharges locales (affichage immédiat) au-dessus du profil chargé
-  const [languesLocales, setLanguesLocales] = useState<string[] | null>(null);
-  const [diplomesLocaux, setDiplomesLocaux] = useState<{ titre: string; lieu: string }[] | null>(null);
-  const [parcoursLocal, setParcoursLocal] = useState<{ lieu: string; duree: string }[] | null>(null);
-  const [genreLocal, setGenreLocal] = useState<string | null>(null);
-  const [lienMapsLocal, setLienMapsLocal] = useState<string | null>(null);
-  const [precision, setPrecision] = useState<number | null>(null);
-  const [geolocEnCours, setGeolocEnCours] = useState(false);
-  const [erreurGeoloc, setErreurGeoloc] = useState("");
-  const [erreurDoc, setErreurDoc] = useState("");
-  const [horairesEnCours, setHorairesEnCours] = useState(false);
-
-  const localisation = lienMapsLocal ?? (medecin as { localisation?: string } | null)?.localisation ?? "";
-  const estCoordonnees = sontDesCoordonnees(localisation);
-  const profil = {
-    // Pas de `soins` ici : depuis la 0027, les soins et actes proposés SONT
-    // la grille tarifaire (carte « Soins, actes et tarifs »), et
-    // `medecins.soins_et_actes` en est dérivée par trigger.
-    langues: languesLocales ?? medecinConnecte.langues,
-    diplomes: diplomesLocaux ?? medecinConnecte.diplomes,
-    parcours: parcoursLocal ?? medecinConnecte.parcours,
-    positionTexte: estCoordonnees ? localisation : "",
-    documents: docsBase.map((d) => ({
-      nom: d.fichier.split("/").pop() ?? d.type,
-      statut: LIBELLES_STATUT_DOC[d.statut] ?? d.statut,
-    })),
-    assurances: referentiel.filter((a) => actives.has(a.id)).map((a) => a.libelle),
-  };
-  const ASSURANCES_REFERENCEES = referentiel.map((a) => a.libelle);
-
-  function signaler(res: { erreur?: string }, succes = "Enregistré ✓") {
-    setMessage(res.erreur ? { texte: res.erreur, erreur: true } : { texte: succes, erreur: false });
-  }
-
-  function majFormulaire(maj: Partial<Formulaire>) {
-    setFormulaire((f) => (f ? { ...f, ...maj } : f));
-  }
-
-  /* ---------- Enregistrements ---------- */
-
-  async function enregistrerChamp(champ: keyof Formulaire, valeur: string) {
-    switch (champ) {
-      case "prenom":
-      case "nom":
-      case "civilite":
-        return signaler(await enregistrerIdentiteMedecin({ [champ]: valeur.trim() }));
-      case "specialiteId":
-        return signaler(await enregistrerProfilMedecin({ specialiteId: valeur }));
-      case "villeId":
-        return signaler(await enregistrerProfilMedecin({ villeId: valeur }));
-      case "commune":
-        return signaler(await enregistrerProfilMedecin({ commune: valeur.trim() }));
-      case "quartier":
-        return signaler(await enregistrerProfilMedecin({ quartier: valeur.trim() }));
-      case "numeroOrdre":
-        return signaler(await enregistrerProfilMedecin({ numeroOrdre: valeur.trim() }));
-      case "rccm":
-        return signaler(await enregistrerProfilMedecin({ rccm: valeur.trim() }));
-      case "zoneDomicile":
-        return signaler(await enregistrerProfilMedecin({ zoneDomicile: valeur.trim() }));
-      case "presentation":
-        return signaler(await enregistrerProfilMedecin({ presentation: valeur }));
-      case "experience":
-        return signaler(
-          await enregistrerProfilMedecin({ anneesExperience: valeur ? Number(valeur) : null })
-        );
-      case "telephoneSecretariat": {
-        if (valeur && !telephoneGuineenValide(valeur))
-          return setMessage({ texte: MESSAGE_TELEPHONE_GN, erreur: true });
-        return signaler(
-          await enregistrerProfilMedecin({
-            telephoneSecretariat: valeur ? `+224${chiffresTelephone(valeur)}` : "",
-          })
-        );
-      }
-    }
-  }
-
-  async function enregistrerHoraires() {
-    if (!jours || horairesEnCours) return;
-    const probleme = premiereErreurHoraires(jours);
-    if (probleme) return setMessage({ texte: probleme, erreur: true });
-    setHorairesEnCours(true);
-    const res = await enregistrerHorairesHebdo(versPlages(jours));
-    setHorairesEnCours(false);
-    signaler(res, "Horaires enregistrés ✓");
-  }
-
-  async function recupererPosition() {
-    setErreurGeoloc("");
-    setGeolocEnCours(true);
-    const { position, erreur } = await recupererPositionActuelle();
-    if (!position) {
-      setGeolocEnCours(false);
-      setPrecision(null);
-      return setErreurGeoloc(erreur ?? "Localisation impossible pour le moment.");
-    }
-    const texte = formaterPosition(position);
-    setLienMapsLocal(texte);
-    setPrecision(position.precision);
-    signaler(await enregistrerProfilMedecin({ lienMaps: texte }), "Position enregistrée ✓");
-    setGeolocEnCours(false);
-  }
-
-  async function ajouterFichier(fichiers: FileList | null) {
-    if (!fichiers || fichiers.length === 0) return;
-    setErreurDoc("");
-    const res = await televerserDocumentValidation(fichiers[0]);
-    if (res.erreur) setErreurDoc(res.erreur);
-    else rechargerDocs();
-  }
-
-  async function ajouterLangue(question: string) {
-    const valeur = window.prompt(question)?.trim();
-    if (!valeur || profil.langues.includes(valeur)) return;
-    const nouvelle = [...profil.langues, valeur];
-    setLanguesLocales(nouvelle);
-    signaler(await enregistrerProfilMedecin({ langues: nouvelle }));
-  }
-
-  async function retirerLangue(valeur: string) {
-    const nouvelle = profil.langues.filter((x) => x !== valeur);
-    setLanguesLocales(nouvelle);
-    signaler(await enregistrerProfilMedecin({ langues: nouvelle }));
-  }
-
-  /*
-   * Diplômes et parcours : les deux cartes n'affichaient que l'existant,
-   * sans aucun moyen d'ajouter ni de retirer une ligne — un médecin ne
-   * pouvait donc pas renseigner sa formation depuis son espace, alors que
-   * la fiche publique la met en avant.
-   */
-  async function ajouterDiplome() {
-    const titre = window.prompt("Intitulé du diplôme :")?.trim();
-    if (!titre) return;
-    const lieu = window.prompt("Établissement et année (ex. Université de Conakry — 2014) :")?.trim() ?? "";
-    const nouvelle = [...profil.diplomes, { titre, lieu }];
-    setDiplomesLocaux(nouvelle);
-    signaler(await enregistrerProfilMedecin({ diplomes: nouvelle }));
-  }
-
-  async function retirerDiplome(index: number) {
-    const nouvelle = profil.diplomes.filter((_, i) => i !== index);
-    setDiplomesLocaux(nouvelle);
-    signaler(await enregistrerProfilMedecin({ diplomes: nouvelle }));
-  }
-
-  async function ajouterEtape() {
-    const lieu = window.prompt("Établissement ou service :")?.trim();
-    if (!lieu) return;
-    const duree = window.prompt("Période (ex. 2018 – 2024) :")?.trim() ?? "";
-    const nouvelle = [...profil.parcours, { lieu, duree }];
-    setParcoursLocal(nouvelle);
-    signaler(await enregistrerProfilMedecin({ parcours: nouvelle }));
-  }
-
-  async function retirerEtape(index: number) {
-    const nouvelle = profil.parcours.filter((_, i) => i !== index);
-    setParcoursLocal(nouvelle);
-    signaler(await enregistrerProfilMedecin({ parcours: nouvelle }));
-  }
-
-  async function basculerAssurance(nom: string) {
-    const assurance = referentiel.find((a) => a.libelle === nom);
-    if (!assurance) return;
-    await basculer(assurance.id, !actives.has(assurance.id));
-  }
-
-  async function sauverLienMaps() {
-    signaler(await enregistrerProfilMedecin({ lienMaps: localisation }));
-  }
-
-  const champ =
-    "w-full rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px] outline-none focus:border-teal";
-  const champStatique = "rounded-[11px] border border-line bg-white px-[13px] py-3 text-[13.5px]";
-  const labelChamp = "mb-1.5 block text-xs font-bold text-muted";
-
-  /* ---------- Blocs partagés mobile / web ---------- */
-
-  const bandeauMessage = message && (
-    <p
-      role="status"
-      className={`mb-3 rounded-lg px-3 py-2 text-[12.5px] font-semibold ${
-        message.erreur ? "bg-red-soft text-red" : "bg-green-soft text-green"
-      }`}
-    >
-      {message.texte}
-    </p>
-  );
-
-  /*
-   * L'écran rend deux fois les mêmes champs (bloc mobile + bloc web, l'un
-   * masqué par CSS). Les identifiants doivent donc être préfixés : deux
-   * `id` identiques dans le document rendraient chaque `label for` ambigu
-   * — celui du bloc web désignerait l'input mobile, invisible.
-   */
-  const champsIdentite = (prefixe: string) => !formulaire ? (
-    <p className="text-[13px] text-muted">Chargement…</p>
-  ) : (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-prenom`}>
-          Prénom
-        </label>
-        <input
-          id={`${prefixe}-prenom`}
-          className={champ}
-          value={formulaire.prenom}
-          onChange={(e) => majFormulaire({ prenom: e.target.value })}
-          onBlur={(e) => enregistrerChamp("prenom", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-nom`}>
-          Nom
-        </label>
-        <input
-          id={`${prefixe}-nom`}
-          className={champ}
-          value={formulaire.nom}
-          onChange={(e) => majFormulaire({ nom: e.target.value })}
-          onBlur={(e) => enregistrerChamp("nom", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-civilite`}>
-          Civilité
-        </label>
-        <select
-          id={`${prefixe}-civilite`}
-          className={champ}
-          value={formulaire.civilite}
-          onChange={(e) => {
-            majFormulaire({ civilite: e.target.value });
-            enregistrerChamp("civilite", e.target.value);
-          }}
-        >
-          {CIVILITES.map((c) => (
-            <option key={c.valeur} value={c.valeur}>{c.label}</option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-specialite`}>
-          Spécialité
-        </label>
-        <select
-          id={`${prefixe}-specialite`}
-          className={champ}
-          value={formulaire.specialiteId}
-          onChange={(e) => {
-            majFormulaire({ specialiteId: e.target.value });
-            enregistrerChamp("specialiteId", e.target.value);
-          }}
-        >
-          <option value="">— Choisir —</option>
-          {specialites.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nom}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-ordre`}>
-          Numéro d’ordre médical
-        </label>
-        <input
-          id={`${prefixe}-ordre`}
-          className={champ}
-          placeholder="Ex. ONMG-2014-0873"
-          value={formulaire.numeroOrdre}
-          onChange={(e) => majFormulaire({ numeroOrdre: e.target.value })}
-          onBlur={(e) => enregistrerChamp("numeroOrdre", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-rccm`}>
-          RCCM
-        </label>
-        <input
-          id={`${prefixe}-rccm`}
-          className={champ}
-          placeholder="Ex. GC-KAL/123.456A/2021"
-          value={formulaire.rccm}
-          onChange={(e) => majFormulaire({ rccm: e.target.value })}
-          onBlur={(e) => enregistrerChamp("rccm", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-experience`}>
-          Années d’expérience
-        </label>
-        <input
-          id={`${prefixe}-experience`}
-          className={champ}
-          inputMode="numeric"
-          value={formulaire.experience}
-          onChange={(e) => majFormulaire({ experience: e.target.value.replace(/\D/g, "") })}
-          onBlur={(e) => enregistrerChamp("experience", e.target.value)}
-        />
-      </div>
-      <div className="sm:col-span-2">
-        <label className={labelChamp} htmlFor={`${prefixe}-presentation`}>
-          Présentation (« À propos »)
-        </label>
-        <textarea
-          id={`${prefixe}-presentation`}
-          className={`${champ} min-h-[90px]`}
-          placeholder="Présentez votre pratique en quelques phrases…"
-          value={formulaire.presentation}
-          onChange={(e) => majFormulaire({ presentation: e.target.value })}
-          onBlur={(e) => enregistrerChamp("presentation", e.target.value)}
-        />
-      </div>
-    </div>
-  );
-
-  const champsLieu = (prefixe: string) => !formulaire ? (
-    <p className="text-[13px] text-muted">Chargement…</p>
-  ) : (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div>
-        <label className={labelChamp}>Commune</label>
-        <ChampCommune
-          villeId={formulaire.villeId || undefined}
-          valeur={formulaire.commune}
-          onChange={(v) => {
-            majFormulaire({ commune: v });
-            enregistrerChamp("commune", v);
-          }}
-        />
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-ville`}>
-          Ville
-        </label>
-        <select
-          id={`${prefixe}-ville`}
-          className={champ}
-          value={formulaire.villeId}
-          onChange={(e) => {
-            majFormulaire({ villeId: e.target.value });
-            enregistrerChamp("villeId", e.target.value);
-          }}
-        >
-          <option value="">— Choisir —</option>
-          {villes.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.nom}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label className={labelChamp} htmlFor={`${prefixe}-quartier`}>
-          Quartier
-        </label>
-        <input
-          id={`${prefixe}-quartier`}
-          className={champ}
-          placeholder="Ex. Kipé, Nongo…"
-          value={formulaire.quartier}
-          onChange={(e) => majFormulaire({ quartier: e.target.value })}
-          onBlur={(e) => enregistrerChamp("quartier", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className={labelChamp}>Téléphone du secrétariat</label>
-        <ChampTelephoneGN
-          valeur={formulaire.telephoneSecretariat}
-          ariaLabel="Téléphone du secrétariat"
-          onChange={(v) => majFormulaire({ telephoneSecretariat: v })}
-        />
-        <button
-          type="button"
-          onClick={() => enregistrerChamp("telephoneSecretariat", formulaire.telephoneSecretariat)}
-          className="-mt-1 rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue hover:border-teal"
-        >
-          Enregistrer le numéro
-        </button>
-      </div>
-      <div className="sm:col-span-2">
-        <label className={labelChamp}>Établissement de rattachement</label>
-        <div className={champStatique}>
-          {rattachementAccepte ?? etab?.nom ?? "Aucun — vous exercez en cabinet indépendant"}
-        </div>
-        {/*
-         * Les invitations reçues vivent SOUS le champ qu'elles remplissent.
-         * Elles n'étaient posées que sur /espace-medecin/compte — le hub
-         * mobile, vers lequel le menu latéral du web ne pointe jamais : sur
-         * ordinateur, un praticien invité recevait la notification sans
-         * pouvoir répondre nulle part. « Mon profil », lui, est dans la
-         * sidebar comme dans le menu mobile.
-         */}
-        <InvitationsEtablissement variante="champ" onRattachement={setRattachementAccepte} />
-      </div>
-    </div>
-  );
-
-  /*
-   * Visites à domicile. Le lieu conditionne la grille tarifaire (chaque
-   * ligne dit où elle s'applique) et ce que le patient peut choisir à la
-   * réservation : la bascule est donc enregistrée immédiatement, sans
-   * attendre la sortie d'un champ.
-   */
-  const carteDomicile = (prefixe: string) => !formulaire ? (
-    <p className="text-[13px] text-muted">Chargement…</p>
-  ) : (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[12.5px] leading-relaxed text-muted">
-          Si vous vous déplacez, le patient choisit son lieu de consultation au moment de
-          réserver et l’information apparaît sur votre fiche.
-        </p>
-        <Interrupteur
-          actif={formulaire.visiteDomicile}
-          label="J’accepte les visites à domicile"
-          onChange={async (v) => {
-            majFormulaire({ visiteDomicile: v });
-            signaler(await enregistrerProfilMedecin({ visiteDomicile: v }));
-          }}
-        />
-      </div>
-      {formulaire.visiteDomicile && (
-        <div className="mt-4 border-t border-line pt-4">
-          <label className={labelChamp} htmlFor={`${prefixe}-zone`}>
-            Zones desservies
-          </label>
-          <input
-            id={`${prefixe}-zone`}
-            className={champ}
-            placeholder="Ex. Ratoma, Dixinn, Matam"
-            value={formulaire.zoneDomicile}
-            onChange={(e) => majFormulaire({ zoneDomicile: e.target.value })}
-            onBlur={(e) => enregistrerChamp("zoneDomicile", e.target.value)}
-          />
-          <p className="mt-1.5 text-[11.5px] text-muted">
-            Affichées au patient avant qu’il ne réserve. Précisez le lieu d’application de chaque
-            ligne dans la grille tarifaire ci-dessus.
-          </p>
-        </div>
-      )}
-    </>
-  );
-
-  const carteHoraires = (
-    <>
-      <p className="mb-3 text-[12.5px] text-muted">
-        Ils déterminent les créneaux réservables et s’affichent sur votre fiche dans « Lieu de
-        consultation ». Les fermetures ponctuelles se gèrent dans « Mes disponibilités ».
-      </p>
-      {jours ? (
+  const nom = medecin ? `${medecin.civilite} ${medecin.prenom} ${medecin.nom}` : "";
+  return (
+    <MedecinShell refondu>
+      <EnTetePage
+        titre="Mon profil"
+        description={role === "assistant" ? "Informations affichées aux patients"
+          : "Informations affichées aux patients. Chaque champ s’enregistre dès que vous en sortez."}
+      />
+      {role === "assistant" ? (
+        chargement ? <Attente hauteur={240} /> : medecin ? <Consultation medecin={medecin} nom={nom} /> : (
+          <Carte corps={false}><EtatErreur titre="Le profil n’a pas pu être chargé" reessayer={relireContextePro} /></Carte>
+        )
+      ) : erreur ? (
+        <Carte corps={false}><EtatErreur titre="Votre profil n’a pas pu être chargé" reessayer={() => setEssai((n) => n + 1)} /></Carte>
+      ) : !lu || !titulaire ? (
         <>
-          <HorairesHebdo
-            jours={jours}
-            onChange={(jour, maj) =>
-              setJours((j) => (j ? { ...j, [jour]: { ...j[jour], ...maj } } : j))
-            }
-          />
-          <button
-            type="button"
-            onClick={enregistrerHoraires}
-            disabled={horairesEnCours}
-            className="mt-3 rounded-[11px] bg-teal px-5 py-3 text-[13px] font-extrabold text-white disabled:opacity-60"
-          >
-            {horairesEnCours ? "Enregistrement…" : "Enregistrer les horaires"}
-          </button>
+          <Carte titre="Identité et exercice"><Attente hauteur={320} /></Carte>
+          <Carte titre="Soins, actes et tarifs"><Attente hauteur={160} /></Carte>
         </>
-      ) : (
-        <p className="text-[13px] text-muted">Chargement…</p>
-      )}
-    </>
+      ) : <Edition medecinId={titulaire} lu={lu} photo={medecin?.photoUrl ?? null} />}
+    </MedecinShell>
   );
+}
 
-  const carteLocalisation = (
-    <>
-      <p className="mb-3 text-[12.5px] text-muted">
-        Récupérez votre position pendant que vous êtes dans votre établissement, ou collez un lien
-        Google Maps.
-      </p>
-      <button
-        type="button"
-        onClick={recupererPosition}
-        disabled={geolocEnCours}
-        className="inline-flex items-center gap-2 rounded-[11px] border border-teal-line bg-teal-soft px-[15px] py-[11px] text-[13px] font-extrabold text-blue disabled:opacity-60"
-      >
-        🎯 {geolocEnCours ? "Localisation en cours…" : "Récupérer ma position actuelle"}
-      </button>
-      <p className="mt-[10px] text-[12.5px] text-muted">
-        {erreurGeoloc ? (
-          <span className="font-semibold text-red">{erreurGeoloc}</span>
-        ) : profil.positionTexte ? (
-          <>
-            📍 Position enregistrée : <b className="text-ink">{profil.positionTexte}</b>
-            {precision !== null && ` (précision ~${precision} m)`} ·{" "}
-            <a
-              href={lienCarte(profil.positionTexte)}
-              target="_blank"
-              rel="noopener"
-              className="font-bold text-teal"
-            >
-              Vérifier sur la carte
-            </a>
-          </>
-        ) : (
-          "Aucune position enregistrée pour le moment."
-        )}
-      </p>
-      <div className="mt-[14px] grid gap-4">
-        <div>
-          <label className={labelChamp}>Lien Google Maps (optionnel)</label>
-          <input
-            className={champ}
-            value={estCoordonnees ? "" : localisation}
-            onChange={(e) => setLienMapsLocal(e.target.value)}
-            onBlur={sauverLienMaps}
-          />
-        </div>
-      </div>
-      <div className="mt-[14px] flex items-start gap-[9px] rounded-[11px] bg-teal-soft px-[13px] py-[11px] text-[12.5px] font-semibold leading-relaxed text-blue">
-        <span aria-hidden>ℹ️</span>
-        <div>
-          La position alimente le bouton « Voir l’itinéraire » côté patient : il vise vos
-          coordonnées exactes dès qu’elles sont relevées.
-        </div>
-      </div>
-    </>
-  );
+function Edition({ medecinId, lu, photo }: { medecinId: string; lu: Lu; photo: string | null }) {
+  const [d, setD] = useState(lu.dossier);
+  const [aGarder, setAGarder] = useState({ horaires: false, signature: false });
+  const horairesModifies = useCallback((horaires: boolean) => setAGarder((a) => ({ ...a, horaires })), []);
+  const signatureModifiee = useCallback((signature: boolean) => setAGarder((a) => ({ ...a, signature })), []);
+
+  // Une écriture à la fois : deux champs quittés coup sur coup partent dans l'ordre.
+  const file = useRef<Promise<unknown>>(Promise.resolve());
+  const envoyer: Envoyer = (envoi, succes = "Enregistré.") => {
+    const suite = file.current.then(envoi).catch((e: Error) => ({ erreur: e.message })).then((res: { erreur?: string }) => {
+      if (res.erreur) return lisible(res.erreur);
+      notifier(succes);
+      relireContextePro();
+    });
+    file.current = suite;
+    return suite;
+  };
+
+  type Champs = Parameters<typeof enregistrerProfilMedecin>[0];
+  const profil = (champs: Champs, succes?: string) => envoyer(() => enregistrerProfilMedecin(champs), succes);
+  /** Écrit une liste ou un choix, qui ne change à l'écran qu'une fois en base. */
+  const ecrire = async (champs: Champs, maj: Partial<Dossier>) => {
+    const echec = await profil(champs);
+    if (!echec) setD((avant) => ({ ...avant, ...maj }));
+    return echec;
+  };
+  /** Choix montré tout de suite, et repris si l'écriture échoue. */
+  const choisir = async (maj: Partial<Dossier>, envoi: () => Promise<{ erreur?: string }>) => {
+    const avant = Object.fromEntries(Object.keys(maj).map((c) => [c, d[c as keyof Dossier]]));
+    setD((x) => ({ ...x, ...maj }));
+    const echec = await envoyer(envoi);
+    if (!echec) return;
+    setD((x) => ({ ...x, ...avant }));
+    notifier(`Le changement n’a pas été enregistré. ${echec}`, "erreur");
+  };
 
   return (
-    <MedecinShell>
-      {/* ===== Version mobile (écran « m-med-profil » de la maquette mobile) ===== */}
-      <div className="md:hidden">
-        <EnTeteMobile retour="/espace-medecin/compte" titre="Mon profil" />
-        <div className="pad">
-          <div className="acctop">
-            <div>
-              <b>{`${medecinConnecte.civilite} ${medecinConnecte.prenom} ${medecinConnecte.nom}`}</b>
-              <small>{medecinConnecte.specialite}</small>
-            </div>
-          </div>
-          {bandeauMessage}
-          <div style={{ marginBottom: 14 }}>
-            <PhotoProfil
-              photoUrl={medecinConnecte.photoUrl}
-              initiales={medecinConnecte.initiales}
-              gradient={medecinConnecte.gradient}
-              taille={64}
+    <>
+      <GardeSaisie active={aGarder.horaires || aGarder.signature} titre="Quitter sans enregistrer ?" action="Quitter la page">
+        {aGarder.horaires && aGarder.signature ? "Vos nouveaux horaires et votre signature ne sont pas enregistrés."
+          : aGarder.horaires ? "Vos nouveaux horaires ne sont pas enregistrés." : "Votre signature n’est pas enregistrée."}
+      </GardeSaisie>
+
+      <Carte titre="Identité et exercice">
+        <div className="vt-pile">
+          <PhotoVitalis photoUrl={photo} nom={`${d.prenom} ${d.nom}`} onChangement={relireContextePro} />
+          <div className="vt-grille vt-grille-large">
+            <ChampAuto
+              libelle="Prénom" required autoComplete="off" valeur={d.prenom} controler={(v) => (v ? null : "Indiquez votre prénom.")}
+              enregistrer={(prenom) => envoyer(() => enregistrerIdentiteMedecin({ prenom }))}
             />
-          </div>
-
-          <div className="card2">
-            <h4>👤 Identité et exercice</h4>
-            {champsIdentite("m")}
-          </div>
-
-          <div className="card2">
-            <h4>🩺 Soins, actes et tarifs</h4>
-            <p className="muted" style={{ fontSize: 11.5, margin: "-4px 0 11px", lineHeight: 1.5 }}>
-              Cette liste est celle que le patient voit sur votre fiche, et dans laquelle il choisit
-              son motif en réservant. Laissez le prix vide si le montant dépend du cas.
-            </p>
-            <GrilleTarifs
-              medecinId={medecinConnecte.id}
-              mobile
-              visiteDomicile={formulaire?.visiteDomicile ?? false}
+            <ChampAuto
+              libelle="Nom" required autoComplete="off" valeur={d.nom} controler={(v) => (v ? null : "Indiquez votre nom.")}
+              enregistrer={(nom) => envoyer(() => enregistrerIdentiteMedecin({ nom }))}
             />
-          </div>
-
-          <div className="card2">
-            <h4>🏠 Visites à domicile</h4>
-            {carteDomicile("m")}
-          </div>
-
-          <div className="card2">
-            <h4>📍 Adresse du cabinet</h4>
-            {champsLieu("m")}
-          </div>
-
-          <div className="card2">
-            <h4>🕐 Horaires de consultation</h4>
-            {carteHoraires}
-          </div>
-
-          <div className="card2">
-            <h4>🗺️ Localisation GPS</h4>
-            {carteLocalisation}
-          </div>
-
-          <div className="card2">
-            <h4>📄 Documents de validation</h4>
-            <label className="uploadzone" style={{ cursor: "pointer" }}>
-              <span className="ic" aria-hidden>
-                ⬆️
-              </span>
-              <span>
-                <b style={{ fontSize: 12.5 }}>Charger un document</b>
-                <span className="muted" style={{ display: "block", fontSize: 11 }}>
-                  Autorisation d&apos;exercice, diplôme, carte de l&apos;ordre, pièce d&apos;identité.
-                </span>
-              </span>
-              <input
-                type="file"
-                accept=".pdf,image/*"
-                style={{ display: "none" }}
-                onChange={(e) => {
-                  ajouterFichier(e.target.files);
-                  e.target.value = "";
-                }}
+            <Liste libelle="Civilité" value={d.civilite} onChange={(e) => {
+              const civilite = e.target.value;
+              void choisir({ civilite }, () => enregistrerIdentiteMedecin({ civilite }));
+            }}>
+              {CIVILITES.map((c) => <option key={c.valeur} value={c.valeur}>{c.label}</option>)}
+            </Liste>
+            <Liste libelle="Spécialité" value={d.specialiteId} onChange={(e) => {
+              const specialiteId = e.target.value;
+              void choisir({ specialiteId }, () => enregistrerProfilMedecin({ specialiteId }));
+            }}>
+              <option value="">— Choisir —</option>
+              {lu.specialites.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+            </Liste>
+            <ChampAuto libelle="Numéro d’ordre médical" placeholder="Ex. ONMG-2014-0873" valeur={d.numeroOrdre} enregistrer={(numeroOrdre) => profil({ numeroOrdre })} />
+            <ChampAuto libelle="RCCM" placeholder="Ex. GC-KAL/123.456A/2021" valeur={d.rccm} enregistrer={(rccm) => profil({ rccm })} />
+            <ChampAuto
+              libelle="Années d’expérience" inputMode="numeric" valeur={d.experience} filtrer={(v) => v.replace(/\D/g, "")}
+              enregistrer={(v) => profil({ anneesExperience: v ? Number(v) : null })}
+            />
+            <div className="vt-toute-largeur">
+              <ZoneAuto
+                libelle="Présentation (« À propos »)" rows={4} placeholder="Présentez votre pratique en quelques phrases…"
+                valeur={d.presentation} enregistrer={(presentation) => profil({ presentation })}
               />
-            </label>
-            {erreurDoc && (
-              <p className="text-[12px] font-semibold text-red" style={{ marginTop: 6 }}>
-                {erreurDoc}
-              </p>
-            )}
-            {profil.documents.map((document, i) => (
-              <div key={`${document.nom}-${i}`} className="docrow">
-                <span aria-hidden>📄</span>
-                <span className="nm">{document.nom}</span>
-                <span
-                  className="st"
-                  style={
-                    document.statut === "Validé"
-                      ? { background: "var(--green-soft)", color: "var(--green)" }
-                      : undefined
-                  }
-                >
-                  {document.statut}
-                </span>
-              </div>
-            ))}
-            <div className="privnote">
-              <span aria-hidden>🔒</span>
-              <div>
-                <b>Privé.</b> Visibles uniquement par l&apos;administrateur lors de la validation.
-                Jamais affichés aux patients.
-              </div>
             </div>
           </div>
-
-          <div className="card2">
-            <h4>🎓 Diplôme et formation</h4>
-            {profil.diplomes.length === 0 && (
-              <p className="muted" style={{ fontSize: 12.5 }}>
-                Aucun diplôme renseigné.
-              </p>
-            )}
-            {profil.diplomes.map((diplome, index) => (
-              <div key={`${diplome.titre}-${index}`} className="docrow">
-                <span aria-hidden>🎓</span>
-                <span className="nm">
-                  {diplome.titre}
-                  {diplome.lieu ? ` · ${diplome.lieu}` : ""}
-                </span>
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() => retirerDiplome(index)}
-                  aria-label={`Retirer le diplôme ${diplome.titre}`}
-                >
-                  Retirer
-                </button>
-              </div>
-            ))}
-            <button type="button" className="chip" onClick={ajouterDiplome} style={{ marginTop: 8 }}>
-              + Ajouter un diplôme
-            </button>
-          </div>
-
-          <div className="card2">
-            <h4>💼 Parcours professionnel</h4>
-            {profil.parcours.length === 0 && (
-              <p className="muted" style={{ fontSize: 12.5 }}>
-                Aucune étape renseignée.
-              </p>
-            )}
-            {profil.parcours.map((etape, index) => (
-              <div key={`${etape.lieu}-${index}`} className="docrow">
-                <span aria-hidden>🏥</span>
-                <span className="nm">
-                  {etape.lieu}
-                  {etape.duree ? ` · ${etape.duree}` : ""}
-                </span>
-                <button
-                  type="button"
-                  className="chip"
-                  onClick={() => retirerEtape(index)}
-                  aria-label={`Retirer l’étape ${etape.lieu}`}
-                >
-                  Retirer
-                </button>
-              </div>
-            ))}
-            <button type="button" className="chip" onClick={ajouterEtape} style={{ marginTop: 8 }}>
-              + Ajouter une étape
-            </button>
-          </div>
-
-          <div className="card2">
-            <h4>🗣️ Langues parlées</h4>
-            <div className="chips">
-              {profil.langues.map((langue) => (
-                <button
-                  key={langue}
-                  type="button"
-                  className="chip grey"
-                  title="Retirer"
-                  onClick={() => retirerLangue(langue)}
-                >
-                  {langue} ✕
-                </button>
-              ))}
-              <button type="button" className="chip" onClick={() => ajouterLangue("Langue à ajouter :")}>
-                + Ajouter
-              </button>
-            </div>
-          </div>
-
-          <div className="card2">
-            <h4>👤 Sexe</h4>
-            <p className="muted" style={{ fontSize: 11.5, margin: "-4px 0 11px" }}>
-              Alimente un filtre de recherche. Vous pouvez ne pas le préciser.
-            </p>
-            <div className="chips">
-              {[
-                { valeur: "femme", label: "Femme" },
-                { valeur: "homme", label: "Homme" },
-                { valeur: "", label: "Ne pas préciser" },
-              ].map((o) => {
-                const actif = (genreLocal ?? medecinConnecte.genre ?? "") === o.valeur;
-                return (
-                  <button
-                    key={o.valeur || "non-precise"}
-                    type="button"
-                    className={`chip${actif ? "" : " grey"}`}
-                    onClick={async () => {
-                      setGenreLocal(o.valeur);
-                      signaler(await enregistrerProfilMedecin({ genre: o.valeur }));
-                    }}
-                  >
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card2">
-            <h4>💳 Assurances acceptées</h4>
-            <p className="muted" style={{ fontSize: 11.5, margin: "-4px 0 11px" }}>
-              Parmi les assurances référencées par la plateforme.
-            </p>
-            <div className="chips">
-              {ASSURANCES_REFERENCEES.map((assurance) => {
-                const active = profil.assurances.includes(assurance);
-                return (
-                  <button
-                    key={assurance}
-                    type="button"
-                    className={`chip${active ? " on" : ""}`}
-                    onClick={() => basculerAssurance(assurance)}
-                  >
-                    {assurance}
-                    {active ? " ✓" : ""}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="card2">
-            <h4>🖼️ Photos du cabinet</h4>
-            <GaleriePhotos proprietaireId={medecinConnecte.id} type="medecin" mobile />
-          </div>
-          <p className="muted" style={{ fontSize: 11.5, textAlign: "center" }}>
-            ✓ Modifications enregistrées automatiquement
-          </p>
         </div>
-      </div>
+      </Carte>
 
-      {/* ===== Version web ===== */}
-      <div className="hidden md:block">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <Carte
+        titre="Soins, actes et tarifs"
+        description="Cette liste est celle que le patient voit sur votre fiche, et dans laquelle il choisit son motif en réservant. Laissez le prix vide si le montant dépend du cas : l’acte s’affichera « selon le cas »."
+      >
+        <Tarifs medecinId={medecinId} visiteDomicile={d.visiteDomicile} envoyer={envoyer} />
+      </Carte>
+
+      <Carte titre="Visites à domicile">
+        <div className="vt-reglage">
           <div>
-            <h2 className="text-[21px] font-extrabold tracking-[-0.3px]">Mon profil</h2>
-            <small className="text-[13px] text-muted">
-              Informations affichées aux patients — tout ce que vous avez saisi à l’inscription se
-              corrige ici.
-            </small>
+            <p className="vt-fort">J’accepte les visites à domicile</p>
+            <p className="vt-meta">
+              Le patient choisit son lieu de consultation au moment de réserver, et l’information apparaît sur votre fiche.
+            </p>
           </div>
-          <span className="text-[12.5px] font-bold text-green">
-            ✓ Modifications enregistrées automatiquement
-          </span>
-        </div>
-
-        {bandeauMessage}
-
-        {/* Identité */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <div className="mb-5">
-            <b className="block text-base font-extrabold">{`${medecinConnecte.civilite} ${medecinConnecte.prenom} ${medecinConnecte.nom}`}</b>
-            <div className="mb-3 text-[12.5px] text-muted">{medecinConnecte.specialite}</div>
-            <PhotoProfil
-              photoUrl={medecinConnecte.photoUrl}
-              initiales={medecinConnecte.initiales}
-              gradient={medecinConnecte.gradient}
-            />
-          </div>
-          {champsIdentite("w")}
-        </div>
-
-        {/* Soins, actes et tarifs */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">🩺 Soins, actes et tarifs</h3>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Chaque ligne est un soin que vous proposez : c’est cette liste que le patient voit sur
-            votre fiche, et dans laquelle il choisit le motif de sa consultation en réservant.
-            Laissez le prix vide si le montant dépend du cas — l’acte s’affichera « selon le cas ».
-          </p>
-          <GrilleTarifs
-            medecinId={medecinConnecte.id}
-            visiteDomicile={formulaire?.visiteDomicile ?? false}
+          <Interrupteur
+            libelle="J’accepte les visites à domicile" actif={d.visiteDomicile}
+            onChange={(visiteDomicile) => void choisir({ visiteDomicile }, () => enregistrerProfilMedecin({ visiteDomicile }))}
           />
         </div>
+        {d.visiteDomicile && (
+          <ChampAuto
+            libelle="Zones desservies" placeholder="Ex. Ratoma, Dixinn, Matam" valeur={d.zoneDomicile}
+            aide="Affichées au patient avant qu’il ne réserve. Précisez le lieu d’application de chaque soin dans la liste ci-dessus."
+            enregistrer={(zoneDomicile) => ecrire({ zoneDomicile }, { zoneDomicile })}
+          />
+        )}
+      </Carte>
 
-        {/* Visites à domicile */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold">🏠 Visites à domicile</h3>
-          {carteDomicile("w")}
+      <Carte titre="Adresse du cabinet">
+        <div className="vt-grille vt-grille-large">
+          <Liste libelle="Ville" value={d.villeId} onChange={(e) => {
+            const villeId = e.target.value;
+            void choisir({ villeId }, () => enregistrerProfilMedecin({ villeId }));
+          }}>
+            <option value="">— Choisir —</option>
+            {lu.villes.map((v) => <option key={v.id} value={v.id}>{v.nom}</option>)}
+          </Liste>
+          <Commune villeId={d.villeId} valeur={d.commune} enregistrer={(commune) => ecrire({ commune }, { commune })} />
+          <ChampAuto libelle="Quartier" placeholder="Ex. Kipé, Nongo…" valeur={d.quartier} enregistrer={(quartier) => profil({ quartier })} />
+          <ChampAuto
+            libelle="Téléphone du secrétariat" prefixe={INDICATIF_GN} inputMode="numeric" autoComplete="tel-national" placeholder="6XX XX XX XX"
+            valeur={formaterTelephoneGN(d.telephoneSecretariat)} filtrer={(v) => formaterTelephoneGN(chiffresTelephone(v))}
+            controler={(v) => (v && !telephoneGuineenValide(v) ? MESSAGE_TELEPHONE_GN : null)}
+            enregistrer={(v) => profil({ telephoneSecretariat: v ? `+224${chiffresTelephone(v)}` : "" })}
+          />
         </div>
+      </Carte>
 
-        {/* Adresse */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold">📍 Adresse du cabinet</h3>
-          {champsLieu("w")}
-        </div>
+      <InvitationsRecues rattachement="toujours" />
 
-        {/* Horaires */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">🕐 Horaires de consultation</h3>
-          {carteHoraires}
-        </div>
+      <Carte
+        titre="Horaires de consultation"
+        description="Ils déterminent les créneaux réservables et s’affichent sur votre fiche. Les fermetures ponctuelles se gèrent dans « Mes disponibilités »."
+      >
+        <Horaires plages={lu.plages} onModifie={horairesModifies} />
+      </Carte>
 
-        {/* Localisation */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold">🗺️ Localisation GPS du cabinet</h3>
-          {carteLocalisation}
-        </div>
+      <Localisation valeur={d.localisation} enregistrer={(lienMaps) => ecrire({ lienMaps }, { localisation: lienMaps })} />
+      <DocumentsValidation />
 
-        {/* Documents de validation */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold">📄 Documents de validation</h3>
-          <label className="flex cursor-pointer items-center gap-[14px] rounded-[14px] border-[1.5px] border-dashed border-teal-line bg-card p-4">
-            <span className="text-2xl" aria-hidden>
-              ⬆️
-            </span>
-            <span className="flex-1">
-              <b className="block text-[13.5px]">Charger un document</b>
-              <span className="text-xs text-muted">
-                Autorisation d’exercice, diplôme, carte de l’ordre, pièce d’identité — PDF ou image.
-              </span>
-            </span>
-            <span className="rounded-[9px] border-[1.5px] border-line bg-white px-3 py-1.5 text-[11.5px] font-bold text-blue">
-              Parcourir
-            </span>
-            <input
-              type="file"
-              accept=".pdf,image/*"
-              className="hidden"
-              onChange={(e) => {
-                ajouterFichier(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {erreurDoc && <p className="mt-2 text-[12.5px] font-semibold text-red">{erreurDoc}</p>}
-          {profil.documents.map((document, i) => (
-            <div
-              key={`${document.nom}-${i}`}
-              className="mt-[10px] flex items-center gap-[11px] rounded-[11px] border border-line px-[13px] py-[11px] text-[13px]"
-            >
-              <span aria-hidden>📄</span>
-              <span className="font-bold">{document.nom}</span>
-              <span
-                className={`ml-auto flex-none rounded-full px-[10px] py-1 text-[11px] font-extrabold ${
-                  document.statut === "Validé"
-                    ? "bg-green-soft text-green"
-                    : "bg-amber-soft text-amber"
-                }`}
-              >
-                {document.statut}
-              </span>
-            </div>
-          ))}
-          <div className="mt-[14px] flex items-start gap-[9px] rounded-[11px] bg-amber-soft px-[13px] py-[11px] text-[12.5px] font-semibold leading-relaxed text-amber-ink">
-            <span aria-hidden>🔒</span>
-            <div>
-              <b>Privé.</b> Ces documents sont visibles uniquement par l’administrateur lors de la
-              validation. Ils ne sont jamais affichés aux patients.
-            </div>
-          </div>
-        </div>
-
-        {/* Diplôme et formation */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold">🎓 Diplôme et formation</h3>
-          <div className="mb-3 flex flex-col gap-2">
-            {profil.diplomes.length === 0 && (
-              <p className="text-[12.5px] text-muted">
-                Aucun diplôme renseigné — il apparaîtra sur votre fiche publique.
-              </p>
-            )}
-            {profil.diplomes.map((diplome, index) => (
-              <div
-                key={`${diplome.titre}-${index}`}
-                className="flex items-center gap-[11px] rounded-[11px] border border-line px-[13px] py-[11px] text-[13px]"
-              >
-                <span aria-hidden>🎓</span>
-                <span className="min-w-0 flex-1 font-bold">
-                  {diplome.titre}
-                  <small className="block text-xs font-semibold text-muted">{diplome.lieu}</small>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => retirerDiplome(index)}
-                  aria-label={`Retirer le diplôme ${diplome.titre}`}
-                  className="text-xs font-bold text-red hover:underline"
-                >
-                  Retirer
-                </button>
-              </div>
+      <div className="vt-duo">
+        <ListeFiche
+          titre="Diplômes et formation" vide="Aucun diplôme renseigné. Il apparaîtra sur votre fiche publique."
+          elements={d.diplomes.map((x) => ({ titre: x.titre, detail: x.lieu }))}
+          ajout={{
+            bouton: "Ajouter un diplôme", libelle: "Intitulé du diplôme", exemple: "Doctorat en médecine",
+            detail: { libelle: "Établissement et année", exemple: "Université de Conakry, 2014" },
+          }}
+          retrait={{ action: "Retirer le diplôme", nom: "le diplôme" }}
+          enregistrer={(liste) => {
+            const diplomes = liste.map((x) => ({ titre: x.titre, lieu: x.detail ?? "" }));
+            return ecrire({ diplomes }, { diplomes });
+          }}
+        />
+        <ListeFiche
+          titre="Parcours professionnel" vide="Aucune étape renseignée. Elle apparaîtra sur votre fiche publique."
+          elements={d.parcours.map((x) => ({ titre: x.lieu, detail: x.duree }))}
+          ajout={{
+            bouton: "Ajouter une étape", libelle: "Établissement ou service", exemple: "CHU de Donka",
+            detail: { libelle: "Période", exemple: "2018 – 2024" },
+          }}
+          retrait={{ action: "Retirer l’étape", nom: "l’étape" }}
+          enregistrer={(liste) => {
+            const parcours = liste.map((x) => ({ lieu: x.titre, duree: x.detail ?? "" }));
+            return ecrire({ parcours }, { parcours });
+          }}
+        />
+        <ListeFiche
+          titre="Langues parlées" vide="Aucune langue renseignée." elements={d.langues.map((titre) => ({ titre }))}
+          ajout={{ bouton: "Ajouter une langue", libelle: "Langue", exemple: "Soussou" }}
+          retrait={{ action: "Retirer la langue", nom: "la langue" }}
+          enregistrer={(liste) => {
+            const langues = liste.map((x) => x.titre);
+            return ecrire({ langues }, { langues });
+          }}
+        />
+        <Carte
+          titre="Sexe"
+          description="Certains patients préfèrent consulter une femme ou un homme. Cette information alimente un filtre de recherche ; vous pouvez ne pas la préciser."
+        >
+          <div className="vt-valeurs" role="group" aria-label="Sexe">
+            {SEXES.map(([genre, libelle]) => (
+              <Valeur key={libelle} actif={d.genre === genre} onClick={() => d.genre !== genre && void choisir({ genre }, () => enregistrerProfilMedecin({ genre }))}>
+                {libelle}
+              </Valeur>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={ajouterDiplome}
-            className="rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-          >
-            + Ajouter un diplôme
-          </button>
-        </div>
-
-        {/* Parcours professionnel */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold">💼 Parcours professionnel</h3>
-          <div className="mb-3 flex flex-col gap-2">
-            {profil.parcours.length === 0 && (
-              <p className="text-[12.5px] text-muted">
-                Aucune étape renseignée — elle apparaîtra sur votre fiche publique.
-              </p>
-            )}
-            {profil.parcours.map((etape, index) => (
-              <div
-                key={`${etape.lieu}-${index}`}
-                className="flex items-center gap-[11px] rounded-[11px] border border-line px-[13px] py-[11px] text-[13px]"
-              >
-                <span aria-hidden>🏥</span>
-                <span className="min-w-0 flex-1 font-bold">
-                  {etape.lieu}
-                  <small className="block text-xs font-semibold text-muted">{etape.duree}</small>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => retirerEtape(index)}
-                  aria-label={`Retirer l’étape ${etape.lieu}`}
-                  className="text-xs font-bold text-red hover:underline"
-                >
-                  Retirer
-                </button>
-              </div>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={ajouterEtape}
-            className="rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-          >
-            + Ajouter une étape
-          </button>
-        </div>
-
-        {/* Langues */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-3 text-[15px] font-extrabold">🗣️ Langues parlées</h3>
-          <div className="flex flex-wrap gap-2">
-            {profil.langues.map((langue) => (
-              <button
-                key={langue}
-                type="button"
-                title="Retirer"
-                onClick={() => retirerLangue(langue)}
-                className="rounded-full border border-line bg-bg px-[14px] py-2 text-xs font-bold text-ink-soft hover:border-red"
-              >
-                {langue} ✕
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => ajouterLangue("Langue à ajouter :")}
-              className="rounded-full border border-teal-line bg-teal-soft px-[14px] py-2 text-xs font-bold text-blue"
-            >
-              + Ajouter
-            </button>
-          </div>
-        </div>
-
-        {/* Genre — alimente le filtre « Sexe » de la recherche patient */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold">👤 Sexe</h3>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Certains patients préfèrent consulter une femme ou un homme. Cette information alimente
-            un filtre de recherche ; vous pouvez ne pas la préciser.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { valeur: "femme", label: "Femme" },
-              { valeur: "homme", label: "Homme" },
-              { valeur: "", label: "Ne pas préciser" },
-            ].map((o) => {
-              const actif = (genreLocal ?? medecinConnecte.genre ?? "") === o.valeur;
-              return (
-                <button
-                  key={o.valeur || "non-precise"}
-                  type="button"
-                  onClick={async () => {
-                    setGenreLocal(o.valeur);
-                    signaler(await enregistrerProfilMedecin({ genre: o.valeur }));
-                  }}
-                  className={`rounded-full border px-[14px] py-2 text-xs font-bold transition-colors ${
-                    actif
-                      ? "border-teal bg-teal-soft text-blue"
-                      : "border-line bg-bg text-ink-soft hover:border-teal"
-                  }`}
-                >
-                  {o.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Assurances */}
-        <div className="mb-4 rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-2 text-[15px] font-extrabold">💳 Assurances acceptées</h3>
-          <p className="mb-3 text-[12.5px] text-muted">
-            Sélectionnez parmi les assurances référencées par la plateforme.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {ASSURANCES_REFERENCEES.map((assurance) => {
-              const active = profil.assurances.includes(assurance);
-              return (
-                <button
-                  key={assurance}
-                  type="button"
-                  onClick={() => basculerAssurance(assurance)}
-                  className={`rounded-full border px-[14px] py-2 text-xs font-bold ${
-                    active
-                      ? "border-green-line bg-green-soft text-green"
-                      : "border-teal-line bg-teal-soft text-blue"
-                  }`}
-                >
-                  {assurance}
-                  {active ? " ✓" : ""}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Photos */}
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <h3 className="mb-1 text-[15px] font-extrabold">🖼️ Photos du cabinet</h3>
-          <GaleriePhotos proprietaireId={medecinConnecte.id} type="medecin" />
-        </div>
+        </Carte>
       </div>
 
-      {/* Signature électronique : une seule fois pour les deux mises en page
-          (le pavé de signature ne doit pas exister en double dans la page). */}
-      <section
-        aria-labelledby="titre-signature"
-        className="mx-4 mb-24 mt-4 rounded-2xl border border-line bg-white p-5 md:mx-0 md:mb-0"
+      <Assurances medecinId={medecinId} envoyer={envoyer} />
+
+      <Carte titre="Photos du cabinet" description="Affichées sur votre fiche publique.">
+        <GalerieVitalis proprietaireId={medecinId} type="medecin" />
+      </Carte>
+
+      <Carte
+        titre="Signature électronique"
+        description="Apposée sur vos ordonnances, certificats et arrêts de travail, avec un QR de vérification."
       >
-        <h3 id="titre-signature" className="mb-1 text-[15px] font-extrabold">
-          ✍️ Signature électronique
-        </h3>
-        <p className="mb-3 text-[12.5px] text-muted">
-          Apposée sur vos ordonnances, certificats et arrêts de travail, avec un QR de vérification.
+        <Signature envoyer={envoyer} onModifie={signatureModifiee} />
+      </Carte>
+    </>
+  );
+}
+
+function Localisation({ valeur, enregistrer }: { valeur: string; enregistrer: (valeur: string) => Promise<string | undefined> }) {
+  const verrou = useVerrou();
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [precision, setPrecision] = useState<number | null>(null);
+  const position = estCoordonnees(valeur) ? valeur : "";
+
+  async function localiser() {
+    setErreur(null);
+    setEnCours(true);
+    const { position: relevee, erreur: refus } = await recupererPositionActuelle();
+    const echec = relevee ? await enregistrer(formaterPosition(relevee)) : (refus ?? "Localisation impossible pour le moment.");
+    setEnCours(false);
+    if (echec) setErreur(echec);
+    else setPrecision(relevee!.precision);
+  }
+
+  return (
+    <Carte
+      titre="Localisation du cabinet"
+      description="Relevez votre position pendant que vous êtes sur place, ou collez un lien Google Maps. Elle alimente le bouton « Voir l’itinéraire » côté patient."
+    >
+      <div className="vt-pile">
+        <div><Bouton icone={MapPin} enCours={enCours} onClick={() => verrou(localiser)}>{enCours ? "Localisation en cours…" : "Relever ma position actuelle"}</Bouton></div>
+        {erreur && <Message ton="danger" annonce>{erreur}</Message>}
+        <p>
+          {position ? (
+            <>
+              Position enregistrée : <b className="vt-fort">{position}</b>{precision !== null && ` (à ${Math.round(precision)} m près)`}.{" "}
+              <a className="vt-lien" href={lienCarte(position)} target="_blank" rel="noopener noreferrer">Vérifier sur la carte</a>
+            </>
+          ) : valeur ? "Un lien Google Maps est enregistré." : "Aucune position enregistrée pour le moment."}
         </p>
-        <SignatureElectronique />
-      </section>
-    </MedecinShell>
+        <ChampAuto key={valeur} libelle="Lien Google Maps (facultatif)" type="url" placeholder="https://maps…" valeur={position ? "" : valeur} enregistrer={enregistrer} />
+      </div>
+    </Carte>
+  );
+}
+
+function DocumentsValidation() {
+  const { documents, chargement, erreur: illisible, recharger } = useDocumentsValidation();
+  const champ = useRef<HTMLInputElement>(null);
+  const verrou = useVerrou();
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function envoyer(fichier: File) {
+    setErreur(null);
+    setEnvoi(true);
+    const res = await televerserDocumentValidation(fichier).catch((e: Error) => ({ erreur: e.message }));
+    setEnvoi(false);
+    if (res.erreur) return setErreur(`Le document n’a pas été envoyé. ${lisible(res.erreur)}`);
+    notifier("Document envoyé. Il sera vérifié par notre équipe.");
+    recharger();
+  }
+
+  return (
+    <Carte
+      titre="Documents de validation" corps={false}
+      description="Autorisation d’exercice, diplôme, carte de l’ordre, pièce d’identité. PDF ou image."
+      action={<Bouton icone={Upload} enCours={envoi} onClick={() => champ.current?.click()}>{envoi ? "Envoi…" : "Charger un document"}</Bouton>}
+    >
+      <input
+        ref={champ} type="file" accept=".pdf,image/*" hidden
+        onChange={(e) => {
+          const fichier = e.target.files?.[0];
+          e.target.value = "";
+          if (fichier) void verrou(() => envoyer(fichier));
+        }}
+      />
+      {erreur && <div className="vt-ligne"><Message ton="danger" annonce>{erreur}</Message></div>}
+      {illisible ? <EtatErreur titre="Vos documents n’ont pas pu être chargés" reessayer={recharger} />
+        : chargement ? <div className="vt-ligne"><Attente hauteur={24} /></div>
+        : documents.length === 0 ? <EtatVide icone={FileText} titre="Aucun document envoyé" />
+        : documents.map((x) => {
+          const statut = STATUT_DOC[x.statut as keyof typeof STATUT_DOC];
+          return (
+            <div key={x.id} className="vt-ligne">
+              <FileText />
+              <p className="vt-fort vt-ligne-texte">{x.fichier.split("/").pop() || x.type}</p>
+              <Statut ton={statut?.ton ?? "neutre"}>{statut?.mot ?? x.statut}</Statut>
+            </div>
+          );
+        })}
+      <div className="vt-ligne">
+        <Lock />
+        <p className="vt-meta vt-ligne-texte">
+          <b className="vt-fort">Privé.</b> Ces documents sont visibles uniquement par l’administrateur lors de la validation. Ils ne
+          sont jamais affichés aux patients.
+        </p>
+      </div>
+    </Carte>
+  );
+}
+
+/** La fiche telle que l'assistant(e) la consulte : la base n'accepte que les écritures du médecin. */
+function Consultation({ medecin, nom }: { medecin: Medecin; nom: string }) {
+  const lignes: [string, string][] = [
+    ["Nom", nom], ["Spécialité", medecin.specialite],
+    ["Années d’expérience", medecin.anneesExperience ? String(medecin.anneesExperience) : ""],
+    ["Adresse", [medecin.quartier, medecin.commune, medecin.ville].filter(Boolean).join(", ")],
+    ["Téléphone du secrétariat", medecin.telephoneSecretariat ?? ""],
+    ["Visites à domicile", medecin.visiteDomicile ? (medecin.zoneDomicile || "Oui") : "Non"],
+    ["Horaires", [medecin.horaires.jours, medecin.horaires.detail].filter(Boolean).join(", ")],
+    ["Langues", medecin.langues.join(", ")],
+    ["Assurances", (medecin.assurances ?? []).join(", ")],
+    ["Diplômes", medecin.diplomes.map((x) => [x.titre, x.lieu].filter(Boolean).join(", ")).join(" ; ")],
+    ["Parcours", medecin.parcours.map((x) => [x.lieu, x.duree].filter(Boolean).join(", ")).join(" ; ")],
+    ["Présentation", medecin.aPropos],
+  ];
+  return (
+    <>
+      <Message titre="Fiche en lecture seule">Seul le médecin peut modifier son profil, depuis son propre compte.</Message>
+      <Carte titre="Fiche du médecin">
+        <dl className="vt-recap">{lignes.map(([cle, valeur]) => <div key={cle}><dt>{cle}</dt><dd>{valeur || "—"}</dd></div>)}</dl>
+      </Carte>
+      <Carte titre="Soins, actes et tarifs">
+        {!medecin.tarifs?.length ? <p className="vt-meta">Aucun soin renseigné.</p> : medecin.tarifs.map((t, i) => (
+          <div key={i} className="vt-reglage">
+            <div>
+              <p className="vt-fort">{t.libelle}</p>
+              {medecin.visiteDomicile && <p className="vt-meta">{LIBELLES_LIEU[t.lieu]}</p>}
+            </div>
+            <span>{t.montant === null ? "Selon le cas" : formatGNF(t.montant)}</span>
+          </div>
+        ))}
+      </Carte>
+    </>
   );
 }

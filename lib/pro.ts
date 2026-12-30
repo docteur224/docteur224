@@ -289,7 +289,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
       };
     }
   }
-});
+}, (contexte) => contexte.medecin !== null);
 
 export function useContextePro(): ContextePro {
   const { valeur, chargement } = ressourceContextePro.useValeur();
@@ -300,6 +300,11 @@ export function useContextePro(): ContextePro {
 /** À appeler après une écriture qui change le profil du praticien. */
 export function oublierContextePro() {
   ressourceContextePro.invalider();
+}
+
+/** Relit le profil du praticien sans vider les écrans ouverts. */
+export function relireContextePro() {
+  ressourceContextePro.rafraichir();
 }
 
 /* ===== Agenda du médecin (créneaux + rendez-vous réels) ===== */
@@ -1371,9 +1376,12 @@ export interface AssistantEquipe {
 export function useEquipe(medecinId: string | undefined): {
   assistants: AssistantEquipe[];
   chargement: boolean;
+  /** Lecture impossible : à ne pas confondre avec une équipe vide. */
+  erreur: boolean;
   recharger: () => void;
 } {
   const [assistants, setAssistants] = useState<AssistantEquipe[] | null>(null);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     if (!medecinId) return;
@@ -1383,8 +1391,10 @@ export function useEquipe(medecinId: string | undefined): {
       .select(`id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv,
                peut_messagerie, peut_gerer_creneaux, utilisateurs ( nom, prenom, email, statut )`)
       .eq("medecin_id", medecinId)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
+        if (error) return;
         type L = {
           id: string;
           peut_voir_agenda: boolean; peut_confirmer_annuler: boolean; peut_reprogrammer: boolean;
@@ -1430,7 +1440,8 @@ export function useEquipe(medecinId: string | undefined): {
   }, [medecinId, version]);
   return {
     assistants: assistants ?? [],
-    chargement: assistants === null,
+    chargement: assistants === null && !erreur,
+    erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
@@ -1451,14 +1462,17 @@ export interface QuotaAssistants {
   complet: boolean;
 }
 
-export function useQuotaAssistants(version: number): QuotaAssistants | null {
+export function useQuotaAssistants(version: number): { quota: QuotaAssistants | null; erreur: boolean } {
   const [quota, setQuota] = useState<QuotaAssistants | null>(null);
+  const [erreur, setErreur] = useState(false);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .rpc("quota_assistants")
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!actif) return;
+        setErreur(!!error);
+        if (error) return;
         const l = (data ?? [])[0] as
           | { formule: string | null; places: number; occupees: number }
           | undefined;
@@ -1476,7 +1490,7 @@ export function useQuotaAssistants(version: number): QuotaAssistants | null {
       actif = false;
     };
   }, [version]);
-  return quota;
+  return { quota, erreur };
 }
 
 /**
@@ -1779,10 +1793,15 @@ export async function enregistrerIdentiteMedecin(d: {
 export function useAssurancesMedecin(medecinId: string | undefined): {
   referentiel: { id: string; libelle: string }[];
   actives: Set<string>;
+  chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
   basculer: (assuranceId: string, active: boolean) => Promise<{ erreur?: string }>;
 } {
   const [referentiel, setReferentiel] = useState<{ id: string; libelle: string }[]>([]);
   const [actives, setActives] = useState<Set<string>>(new Set());
+  const [lecture, setLecture] = useState<"en cours" | "faite" | "échouée">("en cours");
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!medecinId) return;
@@ -1793,13 +1812,15 @@ export function useAssurancesMedecin(medecinId: string | undefined): {
       supabase.from("medecin_assurances").select("assurance_id").eq("medecin_id", medecinId),
     ]).then(([r, a]) => {
       if (!actif) return;
+      if (r.error || a.error) return setLecture("échouée");
+      setLecture("faite");
       setReferentiel(r.data ?? []);
       setActives(new Set((a.data ?? []).map((x) => x.assurance_id)));
     });
     return () => {
       actif = false;
     };
-  }, [medecinId]);
+  }, [medecinId, version]);
 
   /*
    * L'état local ne suit l'écriture que si elle a réussi : une case cochée
@@ -1831,7 +1852,10 @@ export function useAssurancesMedecin(medecinId: string | undefined): {
     return {};
   }
 
-  return { referentiel, actives, basculer };
+  return {
+    referentiel, actives, basculer, chargement: lecture === "en cours", erreur: lecture === "échouée",
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /** Téléverse un document de validation (Storage privé + ligne en base). */
@@ -1854,22 +1878,33 @@ export async function televerserDocumentValidation(
 }
 
 /** Documents de validation du professionnel connecté (lecture seule ici). */
-export function useDocumentsValidation(): { documents: { id: string; type: string; statut: string; fichier: string }[]; recharger: () => void } {
-  const [documents, setDocuments] = useState<{ id: string; type: string; statut: string; fichier: string }[]>([]);
+export function useDocumentsValidation(): {
+  documents: { id: string; type: string; statut: string; fichier: string }[];
+  chargement: boolean;
+  erreur: boolean;
+  recharger: () => void;
+} {
+  const [documents, setDocuments] = useState<{ id: string; type: string; statut: string; fichier: string }[] | null>(null);
+  const [erreur, setErreur] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let actif = true;
     creerClientNavigateur()
       .from("documents_validation")
       .select("id, type, statut, fichier_path")
-      .then(({ data }) => {
-        if (actif) setDocuments((data ?? []).map((d) => ({ id: d.id, type: d.type, statut: d.statut, fichier: d.fichier_path })));
+      .then(({ data, error }) => {
+        if (!actif) return;
+        setErreur(!!error);
+        if (!error) setDocuments((data ?? []).map((d) => ({ id: d.id, type: d.type, statut: d.statut, fichier: d.fichier_path })));
       });
     return () => {
       actif = false;
     };
   }, [version]);
-  return { documents, recharger: () => setVersion((v) => v + 1) };
+  return {
+    documents: documents ?? [], chargement: documents === null && !erreur, erreur,
+    recharger: () => setVersion((v) => v + 1),
+  };
 }
 
 /* ===== Rappels et crédits SMS ===== */
@@ -1906,7 +1941,11 @@ export interface EtatSms {
  * une fraction du prix et reste soumis au choix du patient.
  */
 export function useRappelsEtSms(): {
-  preferences: PreferencesRappels;
+  /** Nulles tant qu'elles ne sont pas lues : les enregistrer écraserait les vraies. */
+  preferences: PreferencesRappels | null;
+  /** Réglages, puis crédits et recharges : l'un peut se lire sans l'autre. */
+  erreurs: { preferences: boolean; sms: boolean };
+  chargement: boolean;
   etat: EtatSms | null;
   packs: PackSms[];
   /** Recharge dont le versement n'est pas encore rapproché. Il n'y en a jamais deux. */
@@ -1922,7 +1961,9 @@ export function useRappelsEtSms(): {
     whatsappAutorise: true,
     delaisHeures: [24, 2],
   };
-  const [preferences, setPreferences] = useState<PreferencesRappels>(DEFAUT);
+  const [preferences, setPreferences] = useState<PreferencesRappels | null>(null);
+  const [erreurs, setErreurs] = useState({ preferences: false, sms: false });
+  const [chargement, setChargement] = useState(true);
   const [etat, setEtat] = useState<EtatSms | null>(null);
   const [packs, setPacks] = useState<PackSms[]>([]);
   const [achats, setAchats] = useState<(Paiement & { segments: number })[]>([]);
@@ -1940,7 +1981,7 @@ export function useRappelsEtSms(): {
        * porte des abonnements en double, hérités d'amorçages répétés. Une
        * anomalie de données ne doit pas éteindre l'écran du professionnel.
        */
-      const [{ data: pref }, { data: consos }, { data: cat }, { data: lignesAchats }] =
+      const [{ data: pref, error: e1 }, { data: consos, error: e2 }, { data: cat, error: e3 }, { data: lignesAchats, error: e4 }] =
         await Promise.all([
           supabase.from("preferences_rappels").select("*").eq("titulaire_id", auth.user.id).maybeSingle(),
           supabase.from("consommation_sms_mois").select("*").eq("titulaire_id", auth.user.id).limit(1),
@@ -1953,14 +1994,17 @@ export function useRappelsEtSms(): {
             .limit(20),
         ]);
       if (!actif) return;
-      if (pref) {
-        setPreferences({
+      setChargement(false);
+      setErreurs({ preferences: !!e1, sms: !!(e2 || e3 || e4) });
+      if (!e1) {
+        setPreferences(pref ? {
           rappelsActifs: pref.rappels_actifs,
           smsAutorise: pref.sms_autorise,
           whatsappAutorise: pref.whatsapp_autorise,
           delaisHeures: pref.delais_heures ?? [pref.delai_heures],
-        });
+        } : DEFAUT);
       }
+      if (e2 || e3 || e4) return;
       const conso = consos?.[0];
       setEtat(
         conso
@@ -2001,6 +2045,7 @@ export function useRappelsEtSms(): {
     return () => {
       actif = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- DEFAUT est constant
   }, [version]);
 
   async function enregistrerPreferences(p: PreferencesRappels): Promise<{ erreur?: string }> {
@@ -2030,6 +2075,8 @@ export function useRappelsEtSms(): {
    */
   return {
     preferences,
+    erreurs,
+    chargement,
     etat,
     packs,
     achatEnAttente: achats.find((a) => a.statut === "en_attente") ?? null,

@@ -7,12 +7,16 @@ import { Confirmation } from "@/components/vitalis/fenetres";
 import { Hospital } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { repondreInvitation, useInvitationsRecues } from "@/lib/etablissement";
+import { relireContextePro } from "@/lib/pro";
 
 /**
  * Invitations de rattachement en attente d'une réponse du médecin. Rien à
  * répondre, rien à montrer. Un médecin n'a qu'un établissement à la fois.
  */
-export default function InvitationsRecues() {
+export default function InvitationsRecues({ rattachement: montre }: {
+  /** Dit aussi l'établissement actuel : s'il y en a un, ou même quand il n'y en a pas. */
+  rattachement?: "s’il existe" | "toujours";
+}) {
   const { invitations, rattachement, chargement, erreur, recharger } = useInvitationsRecues();
   const verrou = useVerrou();
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -27,7 +31,8 @@ export default function InvitationsRecues() {
       </Message>
     );
   }
-  if (enAttente.length === 0) return null;
+  const dire = montre === "toujours" || (montre && rattachement);
+  if (enAttente.length === 0 && !dire) return null;
 
   async function accepter(id: string, nom: string) {
     setEnCours(id);
@@ -36,16 +41,33 @@ export default function InvitationsRecues() {
     if (res.erreur) return notifier(lisible(res.erreur), "erreur");
     notifier(`Vous êtes désormais rattaché à ${nom}.`);
     recharger();
+    relireContextePro();
   }
 
   return (
     <Carte
-      titre={enAttente.length > 1 ? `${enAttente.length} invitations d’établissement` : "Invitation d’un établissement"} corps={false}
-      description={rattachement
+      titre={enAttente.length > 1 ? `${enAttente.length} invitations d’établissement`
+        : enAttente.length ? "Invitation d’un établissement" : "Établissement de rattachement"}
+      corps={false}
+      description={enAttente.length === 0 ? undefined : rattachement
         ? `Vous êtes rattaché à ${rattachement.nom}. Un médecin ne peut être rattaché qu’à un seul établissement : quittez le vôtre avant d’accepter une autre invitation.`
         : "Aucun rattachement ne se fait sans votre accord."}
     >
-      {enAttente.map((i) => (
+      {dire && (
+        <div className="vt-ligne">
+          <Hospital />
+          <div className="vt-ligne-texte">
+            <p className="vt-fort">{rattachement ? rattachement.nom : "Aucun : vous exercez en cabinet indépendant"}</p>
+            {rattachement && (
+              <p className="vt-meta">
+                {rattachement.type && `${rattachement.type}. `}Pour en partir, demandez à l’établissement de vous retirer depuis son
+                onglet « Médecins » : un rattachement se défait des deux côtés.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="vt-lignes vt-lignes-sans-avatar">{enAttente.map((i) => (
         <div key={i.id} className="vt-ligne">
           <Hospital />
           <div className="vt-ligne-texte">
@@ -61,7 +83,7 @@ export default function InvitationsRecues() {
             </Bouton>
           </div>
         </div>
-      ))}
+      ))}</div>
       {aRefuser && (
         <Confirmation
           titre={`Refuser l’invitation de ${aRefuser.nom} ?`} action="Refuser l’invitation" destructif

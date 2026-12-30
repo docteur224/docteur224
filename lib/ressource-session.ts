@@ -28,7 +28,7 @@ import { creerClientNavigateur } from "@/lib/supabase/client";
  * l'application.
  *
  * Ce n'est pas un cache de données métier : il ne garde que ce qui décrit le
- * compte connecté, et il est vidé dès que la session change. Les écrans qui
+ * compte connecté, et il est vidé dès que le compte change. Les écrans qui
  * doivent relire la base après une écriture gardent leur propre `recharger()`.
  */
 
@@ -36,8 +36,10 @@ import { creerClientNavigateur } from "@/lib/supabase/client";
 const EVENEMENTS_DE_SESSION = new Set(["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"]);
 
 /** Les ressources à vider quand la session change. */
-const ressources = new Set<{ invalider: () => void }>();
+const ressources = new Set<{ invalider: () => void; rafraichir: () => void }>();
 let ecouteurPose = false;
+/** Le compte annoncé par le dernier événement ; `undefined` tant qu'aucun n'est venu. */
+let compte: string | null | undefined;
 
 /*
  * Un seul abonnement pour toute la page, posé à la première utilisation.
@@ -46,13 +48,23 @@ let ecouteurPose = false;
  * changement, il annonce seulement que le client a fini de lire le jeton
  * déjà présent. C'est lui qui doublait les requêtes. « TOKEN_REFRESHED »
  * l'est aussi : le jeton change, pas la personne.
+ *
+ * « SIGNED_IN » revient à CHAQUE retour sur l'onglet, pour le même compte.
+ * Vider le cache démontait alors les écrans, et la saisie en cours avec eux :
+ * pour la même personne, on relit sans rien effacer.
  */
 function poserEcouteur() {
   if (ecouteurPose || typeof window === "undefined") return;
   ecouteurPose = true;
-  creerClientNavigateur().auth.onAuthStateChange((evenement) => {
+  creerClientNavigateur().auth.onAuthStateChange((evenement, session) => {
+    const id = session?.user.id ?? null;
+    const memeCompte = id !== null && id === compte;
+    compte = id;
     if (!EVENEMENTS_DE_SESSION.has(evenement)) return;
-    for (const r of ressources) r.invalider();
+    for (const r of ressources) {
+      if (memeCompte) r.rafraichir();
+      else r.invalider();
+    }
   });
 }
 
@@ -61,6 +73,8 @@ export interface RessourceSession<T> {
   useValeur: () => { valeur: T | null; chargement: boolean };
   /** Vide le cache et prévient les abonnés (après une écriture, par exemple). */
   invalider: () => void;
+  /** Relit sans vider l'écran : le même compte, dont une donnée a pu changer. */
+  rafraichir: () => void;
   /** La valeur connue sans déclencher de chargement (null si inconnue). */
   valeurConnue: () => T | null;
 }
@@ -74,14 +88,21 @@ export interface RessourceSession<T> {
  *
  * Tant que le chargeur n'a pas rendu la main, `chargement` reste vrai : une
  * valeur partielle est une avance, pas une réponse.
+ *
+ * `complete` dit si une relecture a tout ramené : sinon, la valeur connue reste.
  */
 export function creerRessourceSession<T>(
-  charger: (publier: (partiel: T) => void) => Promise<T | null>
+  charger: (publier: (partiel: T) => void) => Promise<T | null>,
+  complete: (valeur: T) => boolean = () => true
 ): RessourceSession<T> {
   let valeur: T | null | undefined;
   /** Résultat intermédiaire annoncé par le chargeur, en attendant le complet. */
   let partielle: T | null = null;
   let enVol: Promise<T | null> | null = null;
+  /** Change à chaque vidage : une lecture partie avant ne compte plus. */
+  let tour = 0;
+  /** Seule la dernière relecture demandée compte : une plus ancienne peut arriver après elle. */
+  let relecture = 0;
   const abonnes = new Set<() => void>();
 
   const prevenir = () => {
@@ -98,41 +119,70 @@ export function creerRessourceSession<T>(
     if (enVol) return enVol;
     // Une valeur partielle ne « termine » pas le chargement : elle est posée
     // de côté (`partielle`) et poussée aux abonnés, sans renseigner `valeur`.
-    enVol = charger((p) => {
+    const mien = tour;
+    const lecture: Promise<T | null> = charger((p) => {
+      if (mien !== tour) return;
       partielle = p;
       prevenir();
     })
-      .then((v) => {
-        valeur = v;
-        partielle = null;
-        return v;
-      })
-      .catch((e) => {
-        // Un échec ne doit pas figer la ressource : le prochain appelant
-        // retentera, sinon l'écran resterait vide jusqu'au rechargement.
-        valeur = undefined;
-        partielle = null;
-        throw e;
-      })
+      .then(
+        (v) => {
+          // Le compte a changé pendant la lecture : cette réponse est l'ancienne.
+          if (mien !== tour) return obtenir();
+          valeur = v;
+          partielle = null;
+          return v;
+        },
+        (e) => {
+          if (mien !== tour) return obtenir();
+          // Un échec ne doit pas figer la ressource : le prochain appelant
+          // retentera, sinon l'écran resterait vide jusqu'au rechargement.
+          valeur = undefined;
+          partielle = null;
+          throw e;
+        }
+      )
       .finally(() => {
+        if (enVol !== lecture) return;
         enVol = null;
         prevenir();
       });
-    return enVol;
+    enVol = lecture;
+    return lecture;
   }
 
   const invalider = () => {
+    tour++;
     valeur = undefined;
     partielle = null;
     enVol = null;
     prevenir();
   };
 
-  const ressource = { invalider };
+  /** Relit pour le même compte, en gardant à l'écran ce qui est connu. */
+  const rafraichir = () => {
+    if (valeur === undefined && enVol) return;
+    if (!valeur) return invalider();
+    const mien = tour;
+    const demande = ++relecture;
+    charger(() => {}).then(
+      (v) => {
+        // Relecture manquée : ce qui était connu vaut mieux qu'un écran vidé.
+        if (mien !== tour || demande !== relecture || !v || (valeur && complete(valeur) && !complete(v))) return;
+        if (JSON.stringify(v) === JSON.stringify(valeur)) return;
+        valeur = v;
+        prevenir();
+      },
+      () => {}
+    );
+  };
+
+  const ressource = { invalider, rafraichir };
   ressources.add(ressource);
 
   return {
     invalider,
+    rafraichir,
     valeurConnue: () => (valeur === undefined ? partielle : valeur),
     useValeur() {
       const [etat, setEtat] = useState<{ valeur: T | null; chargement: boolean }>(() => ({

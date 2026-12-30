@@ -21,9 +21,7 @@ import { formatGNF } from "@/lib/format";
 import { changerMotDePasse, useProfilConnecte } from "@/lib/patient";
 
 /*
- * « Mon compte » des espaces passés à VITALIS. Les autres gardent
- * components/compte/MonCompte tant que leur refonte n'est pas faite ; les
- * données et les écritures sont les mêmes.
+ * « Mon compte », commun aux espaces connectés.
  */
 
 const MOT_DE_CONFIRMATION = "FERMER";

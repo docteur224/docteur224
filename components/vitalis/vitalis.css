@@ -776,6 +776,7 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-apercu-bulle > i { display: grid; place-items: center; justify-self: end; width: 48px; height: 48px; border-radius: 50%; }
 .vt .vt-apercu-bulle > [data-cote="gauche"] { justify-self: start; }
 .vt .vt-puces { padding-left: 20px; list-style: disc; overflow-wrap: anywhere; }
+.vt ol.vt-numeros { list-style: decimal; }
 .vt .vt-une-ligne { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vt .vt-deux-lignes { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .vt .vt-texte-danger { color: var(--danger); font-weight: 600; }
@@ -845,6 +846,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-apercu-page span { padding: 6px var(--space-2); border: 1px solid #e3e6e0; border-radius: var(--radius-sm); background: #fff; }
 .vt .vt-apercu-page > p > b { padding: 2px var(--space-1); background: #fff; color: var(--site-accent); text-decoration: underline; }
 .vt .vt-qr { justify-self: center; padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+/* Signature du médecin : tracée et relue sur fond blanc, comme sur le document. */
+.vt .vt-signature { position: relative; display: block; width: 100%; max-width: 480px; border: 1px solid var(--control); border-radius: var(--radius-sm); background: #fff; color: #14244d; }
+.vt .vt-signature > :is(canvas, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.vt .vt-signature > canvas { cursor: crosshair; touch-action: none; }
+.vt .vt-signature > span { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.vt .vt-tarif { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-3); align-items: start; }
 .vt .vt-secret { display: block; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-weight: 600; letter-spacing: 0.08em; overflow-wrap: anywhere; }
 
 /* Connexion à la console. */
@@ -945,6 +952,12 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-recap > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
 .vt .vt-recap dt { flex: none; color: var(--muted); }
 .vt .vt-recap dd { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+/* Référence ou numéro à recopier : jamais coupé, son bouton à côté ou dessous. */
+.vt .vt-copiable { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.vt .vt-copiable > b { white-space: nowrap; overflow-wrap: normal; }
+.vt .vt-recap > div:has(.vt-copiable) { flex-wrap: wrap; align-items: center; }
+.vt .vt-recap > div:has(.vt-copiable) > dd { margin-left: auto; }
+.vt .vt-reglage > .vt-droite { text-align: right; }
 .vt .vt-etape-numero { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 12px; line-height: 1; font-weight: 700; }
 .vt .vt-etape-numero.vt-faite { background: var(--success-bg); color: var(--success); }
 .vt .vt-etape-tete { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); }

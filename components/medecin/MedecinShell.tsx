@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import TabBarMobile from "@/components/mobile/TabBarMobile";
 import { useContextePro } from "@/lib/pro";
@@ -76,6 +76,7 @@ export default function MedecinShell({
   refondu?: boolean;
 }) {
   const router = useRouter();
+  const chemin = usePathname();
   const { medecin, chargement, role } = useContextePro();
   const { profil } = useProfilConnecte();
 
@@ -127,7 +128,7 @@ export default function MedecinShell({
             accueil: "/espace-medecin",
             nomMenu: "Menu de l’espace médecin",
             menu: MENU_MEDECIN,
-            pageHorsMenu: "Nouveau rendez-vous",
+            pageHorsMenu: chemin === "/espace-medecin/compte" ? "Mon compte" : "Nouveau rendez-vous",
             compte: {
               libelle: "Mon compte",
               titre: nom || "Médecin",

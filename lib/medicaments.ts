@@ -69,7 +69,7 @@ export interface SignatureMedecin {
 }
 
 export function useSignature(revision: number) {
-  const [resultat, setResultat] = useState<{ revision: number; signature: SignatureMedecin | null } | null>(null);
+  const [resultat, setResultat] = useState<{ revision: number; signature: SignatureMedecin | null; erreur: boolean } | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -81,10 +81,11 @@ export function useSignature(revision: number) {
         .select("traits, ratio, maj_le")
         .eq("medecin_id", auth.user.id)
         .maybeSingle()
-        .then(({ data }) => {
+        .then(({ data, error }) => {
           if (!actif) return;
           setResultat({
             revision,
+            erreur: !!error,
             signature: data ? { traits: data.traits as Traits, ratio: Number(data.ratio), majLe: data.maj_le } : null,
           });
         });
@@ -94,7 +95,8 @@ export function useSignature(revision: number) {
     };
   }, [revision]);
 
-  return { signature: resultat?.signature ?? null, chargement: resultat === null };
+  /** `erreur` : lecture impossible, à ne pas confondre avec « aucune signature ». */
+  return { signature: resultat?.signature ?? null, chargement: resultat === null, erreur: resultat?.erreur ?? false };
 }
 
 export async function enregistrerSignature(traits: Traits, ratio: number): Promise<{ erreur?: string }> {

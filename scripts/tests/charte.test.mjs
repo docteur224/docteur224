@@ -229,27 +229,25 @@ test("aucune icône posée sur un aplat de la charte n'échappe au contrôle", (
   // ligne à ligne ne trouve donc RIEN et le test passe à vide. D'où la
   // fenêtre qui suit l'aplat, et le garde-fou de volume plus bas.
   const surCharte = /\b(bg-teal-hover|bg-teal|bg-blue)\b/g;
-  const inconnues = new Map();
-  let reperees = 0;
+  const reperer = (texte) => [...texte.matchAll(surCharte)].flatMap((m) =>
+    texte.slice(m.index, m.index + 300).match(/\p{Extended_Pictographic}/gu) ?? []);
+  const inconnues = new Set();
+  let fichiers = 0;
 
   for (const fichier of fichiersConnectes()) {
-    const texte = readFileSync(fichier, "utf8");
-    for (const m of texte.matchAll(surCharte)) {
-      const fenetre = texte.slice(m.index, m.index + 300);
-      for (const icone of fenetre.match(/\p{Extended_Pictographic}/gu) ?? []) {
-        reperees++;
-        if (!Object.keys(COULEURS_EMOJI).some((e) => e.startsWith(icone))) {
-          inconnues.set(icone, (inconnues.get(icone) ?? 0) + 1);
-        }
-      }
+    fichiers++;
+    for (const icone of reperer(readFileSync(fichier, "utf8"))) {
+      if (!Object.keys(COULEURS_EMOJI).some((e) => e.startsWith(icone))) inconnues.add(icone);
     }
   }
 
   // Sans cela, une expression devenue inopérante ferait passer le test en
   // silence : c'est précisément le défaut qu'il est chargé de prévenir.
-  // Le seuil baisse à chaque espace passé à VITALIS, qui n'emploie pas d'emoji.
-  assert.ok(reperees > 10, `le balayage ne trouve que ${reperees} icônes : il ne cherche plus au bon endroit`);
-  assert.deepEqual([...inconnues.keys()], [],
+  // Les espaces passés à VITALIS n'emploient plus d'emoji : un code sans aucune
+  // icône est normal, on éprouve donc le balayage sur un exemple.
+  assert.deepEqual(reperer('<b className="bg-teal"\n>\n  📅 Agenda</b>'), ["📅"], "le balayage ne voit plus les icônes");
+  assert.ok(fichiers > 50, `le balayage ne lit que ${fichiers} fichiers : il ne cherche plus au bon endroit`);
+  assert.deepEqual([...inconnues], [],
     "icônes à relever puis à ajouter à COULEURS_EMOJI");
 });
 

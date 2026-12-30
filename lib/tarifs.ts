@@ -62,9 +62,11 @@ export function ligneDeReference(tarifs: TarifMedecin[]): TarifMedecin | null {
 export function useTarifsMedecin(medecinId: string | undefined): {
   tarifs: TarifMedecin[];
   chargement: boolean;
+  /** Lecture impossible : à ne pas confondre avec une grille vide. */
+  erreur: boolean;
   recharger: () => void;
 } {
-  const [etat, setEtat] = useState<{ cle: string; tarifs: TarifMedecin[] }>({ cle: "", tarifs: [] });
+  const [etat, setEtat] = useState<{ cle: string; tarifs: TarifMedecin[]; erreur?: boolean }>({ cle: "", tarifs: [] });
   const [version, setVersion] = useState(0);
   const cle = medecinId ? `${medecinId}:${version}` : "";
 
@@ -72,14 +74,17 @@ export function useTarifsMedecin(medecinId: string | undefined): {
     if (!medecinId) return;
     let actif = true;
     (async () => {
-      const { data } = await creerClientNavigateur()
+      const { data, error } = await creerClientNavigateur()
         .from("tarifs_medecin")
         .select("id, libelle, montant, position, lieu")
         .eq("medecin_id", medecinId)
         .order("position")
         .order("cree_le");
       if (!actif) return;
-      setEtat({ cle, tarifs: (data ?? []) as Ligne[] });
+      setEtat((avant) => ({
+        cle, erreur: !!error,
+        tarifs: !error ? ((data ?? []) as Ligne[]) : avant.cle.startsWith(`${medecinId}:`) ? avant.tarifs : [],
+      }));
     })();
     return () => {
       actif = false;
@@ -88,8 +93,11 @@ export function useTarifsMedecin(medecinId: string | undefined): {
   }, [medecinId, version]);
 
   return {
-    tarifs: etat.cle === cle ? etat.tarifs : [],
-    chargement: !!medecinId && etat.cle !== cle,
+    // La grille déjà lue reste affichée pendant une relecture : la vider
+    // démonterait les champs, et la saisie en cours avec eux.
+    tarifs: medecinId && etat.cle.startsWith(`${medecinId}:`) ? etat.tarifs : [],
+    chargement: !!medecinId && !etat.cle.startsWith(`${medecinId}:`),
+    erreur: etat.cle === cle && !!etat.erreur,
     recharger: () => setVersion((v) => v + 1),
   };
 }
