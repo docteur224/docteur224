@@ -15,6 +15,9 @@
  * Tout est posé puis RETIRÉ : l'horizon d'origine est restauré, l'exception
  * manuelle supprimée. Aucun rendez-vous n'est créé, aucun e-mail n'part.
  *
+ * La partie A visait l'ancien sélecteur (#horizon-reservation), disparu avec la
+ * refonte VITALIS : elle échoue désormais, B et C restent valables.
+ *
  * Prérequis : npx next build && npx next start -p 3993
  * Usage     : node scripts/verif-fenetre-reservation.mjs
  */

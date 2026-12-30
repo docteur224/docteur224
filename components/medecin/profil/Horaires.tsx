@@ -48,8 +48,7 @@ export default function Horaires({ plages, onModifie }: {
     setEnCours(false);
     if (res.erreur) {
       onModifie(true);
-      // L'enregistrement retire les anciens horaires avant d'écrire les nouveaux.
-      return setErreur(`Vos horaires n’ont pas été enregistrés, et les anciens ont pu être retirés : réessayez avant de quitter la page. ${lisible(res.erreur)}`);
+      return setErreur(`Vos nouveaux horaires n’ont pas été enregistrés, les anciens restent en place. ${lisible(res.erreur)}`);
     }
     setReference(jours);
     setEnregistres(versPlages(jours).map((p) => ({ jour_semaine: p.jour, heure_debut: p.debut, heure_fin: p.fin })));

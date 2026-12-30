@@ -33,7 +33,7 @@ const RACCOURCIS = ["agenda", "patients", "disponibilites", "messages"].map(
 
 export default function TableauDeBordMedecin() {
   const { medecin, permissions, role, utilisateur, chargement: contexte } = useContextePro();
-  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(HORIZON_RESERVATION_JOURS, 90);
+  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(HORIZON_RESERVATION_JOURS, 0);
   const { signaux, erreur: signauxPerdus } = useSignauxAbsence(medecin?.id);
   const mensuel = useRdvMensuels(medecin?.id, 2);
   const [aRefuser, setARefuser] = useState<RdvAgenda | null>(null);
