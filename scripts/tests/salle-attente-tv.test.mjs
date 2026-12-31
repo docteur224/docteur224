@@ -62,6 +62,12 @@ test("le plus récent d'abord ; « Ensuite » prend le premier de chaque file, q
   assert.deepEqual(e.suite.map((x) => x.ticket), ["06", "03", "04", "07"]);
   assert.deepEqual(e.absents, ["Dr C"]);
 });
+test("deux arrivées dans la même seconde gardent leur ordre", () => {
+  const e = ecran([medecin("A", 1), medecin("B", 2)], [
+    p("B", "03", "Trois", "X", { arrive_a: `${J}T09:40:10.213+00:00` }), p("A", "01", "Un", "X", { arrive_a: `${J}T09:40:10+00:00` }),
+  ]);
+  assert.deepEqual(e.suite.map((x) => x.ticket), ["01", "03"]);
+});
 test("les langues gardent leur ordre ; à défaut, le français", () => {
   assert.deepEqual(ecran([medecin("A", 1)], [], { langues: ["man", "fr"] }).langues, ["fr", "man"]);
   assert.deepEqual(ecran([medecin("A", 1)], [], { langues: [] }).langues, ["fr"]);

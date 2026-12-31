@@ -18,6 +18,8 @@ const env = {
   ...process.env, ...Object.fromEntries(noms.map((n) => [n, ""])),
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${PORT_API}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "factice",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "factice", SUPABASE_SERVICE_ROLE_KEY: CLE_SERVICE, NEXT_PUBLIC_SITE_URL: "http://localhost:3225",
+  // Un faux ElevenLabs, ouvert par les essais qui en ont besoin (tests-salle/voix.spec.mjs).
+  ELEVENLABS_API_KEY: "factice", ELEVENLABS_URL: "http://127.0.0.1:54331",
   TZ: process.env.TZ ?? "UTC",
 };
 const compiler = process.argv[2] === "compiler";

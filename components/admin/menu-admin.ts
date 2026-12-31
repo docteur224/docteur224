@@ -1,7 +1,7 @@
 import {
   BadgeCheck, Bot, CalendarPlus, CircleUser, Headphones, HeartPulse, Hospital,
   LayoutDashboard, Megaphone, MessageSquare, Microscope, Newspaper, Pill, RefreshCw,
-  ScrollText, Settings, ShieldAlert, TrendingUp, UserCog, Users, Wallet,
+  ScrollText, Settings, ShieldAlert, TrendingUp, UserCog, Users, Volume2, Wallet,
 } from "@/components/vitalis/icones";
 import type { EntreeMenu } from "@/components/vitalis/coquille";
 
@@ -35,6 +35,7 @@ export const MENU_ADMIN: EntreeMenu[] = [
   { href: "/espace-admin/medicaments", icone: Pill, label: "Médicaments", section: "Plateforme" },
   // « et imagerie » n'est pas décoratif : l'écran couvre les deux domaines.
   { href: "/espace-admin/actes", icone: Microscope, label: "Analyses et imagerie", section: "Plateforme" },
+  { href: "/espace-admin/voix", icone: Volume2, label: "Voix des annonces", section: "Plateforme" },
   { href: "/espace-admin/equipe", icone: UserCog, label: "Équipe admin", section: "Console admin" },
   { href: "/espace-admin/audit", icone: ScrollText, label: "Journal d'audit", section: "Console admin" },
   { href: "/espace-admin/mon-compte", icone: CircleUser, label: "Mon compte", section: "Console admin" },

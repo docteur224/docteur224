@@ -1701,3 +1701,10 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 @media (max-width: 640px) { .vt .vt-salle-tv { display: none; } }
 .vt .vt-salle-suites { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .vt .vt-salle-suites > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+/* Voix des annonces : un bouton par son. Le rangement dense place les actions
+   du son choisi sous sa rangée, sans la couper. */
+.vt .vt-sons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); grid-auto-flow: dense; gap: var(--space-2); }
+.vt .vt-son-actions { grid-column: 1 / -1; }
+.vt .vt-son { min-height: 44px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--tint); color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vt .vt-son[data-present="false"] { border: 1px dashed var(--muted); background: transparent; color: var(--muted); font-weight: 400; }
+.vt .vt-son[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }

@@ -32,6 +32,7 @@ const CONTENU: Record<string, string> = {
   "/espace-admin/blog": "Articles et catégories",
   "/espace-admin/medicaments": "Base de prescription, import Excel",
   "/espace-admin/actes": "Examens prescriptibles, import Excel",
+  "/espace-admin/voix": "Annonces de la salle d’attente",
   "/espace-admin/equipe": "Comptes et rôles",
   "/espace-admin/audit": "Traçabilité",
   "/espace-admin/mon-compte": "Mot de passe et sécurité",

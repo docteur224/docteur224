@@ -14,3 +14,6 @@ Dans chaque dossier :
 à la fin, tous au même volume. Un son absent est ignoré : la langue est sautée
 pour cet appel, le carillon et l'écran restent. Remettre le site en ligne après
 avoir ajouté des fichiers.
+
+Plus simple : la page « Voix des annonces » de l'administration. Une voix publiée
+là passe avant les fichiers de ce dossier, sans remise en ligne.

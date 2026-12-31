@@ -7,7 +7,8 @@ import type { Sons } from "@/lib/salle-attente/tv/annonces";
 
 export function creerAudio(sons: Sons) {
   const contexte = new AudioContext();
-  const adresse = (son: string) => `/sons/${son}.mp3?v=${sons[son]}`;
+  /** Une voix publiée donne son adresse ; un fichier de `public/sons`, sa version. */
+  const adresse = (son: string) => (sons[son].startsWith("/") ? sons[son] : `/sons/${son}.mp3?v=${sons[son]}`);
 
   /** Attend la fin d'une source, sans rester bloqué si le son est suspendu entre-temps. */
   const finDe = (source: AudioScheduledSourceNode, secondes: number) => new Promise<void>((ok) => {

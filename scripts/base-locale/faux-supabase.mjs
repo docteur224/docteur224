@@ -83,11 +83,33 @@ export async function ouvrirFauxSupabase() {
     return non ? `not (${sql})` : sql;
   }
 
-  async function traiter(req, url, corps) {
+  /** Les fichiers déposés, en mémoire. Réservé à la clé de service, comme un bucket sans policy. */
+  const fichiers = new Map();
+  function stockage(req, url, octets, role) {
+    if (role !== "service_role") return { statut: 400, corps: { message: "Refusé" } };
+    const chemin = url.pathname.slice("/storage/v1/object/".length);
+    if (req.method === "POST") {
+      // Le client envoie un formulaire pour un Blob, et des octets nus pour un tableau.
+      fichiers.set(chemin, octets);
+      return { corps: { Key: chemin, Id: chemin } };
+    }
+    if (req.method === "DELETE") {
+      const noms = JSON.parse(octets.toString()).prefixes;
+      return { corps: noms.filter((n) => fichiers.delete(`${chemin}/${n}`)).map((name) => ({ name })) };
+    }
+    const lu = fichiers.get(chemin);
+    return lu ? { octets: lu } : { statut: 400, corps: { statusCode: "404", message: "Object not found" } };
+  }
+
+  async function traiter(req, url, brut) {
+    const enStockage = url.pathname.startsWith("/storage/v1/object/");
+    const corps = !enStockage && brut.length ? JSON.parse(brut.toString()) : undefined;
     const jeton = (req.headers.authorization ?? "").split(".")[1];
     const identite = jeton ? JSON.parse(Buffer.from(jeton, "base64url")) : {};
     const qui = identite.sub ?? null;
     const role = identite.role ?? "anon";
+    if (enStockage) return stockage(req, url, brut, role);
+    if (/^\/auth\/v1\/admin\/users\/[^/]+\/factors$/.test(url.pathname)) return { corps: [] };
     if (url.pathname === "/auth/v1/user") return qui ? { corps: utilisateur(qui) } : { statut: 401, corps: { message: "Sans session" } };
     if (url.pathname === "/auth/v1/token") return { corps: session(corps.refresh_token.split(".")[1]) };
     if (url.pathname === "/auth/v1/logout") return { statut: 204 };
@@ -161,16 +183,16 @@ export async function ouvrirFauxSupabase() {
           "content-type": "application/json",
         };
         if (req.method === "OPTIONS") return res.writeHead(204, entetes).end();
-        const texte = Buffer.concat(morceaux).toString();
-        const r = await traiter(req, new URL(req.url, "http://x"), texte ? JSON.parse(texte) : undefined)
+        const r = await traiter(req, new URL(req.url, "http://x"), Buffer.concat(morceaux))
           .catch((e) => ({ statut: e.statut ?? 500, corps: { message: e.message } }));
         if (panne.perdre.delete(req.url.split("/rpc/")[1])) return req.socket.destroy();
         if ((r.statut ?? 200) >= 400 && r.statut !== 409) erreurs.push(`${r.statut} ${req.method} ${decodeURIComponent(req.url).slice(0, 160)} : ${r.corps?.message}`);
+        if (r.octets) return res.writeHead(200, { ...entetes, "content-type": "audio/mpeg" }).end(r.octets);
         if (r.nombre !== undefined) entetes["content-range"] = `0-${Math.max(0, r.nombre - 1)}/${r.nombre}`;
         res.writeHead(r.statut ?? 200, entetes).end(req.method === "HEAD" || r.corps === undefined ? undefined : JSON.stringify(r.corps));
       });
     });
   });
   await new Promise((r) => serveur.listen(PORT_API, "127.0.0.1", r));
-  return { erreurs, panne, fermer: async () => { serveur.close(); serveur.closeAllConnections(); await tour; await c.end(); } };
+  return { erreurs, panne, fichiers, fermer: async () => { serveur.close(); serveur.closeAllConnections(); await tour; await c.end(); } };
 }

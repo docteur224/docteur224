@@ -189,6 +189,7 @@ export const PERMISSION_PAR_ROUTE: Record<string, Permission> = {
   "/espace-admin/blog": "parametres",
   "/espace-admin/medicaments": "parametres",
   "/espace-admin/actes": "parametres",
+  "/espace-admin/voix": "parametres",
   "/espace-admin/equipe": "equipe",
   "/espace-admin/audit": "audit",
   "/espace-admin/chatbot": "chatbot",

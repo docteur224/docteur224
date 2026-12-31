@@ -1,16 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bouton, Carte, Message } from "@/components/vitalis/base";
+import { Attente, Bouton, Carte, Message } from "@/components/vitalis/base";
 import { Choix, Interrupteur } from "@/components/vitalis/champs";
 import { notifier } from "@/components/vitalis/notifications";
 import { useVerrou } from "@/components/vitalis/verrou";
 import { appeler, type ReglagesSalle } from "@/lib/salle-attente/donnees";
 import { T } from "@/lib/salle-attente/textes";
-import { LANGUES } from "@/lib/salle-attente/tv/etat";
+import { LANGUES, type Langue } from "@/lib/salle-attente/tv/etat";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
 const R = T.tv.reglages;
+
+/** Les langues que la plateforme propose (migration 0120). Illisibles : toutes. Null tant que ce n'est pas lu. */
+function useLanguesProposees() {
+  const [langues, setLangues] = useState<readonly Langue[] | null>(null);
+  useEffect(() => {
+    let actif = true;
+    creerClientNavigateur().from("voix_langues").select("langue").eq("active", false)
+      .then(({ data }) => {
+        if (actif) setLangues(LANGUES.filter((l) => !data?.some((x) => x.langue === l)));
+      });
+    return () => { actif = false; };
+  }, []);
+  return langues;
+}
 
 /** Qui n'utilise pas la TV. Null tant que ce n'est pas lu. */
 function useMedecinsSansTv(salle: string) {
@@ -66,7 +80,9 @@ export default function ReglagesTv({ salle, medecins, enregistrer, apres }: {
   apres: () => void;
 }) {
   const verrou = useVerrou();
+  // Une langue retirée par la plateforme reste dans le choix de la salle, sans être montrée.
   const [langues, setLangues] = useState<string[]>(salle.langues);
+  const proposees = useLanguesProposees();
   const [numeroSeul, setNumeroSeul] = useState(salle.tv_numero_seul);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -75,7 +91,8 @@ export default function ReglagesTv({ salle, medecins, enregistrer, apres }: {
     setLangues((avant) => LANGUES.filter((x) => (x === l ? v : avant.includes(x))));
   };
   const envoyer = () => verrou(async () => {
-    if (langues.length === 0) return setErreur(R.uneAuMoins);
+    if (!proposees) return;
+    if (!proposees.some((l) => langues.includes(l))) return setErreur(R.uneAuMoins);
     setEnCours(true);
     const r = await enregistrer({ langues, tv_numero_seul: numeroSeul });
     setEnCours(false);
@@ -89,10 +106,20 @@ export default function ReglagesTv({ salle, medecins, enregistrer, apres }: {
         <fieldset className="vt-salle-langues">
           <legend className="vt-legende">{R.langues}</legend>
           <p className="vt-meta">{R.languesAide}</p>
-          <Choix checked={langues.length === LANGUES.length} onChange={(e) => { setErreur(null); setLangues(e.target.checked ? [...LANGUES] : ["fr"]); }}>
-            <b>{R.toutes}</b>
-          </Choix>
-          {LANGUES.map((l) => (
+          {!proposees && <Attente hauteur={72} />}
+          {proposees && proposees.length > 1 && (
+            <Choix
+              checked={proposees.every((l) => langues.includes(l))}
+              onChange={(e) => {
+                setErreur(null);
+                const gardees = new Set<string>(e.target.checked ? proposees : proposees.slice(0, 1));
+                setLangues((avant) => LANGUES.filter((l) => gardees.has(l) || (!proposees.includes(l) && avant.includes(l))));
+              }}
+            >
+              <b>{R.toutes}</b>
+            </Choix>
+          )}
+          {proposees?.map((l) => (
             <Choix key={l} checked={langues.includes(l)} onChange={(e) => basculer(l, e.target.checked)}>{R.nomsLangues[l]}</Choix>
           ))}
         </fieldset>

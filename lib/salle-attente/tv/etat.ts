@@ -3,7 +3,7 @@
  * l'accueil, avant l'envoi : ni nom complet, ni motif, ni spécialité, ni heure
  * de rendez-vous, ni identifiant ne partent vers l'écran de la salle.
  */
-import { etatsMedecins, heureDe, type Journee, type PatientSalle } from "../regles.ts";
+import { etatsMedecins, heureDe, parArrivee, type Journee, type PatientSalle } from "../regles.ts";
 
 export const LANGUES = ["fr", "sus", "ff", "man"] as const;
 export type Langue = (typeof LANGUES)[number];
@@ -73,7 +73,7 @@ export function etatTv(j: Journee, salle: string, maintenant: number): EtatTv | 
   // Le premier de chaque file, puis le deuxième… Au même rang, qui attend depuis le plus longtemps.
   const suite = etats.filter((e) => !e.medecin.absent)
     .flatMap(({ medecin, file }) => file.slice(0, 4).map((p, rang) => ({ medecin, p, rang })))
-    .sort((a, b) => a.rang - b.rang || (a.p.arrive_a ?? "").localeCompare(b.p.arrive_a ?? "") || a.p.id.localeCompare(b.p.id))
+    .sort((a, b) => a.rang - b.rang || parArrivee(a.p, b.p) || a.p.id.localeCompare(b.p.id))
     .slice(0, 4)
     .map(({ medecin, p }) => ({ ticket: p.ticket, nom: nom(p), cabinet: medecin.cabinet, medecin: medecin.nom }))
     .filter((x) => x.ticket || x.nom);

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"scripts/tests/*.test.mjs\"",
-    "test:base": "node --test --test-concurrency=1 scripts/base-locale/salle-attente.test.mjs scripts/base-locale/hors-ligne.test.mjs scripts/base-locale/fin-de-journee.test.mjs",
+    "test:base": "node --test --test-concurrency=1 scripts/base-locale/salle-attente.test.mjs scripts/base-locale/hors-ligne.test.mjs scripts/base-locale/fin-de-journee.test.mjs scripts/base-locale/voix.test.mjs",
     "test:navigateur": "playwright test",
     "test:salle": "playwright test -c playwright.salle.config.ts"
   },

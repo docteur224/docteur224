@@ -1,11 +1,11 @@
 /*
  * L'ordre des annonces sur la TV : un carillon, puis « Ticket cinq, cabinet un »
  * dans chaque langue choisie. Deux appels proches se suivent sans se couvrir.
- * Des enregistrements seulement : jamais de voix de synthèse.
+ * Des sons fabriqués à l'avance seulement : rien n'est synthétisé pendant l'appel.
  */
 import type { AppelTv, Langue } from "./etat.ts";
 
-/** Les enregistrements présents : « fr/ticket-05 » → version du fichier. */
+/** Les sons présents : « fr/ticket-05 » → adresse, ou version du fichier de `public/sons`. */
 export type Sons = Record<string, string>;
 
 /** Un appel plus vieux n'est plus annoncé : la TV vient de se rallumer, ou de retrouver l'accueil. */

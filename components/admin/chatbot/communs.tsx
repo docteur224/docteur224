@@ -3,29 +3,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Attente, Carte, EtatErreur } from "@/components/vitalis/base";
 import { notifier } from "@/components/vitalis/notifications";
+import { requeteAdmin } from "@/lib/requete-admin";
 
 /* Briques partagées par les onglets de la console « Chatbot ». */
 
 const RACINE = "/api/admin/chatbot";
 
-export async function appeler<T = unknown>(
-  chemin: string,
-  methode: "GET" | "POST" | "PATCH" | "DELETE" = "GET",
-  corps?: unknown
-): Promise<{ donnees?: T; erreur?: string }> {
-  const rep = await fetch(`${RACINE}/${chemin}`, {
-    method: methode,
-    cache: "no-store",
-    ...(corps instanceof FormData
-      ? { body: corps }
-      : corps !== undefined
-        ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) }
-        : {}),
-  }).catch(() => null);
-  if (!rep) return { erreur: "Connexion impossible. Vérifiez votre réseau." };
-  const d = await rep.json().catch(() => null);
-  return rep.ok ? { donnees: d as T } : { erreur: d?.erreur ?? "L’opération a échoué. Réessayez." };
-}
+export const appeler = <T = unknown>(chemin: string, ...reste: [methode?: "GET" | "POST" | "PATCH" | "DELETE", corps?: unknown]) =>
+  requeteAdmin<T>(`${RACINE}/${chemin}`, ...reste);
 
 /** Lecture d'une route ; garde les données affichées pendant un rechargement. */
 export function useLecture<T>(chemin: string) {

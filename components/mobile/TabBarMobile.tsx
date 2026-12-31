@@ -189,6 +189,7 @@ const ONGLETS: Record<string, Onglet[]> = {
         "/espace-admin/blog",
         "/espace-admin/medicaments",
         "/espace-admin/actes",
+        "/espace-admin/voix",
         "/espace-admin/mon-compte",
       ],
     },

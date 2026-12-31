@@ -142,12 +142,16 @@ function rangDe(p: PatientSalle, ordre: OrdreFile, retardMin: number): number {
   return rang(0, prevue) + (p.occupe_creneau ? 0 : 0.5) + ((arrivee - minuit) / 1000 / GROUPE) * 0.4;
 }
 
+/** Le premier arrivé d'abord. De vraies heures : en texte, « 10:00:10.2 » passe avant « 10:00:10 ». */
+export const parArrivee = (a: Pick<PatientSalle, "arrive_a">, b: Pick<PatientSalle, "arrive_a">): number =>
+  (a.arrive_a ? Date.parse(a.arrive_a) : 0) - (b.arrive_a ? Date.parse(b.arrive_a) : 0);
+
 /** Les patients présents, dans l'ordre où les appeler. Celui qui est appelé n'y est plus. */
 export function ordonnerFile(patients: PatientSalle[], ordre: OrdreFile, retardMin: number): PatientSalle[] {
   return patients
     .filter((p) => p.statut === "present")
     .map((p) => ({ p, rang: rangDe(p, ordre, retardMin) }))
-    .sort((a, b) => a.rang - b.rang || Number(b.p.occupe_creneau) - Number(a.p.occupe_creneau) || (a.p.arrive_a ?? "").localeCompare(b.p.arrive_a ?? "") || a.p.id.localeCompare(b.p.id))
+    .sort((a, b) => a.rang - b.rang || Number(b.p.occupe_creneau) - Number(a.p.occupe_creneau) || parArrivee(a.p, b.p) || a.p.id.localeCompare(b.p.id))
     .map(({ p }) => p);
 }
 

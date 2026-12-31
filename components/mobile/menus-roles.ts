@@ -176,6 +176,7 @@ export const GROUPES_NAV: Partial<Record<RoleMenu, GroupeMenu[]>> = {
         { href: "/espace-admin/blog", icone: "📰", label: "Blog" },
         { href: "/espace-admin/medicaments", icone: "💊", label: "Médicaments" },
         { href: "/espace-admin/actes", icone: "🔬", label: "Analyses et imagerie" },
+        { href: "/espace-admin/voix", icone: "🔊", label: "Voix des annonces" },
       ],
     },
     {
