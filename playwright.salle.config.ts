@@ -12,6 +12,7 @@ export default defineConfig({
   testDir: "tests-salle",
   workers: 1,
   timeout: 90_000,
+  globalTimeout: 9 * 60_000,
   use: { baseURL: "http://localhost:3225", channel: "chrome", serviceWorkers: "block", locale: "fr-FR", timezoneId: "Africa/Conakry" },
   webServer: { command: "node scripts/base-locale/site.mjs lancer", port: 3225, reuseExistingServer: false },
 });

@@ -12,16 +12,15 @@ import { connecter } from "./base.mjs";
 export const PORT_API = 54330;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const utilisateur = (id) => ({ id, aud: "authenticated", role: "authenticated", email: "essai@exemple.test", app_metadata: {}, user_metadata: {}, created_at: "2027-01-01T00:00:00Z" });
-export function session(id) {
-  const exp = 4102444800; // 2100
+export function session(id, exp = 4102444800 /* 2100 */) {
   const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: id, role: "authenticated", exp, aal: "aal1" })}.${b64("factice")}`;
-  return { access_token, refresh_token: "factice", token_type: "bearer", expires_in: 3600, expires_at: exp, user: utilisateur(id) };
+  return { access_token, refresh_token: `factice.${id}`, token_type: "bearer", expires_in: 3600, expires_at: exp, user: utilisateur(id) };
 }
 /** La clé de service, inventée elle aussi : la base jetable ne connaît que son rôle. */
 export const CLE_SERVICE = `${b64({ alg: "HS256" })}.${b64({ role: "service_role" })}.${b64("factice")}`;
 /** Le cookie de session, tel que @supabase/ssr l'écrit. */
-export const cookieSession = (id) => ({
-  name: "sb-127-auth-token", value: `base64-${b64(session(id))}`, domain: "localhost", path: "/",
+export const cookieSession = (id, exp) => ({
+  name: "sb-127-auth-token", value: `base64-${b64(session(id, exp))}`, domain: "localhost", path: "/",
 });
 
 const q = (n) => {
@@ -90,7 +89,7 @@ export async function ouvrirFauxSupabase() {
     const qui = identite.sub ?? null;
     const role = identite.role ?? "anon";
     if (url.pathname === "/auth/v1/user") return qui ? { corps: utilisateur(qui) } : { statut: 401, corps: { message: "Sans session" } };
-    if (url.pathname === "/auth/v1/token") return { corps: session(qui) };
+    if (url.pathname === "/auth/v1/token") return { corps: session(corps.refresh_token.split(".")[1]) };
     if (url.pathname === "/auth/v1/logout") return { statut: 204 };
     if (!url.pathname.startsWith("/rest/v1/")) return { statut: 404, corps: { message: "Absent" } };
 
@@ -146,10 +145,13 @@ export async function ouvrirFauxSupabase() {
   }
 
   const erreurs = [];
+  /** Pannes à simuler : `muet` ne répond à rien ; `perdre`, fonctions exécutées dont la réponse se perd. */
+  const panne = { muet: false, perdre: new Set() };
   let tour = Promise.resolve();
   const serveur = http.createServer((req, res) => {
     const morceaux = [];
     req.on("data", (m) => morceaux.push(m)).on("end", () => {
+      if (panne.muet) return req.socket.destroy();
       // Une seule connexion à la base : chacun son tour.
       tour = tour.then(async () => {
         const entetes = {
@@ -162,6 +164,7 @@ export async function ouvrirFauxSupabase() {
         const texte = Buffer.concat(morceaux).toString();
         const r = await traiter(req, new URL(req.url, "http://x"), texte ? JSON.parse(texte) : undefined)
           .catch((e) => ({ statut: e.statut ?? 500, corps: { message: e.message } }));
+        if (panne.perdre.delete(req.url.split("/rpc/")[1])) return req.socket.destroy();
         if ((r.statut ?? 200) >= 400 && r.statut !== 409) erreurs.push(`${r.statut} ${req.method} ${decodeURIComponent(req.url).slice(0, 160)} : ${r.corps?.message}`);
         if (r.nombre !== undefined) entetes["content-range"] = `0-${Math.max(0, r.nombre - 1)}/${r.nombre}`;
         res.writeHead(r.statut ?? 200, entetes).end(req.method === "HEAD" || r.corps === undefined ? undefined : JSON.stringify(r.corps));
@@ -169,5 +172,5 @@ export async function ouvrirFauxSupabase() {
     });
   });
   await new Promise((r) => serveur.listen(PORT_API, "127.0.0.1", r));
-  return { erreurs, fermer: async () => { serveur.close(); serveur.closeAllConnections(); await tour; await c.end(); } };
+  return { erreurs, panne, fermer: async () => { serveur.close(); serveur.closeAllConnections(); await tour; await c.end(); } };
 }

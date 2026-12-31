@@ -12,7 +12,7 @@ import {
   ExternalLink, FileText, Globe, LogOut, Mail, Menu as IconeMenu, Moon, PanelLeftClose,
   PanelLeftOpen, RefreshCw, Star, Sun, TriangleAlert, type Icone,
 } from "@/components/vitalis/icones";
-import { ZoneNotifications } from "@/components/vitalis/notifications";
+import { notifier, ZoneNotifications } from "@/components/vitalis/notifications";
 import { seDeconnecter } from "@/lib/auth";
 import { basculerMode, instantaneMode, instantaneModeServeur, sAbonnerMode } from "@/lib/mode-affichage";
 import { ilYA, useNotifications } from "@/lib/notifications";
@@ -109,7 +109,8 @@ export function LogoVitalis({ dessin, className, largeur, hauteur }: {
 export function useDeconnexion(apres?: () => void) {
   const router = useRouter();
   return async () => {
-    await seDeconnecter();
+    const refus = await seDeconnecter();
+    if (refus) return notifier(refus, "erreur");
     apres?.();
     router.push("/");
   };

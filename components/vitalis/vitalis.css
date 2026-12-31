@@ -1670,3 +1670,5 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-salle-cabinet { display: flex; align-items: center; gap: var(--space-2); }
 .vt .vt-salle-cabinet > label { display: flex; align-items: center; gap: var(--space-2); }
 .vt .vt-salle-cabinet .vt-saisie { width: 72px; }
+.vt .vt-salle-suites { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.vt .vt-salle-suites > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }

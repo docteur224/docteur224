@@ -14,6 +14,8 @@ test.beforeAll(async () => {
   await poserHorloge(c, a("10:00"));
   faux = await ouvrirFauxSupabase();
 });
+// Une page laissée ouverte garde sa mémoire et continue d'interroger la base suivante.
+test.afterEach(async ({ browser }) => { for (const x of browser.contexts()) await x.close(); });
 test.afterAll(async () => {
   await faux?.fermer();
   await c?.end();
@@ -34,6 +36,9 @@ async function ouvrir(browser, compte, chemin, { heure = "10:00", ...options } =
   return page;
 }
 const avancer = async (page, heure) => {
+  // Un clic encore en route passerait pour une coupure : l'heure de la page saute de 11 secondes.
+  await page.waitForLoadState("networkidle");
+  await new Promise((r) => setTimeout(r, 400));
   await regler(c, a(heure).replace(":00Z", ":10Z")); // la base jetable ne fait pas avancer l’heure
   await page.clock.setSystemTime(new Date(a(heure)));
   await page.clock.runFor(11_000);
@@ -284,16 +289,16 @@ test("indépendant : il ouvre sa salle, sans assistante", async ({ browser }) =>
   await sansErreur(page);
 });
 
-test("coupure : l'écran garde sa liste et dit de quand elle date", async ({ browser }) => {
+test("coupure : l'écran garde sa liste et dit depuis quand", async ({ browser }) => {
   const page = await ouvrir(browser, g.assistante, "/espace-assistant/salle-attente", { heure: "10:25" });
   await expect(carte(page, /Barry/)).toBeVisible();
   await page.context().setOffline(true);
   await page.clock.runFor(11_000);
-  await expect(page.getByText("Affichage de 10:25")).toBeVisible();
+  await expect(page.getByText(/Hors connexion depuis 10:25/)).toBeVisible();
   await expect(carte(page, /Barry/)).toContainText("Mariama");
   await page.context().setOffline(false);
   await page.clock.runFor(11_000);
-  await expect(page.getByText("Affichage de 10:25")).toHaveCount(0);
+  await expect(page.getByText(/Hors connexion depuis 10:25/)).toHaveCount(0);
 });
 
 test("téléphone de 390 px : aucun débordement, cibles de 44 px", async ({ browser }) => {

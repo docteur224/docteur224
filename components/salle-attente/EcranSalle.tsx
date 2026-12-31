@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import AnnulerRdv from "@/components/assistant/AnnulerRdv";
+import Coupure from "@/components/salle-attente/Coupure";
 import FileMedecin from "@/components/salle-attente/FileMedecin";
 import { ModifierArrivee, SansRendezVous, SansReponse } from "@/components/salle-attente/Fenetres";
 import { useGestesSalle } from "@/components/salle-attente/gestes";
 import StatutsDuJour from "@/components/salle-attente/StatutsDuJour";
-import { Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide, Message } from "@/components/vitalis/base";
+import { Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide } from "@/components/vitalis/base";
 import { Armchair, UserPlus } from "@/components/vitalis/icones";
 import { capitaliser, formatDateLongue } from "@/lib/dates";
 import { relireJournee, useJournee, useMaintenant } from "@/lib/salle-attente/donnees";
@@ -26,8 +27,9 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
   /** Ce qu'il faut faire quand aucune salle n'est active. */
   vide: ReactNode;
 }) {
-  const { journee, erreur, lueA, decalage, chargement } = useJournee(RYTHME);
-  const maintenant = useMaintenant(decalage);
+  const lu = useJournee(RYTHME);
+  const { journee, chargement } = lu;
+  const maintenant = useMaintenant(lu.decalage);
   const gestes = useGestesSalle(journee);
   const [choisi, setChoisi] = useState<string | null>(null);
   const [ouverte, setOuverte] = useState<Ouverte | null>(null);
@@ -70,11 +72,7 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
   return (
     <>
       {enTete}
-      {erreur && lueA && (
-        <Message ton="attente" annonce titre={`Affichage de ${heureDe(lueA)}`} action={<Bouton petit onClick={() => void relireJournee()}>Réessayer</Bouton>}>
-          La liste ne se met plus à jour. Un nouvel essai a lieu toutes les dix secondes.
-        </Message>
-      )}
+      <Coupure {...lu} conflits={journee.rdvs.filter((p) => p.conflit && etats.some((e) => e.medecin.id === p.medecin_id && e.medecin.droits.statuts))} />
 
       {etats.length > 1 && (
         <div className="vt-salle-choix" role="group" aria-label="Médecin affiché">
@@ -111,7 +109,7 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
       />
 
       {ouverte?.genre === "ajout" && (
-        <SansRendezVous medecins={ajoutables} depart={ajoutables.find((m) => m.id === seul?.medecin.id)?.id} onFermer={fermer} />
+        <SansRendezVous coupe={lu.coupeDepuis !== null} medecins={ajoutables} depart={ajoutables.find((m) => m.id === seul?.medecin.id)?.id} onFermer={fermer} />
       )}
       {ouverte?.genre === "arrivee" && (
         <ModifierArrivee patient={ouverte.patient} maintenant={maintenant} gestes={gestes} onFermer={fermer} />

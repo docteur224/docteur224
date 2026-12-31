@@ -3,6 +3,8 @@ import { oublierCharte } from "@/lib/charte-compte";
 import { oublierFavoris } from "@/lib/favoris";
 import { oublierCompteConnecte } from "@/lib/patient";
 import { oublierContextePro } from "@/lib/pro";
+import { actionsRestantes, effacerListes } from "@/lib/salle-attente/hors-ligne/stockage";
+import { T as SALLE } from "@/lib/salle-attente/textes";
 
 /*
  * Authentification réelle (Supabase Auth + table `utilisateurs`).
@@ -105,9 +107,25 @@ export async function refuserSession(): Promise<void> {
   oublierLaSession();
 }
 
-export async function seDeconnecter(): Promise<void> {
-  await creerClientNavigateur().auth.signOut();
+/**
+ * Ferme la session. Rend un message, sans rien fermer, si des gestes de la salle
+ * d'attente ne sont pas encore enregistrés : ils ne partiraient plus.
+ */
+export async function seDeconnecter(): Promise<string | null> {
+  const restantes = await actionsRestantes();
+  if (restantes > 0) return SALLE.horsLigne.deconnexion(restantes);
+  // Sans réseau et jeton expiré, Supabase insiste trente secondes puis garde la
+  // session : on n'attend pas, et on l'ôte nous-mêmes de ce navigateur.
+  await Promise.race([
+    creerClientNavigateur().auth.signOut().catch(() => {}),
+    new Promise((ok) => setTimeout(ok, navigator.onLine === false ? 0 : 8000)),
+  ]);
+  for (const nom of document.cookie.split("; ").map((c) => c.split("=")[0]).filter((n) => /^sb-.*-auth-token(?:\.\d+)?$/.test(n))) {
+    document.cookie = `${nom}=; path=/; max-age=0`;
+  }
+  await effacerListes();
   oublierLaSession();
+  return null;
 }
 
 export interface DonneesInscriptionPatient {

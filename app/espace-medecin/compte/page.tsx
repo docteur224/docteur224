@@ -9,6 +9,7 @@ import { Attente, Avatar, Bouton, Carte, EnTetePage } from "@/components/vitalis
 import {
   CalendarX, ChevronRight, CircleUser, Clock, FileText, KeyRound, LogOut, Star, TrendingUp, Users, Wallet, type Icone,
 } from "@/components/vitalis/icones";
+import { notifier } from "@/components/vitalis/notifications";
 import { seDeconnecter } from "@/lib/auth";
 import { useContextePro } from "@/lib/pro";
 
@@ -86,7 +87,9 @@ export default function CompteMedecin() {
           icone={LogOut} enCours={sortie}
           onClick={async () => {
             setSortie(true);
-            await seDeconnecter();
+            const refus = await seDeconnecter();
+            setSortie(false);
+            if (refus) return notifier(refus, "erreur");
             router.push("/");
           }}
         >

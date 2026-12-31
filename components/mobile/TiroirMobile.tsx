@@ -194,7 +194,8 @@ export default function TiroirMobile({
             tabIndex={ouvert ? 0 : -1}
             onClick={async () => {
               fermer();
-              await seDeconnecter();
+              const refus = await seDeconnecter();
+              if (refus) return window.alert(refus);
               router.push("/");
             }}
           >

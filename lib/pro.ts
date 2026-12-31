@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { lireTout } from "@/lib/lecture-complete";
 import { creerClientNavigateur } from "@/lib/supabase/client";
-import { creerRessourceSession } from "@/lib/ressource-session";
+import { CoupureReseau, creerRessourceSession, estCoupure, lireSession } from "@/lib/ressource-session";
+import { secoursLocal } from "@/lib/salle-attente/hors-ligne/stockage";
 import {
   HEURES_JOURNEE,
   statutCreneau,
@@ -103,23 +104,25 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
          un identifiant qu'on a déjà. Ce n'est pas une barrière de sécurité :
          la RLS revérifie le jeton à chaque requête, et une valeur forgée ici
          ne donnerait accès à rien. */
-      const { data: auth } = await supabase.auth.getSession();
-      const utilisateurConnecte = auth.session?.user;
+      const utilisateurConnecte = (await lireSession())?.user;
       if (!utilisateurConnecte) return null;
-      const { data: u } = await supabase
+      const { data: u, status: statutU } = await supabase
         .from("utilisateurs")
         .select("role, nom, prenom")
         .eq("id", utilisateurConnecte.id)
         .single();
+      // Une coupure n'est pas un refus : elle ne doit pas renvoyer à la connexion.
+      if (!u && estCoupure(statutU)) throw new CoupureReseau();
       if (!u || (u.role !== "medecin" && u.role !== "assistant")) return null;
       let medecinId = utilisateurConnecte.id;
       let permissions = TOUTES_PERMISSIONS;
       if (u.role === "assistant") {
-        const { data: a } = await supabase
+        const { data: a, status: statutA } = await supabase
           .from("assistants")
           .select("medecin_id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv, peut_messagerie, peut_gerer_creneaux")
           .eq("id", utilisateurConnecte.id)
           .single();
+        if (!a && estCoupure(statutA)) throw new CoupureReseau();
         if (!a) return null;
         medecinId = a.medecin_id;
         permissions = {
@@ -291,7 +294,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
       };
     }
   }
-}, (contexte) => contexte.medecin !== null);
+}, (contexte) => contexte.medecin !== null, secoursLocal<ContextePro>("contexte"));
 
 export function useContextePro(): ContextePro {
   const { valeur, chargement } = ressourceContextePro.useValeur();

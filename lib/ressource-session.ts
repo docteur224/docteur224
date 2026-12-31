@@ -1,5 +1,6 @@
 "use client";
 
+import { isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
@@ -40,6 +41,30 @@ const ressources = new Set<{ invalider: () => void; rafraichir: () => void }>();
 let ecouteurPose = false;
 /** Le compte annoncé par le dernier événement ; `undefined` tant qu'aucun n'est venu. */
 let compte: string | null | undefined;
+/** Prévenus quand la personne connectée change, avec son identifiant. */
+const surCompte = new Set<(id: string | null) => unknown>();
+
+/** Appelle `faire` quand un autre compte se connecte, ou que la session se ferme. */
+export function surChangementDeCompte(faire: (id: string | null) => unknown) {
+  surCompte.add(faire);
+  poserEcouteur();
+}
+
+/*
+ * Sans réseau, un jeton expiré ne se renouvelle pas, et Supabase ne rend plus
+ * de session. Ce n'est pas une déconnexion : la session est toujours là.
+ */
+export class CoupureReseau extends Error {}
+
+/** La session connectée, ou null si elle est vraiment close. Lève `CoupureReseau` si le réseau empêche de le savoir. */
+export async function lireSession(): Promise<Session | null> {
+  const { data, error } = await creerClientNavigateur().auth.getSession();
+  if (!data.session && error && isAuthRetryableFetchError(error)) throw new CoupureReseau(error.message);
+  return data.session;
+}
+
+/** Une réponse qui ne vient pas de la base : coupure, ou serveur injoignable. */
+export const estCoupure = (statut: number) => statut === 0 || statut === 408 || statut === 429 || statut >= 502;
 
 /*
  * Un seul abonnement pour toute la page, posé à la première utilisation.
@@ -61,6 +86,7 @@ function poserEcouteur() {
     const memeCompte = id !== null && id === compte;
     compte = id;
     if (!EVENEMENTS_DE_SESSION.has(evenement)) return;
+    if (!memeCompte) surCompte.forEach((faire) => faire(id));
     for (const r of ressources) {
       if (memeCompte) r.rafraichir();
       else r.invalider();
@@ -79,6 +105,18 @@ export interface RessourceSession<T> {
   valeurConnue: () => T | null;
 }
 
+/** Copie gardée sur l'appareil, pour rouvrir l'écran sans réseau (salle d'attente). */
+export interface Secours<T> {
+  /** null : rien de gardé, ou pas pour ce compte. */
+  lire: () => Promise<T | null>;
+  garder: (valeur: T) => void;
+}
+/** Au-delà, une connexion présente mais muette compte comme une coupure. */
+const ATTENTE_SECOURS = 6000;
+/** Les ressources affichées depuis leur copie : à relire dès que le réseau revient. */
+const enSecours = new Set<() => void>();
+export const relireApresCoupure = () => [...enSecours].forEach((relire) => relire());
+
 /**
  * Le chargeur reçoit `publier` : de quoi annoncer un résultat PARTIEL sans
  * attendre la suite. `useContextePro` s'en sert pour donner le rôle et
@@ -93,7 +131,8 @@ export interface RessourceSession<T> {
  */
 export function creerRessourceSession<T>(
   charger: (publier: (partiel: T) => void) => Promise<T | null>,
-  complete: (valeur: T) => boolean = () => true
+  complete: (valeur: T) => boolean = () => true,
+  secours?: Secours<T>
 ): RessourceSession<T> {
   let valeur: T | null | undefined;
   /** Résultat intermédiaire annoncé par le chargeur, en attendant le complet. */
@@ -109,6 +148,25 @@ export function creerRessourceSession<T>(
     for (const a of abonnes) a();
   };
 
+  /** Lit la base ; si elle ne répond pas, la copie de l'appareil quand il y en a une. */
+  async function lire(publier: (partiel: T) => void): Promise<T | null> {
+    const lecture = charger(publier);
+    if (!secours) return lecture;
+    const muette = new Promise<"muette">((ok) => setTimeout(() => ok("muette"), navigator.onLine === false ? 0 : ATTENTE_SECOURS));
+    const v = await Promise.race([lecture.catch(() => "muette" as const), muette]);
+    if (v !== "muette" && (v === null || complete(v))) {
+      enSecours.delete(rafraichir);
+      if (v !== null) secours.garder(v);
+      return v;
+    }
+    const copie = await secours.lire();
+    if (copie === null) return lecture;
+    enSecours.add(rafraichir);
+    // Seulement lente : la vraie réponse remplace la copie dès qu'elle arrive.
+    lecture.then((tardive) => { if (tardive) rafraichir(); }, () => {});
+    return copie;
+  }
+
   /*
    * Un seul chargement à la fois : les composants qui se montent ensemble —
    * c'est le cas normal, ils appartiennent à la même page — partagent la
@@ -120,7 +178,7 @@ export function creerRessourceSession<T>(
     // Une valeur partielle ne « termine » pas le chargement : elle est posée
     // de côté (`partielle`) et poussée aux abonnés, sans renseigner `valeur`.
     const mien = tour;
-    const lecture: Promise<T | null> = charger((p) => {
+    const lecture: Promise<T | null> = lire((p) => {
       if (mien !== tour) return;
       partielle = p;
       prevenir();
@@ -169,6 +227,8 @@ export function creerRessourceSession<T>(
       (v) => {
         // Relecture manquée : ce qui était connu vaut mieux qu'un écran vidé.
         if (mien !== tour || demande !== relecture || !v || (valeur && complete(valeur) && !complete(v))) return;
+        enSecours.delete(rafraichir);
+        secours?.garder(v);
         if (JSON.stringify(v) === JSON.stringify(valeur)) return;
         valeur = v;
         prevenir();

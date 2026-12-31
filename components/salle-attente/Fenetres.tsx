@@ -7,7 +7,7 @@ import { Champ, Liste } from "@/components/vitalis/champs";
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { notifier } from "@/components/vitalis/notifications";
 import { useVerrou } from "@/components/vitalis/verrou";
-import { appeler, chercherPatient, relireJournee, type PatientConnu, type ResultatGeste } from "@/lib/salle-attente/donnees";
+import { chercherPatient, envoyerGeste, type PatientConnu } from "@/lib/salle-attente/donnees";
 import { heureDe, nomComplet, type MedecinSalle, type PatientSalle } from "@/lib/salle-attente/regles";
 import { T } from "@/lib/salle-attente/textes";
 import {
@@ -16,10 +16,12 @@ import {
 
 /* ---- Patient sans rendez-vous ----------------------------------------------------- */
 
-export function SansRendezVous({ medecins, depart, onFermer }: {
+export function SansRendezVous({ medecins, depart, coupe, onFermer }: {
   /** Ceux pour qui cette personne peut ajouter un patient. */
   medecins: MedecinSalle[];
   depart?: string;
+  /** Hors connexion : la recherche des patients déjà suivis ne répond pas. */
+  coupe?: boolean;
   onFermer: () => void;
 }) {
   const verrou = useVerrou();
@@ -58,17 +60,14 @@ export function SansRendezVous({ medecins, depart, onFermer }: {
     setErreur(null);
     if (!connu && (fautes.prenom || fautes.nom || fautes.telephone)) return;
     setEnCours(true);
-    const r = await appeler<ResultatGeste>("salle_sans_rendez_vous", {
-      p_action: ids.action, p_rdv: ids.rdv, p_medecin: medecin, p_motif: saisie.motif.trim() || null,
-      ...(connu ? { p_cle: connu.cle } : {
-        p_prenom: saisie.prenom.trim(), p_nom: saisie.nom.trim(),
-        p_telephone: saisie.telephone ? versTelephoneInternational(saisie.telephone) : null,
-      }),
-    });
+    const { prenom, nom } = connu ?? saisie;
+    const r = await envoyerGeste("salle_sans_rendez_vous", {
+      p_rdv: ids.rdv, p_medecin: medecin, p_motif: saisie.motif.trim() || null, p_prenom: prenom.trim(), p_nom: nom.trim(),
+      ...(connu ? { p_cle: connu.cle } : { p_telephone: saisie.telephone ? versTelephoneInternational(saisie.telephone) : null }),
+    }, nomComplet({ prenom, nom }), ids.action);
     setEnCours(false);
     if (r.erreur !== undefined) return setErreur(r.erreur);
-    void relireJournee();
-    notifier(T.fait.ajoute(nomComplet(connu ?? saisie), r.valeur.rdvs[0].ticket ?? null));
+    notifier(T.fait.ajoute(nomComplet({ prenom, nom }), r.valeur.rdvs[0]?.ticket ?? null));
     onFermer();
   }
 
@@ -95,6 +94,7 @@ export function SansRendezVous({ medecins, depart, onFermer }: {
           </Message>
         ) : (
           <>
+            {coupe && <Message ton="attente">{T.horsLigne.rechercheCoupee}</Message>}
             <Champ
               libelle="Prénom" required autoComplete="off" value={saisie.prenom} erreur={tente ? fautes.prenom : null}
               onChange={(e) => maj({ prenom: e.target.value })}

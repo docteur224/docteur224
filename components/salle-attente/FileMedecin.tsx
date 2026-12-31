@@ -184,7 +184,7 @@ export default function FileMedecin({ etat, maintenant, gestes, ouvrir, detail, 
         )}
         {detail && (
           <Segments
-            libelle="Ordre de la file" valeur={medecin.ordre} onChange={(o) => o !== medecin.ordre && gestes.ordre(medecin.id, o)}
+            libelle="Ordre de la file" valeur={medecin.ordre} onChange={(o) => o !== medecin.ordre && gestes.ordre(medecin.id, o, medecin.nom)}
             options={[{ cle: "rdv", libelle: "Heure de rendez-vous" }, { cle: "arrivee", libelle: "Heure d’arrivée" }]}
           />
         )}

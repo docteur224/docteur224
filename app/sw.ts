@@ -10,6 +10,11 @@
  * `Cache-Control: no-store` posés par next.config les protègent déjà côté
  * navigateur ; ici on ferme la porte aussi côté service worker.
  *
+ * Seule exception, et ce n'en est pas une sur les données : la PAGE de la salle
+ * d'attente, préparée à la compilation et identique pour tous. Elle doit se
+ * rouvrir pendant une coupure. La liste des patients n'y est pas : elle vit
+ * dans IndexedDB (lib/salle-attente/hors-ligne).
+ *
  * L'ordre des règles compte : Serwist retient la PREMIÈRE qui correspond. Le
  * sensible passe donc en tête.
  */
@@ -45,14 +50,21 @@ const JOUR = 24 * 60 * 60;
 const CHEMINS_SENSIBLES =
   /^\/(connexion|inscription|mot-de-passe-oublie|mes-rendez-vous|espace-[^/]+|patient|reservation|confirmation|desinscription|verifier|api)(\/|$)/;
 
+const PAGES_SALLE = /^\/espace-(assistant|medecin)\/salle-attente\/?$/;
+
+const manifeste = sw.__SW_MANIFEST ?? [];
+/* La page hors-ligne change de scripts à chaque version : sans numéro, l'ancienne
+   page restait en cache après une mise à jour, avec des scripts disparus. */
+const version = [...JSON.stringify(manifeste)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7).toString(36);
+
 /* Pages de contenu public : on les tente sur le réseau, avec repli cache puis
    page hors-ligne si le réseau manque. */
 const serwist = new Serwist({
   precacheEntries: [
-    ...(sw.__SW_MANIFEST ?? []),
+    ...manifeste,
     // La page hors-ligne doit rester disponible même sans réseau : on la
     // précharge explicitement pour qu'elle serve de repli de navigation.
-    { url: "/offline", revision: null },
+    { url: "/offline", revision: version },
   ],
   // On ne prend JAMAIS la main sans l'accord de l'utilisateur : le passage à
   // une nouvelle version se fait via le toast (skipWaiting sur demande).
@@ -60,6 +72,24 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    // 0) La page vide de la salle d'attente → réseau, sinon la copie gardée. Une
+    //    redirection vers la connexion n'est jamais gardée (statut autre que 200).
+    //    L'en-tête vient de la page elle-même, qui se fait garder d'avance.
+    {
+      matcher: ({ url, sameOrigin, request }) =>
+        sameOrigin && PAGES_SALLE.test(url.pathname) && (request.mode === "navigate" || request.headers.has("x-d224-page")),
+      handler: new NetworkFirst({
+        cacheName: "d224-salle",
+        networkTimeoutSeconds: 5,
+        matchOptions: { ignoreSearch: true, ignoreVary: true },
+        plugins: [
+          new CacheableResponsePlugin({ statuses: [200] }),
+          { cacheWillUpdate: async ({ response }) => (response.redirected ? null : response) },
+          // Une seule copie par page, sans les paramètres de l'adresse.
+          { cacheKeyWillBeUsed: async ({ request }) => { const u = new URL(request.url); return u.origin + u.pathname; } },
+        ],
+      }),
+    },
     // 1) Sensible (même origine) → réseau seul, jamais de cache.
     {
       matcher: ({ url, sameOrigin }) => sameOrigin && CHEMINS_SENSIBLES.test(url.pathname),

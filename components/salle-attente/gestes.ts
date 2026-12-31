@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { notifier } from "@/components/vitalis/notifications";
 import { pousserEmails } from "@/lib/pousser-emails";
-import { choisirOrdre, defaire, geste, type ResultatGeste } from "@/lib/salle-attente/donnees";
+import { annulerGeste, choisirOrdre, geste, type ResultatGeste } from "@/lib/salle-attente/donnees";
 import { heureDe, nomComplet, type Journee, type OrdreFile, type PatientSalle } from "@/lib/salle-attente/regles";
 import { T } from "@/lib/salle-attente/textes";
 
@@ -44,12 +44,12 @@ export function useGestesSalle(journee: Journee | null) {
       if (!muet) notifier(res.erreur, "erreur");
       return { erreur: res.erreur };
     }
-    if (res.valeur.issue === "applique" && retour === "envoi") setTimeout(pousserEmails, DELAI_ENVOI);
-    const apres = res.valeur.rdvs[0];
+    if (res.valeur.issue === "applique" && retour === "envoi" && !res.valeur.differe) setTimeout(pousserEmails, DELAI_ENVOI);
+    const apres = { ...p, version: res.valeur.rdvs[0]?.version ?? p.version };
     notifier(succes(res.valeur), "succes", retour && res.valeur.issue === "applique" ? {
       libelle: T.annuler, duree: retour === "envoi" ? 14_000 : 10_000,
       faire: async () => {
-        const r = retour === "envoi" ? await defaire(res.action) : await geste(retour, { id: p.id, version: apres.version ?? p.version });
+        const r = await annulerGeste(res.action, apres, retour === "envoi" ? undefined : retour);
         if (r.erreur !== undefined) notifier(r.erreur, "erreur");
         else notifier(T.fait.retabli);
       },
@@ -67,7 +67,7 @@ export function useGestesSalle(journee: Journee | null) {
     /** Le geste en cours sur ce patient, pour montrer le bon bouton occupé. */
     estEnCours: (fonction: string, p: PatientSalle) => enCours === `${fonction}-${p.id}`,
     arriver: (p: PatientSalle) => executer("salle_arriver", p,
-      (r) => T.fait.arrive(nomComplet(p), heureDe(r.rdvs[0].arrive_a ?? Date.now())), { retour: "salle_annuler_arrivee" }),
+      (r) => T.fait.arrive(nomComplet(p), heureDe(r.rdvs[0]?.arrive_a ?? Date.now())), { retour: "salle_annuler_arrivee" }),
     appeler: (p: PatientSalle) => executer("salle_appeler", p,
       (r) => T.fait.appele(nomComplet(p), nomDe(r.remplace)), { retour: p.statut === "present" ? "salle_corriger" : undefined }),
     entrer: (p: PatientSalle) => executer("salle_faire_entrer", p, (r) => T.fait.entre(nomComplet(p), nomDe(r.termine))),
@@ -82,8 +82,8 @@ export function useGestesSalle(journee: Journee | null) {
       { retour: "envoi", plus: { p_motif: motif }, muet: true }),
     modifierArrivee: (p: PatientSalle, heure: string) => executer("salle_modifier_arrivee", p,
       () => T.fait.arriveeModifiee(nomComplet(p), heure), { plus: { p_arrivee: `${p.date}T${heure}:00Z` }, muet: true }),
-    async ordre(medecin: string, ordre: OrdreFile) {
-      const { erreur } = await choisirOrdre(medecin, ordre);
+    async ordre(medecin: string, ordre: OrdreFile, nom: string) {
+      const { erreur } = await choisirOrdre(medecin, ordre, nom);
       if (erreur !== undefined) notifier(erreur, "erreur");
     },
   };

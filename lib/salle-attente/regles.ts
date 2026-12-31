@@ -31,6 +31,8 @@ export interface PatientSalle {
   prenom: string;
   nom: string;
   motif: string | null;
+  /** Deux statuts finaux, l'un donné pendant une coupure : l'assistante tranche. */
+  conflit?: { actuel: StatutSalle; propose: StatutSalle } | null;
 }
 
 export type OrdreFile = "rdv" | "arrivee";

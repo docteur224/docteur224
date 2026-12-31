@@ -7,13 +7,19 @@
  *
  * Aucune dépendance réseau : le logo vient de /icons/icon-192.png, précaché.
  */
+import { useSyncExternalStore } from "react";
 import { directionDe, textes } from "@/lib/pwa/i18n";
+import { pageGardee } from "@/lib/salle-attente/hors-ligne/stockage";
 import { usePwaLangue } from "@/hooks/usePwaLangue";
+
+const sansAbonnement = () => () => {};
 
 export default function PageHorsLigne() {
   const langue = usePwaLangue();
   const t = textes(langue);
   const dir = directionDe(langue);
+  // Cet appareil sert à l'accueil : la salle d'attente, elle, marche sans réseau.
+  const salle = useSyncExternalStore(sansAbonnement, pageGardee, () => null);
 
   return (
     <main
@@ -66,6 +72,12 @@ export default function PageHorsLigne() {
       >
         {t.offline_retry}
       </button>
+      {salle && (
+        // Un vrai chargement : le routeur aurait besoin du réseau.
+        <a href={salle} className="rounded-xl px-5 py-2.5 text-sm font-bold" style={{ color: "var(--blue-encre)" }}>
+          Ouvrir la salle d’attente
+        </a>
+      )}
     </main>
   );
 }

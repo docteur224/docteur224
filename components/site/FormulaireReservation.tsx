@@ -342,7 +342,8 @@ export default function FormulaireReservation({
           <button
             type="button"
             onClick={async () => {
-              await seDeconnecter();
+              const refus = await seDeconnecter();
+              if (refus) return window.alert(refus);
               router.push("/inscription/patient");
             }}
             className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue"
