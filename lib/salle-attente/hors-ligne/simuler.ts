@@ -7,6 +7,7 @@
  * juge au retour du réseau. scripts/base-locale/hors-ligne.test.mjs vérifie que
  * les deux donnent le même résultat.
  */
+import { T } from "../textes.ts";
 import type { Journee, OrdreFile, PatientSalle, StatutSalle } from "@/lib/salle-attente/regles";
 
 /** Un geste gardé sur l'appareil jusqu'à la réponse de la base. */
@@ -42,6 +43,12 @@ export interface Simulation {
   refus?: string;
 }
 
+/** Hors connexion, les créneaux du confrère ne sont pas connus : le patient passe après, sans en prendre un. */
+const transfere = (p: PatientSalle, vers: string): PatientSalle => {
+  const origine = p.medecin_origine_id ?? p.medecin_id;
+  return { ...p, medecin_id: vers, medecin_origine_id: origine === vers ? null : origine, occupe_creneau: false, position_manuelle: null, renvoye_fin_a: null };
+};
+
 export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | "clic">): Simulation {
   const { fonction, args, clic } = a;
   if (fonction === "regler_medecin_salle") {
@@ -49,6 +56,27 @@ export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | 
   }
   // Un geste de la veille, encore à envoyer, ne touche pas la liste du jour.
   if (clic.slice(0, 10) !== j.date) return { journee: j };
+  const medecin = (champs: Partial<Journee["medecins"][number]>) =>
+    j.medecins.map((m) => (m.id === args.p_medecin ? { ...m, ...champs } : m));
+  switch (fonction) {
+    case "salle_deplacer":
+      return { journee: j, refus: T.organiser.decalerCoupe };
+    case "salle_declarer_retour":
+      return { journee: { ...j, medecins: medecin({ absent: false, absence_salle: false, retour: null }) } };
+    case "salle_retablir_ordre":
+      return { journee: { ...j, rdvs: j.rdvs.map((p) => (p.medecin_id === args.p_medecin && p.position_manuelle !== null ? { ...p, position_manuelle: null } : p)) } };
+    case "salle_declarer_absent": {
+      // Seuls les présents changent de médecin ; les autres attendent le retour du réseau.
+      const vers = new Map((args.p_repartition as { rdv: string; vers?: string }[]).map((x) => [x.rdv, x.vers]));
+      return { journee: { ...j,
+        medecins: medecin({ absent: true, absence_salle: true, retour: (args.p_retour as string) ?? null }),
+        rdvs: j.rdvs.map((p) => {
+          const chez = vers.get(p.id);
+          return chez && p.medecin_id === args.p_medecin && p.statut === "present" ? transfere(p, chez) : p;
+        }),
+      } };
+    }
+  }
   const id = args.p_rdv as string;
   if (fonction === "salle_sans_rendez_vous") {
     if (j.rdvs.some((p) => p.id === id)) return { journee: j };
@@ -124,6 +152,13 @@ export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | 
     case "salle_annuler":
       if (r === 0) poser({ statut: "annule" });
       break;
+    case "salle_placer":
+      if (p.statut === "present") poser({ position_manuelle: (args.p_position as number) ?? null });
+      break;
+    case "salle_transferer":
+      if (r === 0) return { journee: j, refus: T.organiser.transfererCoupe };
+      if (p.statut === "present" && args.p_vers !== p.medecin_id) poser(transfere(p, args.p_vers as string));
+      break;
     case "salle_corriger":
       if (r < 2 || p.statut === "annule") break;
       poser({
@@ -161,5 +196,5 @@ export function lettreAuHasard(j: Journee, hasard = Math.random()): string {
 
 /** Une journée sans liste connue : les médecins et leurs réglages, aucun patient. */
 export const journeeVide = (modele: Journee, date: string): Journee => ({
-  ...modele, date, rdvs: [], medecins: modele.medecins.map((m) => ({ ...m, absent: false, retour: null })),
+  ...modele, date, rdvs: [], reportes: [], medecins: modele.medecins.map((m) => ({ ...m, absent: false, retour: null, ...(m.absence_salle !== undefined && { absence_salle: false }) })),
 });

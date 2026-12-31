@@ -21,6 +21,7 @@ export const PERMISSIONS_ASSISTANT = [
   "messagerie",
   "gererCreneaux",
   "gererTv",
+  "transferer",
 ] as const;
 
 export type PermissionAssistant = (typeof PERMISSIONS_ASSISTANT)[number];
@@ -34,6 +35,7 @@ export const COLONNE_PERMISSION: Record<PermissionAssistant, string> = {
   messagerie: "peut_messagerie",
   gererCreneaux: "peut_gerer_creneaux",
   gererTv: "peut_gerer_tv",
+  transferer: "peut_transferer",
 };
 
 export const CATALOGUE_ASSISTANT: {
@@ -84,13 +86,19 @@ export const CATALOGUE_ASSISTANT: {
     detail: "Y afficher les appels de vos patients, sans nom complet ni motif",
     icone: "📺",
   },
+  {
+    cle: "transferer",
+    titre: "Transférer et déclarer absent",
+    detail: "Confier vos patients du jour à un confrère, et fermer vos créneaux si vous êtes absent",
+    icone: "🔀",
+  },
 ];
 
 /**
- * En plus des profils : jamais accordée d'office, et sans effet sur le nom du
- * profil. Elle ne se montre qu'à un médecin dont la salle d'attente est ouverte.
+ * En plus des profils : jamais accordées d'office, et sans effet sur le nom du
+ * profil. Elles ne se montrent qu'à un médecin dont la salle d'attente est ouverte.
  */
-const HORS_PROFIL: readonly string[] = ["gererTv"];
+export const HORS_PROFIL: readonly string[] = ["gererTv", "transferer"];
 
 /*
  * Profils : des raccourcis pour ouvrir un compte en un geste. Comme pour les

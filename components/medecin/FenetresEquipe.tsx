@@ -7,7 +7,7 @@ import { Champ, Interrupteur, Liste, MotDePasse, Valeur } from "@/components/vit
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { Lock } from "@/components/vitalis/icones";
 import { motDePasseProvisoire } from "@/lib/permissions-admin";
-import { CATALOGUE_ASSISTANT, libelleProfil, permissionsDuProfil, PROFILS, type CleProfil } from "@/lib/permissions-assistant";
+import { CATALOGUE_ASSISTANT, HORS_PROFIL, libelleProfil, permissionsDuProfil, PROFILS, type CleProfil } from "@/lib/permissions-assistant";
 import { inviterAssistante } from "@/lib/medecins-confies";
 import { creerAssistant, majPermissionsAssistant, type AssistantEquipe } from "@/lib/pro";
 import { useMesMedecins } from "@/lib/salle-attente/donnees";
@@ -175,7 +175,7 @@ export function FenetrePermissions({ assistant, enregistrer: ecrire, onFermer, o
         </div>
         <div>
           <p className="vt-legende">Permissions</p>
-          {CATALOGUE_ASSISTANT.filter((p) => p.cle !== "gererTv" || salle).map((p) => (
+          {CATALOGUE_ASSISTANT.filter((p) => !HORS_PROFIL.includes(p.cle) || salle).map((p) => (
             <div key={p.cle} className="vt-reglage">
               <div>
                 <p className="vt-fort">{p.titre}</p>

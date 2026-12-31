@@ -354,6 +354,169 @@ describe("transfert et absence", () => {
   });
 });
 
+describe("organiser la journée", () => {
+  const service = async (sql, params) => (await c.query(sql, params)).rows;
+  const fiche = async (telephone) => {
+    const f = id();
+    await c.query("insert into patients_sans_compte (id, medecin_id, nom, prenom, telephone) values ($1, $2, 'Diaby', 'Alpha', $3)", [f, g.barry, telephone]);
+    return { f, r: await poserRdv(c, g.barry, "11:00", f, { colonne: "patient_sans_compte_id" }) };
+  };
+  const dus = () => c.query("update salle_envois set programme_pour = programme_pour - interval '16 seconds'");
+  const contact = async (r) => (await rpc(c, S, "salle_journee")).rdvs.find((x) => x.id === r)?.contact;
+
+  test("les créneaux libres de chaque confrère confié, et rien pour une personne extérieure", async () => {
+    await poserRdv(c, g.diallo, "11:00", g.patients[0]);
+    await present(await poserRdv(c, g.diallo, "09:00", g.patients[1]));
+    const l = await rpc(c, S, "salle_destinations", { p_medecin: g.barry });
+    assert.deepEqual(l.map((x) => x.id), [g.barry, g.diallo]); // Sylla n'est pas confié à cette assistante
+    const diallo = l[1];
+    assert.deepEqual([diallo.libres.includes("11:00"), diallo.libres.includes("11:30"), diallo.en_attente, diallo.absent], [false, true, 1, false]);
+    assert.ok(!JSON.stringify(l).includes("Mamadou"));
+    // Le médecin lui-même voit tous ses confrères de la salle.
+    assert.deepEqual((await rpc(c, g.barry, "salle_destinations", { p_medecin: g.barry })).map((x) => x.id).sort(), [g.barry, g.diallo, g.sylla].sort());
+    for (const qui of [g.autreAssistante, g.diallo, g.gestionnaire, g.patients[0], null]) {
+      await refus(rpc(c, qui, "salle_destinations", { p_medecin: g.barry }), "42501");
+    }
+    await rpc(c, S, "salle_declarer_absent", { p_action: id(), p_medecin: g.diallo });
+    const apres = (await rpc(c, S, "salle_destinations", { p_medecin: g.barry }))[1];
+    assert.deepEqual([apres.absent, apres.libres], [true, []]);
+  });
+
+  test("patient sans compte : pas de SMS sans accord noté, et l'accord se retire", async () => {
+    const { f, r } = await fiche("+224620000001");
+    assert.equal(await contact(r), "accord");
+    for (const qui of [g.autreAssistante, g.patients[0], null]) await refus(rpc(c, qui, "salle_accord_sms", { p_rdv: r, p_accord: true }), "42501");
+    await geste("salle_transferer", r, { p_vers: g.diallo });
+    await dus();
+    await service("select vider_envois_salle()");
+    let [lot] = await service("select * from reserver_sms_salle()");
+    assert.deepEqual([lot.canal, lot.motif], [null, "Accord du patient non noté"]);
+
+    await rpc(c, S, "salle_accord_sms", { p_rdv: r, p_accord: true });
+    assert.equal(await contact(r), "sms");
+    const [trace] = await service("select accord_sms_par, accord_sms_le from patients_sans_compte where id = $1", [f]);
+    assert.ok(trace.accord_sms_par === S && trace.accord_sms_le);
+    await geste("salle_deplacer", r, { p_date: JOUR, p_heure: "12:00" });
+    await dus();
+    await service("select vider_envois_salle()");
+    [lot] = await service("select *, heure_rdv::text h from reserver_sms_salle()");
+    assert.deepEqual([lot.canal, lot.telephone, lot.type, lot.h, lot.medecin], ["sms", "+224620000001", "deplace", "12:00:00", "Dr Docteur Diallo"]);
+    // Réservé : un second passage simultané ne l'envoie pas une seconde fois.
+    assert.equal((await service("select * from reserver_sms_salle()")).length, 0);
+    await service("select marquer_sms_salle($1, 'simule')", [lot.id]);
+    const vu = (await rpc(c, S, "salle_journee")).rdvs[0];
+    assert.deepEqual([vu.message.type, vu.message.etat, vu.message.sms], ["deplace", "envoye", "simule"]);
+    assert.ok(!JSON.stringify(vu).includes("620000001"));
+    await rpc(c, S, "salle_accord_sms", { p_rdv: r, p_accord: false });
+    assert.equal(await contact(r), "accord");
+    const { r: sans } = await fiche(null);
+    assert.equal(await contact(sans), "aucun");
+  });
+
+  test("SMS : le choix du patient qui a un compte est suivi ; aucun pour qui est dans la salle", async () => {
+    const [p] = g.patients;
+    const r = await poserRdv(c, g.barry, "11:00", p);
+    assert.equal(await contact(r), "compte");
+    await refus(rpc(c, S, "salle_accord_sms", { p_rdv: r, p_accord: true }), /choisit lui-même/);
+    await c.query("update utilisateurs set telephone = '+224620000002' where id = $1", [p]);
+    await c.query("update patients set pref_rappels_whatsapp = false, pref_rappels_sms = false where id = $1", [p]);
+    await geste("salle_transferer", r, { p_vers: g.diallo });
+    await dus();
+    await service("select vider_envois_salle()");
+    const [lot] = await service("select * from reserver_sms_salle()");
+    assert.deepEqual([lot.canal, /consenti/.test(lot.motif)], [null, true]);
+
+    const r2 = await poserRdv(c, g.barry, "10:00", g.patients[1]);
+    await present(r2);
+    await geste("salle_transferer", r2, { p_vers: g.diallo });
+    await dus();
+    await service("select vider_envois_salle()");
+    assert.equal((await service("select * from reserver_sms_salle()")).length, 0);
+    assert.equal((await service("select sms_etat from salle_envois where rendez_vous_id = $1", [r2]))[0].sms_etat, null);
+  });
+
+  test("SMS : trois essais au plus, et rien si le geste est annulé à temps", async () => {
+    const { r } = await fiche("+224620000001");
+    await rpc(c, S, "salle_accord_sms", { p_rdv: r, p_accord: true });
+    const action = id();
+    await rpc(c, S, "salle_transferer", { p_action: action, p_rdv: r, p_vers: g.diallo });
+    await rpc(c, S, "salle_defaire", { p_action: id(), p_cible: action });
+    await dus();
+    await service("select vider_envois_salle()");
+    assert.equal((await service("select * from reserver_sms_salle()")).length, 0);
+
+    await geste("salle_transferer", r, { p_vers: g.diallo });
+    await dus();
+    await service("select vider_envois_salle()");
+    for (const attendu of ["a_envoyer", "a_envoyer", "echec"]) {
+      const [lot] = await service("select * from reserver_sms_salle()");
+      await service("select marquer_sms_salle($1, 'reessayer', 'panne')", [lot.id]);
+      assert.equal((await service("select sms_etat from salle_envois where id = $1", [lot.id]))[0].sms_etat, attendu);
+    }
+    assert.equal((await service("select * from reserver_sms_salle()")).length, 0);
+  });
+
+  test("reporté : quitte la liste du jour, et l'accueil sait encore où il est parti", async () => {
+    const r = await poserRdv(c, g.barry, "11:00", g.patients[0]);
+    const action = id();
+    await rpc(c, S, "salle_deplacer", { p_action: action, p_rdv: r, p_date: "2027-03-11", p_heure: "09:30" });
+    let j = await rpc(c, S, "salle_journee");
+    assert.equal(j.rdvs.length, 0);
+    assert.deepEqual(j.reportes.map((x) => [x.id, x.heure, x.vers_date, x.vers_heure, x.nom]), [[r, "11:00", "2027-03-11", "09:30", "Bah"]]);
+    assert.equal((await rpc(c, g.autreAssistante, "salle_journee")).reportes.length, 0);
+    await rpc(c, S, "salle_defaire", { p_action: id(), p_cible: action });
+    j = await rpc(c, S, "salle_journee");
+    assert.deepEqual([j.rdvs.length, j.reportes.length], [1, 0]);
+  });
+
+  test("répartir une seconde fois, puis annuler : la première absence reste", async () => {
+    const r = await poserRdv(c, g.barry, "11:00", g.patients[0]);
+    await rpc(c, S, "salle_declarer_absent", { p_action: id(), p_medecin: g.barry, p_retour: "15:00" });
+    const etat = async () => { const m = (await rpc(c, S, "salle_journee")).medecins.find((x) => x.id === g.barry); return [m.absent, m.absence_salle, m.retour]; };
+    assert.deepEqual(await etat(), [true, true, "15:00"]);
+    const action = id();
+    await rpc(c, S, "salle_declarer_absent", { p_action: action, p_medecin: g.barry, p_repartition: [{ rdv: r, vers: g.diallo }] });
+    assert.deepEqual(await etat(), [true, true, null]);
+    await rpc(c, S, "salle_defaire", { p_action: id(), p_cible: action });
+    assert.deepEqual(await etat(), [true, true, "15:00"]);
+    assert.equal((await lire(c, r)).medecin_id, g.barry);
+    // Transféré seul, puis annulé : il revient chez son médecin, pourtant absent.
+    const seul = id();
+    await rpc(c, S, "salle_transferer", { p_action: seul, p_rdv: r, p_vers: g.diallo });
+    await rpc(c, S, "salle_defaire", { p_action: id(), p_cible: seul });
+    assert.deepEqual([(await lire(c, r)).medecin_id, (await lire(c, r)).occupe_creneau], [g.barry, true]);
+    // Un congé posé par le médecin n'est pas une absence déclarée ici.
+    await c.query("delete from absences");
+    await c.query("insert into absences (medecin_id, motif, date_debut, date_fin) values ($1, 'Congé', $2, $2)", [g.barry, JOUR]);
+    assert.deepEqual(await etat(), [true, false, null]);
+  });
+
+  test("rendez-vous d'un proche : le titulaire du compte est prévenu du transfert", async () => {
+    const [p] = g.patients;
+    const { rows: [{ id: enfant }] } = await c.query("insert into proches (patient_id, nom, prenom, lien) values ($1, 'Bah', 'Awa', 'enfant') returning id", [p]);
+    const r = await poserRdv(c, g.barry, "11:00", enfant, { colonne: "proche_id" });
+    await geste("salle_transferer", r, { p_vers: g.diallo });
+    await dus();
+    await service("select vider_envois_salle()");
+    assert.equal((await service("select 1 from notifications where destinataire_id = $1 and titre = 'Votre rendez-vous change de médecin'", [p])).length, 1);
+  });
+
+  test("annuler ne reprend jamais un créneau réservé entre-temps", async () => {
+    const r = await poserRdv(c, g.barry, "11:00", g.patients[0]);
+    const action = id();
+    await rpc(c, S, "salle_transferer", { p_action: action, p_rdv: r, p_vers: g.diallo });
+    await poserRdv(c, g.barry, "11:00", g.patients[1]);
+    await refus(rpc(c, S, "salle_defaire", { p_action: id(), p_cible: action }), /vient d'être réservé/);
+    assert.equal((await lire(c, r)).medecin_id, g.diallo);
+  });
+
+  test("ces fonctions sont fermées aux comptes et aux visiteurs", async () => {
+    for (const qui of [S, g.barry, null]) {
+      for (const sql of ["select * from reserver_sms_salle()", "select marquer_sms_salle(gen_random_uuid(), 'envoye')"]) await refus(en(c, qui, sql), "42501");
+    }
+  });
+});
+
 describe("messages différés", () => {
   const recus = async () => (await c.query("select titre from notifications where destinataire_id = any ($1) and type <> 'rdv_reserve'", [g.patients])).rows.map((x) => x.titre);
   test("rien avant 15 secondes, un seul message ensuite, aucun si on annule", async () => {

@@ -105,7 +105,7 @@ export function useEquipeEnPlus(actif: boolean) {
 export const inviterAssistante = (email: string, permissions: string[]) =>
   appeler<string>("inviter_assistante", { p_email: email, p_permissions: colonnesPermissions(permissions) });
 
-/** Les droits que cet écran ne montre pas encore (transfert) sont renvoyés tels quels. */
+/** Un droit que cet écran ne montrerait pas est renvoyé tel quel. */
 export const reglerPermissions = async (a: AssistantEnPlus, permissions: string[]): Promise<{ erreur?: string }> => {
   const { erreur } = await appeler("regler_permissions_assistante", {
     p_assistante: a.id, p_permissions: { ...a.droits, ...colonnesPermissions(permissions) },

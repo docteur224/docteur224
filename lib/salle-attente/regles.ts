@@ -25,6 +25,8 @@ export interface PatientSalle {
   renvoye_fin_a: string | null;
   position_manuelle: number | null;
   heure_initiale: string | null;
+  /** Médecin d'avant le premier transfert. */
+  medecin_origine_id?: string | null;
   occupe_creneau: boolean;
   sans_rendez_vous: boolean;
   version: number;
@@ -33,6 +35,23 @@ export interface PatientSalle {
   motif: string | null;
   /** Deux statuts finaux, l'un donné pendant une coupure : l'assistante tranche. */
   conflit?: { actuel: StatutSalle; propose: StatutSalle } | null;
+  /** Comment le prévenir : par son compte, par SMS, par SMS s'il est d'accord, ou pas du tout. */
+  contact?: "compte" | "sms" | "accord" | "aucun";
+  /** Le dernier message qui lui est destiné. */
+  message?: { type: "transfere" | "deplace" | "annule" | "absent"; etat: "programme" | "envoye"; a: string; sms: EtatSms | null } | null;
+}
+
+export type EtatSms = "a_envoyer" | "en_cours" | "envoye" | "simule" | "ignore" | "echec";
+
+/** Parti vers un autre jour : il n'est plus dans la liste d'aujourd'hui. */
+export interface PatientReporte {
+  id: string;
+  medecin_id: string;
+  prenom: string;
+  nom: string;
+  heure: string;
+  vers_date: string;
+  vers_heure: string;
 }
 
 export type OrdreFile = "rdv" | "arrivee";
@@ -46,6 +65,8 @@ export interface MedecinSalle {
   /** Faux : ses patients n'apparaissent pas sur la TV. */
   utilise_tv?: boolean;
   absent: boolean;
+  /** Absence déclarée à l'accueil, et non un congé posé par le médecin. Inconnue avant la migration 0118. */
+  absence_salle?: boolean;
   retour: string | null;
   droits: { statuts: boolean; deplacer: boolean; ajouter: boolean; transferer: boolean; tv: boolean };
 }
@@ -62,6 +83,7 @@ export interface Journee {
   salles: (Seuils & { id: string; nom: string; tv_numero_seul?: boolean; langues?: string[] })[];
   medecins: MedecinSalle[];
   rdvs: PatientSalle[];
+  reportes?: PatientReporte[];
 }
 
 const MINUTE = 60_000;
@@ -82,34 +104,47 @@ export const nomComplet = (p: Pick<PatientSalle, "prenom" | "nom">): string => `
 
 /* ---- Ordre de la file ------------------------------------------------------ */
 
-type Cle = [groupe: number, instant: number];
-
 /*
+ * Chaque patient a un rang : un groupe, puis une heure en secondes.
  * 0 : à son tour. Par heure de rendez-vous ; en retard de 15 min ou plus, par
  *     heure d'arrivée. Ou tous par arrivée, si l'assistante l'a choisi.
  * 1 : sans rendez-vous, par heure d'arrivée.
  * 2 : n'a pas répondu à l'appel, dans l'ordre des renvois.
+ * Une place choisie à la main (`position_manuelle`) est un rang, elle aussi.
  */
-function cle(p: PatientSalle, ordre: OrdreFile, retardMin: number): Cle {
-  const arrivee = p.arrive_a ? Date.parse(p.arrive_a) : heurePrevue(p);
-  if (p.renvoye_fin_a) return [2, Date.parse(p.renvoye_fin_a)];
-  if (p.sans_rendez_vous) return [1, arrivee];
-  if (ordre === "arrivee") return [0, arrivee];
+const GROUPE = 100_000; // plus de secondes que dans une journée
+function rangDe(p: PatientSalle, ordre: OrdreFile, retardMin: number): number {
+  if (p.position_manuelle !== null) return Number(p.position_manuelle);
+  const minuit = Date.parse(`${p.date}T00:00:00Z`);
+  const rang = (groupe: number, instant: number) => groupe * GROUPE + (instant - minuit) / 1000;
   const prevue = heurePrevue(p);
-  return [0, arrivee - prevue >= retardMin * MINUTE ? arrivee : prevue];
+  const arrivee = p.arrive_a ? Date.parse(p.arrive_a) : prevue;
+  if (p.renvoye_fin_a) return rang(2, Date.parse(p.renvoye_fin_a));
+  if (p.sans_rendez_vous) return rang(1, arrivee);
+  if (ordre === "arrivee" || arrivee - prevue >= retardMin * MINUTE) return rang(0, arrivee);
+  // À heure égale : celui qui occupe le créneau, puis le premier arrivé. Toujours moins d'une seconde d'écart.
+  return rang(0, prevue) + (p.occupe_creneau ? 0 : 0.5) + ((arrivee - minuit) / 1000 / GROUPE) * 0.4;
 }
 
 /** Les patients présents, dans l'ordre où les appeler. Celui qui est appelé n'y est plus. */
 export function ordonnerFile(patients: PatientSalle[], ordre: OrdreFile, retardMin: number): PatientSalle[] {
   return patients
     .filter((p) => p.statut === "present")
-    .map((p) => ({ p, c: cle(p, ordre, retardMin) }))
-    .sort((a, b) =>
-      a.c[0] - b.c[0] || a.c[1] - b.c[1]
-      // À heure égale, celui qui occupe le créneau passe avant celui qu'on y a ajouté.
-      || Number(b.p.occupe_creneau) - Number(a.p.occupe_creneau)
-      || (a.p.arrive_a ?? "").localeCompare(b.p.arrive_a ?? "") || a.p.id.localeCompare(b.p.id))
+    .map((p) => ({ p, rang: rangDe(p, ordre, retardMin) }))
+    .sort((a, b) => a.rang - b.rang || Number(b.p.occupe_creneau) - Number(a.p.occupe_creneau) || (a.p.arrive_a ?? "").localeCompare(b.p.arrive_a ?? "") || a.p.id.localeCompare(b.p.id))
     .map(({ p }) => p);
+}
+
+/**
+ * Le rang qui place un patient à la position `vers` (0 : premier) d'une file déjà
+ * ordonnée. Juste derrière celui qui le précède : un patient arrivé ensuite ne
+ * s'intercale pas. En tête : devant tout le monde, même les rendez-vous plus tôt.
+ */
+export function positionPour(file: PatientSalle[], id: string, vers: number, ordre: OrdreFile, retardMin: number): number {
+  const autres = file.filter((p) => p.id !== id).map((p) => rangDe(p, ordre, retardMin));
+  const avant = autres[vers - 1], apres = autres[vers];
+  if (avant === undefined) return Math.min(apres ?? 0, 0) - 1;
+  return avant + (apres === undefined ? 0.001 : Math.min(0.001, (apres - avant) / 2));
 }
 
 /* ---- Attente et retard ------------------------------------------------------- */
@@ -132,6 +167,10 @@ export function retardCabinet(prochain: PatientSalle | undefined, maintenant: nu
   if (!prochain?.arrive_a || prochain.sans_rendez_vous) return 0;
   return minutesDepuis(Math.max(heurePrevue(prochain), Date.parse(prochain.arrive_a)), maintenant);
 }
+
+/** Le nom du médecin d'avant le transfert, s'il fait partie de ceux que l'on voit. */
+export const medecinOrigine = (p: PatientSalle, medecins: MedecinSalle[]): string | undefined =>
+  medecins.find((m) => m.id === p.medecin_origine_id)?.nom;
 
 /* ---- Listes du jour ------------------------------------------------------------ */
 
@@ -179,5 +218,6 @@ export function etatsMedecins(j: Journee): EtatMedecin[] {
 /** Remplace les lignes que le serveur vient de rendre, sans perdre le nom ni le motif. */
 export function fusionner(j: Journee, lignes: (Partial<PatientSalle> & { id: string })[]): Journee {
   const parId = new Map(lignes.map((l) => [l.id, l]));
-  return { ...j, rdvs: j.rdvs.map((p) => (parId.has(p.id) ? { ...p, ...parId.get(p.id) } : p)) };
+  // Reporté à un autre jour, il quitte la liste.
+  return { ...j, rdvs: j.rdvs.map((p) => (parId.has(p.id) ? { ...p, ...parId.get(p.id) } : p)).filter((p) => p.date === j.date) };
 }

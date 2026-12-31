@@ -36,6 +36,8 @@ export interface PermissionsAssistante {
   gererCreneaux: boolean;
   /** Afficher les appels de la salle d'attente sur la TV. */
   gererTv: boolean;
+  /** Salle d'attente : confier un patient à un confrère, déclarer le médecin absent. */
+  transferer: boolean;
 }
 
 export interface ContextePro {
@@ -69,6 +71,7 @@ const TOUTES_PERMISSIONS: PermissionsAssistante = {
   messagerie: true,
   gererCreneaux: true,
   gererTv: true,
+  transferer: true,
 };
 
 const AUCUNE_PERMISSION: PermissionsAssistante = {
@@ -79,6 +82,7 @@ const AUCUNE_PERMISSION: PermissionsAssistante = {
   messagerie: false,
   gererCreneaux: false,
   gererTv: false,
+  transferer: false,
 };
 
 const CONTEXTE_VIDE: ContextePro = {
@@ -123,7 +127,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
       if (u.role === "assistant") {
         const { data: a, status: statutA } = await supabase
           .from("assistants")
-          .select("medecin_id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv, peut_messagerie, peut_gerer_creneaux, peut_gerer_tv")
+          .select("medecin_id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv, peut_messagerie, peut_gerer_creneaux, peut_gerer_tv, peut_transferer")
           .eq("id", utilisateurConnecte.id)
           .single();
         if (!a && estCoupure(statutA)) throw new CoupureReseau();
@@ -137,6 +141,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
           messagerie: a.peut_messagerie,
           gererCreneaux: a.peut_gerer_creneaux,
           gererTv: a.peut_gerer_tv,
+          transferer: a.peut_transferer,
         };
       }
 
@@ -1432,7 +1437,7 @@ export function useEquipe(medecinId: string | undefined): {
     creerClientNavigateur()
       .from("assistants")
       .select(`id, peut_voir_agenda, peut_confirmer_annuler, peut_reprogrammer, peut_creer_rdv,
-               peut_messagerie, peut_gerer_creneaux, peut_gerer_tv, utilisateurs ( nom, prenom, email, statut )`)
+               peut_messagerie, peut_gerer_creneaux, peut_gerer_tv, peut_transferer, utilisateurs ( nom, prenom, email, statut )`)
       .eq("medecin_id", medecinId)
       .then(({ data, error }) => {
         if (!actif) return;
@@ -1442,6 +1447,7 @@ export function useEquipe(medecinId: string | undefined): {
           id: string;
           peut_voir_agenda: boolean; peut_confirmer_annuler: boolean; peut_reprogrammer: boolean;
           peut_creer_rdv: boolean; peut_messagerie: boolean; peut_gerer_creneaux: boolean; peut_gerer_tv: boolean;
+          peut_transferer: boolean;
           utilisateurs: { nom: string | null; prenom: string | null; email: string; statut: string } | null;
         };
         setAssistants(
@@ -1459,6 +1465,7 @@ export function useEquipe(medecinId: string | undefined): {
                 messagerie: a.peut_messagerie,
                 gererCreneaux: a.peut_gerer_creneaux,
                 gererTv: a.peut_gerer_tv,
+                transferer: a.peut_transferer,
               };
               const prenom = a.utilisateurs?.prenom ?? "";
               const nom = a.utilisateurs?.nom ?? "";

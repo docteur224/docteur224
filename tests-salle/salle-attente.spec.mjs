@@ -262,7 +262,7 @@ test("routes du serveur : rendez-vous confié, envoi différé, équipe partagé
   await c.query("delete from notifications");
   await rpc(c, g.assistante, "salle_annuler", { p_action: crypto.randomUUID(), p_rdv: demande, p_motif: "Essai" });
   const recues = async () => (await c.query("select type from notifications where destinataire_id = $1", [g.patients[1]])).rows.map((x) => x.type);
-  expect((await (await appel(page, "/api/emails/drainer")).json()).salle).toEqual({ envoyes: 0 });
+  expect((await (await appel(page, "/api/emails/drainer")).json()).salle).toEqual({ envoyes: 0, sms: 0 });
   expect(await recues()).toEqual([]);
   await regler(c, a("10:24"));
   expect((await (await appel(page, "/api/emails/drainer")).json()).salle.envoyes).toBeGreaterThan(0);

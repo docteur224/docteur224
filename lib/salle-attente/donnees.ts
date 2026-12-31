@@ -13,6 +13,7 @@ import {
   deposer, effacerListes, effacerListesAvant, garderInfo, lireActions, lireInfo, modifier, pageGardee, retirer, secoursLocal,
   servirSalle, surChangement, titulaireLocal,
 } from "@/lib/salle-attente/hors-ligne/stockage";
+import type { Destination } from "@/lib/salle-attente/repartition";
 import {
   fusionner, nomComplet, type Journee, type OrdreFile, type PatientSalle, type Seuils, type StatutSalle,
 } from "@/lib/salle-attente/regles";
@@ -474,13 +475,16 @@ export interface ResultatGeste {
 
 export type ReponseGeste = Reponse<ResultatGeste> & { action: string };
 
+/** Ces fonctions ne reçoivent pas l'heure du clic : elles n'ont de sens qu'au moment où la base les reçoit. */
+const SANS_CLIC = new Set(["regler_medecin_salle", "salle_defaire", "salle_deplacer", "salle_declarer_retour"]);
+
 /** Garde un geste sur l'appareil et l'applique à l'écran, en attendant le réseau. */
 async function differer(a: ActionLocale): Promise<ReponseGeste> {
   const medecin = (a.args.p_medecin as string) ?? etat.journee?.rdvs.find((p) => p.id === a.args.p_rdv)?.medecin_id;
   const arrive = a.fonction === "salle_arriver" || a.fonction === "salle_sans_rendez_vous";
   const args = { ...a.args, ...(arrive && { p_ticket: await ticketHorsConnexion(medecin) }) };
   // Ni la version, ni le réglage de l'ordre n'ont de sens différés : la base suit l'heure du clic.
-  if (a.fonction !== "regler_medecin_salle" && a.fonction !== "salle_defaire") {
+  if (!SANS_CLIC.has(a.fonction)) {
     delete (args as Record<string, unknown>).p_version;
     Object.assign(args, { p_hors_ligne: true });
   }
@@ -518,7 +522,7 @@ export async function envoyerGeste(
   const libre = fonction === "regler_medecin_salle";
   let a: ActionLocale = {
     action, compte: compte ?? "", fonction, nom, clic, attente: false, essais: 0,
-    args: libre ? args : { p_action: action, ...(fonction !== "salle_defaire" && { p_clic: clic }), ...args },
+    args: libre ? args : { p_action: action, ...(!SANS_CLIC.has(fonction) && { p_clic: clic }), ...args },
   };
   // Des gestes attendent déjà : celui-ci passe après eux, jamais devant.
   if (etat.coupeDepuis !== null || enFile().length > 0 || navigator.onLine === false) return differer(a);
@@ -547,7 +551,7 @@ export const geste = (fonction: string, p: Pick<PatientSalle, "id" | "version" |
  * Sinon, `inverse` le défait ; sans `inverse`, la base remet tout comme avant, tant
  * que le message au patient n'est pas parti.
  */
-export async function annulerGeste(action: string, p: Pick<PatientSalle, "id" | "version" | "prenom" | "nom">, inverse?: string): Promise<Reponse<unknown>> {
+export async function annulerGeste(action: string, p: Pick<PatientSalle, "id" | "version" | "prenom" | "nom">, inverse?: string, plus?: Record<string, unknown>): Promise<Reponse<unknown>> {
   await relireGardes();
   const garde = miens().find((a) => a.action === action);
   if (garde && await retirer(garde.ordre!, true).catch(() => false)) {
@@ -555,13 +559,21 @@ export async function annulerGeste(action: string, p: Pick<PatientSalle, "id" | 
     poser();
     return { valeur: null };
   }
-  if (inverse) return geste(inverse, etat.coupeDepuis === null && !garde ? p : etat.journee?.rdvs.find((x) => x.id === p.id) ?? p);
+  if (inverse) return geste(inverse, etat.coupeDepuis === null && !garde ? p : etat.journee?.rdvs.find((x) => x.id === p.id) ?? p, plus);
   const res = await envoyerGeste("salle_defaire", { p_cible: action }, nomComplet(p));
   return res;
 }
 
 export const choisirOrdre = (medecin: string, ordre: OrdreFile, nom: string) =>
   envoyerGeste("regler_medecin_salle", { p_medecin: medecin, p_ordre: ordre }, nom);
+
+/** Les médecins à qui confier un patient, lui-même compris, et leurs créneaux libres ce jour-là. */
+export const chargerDestinations = (medecin: string, date: string) =>
+  appeler<Destination[]>("salle_destinations", { p_medecin: medecin, p_date: date });
+
+/** Ce patient sans compte accepte, ou non, d'être prévenu par SMS. */
+export const noterAccordSms = (rdv: string, accord: boolean) =>
+  appeler<null>("salle_accord_sms", { p_rdv: rdv, p_accord: accord });
 
 /** Deux statuts finaux après une coupure : l'assistante choisit. Demande la connexion. */
 export async function trancher(p: PatientSalle, statut: StatutSalle) {
