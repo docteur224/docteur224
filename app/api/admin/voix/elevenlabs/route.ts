@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { verifierAdmin } from "@/lib/gardes-serveur";
-import { cleElevenLabs, compteGratuit, dire, estModele, listerModeles } from "@/lib/salle-attente/tv/elevenlabs";
+import { cleElevenLabs, compteGratuit, compteGratuitSouvenu, dire, estModele, listerModeles } from "@/lib/salle-attente/tv/elevenlabs";
 import { estSon, LANGUE_GENEREE, PHRASE_ESSAI, phraseDuSon } from "@/lib/salle-attente/tv/voix";
 import { rangerSon } from "@/lib/salle-attente/tv/voix-serveur";
 
@@ -44,12 +44,12 @@ export async function POST(requete: Request) {
   if (!voix) return echec("Cette voix n’existe plus.", 404);
   if (voix.langue !== LANGUE_GENEREE) return echec("Seul le français peut être généré.");
   if (voix.modele_id && voix.modele_id !== corps.modele && voix.voix_sons.length > 0) return echec("Pour une autre voix, créez une nouvelle voix.");
-  // Relu à chaque son, jamais cru sur parole : c'est ce qui empêche de publier un essai.
-  const gratuit = await compteGratuit();
-  if ("erreur" in gratuit) return echec(gratuit.erreur);
+  // Demandé à ElevenLabs, jamais cru sur parole : c'est ce qui empêche de publier un essai.
+  const gratuit = await compteGratuitSouvenu();
+  if ("erreur" in gratuit) return echec(gratuit.erreur, gratuit.attendre ? 429 : 400);
   if (gratuit.valeur && voix.publiee) return echec("Avec un compte ElevenLabs gratuit, une voix publiée ne peut pas être complétée.");
   const son = await dire(corps.modele, phraseDuSon(corps.son));
-  if ("erreur" in son) return echec(son.erreur);
+  if ("erreur" in son) return echec(son.erreur, son.attendre ? 429 : 400);
   const r = await rangerSon(admin, corps.voix, corps.son, son.valeur, gratuit.valeur);
   if ("erreur" in r) return echec(r.erreur);
   await admin.from("voix_annonces")

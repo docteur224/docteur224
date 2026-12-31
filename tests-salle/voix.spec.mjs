@@ -10,7 +10,7 @@ const PAGE = "/espace-admin/voix";
 const mp3 = (n) => Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x00]), Buffer.from(`son ${n}`)]);
 const fichier = (name, n = name) => ({ name, mimeType: "audio/mpeg", buffer: mp3(n) });
 let c, g, faux, eleven, admin;
-const labo = { formule: "free", dits: [], panneApres: Infinity };
+const labo = { formule: "free", dits: [], panneApres: Infinity, freins: 0, comptes: 0 };
 
 test.use({ actionTimeout: 10_000 });
 test.beforeAll(async () => {
@@ -27,9 +27,10 @@ test.beforeAll(async () => {
     req.on("data", (m) => { corps += m; }).on("end", () => {
       const json = (o, s = 200) => res.writeHead(s, { "content-type": "application/json" }).end(JSON.stringify(o));
       if (req.headers["xi-api-key"] !== "factice") return json({}, 401);
-      if (req.url === "/v1/user/subscription") return json({ tier: labo.formule });
+      if (req.url === "/v1/user/subscription") { labo.comptes++; return json({ tier: labo.formule }); }
       if (req.url.startsWith("/v2/voices")) return json({ voices: [{ voice_id: "VoixClaire01", name: "Claire", labels: { gender: "female", language: "fr" } }] });
       if (labo.dits.length >= labo.panneApres) return json({ detail: { status: "quota_exceeded" } }, 401);
+      if (labo.freins > 0 && labo.dits.length >= 10) { labo.freins--; return json({ detail: { code: "rate_limit_exceeded" } }, 429); }
       const demande = JSON.parse(corps);
       labo.dits.push(demande);
       res.writeHead(200, { "content-type": "audio/mpeg" }).end(mp3(demande.text + labo.formule));
@@ -47,7 +48,7 @@ test.afterAll(async () => {
 test.beforeEach(async () => {
   await c.query("delete from voix_annonces; update voix_langues set active = true");
   faux.fichiers.clear();
-  Object.assign(labo, { formule: "free", dits: [], panneApres: Infinity });
+  Object.assign(labo, { formule: "free", dits: [], panneApres: Infinity, freins: 0, comptes: 0 });
 });
 
 async function ouvrir(browser, compte = admin, chemin = PAGE, options = {}) {
@@ -151,12 +152,14 @@ test("ElevenLabs : essais non publiables avec un compte gratuit, puis voix publi
   await expect(page.getByText("3 sons d’essai")).toBeVisible();
   await expect(page.getByRole("button", { name: "Publier", exact: true })).toBeDisabled();
 
-  Object.assign(labo, { formule: "starter", panneApres: Infinity });
+  Object.assign(labo, { formule: "starter", panneApres: Infinity, freins: 1, comptes: 0 });
   await generer();
   await expect(f.getByLabel("Voix")).toBeDisabled(); // un seul timbre par voix
   await f.getByRole("button", { name: "Créer 170 sons" }).click(); // les essais sont refaits
+  await expect(f.getByText(/La création reprendra seule/)).toBeVisible();
   await expect(f.getByText("Les 170 sons sont créés")).toBeVisible({ timeout: 120_000 });
   await f.getByRole("button", { name: "Fermer" }).last().click();
+  expect(labo.comptes).toBeLessThan(5); // le compte n'est pas relu à chaque son
   await confirmer(page, "Publier");
   await expect(page.getByText("Publiée sur les TV")).toBeVisible();
   expect(Object.keys(await tv(page))).toHaveLength(170);

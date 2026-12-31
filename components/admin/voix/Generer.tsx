@@ -10,6 +10,9 @@ import type { ModeleVoix } from "@/lib/salle-attente/tv/elevenlabs";
 import { SONS_ATTENDUS, type VoixAdmin } from "@/lib/salle-attente/tv/voix";
 import { ROUTE, TOTAL, useEcoute } from "./sons";
 
+/** ElevenLabs freine : on attend, de plus en plus, puis on reprend seul. Au bout de ces essais, on s'arrête. */
+const PAUSES = [10, 20, 40, 60, 60];
+
 /** Choisir une voix ElevenLabs, l'écouter, puis créer les sons un par un. */
 export default function Generer({ voix, onFermer }: { voix: VoixAdmin; onFermer: () => void }) {
   const [compte, setCompte] = useState<{ gratuit: boolean; modeles: ModeleVoix[] } | null>(null);
@@ -18,6 +21,7 @@ export default function Generer({ voix, onFermer }: { voix: VoixAdmin; onFermer:
   const [erreur, setErreur] = useState<string | null>(null);
   const [ecoute, setEcoute] = useState(false);
   const [avance, setAvance] = useState<{ faits: number; total: number } | null>(null);
+  const [pause, setPause] = useState(false);
   const arret = useRef(false);
   const [faits, setFaits] = useState<Set<string>>(new Set());
   const ecouter = useEcoute();
@@ -54,7 +58,16 @@ export default function Generer({ voix, onFermer }: { voix: VoixAdmin; onFermer:
     for (const [i, son] of aFaire.entries()) {
       if (arret.current) break;
       setAvance({ faits: i, total: aFaire.length });
-      const r = await requeteAdmin(`${ROUTE}/elevenlabs`, "POST", { modele, modeleNom, voix: voix.id, son });
+      const creer = () => requeteAdmin(`${ROUTE}/elevenlabs`, "POST", { modele, modeleNom, voix: voix.id, son });
+      let r = await creer();
+      for (const secondes of PAUSES) {
+        if (r.statut !== 429 || arret.current) break;
+        setPause(true);
+        for (let s = 0; s < secondes && !arret.current; s++) await new Promise((ok) => setTimeout(ok, 1000));
+        if (!arret.current) r = await creer();
+      }
+      setPause(false);
+      if (arret.current && r.erreur) break;
       if (r.erreur) {
         setErreur(r.erreur);
         break;
@@ -103,6 +116,7 @@ export default function Generer({ voix, onFermer }: { voix: VoixAdmin; onFermer:
             {avance && (
               <div className="vt-pile-serree" role="status">
                 <p>{avance.faits} sons créés sur {avance.total}. Gardez cette fenêtre ouverte.</p>
+                {pause && <p className="vt-meta">ElevenLabs demande de ralentir. La création reprendra seule dans un instant.</p>}
                 <Progression libelle="Création des sons" valeur={avance.faits} max={avance.total} />
               </div>
             )}

@@ -9,7 +9,8 @@ const MODELE = "eleven_flash_v2_5";
 export const cleElevenLabs = () => !!process.env.ELEVENLABS_API_KEY;
 
 export interface ModeleVoix { id: string; nom: string; detail: string }
-type Reponse<T> = { valeur: T } | { erreur: string };
+/** `attendre` : refus passager, la même demande passera plus tard. */
+type Reponse<T> = { valeur: T } | { erreur: string; attendre?: boolean };
 
 async function demander(chemin: string, corps?: unknown): Promise<Reponse<Response>> {
   const rep = await fetch(`${ADRESSE}${chemin}`, {
@@ -27,7 +28,7 @@ async function demander(chemin: string, corps?: unknown): Promise<Reponse<Respon
   if (code.includes("missing_permissions")) return { erreur: "La clé ElevenLabs n’a pas les autorisations nécessaires : synthèse vocale, lecture des voix, lecture du compte." };
   if (rep.status === 401) return { erreur: "ElevenLabs refuse la clé. Vérifiez ELEVENLABS_API_KEY." };
   if (rep.status === 402) return { erreur: "Cette voix demande un abonnement ElevenLabs payant. Choisissez-en une autre." };
-  if (rep.status === 429) return { erreur: "ElevenLabs reçoit trop de demandes. Reprenez dans une minute." };
+  if (rep.status === 429) return { erreur: "ElevenLabs reçoit trop de demandes. Reprenez dans une minute.", attendre: true };
   return { erreur: "ElevenLabs a refusé la demande. Essayez une autre voix." };
 }
 
@@ -37,6 +38,15 @@ export async function compteGratuit(): Promise<Reponse<boolean>> {
   if ("erreur" in r) return r;
   const formule = (await r.valeur.json().catch(() => null))?.tier;
   return { valeur: typeof formule !== "string" || formule === "free" };
+}
+
+let payeJusqua = 0;
+/** Pour créer les sons à la chaîne : un compte payant n'est relu que toutes les 5 minutes, sans quoi ElevenLabs freine. */
+export async function compteGratuitSouvenu(): Promise<Reponse<boolean>> {
+  if (Date.now() < payeJusqua) return { valeur: false };
+  const r = await compteGratuit();
+  if ("valeur" in r && !r.valeur) payeJusqua = Date.now() + 5 * 60_000;
+  return r;
 }
 
 export async function listerModeles(): Promise<Reponse<ModeleVoix[]>> {
