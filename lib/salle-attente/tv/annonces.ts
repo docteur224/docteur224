@@ -18,7 +18,7 @@ const deux = (n: number) => `${n}`.padStart(2, "0");
  * elle est sautée. Un ticket créé hors connexion (« B03 ») n'a pas de son.
  */
 export function sonsDe(a: Pick<AppelTv, "ticket" | "cabinet">, langues: readonly Langue[], sons: Sons): string[][] {
-  if (!a.ticket || !/^\d{1,2}$/.test(a.ticket) || Number(a.ticket) === 0) return [];
+  if (!a.ticket || !/^\d{1,3}$/.test(a.ticket) || Number(a.ticket) === 0) return [];
   const voulus = [`ticket-${deux(Number(a.ticket))}`, ...(a.cabinet ? [`cabinet-${deux(a.cabinet)}`] : [])];
   return langues.map((l) => voulus.map((v) => `${l}/${v}`)).filter((suite) => suite.every((s) => s in sons));
 }

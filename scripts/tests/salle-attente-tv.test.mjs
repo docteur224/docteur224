@@ -78,6 +78,9 @@ test("les langues gardent leur ordre ; à défaut, le français", () => {
 const SONS = Object.fromEntries(["fr/ticket-05", "fr/ticket-06", "fr/cabinet-01", "sus/ticket-05", "ff/ticket-05", "ff/cabinet-01"].map((s) => [s, "v"]));
 const appel = (ticket, plus = {}) => ({ cle: `${ticket}|1`, ticket, nom: null, cabinet: 1, medecin: "Dr A", heure: "10:00", rang: 1, age: 0, ...plus });
 
+test("au-delà de 99, la voix suit", () => {
+  assert.deepEqual(sonsDe(appel("112", { cabinet: null }), ["fr"], { "fr/ticket-112": "v" }), [["fr/ticket-112"]]);
+});
 test("un son manquant fait sauter sa langue seulement ; « B03 » n'a pas de voix", () => {
   assert.deepEqual(sonsDe(appel("05"), ["fr", "sus", "ff", "man"], SONS), [["fr/ticket-05", "fr/cabinet-01"], ["ff/ticket-05", "ff/cabinet-01"]]);
   assert.deepEqual(sonsDe(appel("05", { cabinet: null }), ["sus"], SONS), [["sus/ticket-05"]]);

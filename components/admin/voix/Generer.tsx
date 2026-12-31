@@ -32,7 +32,7 @@ export default function Generer({ voix, onFermer }: { voix: VoixAdmin; onFermer:
     return () => { actif = false; arret.current = true; };
   }, [tour]);
 
-  // Un autre timbre au milieu des 99 tickets s'entendrait : une voix ElevenLabs par jeu de sons.
+  // Un autre timbre au milieu des tickets s'entendrait : une voix ElevenLabs par jeu de sons.
   const fixe = !!voix.modele_id && voix.sons.length > 0;
   const gardes = new Set(voix.sons.filter((s) => !s.essai || compte?.gratuit).map((s) => s.son));
   const aFaire = SONS_ATTENDUS.filter((s) => !gardes.has(s) && !faits.has(s));

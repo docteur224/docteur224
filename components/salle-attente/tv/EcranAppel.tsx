@@ -175,7 +175,7 @@ export default function EcranAppel({ sons }: { sons: Sons }) {
         <section className={s.appels} aria-live="assertive">
           {un ? (
             <div className={s.appel} key={un.cle}>
-              {un.ticket && <p className={s.ticket}><span>Ticket</span><b>{un.ticket}</b></p>}
+              {un.ticket && <p className={s.ticket}><span>Ticket</span><b data-long={un.ticket.length > 2 || undefined}>{un.ticket}</b></p>}
               <div className={s.qui}>
                 <p>{un.rang > 1 ? T_TV.rappel(un.rang) : T_TV.aVous}</p>
                 {un.nom && <h1>{un.nom}</h1>}

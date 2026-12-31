@@ -15,7 +15,7 @@ export function sonsPresents(): Sons {
     const dossier = path.join(process.cwd(), "public", "sons", langue);
     if (!existsSync(dossier)) continue;
     for (const fichier of readdirSync(dossier)) {
-      if (!/^(ticket|cabinet)-\d{2}\.mp3$/.test(fichier)) continue;
+      if (!/^(ticket|cabinet)-\d{2,3}\.mp3$/.test(fichier)) continue;
       const octets = readFileSync(path.join(dossier, fichier));
       sons[`${langue}/${fichier.slice(0, -4)}`] = createHash("sha1").update(octets).digest("hex").slice(0, 8);
     }

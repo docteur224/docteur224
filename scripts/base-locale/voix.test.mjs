@@ -61,9 +61,11 @@ test("un fichier n'est rendu à effacer que si plus aucune voix ne s'en sert", a
 test("une voix publiée ne se supprime pas ; un nom de son inventé est refusé", async () => {
   const v = await voix();
   await poser(v, "ticket-01", E(1));
+  await poser(v, "ticket-100", E(1));
+  await poser(v, "ticket-150", E(1));
   await publier(v);
   await assert.rejects(retirer(v), /Retirez d'abord/);
-  for (const s of ["ticket-00", "ticket-100", "cabinet-21", "../x"]) await assert.rejects(poser(v, s, E(1)), { code: "23514" });
+  for (const s of ["ticket-00", "ticket-151", "ticket-1", "ticket-099", "cabinet-21", "cabinet-100", "../x"]) await assert.rejects(poser(v, s, E(1)), { code: "23514" });
 });
 test("il reste toujours une langue, et une langue éteinte ne touche pas les salles", async () => {
   const regler = (l, a) => service("select voix_regler_langue($1, $2)", [l, a]);
@@ -93,4 +95,5 @@ test("la migration se rejoue, et son retour en arrière ne laisse rien", async (
   await c.query(readFileSync("supabase/retour-arriere/voix-annonces.sql", "utf8"));
   assert.equal((await c.query("select count(*)::int n from pg_class where relname like 'voix%' and relnamespace = 'public'::regnamespace")).rows[0].n, 0);
   await c.query(sql);
+  await c.query(readFileSync("supabase/migrations/0121_voix_tickets_150.sql", "utf8"));
 });

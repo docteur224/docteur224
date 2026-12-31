@@ -123,7 +123,7 @@ const serwist = new Serwist({
       matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/sons/"),
       handler: new CacheFirst({
         cacheName: "d224-sons",
-        plugins: [new CacheableResponsePlugin({ statuses: [200] }), new ExpirationPlugin({ maxEntries: 600 })],
+        plugins: [new CacheableResponsePlugin({ statuses: [200] }), new ExpirationPlugin({ maxEntries: 1200 })],
       }),
     },
     // 4) Images (optimiseur next/image + Cloudinary) → sert le cache et

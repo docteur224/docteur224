@@ -82,7 +82,7 @@ export default function VoixAdminPage() {
             {liste.length === 0 && (
               <Carte corps={false}>
                 <EtatVide icone={Volume2} titre="Aucune voix pour cette langue" action={<Bouton icone={Plus} onClick={() => setEdition({ nom: "" })}>Nouvelle voix</Bouton>}>
-                  Créez une voix, puis ajoutez ses sons. Les fichiers se nomment ticket-01.mp3 à ticket-99.mp3 et cabinet-01.mp3 à cabinet-20.mp3.
+                  Créez une voix, puis ajoutez ses sons. Les fichiers se nomment ticket-01.mp3 à ticket-150.mp3 et cabinet-01.mp3 à cabinet-20.mp3.
                 </EtatVide>
               </Carte>
             )}

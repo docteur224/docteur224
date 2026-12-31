@@ -19,6 +19,7 @@
 .appel { display: flex; align-items: center; gap: 2em; min-width: 0; padding: 1.4em 2em; border-radius: 1.2em; background: #14706c; animation: arrive .4s ease-out; }
 .ticket { flex: none; display: grid; place-content: center; justify-items: center; width: 10.5em; height: 10.5em; border-radius: 50%; background: #fff; color: #44546a; box-shadow: 0 0 0 1.6em rgb(255 255 255 / .06); }
 .ticket b { font-size: 5.4em; line-height: 1; color: #0c2f4e; }
+.ticket b[data-long] { font-size: 4.2em; line-height: 1.28; }
 .qui { display: grid; gap: .7em; min-width: 0; }
 .qui > p:first-child { font-size: 1.3em; }
 .qui h1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 3em; line-height: 1.12; font-weight: 700; overflow-wrap: anywhere; }

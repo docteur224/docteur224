@@ -1,19 +1,20 @@
 /*
- * Les sons d'une voix : 99 tickets et 20 cabinets par langue. Règles communes à
+ * Les sons d'une voix : 150 tickets et 20 cabinets par langue. Règles communes à
  * la console, aux routes serveur et aux essais.
  */
 import type { Langue } from "./etat.ts";
 
 const deux = (n: number) => `${n}`.padStart(2, "0");
 const suite = (genre: string, n: number) => Array.from({ length: n }, (_, i) => `${genre}-${deux(i + 1)}`);
-export const TICKETS = suite("ticket", 99);
+export const TICKETS = suite("ticket", 150);
 export const CABINETS = suite("cabinet", 20);
 export const SONS_ATTENDUS = [...TICKETS, ...CABINETS];
 const ATTENDUS = new Set(SONS_ATTENDUS);
 export const estSon = (v: unknown): v is string => typeof v === "string" && ATTENDUS.has(v);
 
+export const numeroDuSon = (son: string) => Number(son.split("-")[1]);
 /** « ticket-05 » → « Ticket 5 ». */
-export const nomDuSon = (son: string) => `${son.startsWith("ticket") ? "Ticket" : "Cabinet"} ${Number(son.slice(-2))}`;
+export const nomDuSon = (son: string) => `${son.startsWith("ticket") ? "Ticket" : "Cabinet"} ${numeroDuSon(son)}`;
 
 /** Le son désigné par un nom de fichier : « ticket-05.mp3 », « Ticket 5.mp3 », « cabinet_03 (1).mp3 ». */
 export function sonDuFichier(nom: string): string | null {
@@ -30,8 +31,9 @@ export const estMp3 = (o: Uint8Array) =>
 const UNITES = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
 const DIZAINES: Record<number, string> = { 2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante" };
 
-/** De 1 à 99 en toutes lettres : la voix n'a aucun chiffre à interpréter. */
+/** De 1 à 199 en toutes lettres : la voix n'a aucun chiffre à interpréter. */
 export function enLettres(n: number): string {
+  if (n >= 100) return n === 100 ? "cent" : `cent ${enLettres(n - 100)}`;
   if (n < 20) return UNITES[n];
   if (n < 70) {
     const [d, u] = [DIZAINES[Math.floor(n / 10)], n % 10];
@@ -45,7 +47,7 @@ export function enLettres(n: number): string {
 /** Seul le français se génère : les autres langues n'ont ni phrases validées, ni voix sûre. */
 export const LANGUE_GENEREE: Langue = "fr";
 export const phraseDuSon = (son: string) =>
-  `${son.startsWith("ticket") ? "Ticket" : "Cabinet"} ${enLettres(Number(son.slice(-2)))}.`;
+  `${son.startsWith("ticket") ? "Ticket" : "Cabinet"} ${enLettres(numeroDuSon(son))}.`;
 export const PHRASE_ESSAI = "Ticket vingt et un, cabinet trois.";
 
 export interface VoixAdmin {

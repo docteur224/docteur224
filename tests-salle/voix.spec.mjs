@@ -90,7 +90,7 @@ test("importer, écouter, remplacer, retirer, publier : la TV suit", async ({ br
   await expect(page.getByText("3 sons enregistrés.")).toBeVisible();
   await expect(page.getByText("2 fichiers refusés")).toBeVisible();
   await expect(page.getByText(/ticket-03\.mp3 : Ce fichier n’est pas un MP3/)).toBeVisible();
-  await expect(page.getByText("3 sons sur 119")).toBeVisible();
+  await expect(page.getByText("3 sons sur 170")).toBeVisible();
   expect(await tv(page)).toEqual({}); // rien n'est publié
 
   await confirmer(page, "Publier");
@@ -113,7 +113,7 @@ test("importer, écouter, remplacer, retirer, publier : la TV suit", async ({ br
   await page.getByRole("button", { name: "Ticket 2", exact: true }).click();
   await page.getByRole("button", { name: "Retirer", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Retirer le son" }).click();
-  await expect(page.getByText("2 sons sur 119")).toBeVisible();
+  await expect(page.getByText("2 sons sur 170")).toBeVisible();
   expect(Object.keys(await tv(page)).sort()).toEqual(["sus/cabinet-01", "sus/ticket-01"]);
   await page.screenshot({ path: "test-results/voix-import.png", fullPage: true });
 
@@ -142,10 +142,10 @@ test("ElevenLabs : essais non publiables avec un compte gratuit, puis voix publi
   await f.getByRole("button", { name: "Écouter un essai" }).click();
   await expect.poll(() => page.evaluate(() => window.__joues.length)).toBe(1);
   labo.panneApres = 4; // l'essai, puis trois sons
-  await f.getByRole("button", { name: "Créer 119 sons" }).click();
+  await f.getByRole("button", { name: "Créer 170 sons" }).click();
   await expect(f.getByText(/crédit ElevenLabs est épuisé/)).toBeVisible();
   await page.screenshot({ path: "test-results/voix-generer.png" });
-  await expect(f.getByRole("button", { name: "Créer 116 sons" })).toBeVisible(); // reprend où il s'est arrêté
+  await expect(f.getByRole("button", { name: "Créer 167 sons" })).toBeVisible(); // reprend où il s'est arrêté
   expect(labo.dits[1]).toMatchObject({ text: "Ticket un.", language_code: "fr" });
   await f.getByRole("button", { name: "Fermer" }).last().click();
   await expect(page.getByText("3 sons d’essai")).toBeVisible();
@@ -154,13 +154,13 @@ test("ElevenLabs : essais non publiables avec un compte gratuit, puis voix publi
   Object.assign(labo, { formule: "starter", panneApres: Infinity });
   await generer();
   await expect(f.getByLabel("Voix")).toBeDisabled(); // un seul timbre par voix
-  await f.getByRole("button", { name: "Créer 119 sons" }).click(); // les essais sont refaits
-  await expect(f.getByText("Les 119 sons sont créés")).toBeVisible({ timeout: 120_000 });
+  await f.getByRole("button", { name: "Créer 170 sons" }).click(); // les essais sont refaits
+  await expect(f.getByText("Les 170 sons sont créés")).toBeVisible({ timeout: 120_000 });
   await f.getByRole("button", { name: "Fermer" }).last().click();
   await confirmer(page, "Publier");
   await expect(page.getByText("Publiée sur les TV")).toBeVisible();
-  expect(Object.keys(await tv(page))).toHaveLength(119);
-  expect(faux.fichiers.size).toBe(119); // aucun son d'essai oublié
+  expect(Object.keys(await tv(page))).toHaveLength(170);
+  expect(faux.fichiers.size).toBe(170); // aucun son d'essai oublié
   await page.screenshot({ path: "test-results/voix-complete.png", fullPage: true });
   expect(page.erreurs).toEqual([]);
 });
@@ -227,5 +227,6 @@ test("avant la migration 0120, la TV s'ouvre et les réglages montrent toutes le
     expect(salle.erreurs).toEqual([]);
   } finally {
     await c.query(readFileSync("supabase/migrations/0120_voix_annonces.sql", "utf8"));
+    await c.query(readFileSync("supabase/migrations/0121_voix_tickets_150.sql", "utf8"));
   }
 });

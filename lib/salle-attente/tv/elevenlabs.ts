@@ -57,7 +57,7 @@ export const estModele = (v: unknown): v is string => typeof v === "string" && /
 export async function dire(modele: string, texte: string): Promise<Reponse<Uint8Array<ArrayBuffer>>> {
   const r = await demander(`/v1/text-to-speech/${modele}?output_format=mp3_44100_64`, {
     text: texte, model_id: MODELE, language_code: "fr",
-    // Très stable : 119 sons courts doivent garder le même ton.
+    // Très stable : tous ces sons courts doivent garder le même ton.
     voice_settings: { stability: 0.8, similarity_boost: 0.8 },
   });
   return "erreur" in r ? r : { valeur: new Uint8Array(await r.valeur.arrayBuffer()) };

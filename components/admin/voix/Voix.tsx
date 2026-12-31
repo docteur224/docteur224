@@ -7,11 +7,11 @@ import { Menu } from "@/components/vitalis/flottants";
 import { Ellipsis, Pencil, Trash2, Upload, Volume2 } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { requeteAdmin } from "@/lib/requete-admin";
-import { adresseSon, CABINETS, LANGUE_GENEREE, nomDuSon, sonDuFichier, TICKETS, type VoixAdmin } from "@/lib/salle-attente/tv/voix";
+import { adresseSon, CABINETS, LANGUE_GENEREE, nomDuSon, numeroDuSon, sonDuFichier, TICKETS, type VoixAdmin } from "@/lib/salle-attente/tv/voix";
 import Generer from "./Generer";
 import { choisirFichiers, envoyerSon, essais, ROUTE, TOTAL, useEcoute } from "./sons";
 
-/** Une voix : son état, ses 119 sons, et ce qu'on peut en faire. */
+/** Une voix : son état, ses sons, et ce qu'on peut en faire. */
 export default function Voix({ voix, remplace, elevenLabs, onRenommer, recharger }: {
   voix: VoixAdmin;
   /** La voix publiée de cette langue, qu'une publication remplacerait. */
@@ -87,7 +87,7 @@ export default function Voix({ voix, remplace, elevenLabs, onRenommer, recharger
                 type="button" className="vt-son" data-present={!!s} aria-pressed={choisi === son} onClick={() => choisir(son)}
                 aria-label={`${nomDuSon(son)}${s ? (s.essai ? ", son d’essai" : "") : ", manquant"}`}
               >
-                {Number(son.slice(-2))}
+                {numeroDuSon(son)}
               </button>
               {choisi === son && actions(son)}
             </Fragment>

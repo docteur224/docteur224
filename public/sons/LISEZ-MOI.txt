@@ -7,7 +7,7 @@ Un dossier par langue :
   man  malinké
 
 Dans chaque dossier :
-  ticket-01.mp3  à  ticket-99.mp3     « Ticket un » à « Ticket quatre-vingt-dix-neuf »
+  ticket-01.mp3  à  ticket-150.mp3    « Ticket un » à « Ticket cent cinquante »
   cabinet-01.mp3 à  cabinet-20.mp3    « Cabinet un » à « Cabinet vingt »
 
 À faire enregistrer par un locuteur natif. Sons courts, sans silence au début ni
