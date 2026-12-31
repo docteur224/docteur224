@@ -20,7 +20,7 @@ const DELAI_ENVOI = 16_000;
 
 type Retour = "salle_annuler_arrivee" | "salle_corriger" | "envoi";
 
-export function useGestesSalle(journee: Journee | null) {
+export function useGestesSalle(journee: Journee | null, surTv: (medecin: string) => boolean = () => false) {
   const [enCours, setEnCours] = useState<string | null>(null);
   const occupe = useRef(false);
 
@@ -69,7 +69,7 @@ export function useGestesSalle(journee: Journee | null) {
     arriver: (p: PatientSalle) => executer("salle_arriver", p,
       (r) => T.fait.arrive(nomComplet(p), heureDe(r.rdvs[0]?.arrive_a ?? Date.now())), { retour: "salle_annuler_arrivee" }),
     appeler: (p: PatientSalle) => executer("salle_appeler", p,
-      (r) => T.fait.appele(nomComplet(p), nomDe(r.remplace)), { retour: p.statut === "present" ? "salle_corriger" : undefined }),
+      (r) => [T.fait.appele(nomComplet(p), nomDe(r.remplace)), surTv(p.medecin_id) && T.tv.envoye].filter(Boolean).join(" "), { retour: p.statut === "present" ? "salle_corriger" : undefined }),
     entrer: (p: PatientSalle) => executer("salle_faire_entrer", p, (r) => T.fait.entre(nomComplet(p), nomDe(r.termine))),
     neRepondPas: (p: PatientSalle) => executer("salle_ne_repond_pas", p, () => T.fait.renvoye(nomComplet(p))),
     terminer: (p: PatientSalle) => executer("salle_terminer", p, () => T.fait.termine(nomComplet(p))),

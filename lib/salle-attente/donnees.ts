@@ -17,6 +17,7 @@ import {
   fusionner, nomComplet, type Journee, type OrdreFile, type PatientSalle, type Seuils, type StatutSalle,
 } from "@/lib/salle-attente/regles";
 import { T } from "@/lib/salle-attente/textes";
+import { PAGE_TV } from "@/lib/salle-attente/tv/canal";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
 /*
@@ -139,6 +140,20 @@ function poser(champs: Partial<Etat> = {}) {
     dUnAutre: compte ? gardes.filter((a) => a.compte !== compte).length : 0,
   };
   abonnes.forEach((_, prevenir) => prevenir());
+  dernierGeste = Date.now();
+  suiveurs.forEach((suivre) => suivre());
+}
+
+/* La TV de la salle (tv/lien.ts) suit la journée sans la faire lire. */
+const suiveurs = new Set<() => void>();
+let dernierGeste = 0;
+export const surJournee = (suivre: () => void) => void suiveurs.add(suivre);
+export const journeeActuelle = () => ({ journee: etat.journee, lueA: etat.lueA, decalage: etat.decalage, geste: dernierGeste });
+
+let tentee = 0;
+/** Relit la journée si la dernière tentative date, tant qu'un écran la regarde. */
+export function relireSiVieux(ms: number) {
+  if (abonnes.size > 0 && Date.now() - tentee > ms) void relireJournee();
 }
 
 /** Relit les gestes gardés. Sans stockage possible, ceux de cette page restent en mémoire. */
@@ -205,6 +220,7 @@ async function deRetour() {
 }
 
 export async function relireJournee(): Promise<void> {
+  tentee = Date.now();
   await ouvrirLocal();
   const { id, joignable } = await identifier();
   // Un autre compte s'est connecté : rien de l'ancien ne reste à l'écran.
@@ -241,7 +257,8 @@ export async function relireJournee(): Promise<void> {
 /* ---- Se préparer à une coupure ------------------------------------------------------ */
 
 let demainLu = 0;
-let pagePrete = false;
+/** Les pages déjà gardées. */
+const pretes = new Set<string>();
 
 /** Après chaque lecture : liste du jour, lettre des tickets, liste du lendemain, page elle-même. */
 async function garderPourLaCoupure(qui: string, j: Journee) {
@@ -264,9 +281,11 @@ async function garderPourLaCoupure(qui: string, j: Journee) {
     if (demain.valeur && qui === compte) await garderInfo(`journee:${demain.valeur.date}`, demain.valeur);
     else demainLu = 0;
   }
-  if (!pagePrete) {
-    pagePrete = true;
-    if (!(await garderPage(pageSalle()))) pagePrete = false;
+  // La TV par câble doit pouvoir s'ouvrir sans internet, pour qui a le droit d'en gérer une.
+  const pages = [pageSalle(), ...(j.medecins.some((m) => m.droits.tv && m.utilise_tv !== false) ? [PAGE_TV] : [])];
+  for (const page of pages.filter((p) => !pretes.has(p))) {
+    pretes.add(page);
+    if (!(await garderPage(page))) pretes.delete(page);
   }
 }
 
@@ -558,7 +577,7 @@ export const chercherPatient = (medecin: string, recherche: string) =>
 /* ---- Réglages -------------------------------------------------------------------------- */
 
 export interface ReglagesSalle {
-  salle: (Seuils & { id: string; nom: string; active: boolean }) | null;
+  salle: (Seuils & { id: string; nom: string; active: boolean; tv_numero_seul: boolean; langues: string[] }) | null;
   administrable: boolean;
   /** Médecin rattaché : c'est le gestionnaire qui règle. */
   etablissement: boolean;

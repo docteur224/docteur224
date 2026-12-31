@@ -44,9 +44,10 @@ const avancer = async (page, heure) => {
   await page.clock.runFor(11_000);
 };
 const carte = (page, nom) => page.getByRole("region", { name: nom });
-const sansErreur = async (page) => {
+const sansErreur = async (page, { tv = false } = {}) => {
   expect(page.erreurs).toEqual([]);
-  await expect(page.locator("body")).not.toContainText(/\bTV\b|télévision/i);
+  // `tv` : qui règle la salle ou reçoit seul ses patients se voit proposer une TV, facultative.
+  if (!tv) await expect(page.locator("body")).not.toContainText(/\bTV\b|télévision/i);
 };
 
 test("salle fermée : rien ne change pour l'assistante", async ({ browser }) => {
@@ -73,7 +74,7 @@ test("le gestionnaire ouvre la salle et numérote les cabinets", async ({ browse
   await page.getByLabel(/Attente trop longue/).fill("40");
   await page.locator("form", { hasText: "Nom de la salle" }).getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText("Réglages enregistrés.")).toBeVisible();
-  await sansErreur(page);
+  await sansErreur(page, { tv: true });
 });
 
 test("un second médecin invite l'assistante, qui accepte", async ({ browser }) => {

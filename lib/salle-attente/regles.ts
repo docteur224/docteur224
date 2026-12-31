@@ -43,6 +43,8 @@ export interface MedecinSalle {
   salle_id: string;
   cabinet: number | null;
   ordre: OrdreFile;
+  /** Faux : ses patients n'apparaissent pas sur la TV. */
+  utilise_tv?: boolean;
   absent: boolean;
   retour: string | null;
   droits: { statuts: boolean; deplacer: boolean; ajouter: boolean; transferer: boolean; tv: boolean };
@@ -57,7 +59,7 @@ export interface Seuils {
 export interface Journee {
   maintenant: string;
   date: string;
-  salles: (Seuils & { id: string; nom: string })[];
+  salles: (Seuils & { id: string; nom: string; tv_numero_seul?: boolean; langues?: string[] })[];
   medecins: MedecinSalle[];
   rdvs: PatientSalle[];
 }

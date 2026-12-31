@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import ReglagesTv, { MesPatientsSurTv } from "@/components/salle-attente/tv/ReglagesTv";
 import { useVerrou } from "@/components/vitalis/verrou";
 import { Attente, Bouton, Carte, EtatErreur, EtatVide, Message, Statut } from "@/components/vitalis/base";
 import { Champ, Interrupteur } from "@/components/vitalis/champs";
@@ -34,8 +35,15 @@ export default function Reglages({ etablissement, moi }: {
           <Activation etablissement={etablissement ?? null} active={!!salle?.active} apres={recharger} />
           {salle && <Seuils key={salle.id} salle={salle} etablissement={etablissement ?? null} apres={recharger} />}
           {salle && <Medecins reglages={reglages} partage={etablissement === null} moi={moi} apres={recharger} />}
+          {salle?.active && (
+            <ReglagesTv
+              key={`tv-${salle.id}`} salle={salle} medecins={reglages.medecins} apres={recharger}
+              enregistrer={(r) => enregistrer(r, etablissement ?? null)}
+            />
+          )}
         </>
       ) : (
+        <>
         <Carte corps={false}>
           <EtatVide icone={Hospital} titre={salle?.active ? `Salle d’attente ouverte${partagee ? ` : ${salle.nom}` : ""}` : "Salle d’attente fermée"}>
             {partagee
@@ -44,6 +52,8 @@ export default function Reglages({ etablissement, moi }: {
           </EtatVide>
           {partagee && moi && <Quitter moi={moi} apres={recharger} />}
         </Carte>
+        {salle?.active && moi && <MesPatientsSurTv salle={salle.id} moi={moi} />}
+        </>
       )}
     </>
   );

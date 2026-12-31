@@ -1,0 +1,16 @@
+Annonces vocales de la salle d'attente
+
+Un dossier par langue :
+  fr   français
+  sus  soussou
+  ff   poular
+  man  malinké
+
+Dans chaque dossier :
+  ticket-01.mp3  à  ticket-99.mp3     « Ticket un » à « Ticket quatre-vingt-dix-neuf »
+  cabinet-01.mp3 à  cabinet-20.mp3    « Cabinet un » à « Cabinet vingt »
+
+À faire enregistrer par un locuteur natif. Sons courts, sans silence au début ni
+à la fin, tous au même volume. Un son absent est ignoré : la langue est sautée
+pour cet appel, le carillon et l'écran restent. Remettre le site en ligne après
+avoir ajouté des fichiers.

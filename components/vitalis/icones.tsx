@@ -110,6 +110,7 @@ export const Newspaper = /* @__PURE__ */ icone([["path",{"d":"M15 18h-5"}],["pat
 export const PanelLeftClose = /* @__PURE__ */ icone([["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m16 15-3-3 3-3"}]]);
 export const PanelLeftOpen = /* @__PURE__ */ icone([["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M9 3v18"}],["path",{"d":"m14 9 3 3-3 3"}]]);
 export const Pencil = /* @__PURE__ */ icone([["path",{"d":"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{"d":"m15 5 4 4"}]]);
+export const Monitor = /* @__PURE__ */ icone([["rect",{"width":"20","height":"14","x":"2","y":"3","rx":"2"}],["line",{"x1":"8","x2":"16","y1":"21","y2":"21"}],["line",{"x1":"12","x2":"12","y1":"17","y2":"21"}]]);
 export const Phone = /* @__PURE__ */ icone([["path",{"d":"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"}]]);
 export const Pill = /* @__PURE__ */ icone([["path",{"d":"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7"}],["path",{"d":"m8.5 8.5 7 7"}]]);
 export const Plus = /* @__PURE__ */ icone([["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]]);

@@ -50,7 +50,8 @@ const JOUR = 24 * 60 * 60;
 const CHEMINS_SENSIBLES =
   /^\/(connexion|inscription|mot-de-passe-oublie|mes-rendez-vous|espace-[^/]+|patient|reservation|confirmation|desinscription|verifier|api)(\/|$)/;
 
-const PAGES_SALLE = /^\/espace-(assistant|medecin)\/salle-attente\/?$/;
+/* L'écran d'appel de la TV s'y ajoute : vide lui aussi, il s'ouvre sans réseau. */
+const PAGES_SALLE = /^\/(espace-(assistant|medecin)\/salle-attente|ecran-appel)\/?$/;
 
 const manifeste = sw.__SW_MANIFEST ?? [];
 /* La page hors-ligne change de scripts à chaque version : sans numéro, l'ancienne
@@ -114,6 +115,15 @@ const serwist = new Serwist({
           new CacheableResponsePlugin({ statuses: [0, 200] }),
           new ExpirationPlugin({ maxEntries: 120, maxAgeSeconds: 365 * JOUR }),
         ],
+      }),
+    },
+    // 3 bis) Annonces vocales de la salle d'attente → cache d'abord. Leur adresse
+    //    porte la version du fichier ; la TV les joue sans réseau.
+    {
+      matcher: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/sons/"),
+      handler: new CacheFirst({
+        cacheName: "d224-sons",
+        plugins: [new CacheableResponsePlugin({ statuses: [200] }), new ExpirationPlugin({ maxEntries: 600 })],
       }),
     },
     // 4) Images (optimiseur next/image + Cloudinary) → sert le cache et

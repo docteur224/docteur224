@@ -10,6 +10,7 @@ import { motDePasseProvisoire } from "@/lib/permissions-admin";
 import { CATALOGUE_ASSISTANT, libelleProfil, permissionsDuProfil, PROFILS, type CleProfil } from "@/lib/permissions-assistant";
 import { inviterAssistante } from "@/lib/medecins-confies";
 import { creerAssistant, majPermissionsAssistant, type AssistantEquipe } from "@/lib/pro";
+import { useMesMedecins } from "@/lib/salle-attente/donnees";
 
 const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
 
@@ -133,6 +134,7 @@ export function FenetrePermissions({ assistant, enregistrer: ecrire, onFermer, o
   onFait: () => void;
 }) {
   const verrou = useVerrou();
+  const salle = useMesMedecins().acceptes.some((m) => m.salle);
   const [brouillon, setBrouillon] = useState<string[]>(assistant.cles);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -165,7 +167,7 @@ export function FenetrePermissions({ assistant, enregistrer: ecrire, onFermer, o
           <p className="vt-legende" id="profils-assistant">Appliquer un profil</p>
           <div className="vt-rangee" role="group" aria-labelledby="profils-assistant">
             {PROFILS.map((p) => (
-              <Valeur key={p.cle} actif={profil === p.libelle} data-infobulle={p.detail} onClick={() => setBrouillon(permissionsDuProfil(p.cle))}>
+              <Valeur key={p.cle} actif={profil === p.libelle} data-infobulle={p.detail} onClick={() => setBrouillon((b) => permissionsDuProfil(p.cle, b))}>
                 {majuscule(p.libelle)}
               </Valeur>
             ))}
@@ -173,7 +175,7 @@ export function FenetrePermissions({ assistant, enregistrer: ecrire, onFermer, o
         </div>
         <div>
           <p className="vt-legende">Permissions</p>
-          {CATALOGUE_ASSISTANT.map((p) => (
+          {CATALOGUE_ASSISTANT.filter((p) => p.cle !== "gererTv" || salle).map((p) => (
             <div key={p.cle} className="vt-reglage">
               <div>
                 <p className="vt-fort">{p.titre}</p>

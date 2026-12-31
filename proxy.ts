@@ -68,6 +68,8 @@ const MAINTENANCE_OUVERTS = [
   // Une ordonnance déjà remise doit rester vérifiable en pharmacie, même
   // pendant une maintenance : le patient est au comptoir, pas devant le site.
   "/verifier",
+  // L'écran d'appel de la salle d'attente, vide par lui-même : l'accueil continue.
+  "/ecran-appel",
 ];
 
 function maintenanceOuvert(chemin: string): boolean {
@@ -161,5 +163,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp3)$).*)"],
 };

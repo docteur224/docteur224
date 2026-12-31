@@ -11,6 +11,7 @@ import {
   type EtatMedecin, type NiveauAttente, type PatientSalle,
 } from "@/lib/salle-attente/regles";
 import { NIVEAU, T } from "@/lib/salle-attente/textes";
+import { cleAppel } from "@/lib/salle-attente/tv/etat";
 
 /*
  * Un médecin : son appel en cours, sa consultation, puis sa file. La même
@@ -28,7 +29,7 @@ export interface OuvrirFenetre {
   sansReponse: (p: PatientSalle) => void;
 }
 
-export default function FileMedecin({ etat, maintenant, gestes, ouvrir, detail, onDetail }: {
+export default function FileMedecin({ etat, maintenant, gestes, ouvrir, detail, onDetail, tv }: {
   etat: EtatMedecin;
   maintenant: number;
   gestes: Gestes;
@@ -36,10 +37,13 @@ export default function FileMedecin({ etat, maintenant, gestes, ouvrir, detail, 
   /** Seul médecin affiché : le choix de l'ordre apparaît. */
   detail: boolean;
   onDetail?: () => void;
+  /** Ses appels s'affichent sur la TV : « annonces », ceux qu'une voix y annonce. */
+  tv?: { annonces: string[] };
 }) {
   const { medecin, seuils, appel, consultation, file } = etat;
   const droit = medecin.droits.statuts;
   const lieu = medecin.cabinet ? T.cabinet(medecin.cabinet) : medecin.nom;
+  const parVoix = !!tv && !!appel && tv.annonces.includes(cleAppel(appel, medecin.nom));
   const retard = retardCabinet(appel ?? file[0], maintenant);
 
   const menuPresent = (p: PatientSalle): EntreeFlottante[] => [
@@ -116,7 +120,8 @@ export default function FileMedecin({ etat, maintenant, gestes, ouvrir, detail, 
                 {["Appel en cours", appel.ticket && `ticket ${appel.ticket}`].filter(Boolean).join(", ")}
               </p>
               <p className="vt-salle-nom">{nomComplet(appel)}</p>
-              <p>À annoncer : <b>{T.annonce(appel.ticket, appel.prenom, lieu)}</b></p>
+              {tv && <p>{parVoix ? T.tv.envoye : T.tv.sansVoix}</p>}
+              {!parVoix && <p>À annoncer : <b>{T.annonce(appel.ticket, appel.prenom, lieu)}</b></p>}
               <p>
                 {rangAppel(appel.nb_appels)}{appel.appele_a && ` à ${heureDe(appel.appele_a)}`}
                 {appel.arrive_a && `, attend depuis ${duree(minutesDepuis(appel.arrive_a, maintenant))}`}

@@ -7,6 +7,7 @@
  * dans localStorage évite de créer une base vide chez tous les autres.
  */
 import type { ActionLocale } from "@/lib/salle-attente/hors-ligne/simuler";
+import { oublierTv } from "@/lib/salle-attente/tv/canal";
 
 const NOM = "d224-salle";
 const MARQUE = "d224-salle";
@@ -163,6 +164,7 @@ export const actionsRestantes = async (): Promise<number> => (await lireActions(
 export async function effacerListes() {
   enAttente.clear();
   titulaire = null;
+  oublierTv();
   if (!pageGardee()) return;
   await dans("infos", "readwrite", (s) => {
     const appareil = s.get("appareil");

@@ -9,6 +9,7 @@ import { CircleUser, ShieldCheck } from "@/components/vitalis/icones";
 import { useProfilConnecte } from "@/lib/patient";
 import { useContextePro } from "@/lib/pro";
 import { useAttenteSalle } from "@/lib/salle-attente/donnees";
+import { useTv } from "@/lib/salle-attente/tv/lien";
 
 /** Coquille de l'espace assistant(e) (identité VITALIS) : garde d'accès et ossature. */
 export default function AssistantShell({ children }: { children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export default function AssistantShell({ children }: { children: React.ReactNode
   const { medecin, utilisateur, chargement, role } = useContextePro();
   const { profil } = useProfilConnecte();
   const salle = useAttenteSalle(role === "assistant" && profil?.statut !== "suspendu");
+  useTv(); // la TV de la salle reste à jour, quelle que soit la page ouverte
 
   // Garde d'accès : l'espace assistant exige un compte assistant (ou médecin).
   const refuse = !chargement && role !== "medecin" && role !== "assistant";

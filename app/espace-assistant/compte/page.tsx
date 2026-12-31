@@ -19,6 +19,8 @@ const PERMISSIONS: [cle: keyof PermissionsAssistante, titre: string][] = [
   ["messagerie", "Messagerie patients"],
   ["gererCreneaux", "Ouvrir / fermer des créneaux"],
 ];
+/** Montrée une fois accordée : la plupart des cabinets n'ont pas de TV. */
+const GERER_TV: (typeof PERMISSIONS)[number] = ["gererTv", "Gérer la TV de la salle d’attente"];
 
 export default function CompteAssistant() {
   const { permissions, medecin, role, chargement: contexte } = useContextePro();
@@ -37,7 +39,7 @@ export default function CompteAssistant() {
         <Carte titre="Mes permissions" description="Définies par votre médecin principal. Vous ne pouvez pas les modifier vous-même.">
           {role === null ? <Attente hauteur={240} /> : (
             <ul>
-              {PERMISSIONS.map(([cle, titre]) => (
+              {[...PERMISSIONS, ...(permissions.gererTv ? [GERER_TV] : [])].map(([cle, titre]) => (
                 <li key={cle} className="vt-reglage">
                   <div>{titre}</div>
                   {permissions[cle] ? <Statut ton="succes">Autorisé</Statut> : <Statut ton="danger">Interdit</Statut>}

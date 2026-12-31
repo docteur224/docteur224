@@ -1,0 +1,61 @@
+/*
+ * L'écran de la TV. Couleurs fixes : ni la charte, ni le mode sombre ne le
+ * changent. Tout est en `em`, réglé sur la taille de l'écran : une TV lue à
+ * cinq mètres et une petite fenêtre gardent les mêmes proportions (1 em = 1/64
+ * de la largeur d'un écran 16/9). Le site est réduit à 80 % sous une souris : la
+ * TV, lue de loin, compense cette réduction.
+ */
+.ecran { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.4em; padding: 1.45em 2em 1.4em; overflow: hidden; background: #0c2f4e; color: #fff; font-family: var(--font-jakarta), system-ui, sans-serif; font-size: calc(min(1.5625vw, 2.7778vh) / var(--zoom-page, 1)); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ecran p, .ecran h1, .ecran h2, .ecran ol { margin: 0; padding: 0; list-style: none; }
+
+.tete { display: flex; align-items: center; justify-content: space-between; }
+.logo { height: 3.7em; padding: .55em .9em; border-radius: .6em; background: #fff; }
+.quand { display: grid; justify-items: end; color: #e5f0f1; }
+.quand b { font-size: 2.3em; line-height: 1.1; color: #fff; }
+
+.corps { display: grid; grid-template-columns: minmax(0, 1fr) 16.5em; gap: 1.6em; min-height: 0; }
+.appels { display: grid; grid-auto-rows: auto; grid-template-rows: minmax(0, 1fr); gap: .8em; min-height: 0; }
+
+.appel { display: flex; align-items: center; gap: 2em; min-width: 0; padding: 1.4em 2em; border-radius: 1.2em; background: #14706c; animation: arrive .4s ease-out; }
+.ticket { flex: none; display: grid; place-content: center; justify-items: center; width: 10.5em; height: 10.5em; border-radius: 50%; background: #fff; color: #44546a; box-shadow: 0 0 0 1.6em rgb(255 255 255 / .06); }
+.ticket b { font-size: 5.4em; line-height: 1; color: #0c2f4e; }
+.qui { display: grid; gap: .7em; min-width: 0; }
+.qui > p:first-child { font-size: 1.3em; }
+.qui h1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 3em; line-height: 1.12; font-weight: 700; overflow-wrap: anywhere; }
+.lieu { display: flex; flex-wrap: wrap; align-items: center; gap: .5em .9em; }
+.lieu b { padding: .2em .5em; border-radius: .3em; background: #fff; color: #0c2f4e; font-size: 1.8em; }
+.lieu span { font-size: 1.35em; }
+
+.calme { display: grid; place-content: center; justify-items: center; gap: .8em; border-radius: 1.2em; background: #15496a; text-align: center; }
+.calme h1 { font-size: 3.6em; line-height: 1.1; font-weight: 700; }
+.calme p { max-width: 24em; font-size: 1.4em; color: #e5f0f1; }
+
+.autre { display: flex; align-items: center; gap: 1.5em; padding: .8em 2em; border-radius: 1.2em; background: #174f6b; }
+.autre p { display: grid; min-width: 0; }
+.autre p b { overflow: hidden; font-size: 1.5em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.autre span { color: #e5f0f1; }
+.autre .numero { font-size: 2.8em; line-height: 1.1; }
+.autre .fin { flex: none; justify-items: end; margin-left: auto; }
+
+.suite { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.suite h2 { padding-bottom: .6em; border-bottom: 1px solid rgb(255 255 255 / .25); font-size: 1.3em; font-weight: 600; }
+.suite ol { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.suite li { display: flex; align-items: center; gap: 1.4em; min-width: 0; }
+.suite li + li { border-top: 1px solid rgb(255 255 255 / .25); }
+.suite li p { display: grid; min-width: 0; }
+.suite li p > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suite li p b { font-size: 1.3em; font-weight: 600; }
+.suite li span { color: #e5f0f1; }
+.suite .numero { flex: none; min-width: 1.4em; color: #7fdcd0; font-size: 2.1em; }
+.personne { padding-top: 1em; color: #e5f0f1; }
+
+.pied { font-size: 1.1em; color: #e5f0f1; }
+.pied[data-perdue] p { padding: .5em 1em; border-radius: .5em; background: #fbf0e3; color: #7a3409; font-weight: 600; }
+
+.boutons { position: absolute; right: 2em; bottom: 1.1em; display: flex; gap: .6em; }
+.boutons button { min-height: 44px; padding: .5em 1.2em; border: 1px solid #fff; border-radius: .5em; background: #0c2f4e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.boutons button[data-principal] { background: #fff; color: #0c2f4e; }
+.boutons button:focus-visible { outline: 3px solid #7fdcd0; outline-offset: 2px; }
+
+@keyframes arrive { from { opacity: 0; transform: scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .appel { animation: none; } }

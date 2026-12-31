@@ -25,7 +25,7 @@ import PWAUpdateToast from "./PWAUpdateToast";
 /* Flux sensibles : on n'y propose JAMAIS l'installation (connexion,
    inscription, prise de RDV, espaces connectés…). */
 const CHEMIN_SENSIBLE =
-  /^\/(connexion|inscription|mot-de-passe-oublie|mes-rendez-vous|espace-[^/]+|patient|reservation|confirmation|desinscription|verifier)(\/|$)/;
+  /^\/(connexion|inscription|mot-de-passe-oublie|mes-rendez-vous|espace-[^/]+|patient|reservation|confirmation|desinscription|verifier|ecran-appel)(\/|$)/;
 
 export default function PWAProvider() {
   const pathname = usePathname();
@@ -116,7 +116,8 @@ export default function PWAProvider() {
 
   return (
     <>
-      <PWAUpdateToast visible={majDispo} dir={dir} t={t} onRefresh={actualiser} />
+      {/* Jamais sur la TV de la salle d'attente : personne n'y clique. */}
+      <PWAUpdateToast visible={majDispo && pathname !== "/ecran-appel"} dir={dir} t={t} onRefresh={actualiser} />
       <PWAInstallBanner visible={montrerBanniere} dir={dir} t={t} onInstall={installer} onLater={plusTard} />
       <IOSInstallGuide visible={montrerGuideIOS} dir={dir} t={t} onClose={plusTard} />
     </>

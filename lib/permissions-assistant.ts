@@ -20,6 +20,7 @@ export const PERMISSIONS_ASSISTANT = [
   "creerRdv",
   "messagerie",
   "gererCreneaux",
+  "gererTv",
 ] as const;
 
 export type PermissionAssistant = (typeof PERMISSIONS_ASSISTANT)[number];
@@ -32,6 +33,7 @@ export const COLONNE_PERMISSION: Record<PermissionAssistant, string> = {
   creerRdv: "peut_creer_rdv",
   messagerie: "peut_messagerie",
   gererCreneaux: "peut_gerer_creneaux",
+  gererTv: "peut_gerer_tv",
 };
 
 export const CATALOGUE_ASSISTANT: {
@@ -76,7 +78,19 @@ export const CATALOGUE_ASSISTANT: {
     detail: "Activer ou désactiver les disponibilités",
     icone: "🕐",
   },
+  {
+    cle: "gererTv",
+    titre: "Gérer la TV de la salle d’attente",
+    detail: "Y afficher les appels de vos patients, sans nom complet ni motif",
+    icone: "📺",
+  },
 ];
+
+/**
+ * En plus des profils : jamais accordée d'office, et sans effet sur le nom du
+ * profil. Elle ne se montre qu'à un médecin dont la salle d'attente est ouverte.
+ */
+const HORS_PROFIL: readonly string[] = ["gererTv"];
 
 /*
  * Profils : des raccourcis pour ouvrir un compte en un geste. Comme pour les
@@ -95,7 +109,7 @@ export const PROFILS: {
     cle: "secretariat",
     libelle: "secrétariat complet",
     detail: "Agenda, rendez-vous, créneaux et messagerie",
-    permissions: [...PERMISSIONS_ASSISTANT],
+    permissions: PERMISSIONS_ASSISTANT.filter((p) => !HORS_PROFIL.includes(p)),
   },
   {
     cle: "agenda",
@@ -117,18 +131,20 @@ export const PROFILS: {
   },
 ];
 
-export function libelleProfil(permissions: string[]): string {
+export function libelleProfil(toutes: string[]): string {
+  const permissions = toutes.filter((p) => !HORS_PROFIL.includes(p));
   const cle = [...permissions].sort().join("|");
   const profil = PROFILS.find((p) => [...p.permissions].sort().join("|") === cle);
   if (profil) return profil.libelle;
   return permissions.length === 0 ? "aucune permission" : "personnalisé";
 }
 
-export const permissionsDuProfil = (cle: CleProfil): PermissionAssistant[] => [
-  ...(PROFILS.find((p) => p.cle === cle)?.permissions ?? []),
+/** Les permissions d'un profil. `avant` : ce qui était accordé en plus est conservé. */
+export const permissionsDuProfil = (cle: CleProfil, avant: string[] = []): string[] => [
+  ...(PROFILS.find((p) => p.cle === cle)?.permissions ?? []), ...avant.filter((p) => HORS_PROFIL.includes(p)),
 ];
 
-/** Les six colonnes `assistants`, prêtes pour un insert. */
+/** Les colonnes `assistants`, prêtes pour un insert. */
 export function colonnesPermissions(permissions: string[]): Record<string, boolean> {
   return Object.fromEntries(
     PERMISSIONS_ASSISTANT.map((cle) => [COLONNE_PERMISSION[cle], permissions.includes(cle)])

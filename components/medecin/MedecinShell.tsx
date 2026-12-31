@@ -11,6 +11,7 @@ import { useParcoursInscription } from "@/lib/inscription-pro";
 import { useProfilConnecte } from "@/lib/patient";
 import { useContextePro } from "@/lib/pro";
 import { useAttenteSalle } from "@/lib/salle-attente/donnees";
+import { useTv } from "@/lib/salle-attente/tv/lien";
 
 /**
  * Coquille de l'espace médecin (identité VITALIS) : gardes d'accès et ossature.
@@ -31,6 +32,7 @@ export default function MedecinShell({ children, reserveAuMedecin = false }: {
   const { medecin, chargement, role } = useContextePro();
   const { profil } = useProfilConnecte();
   const salle = useAttenteSalle(role === "medecin" && profil?.statut !== "suspendu");
+  useTv(); // la TV de la salle reste à jour, quelle que soit la page ouverte
   // Rattaché à un établissement, il n'a rien à y régler tant qu'elle est fermée.
   const montrerSalle = salle.ouverte || (salle.connue && !!medecin && !medecin.etablissementId);
 

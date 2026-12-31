@@ -9,7 +9,7 @@ const EXCLUS = [
   /^\/espace-(admin|medecin|assistant|etablissement)(\/|$)/,
   /^\/patient\/messages(\/|$)/,
   /^\/medecin\/[^/]+\/creneaux(\/|$)/,
-  /^\/(reservation|verifier|desinscription|maintenance|offline)(\/|$)/,
+  /^\/(reservation|verifier|desinscription|maintenance|offline|ecran-appel)(\/|$)/,
 ];
 
 export const chatbotVisible = (chemin: string): boolean => !EXCLUS.some((m) => m.test(chemin));
