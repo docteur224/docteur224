@@ -608,3 +608,105 @@ describe("le reste de l'application ne change pas", () => {
     assert.deepEqual(rows.map((x) => x.type), ["rdv_annule", "rdv_reprogramme"]);
   });
 });
+
+describe("0116 : ce que les écrans lisent", () => {
+  const agir = (qui, r, geste, plus = {}) => rpc(c, qui, "modifier_rdv_confie", { p_rdv: r, p_geste: geste, ...plus });
+
+  test("« mes médecins » : le principal d'abord, et le seuil quand la salle est active", async () => {
+    const m = await rpc(c, S, "mes_medecins");
+    assert.deepEqual(m.map((x) => [x.id, x.principal, x.salle?.retard_min]), [[g.barry, true, 15], [g.diallo, false, 15]]);
+    const seule = await rpc(c, g.camara, "mes_medecins");
+    assert.deepEqual([seule.length, seule[0].id], [1, g.camara]);
+    assert.deepEqual(await rpc(c, g.patients[0], "mes_medecins"), []);
+    await refus(rpc(c, null, "mes_medecins"), "42501");
+  });
+
+  test("agenda d'un second médecin : nom, motif et statut, sans téléphone ni dossier", async () => {
+    await poserRdv(c, g.diallo, "14:00", g.patients[0]);
+    const lu = await rpc(c, S, "agenda_confie", { p_medecin: g.diallo, p_debut: JOUR, p_fin: JOUR });
+    assert.deepEqual(Object.keys(lu.rdvs[0]).sort(), ["beneficiaire", "date", "heure", "id", "lieu", "motif", "statut"]);
+    assert.deepEqual([lu.rdvs[0].heure, lu.rdvs[0].beneficiaire], ["14:00", "Mamadou Bah"]);
+    assert.equal(lu.plages.length, 7);
+  });
+
+  test("agenda : refusé à une autre assistante, à un patient, à un anonyme, au gestionnaire", async () => {
+    const r = await poserRdv(c, g.diallo, "14:00", g.patients[0]);
+    for (const qui of [g.autreAssistante, g.patients[0], g.gestionnaire, g.barry, null]) {
+      await refus(rpc(c, qui, "agenda_confie", { p_medecin: g.diallo, p_debut: JOUR, p_fin: JOUR }), "42501");
+      await refus(agir(qui, r, "annuler", { p_motif: "Essai" }), "42501");
+      if (qui) assert.equal(await rpc(c, qui, "rdv_confie", { p_rdv: r }), null);
+    }
+    assert.equal((await lire(c, r)).statut, "confirme");
+  });
+
+  test("confirmer, décaler, annuler : mêmes contrôles et mêmes notifications que chez le principal", async () => {
+    const r = await poserRdv(c, g.diallo, "14:00", g.patients[0], { statut: "en_attente" });
+    const autre = await poserRdv(c, g.diallo, "16:00", g.patients[1]);
+    await c.query("delete from notifications");
+    await agir(S, r, "confirmer");
+    await refus(agir(S, r, "deplacer", { p_date: JOUR, p_heure: "16:00" }), /./);
+    await agir(S, r, "deplacer", { p_date: JOUR, p_heure: "15:00" });
+    await refus(agir(S, r, "annuler"), /motif/);
+    await agir(S, r, "annuler", { p_motif: "Le patient s'est décommandé" });
+    assert.deepEqual([(await lire(c, r)).statut, (await lire(c, autre)).statut], ["annule", "confirme"]);
+    const { rows } = await c.query("select type from notifications where destinataire_id = $1 order by type", [g.patients[0]]);
+    assert.deepEqual(rows.map((x) => x.type), ["rdv_annule", "rdv_confirme", "rdv_reprogramme"]);
+    await refus(agir(S, r, "confirmer"), "PT409");
+  });
+
+  test("chaque permission compte, médecin par médecin", async () => {
+    const r = await poserRdv(c, g.diallo, "14:00", g.patients[0]);
+    await rpc(c, g.diallo, "regler_permissions_assistante", { p_assistante: S, p_permissions: droits("peut_voir_agenda") });
+    try {
+      await refus(agir(S, r, "annuler", { p_motif: "x" }), "42501");
+      await refus(agir(S, r, "deplacer", { p_date: JOUR, p_heure: "15:00" }), "42501");
+      await refus(rpc(c, S, "salle_chercher_patient", { p_medecin: g.diallo, p_recherche: "bah" }), "42501");
+      assert.equal((await rpc(c, S, "rdv_confie", { p_rdv: r })).statut, "confirme");
+    } finally { await rpc(c, g.diallo, "regler_permissions_assistante", { p_assistante: S, p_permissions: droits() }); }
+  });
+
+  test("l'assistante n'écrit toujours pas directement chez un second médecin", async () => {
+    const r = await poserRdv(c, g.diallo, "14:00", g.patients[0]);
+    assert.equal((await en(c, S, "update rendez_vous set statut = 'annule', motif_annulation = 'x' where id = $1 returning id", [r])).length, 0);
+    assert.equal((await en(c, S, "select id from rendez_vous where id = $1", [r])).length, 0);
+  });
+
+  test("retrouver un patient : seulement ceux de ce médecin, sans numéro complet", async () => {
+    await poserRdv(c, g.barry, "14:00", g.patients[0]);
+    const cherche = (m, q) => rpc(c, S, "salle_chercher_patient", { p_medecin: m, p_recherche: q });
+    const lu = await cherche(g.barry, "bah");
+    assert.deepEqual(lu.map((x) => x.cle), [`c-${g.patients[0]}`]);
+    assert.deepEqual(Object.keys(lu[0]).sort(), ["cle", "fin_telephone", "nom", "prenom"]);
+    for (const q of ["b", "%%", "__"]) assert.deepEqual(await cherche(g.barry, q), []);
+    assert.deepEqual(await cherche(g.diallo, "bah"), []);
+    const x = await rpc(c, S, "salle_sans_rendez_vous", { p_action: id(), p_rdv: id(), p_medecin: g.barry, p_cle: lu[0].cle });
+    assert.equal((await lire(c, x.rdvs[0].id)).patient_id, g.patients[0]);
+  });
+
+  test("réglages : le gestionnaire voit ses médecins, un médecin rattaché ne règle rien", async () => {
+    const e = await rpc(c, g.gestionnaire, "salle_reglages", { p_etablissement: g.etab });
+    assert.deepEqual([e.administrable, e.medecins.length, e.salle.active], [true, 3, true]);
+    const b = await rpc(c, g.barry, "salle_reglages");
+    assert.deepEqual([b.administrable, b.etablissement], [false, true]);
+    for (const qui of [S, g.barry, g.patients[0]]) await refus(rpc(c, qui, "salle_reglages", { p_etablissement: g.etab }), "42501");
+    await refus(rpc(c, S, "salle_reglages"), "42501");
+  });
+
+  test("équipe et invitations : visibles du seul médecin, annoncées, acceptées", async () => {
+    assert.deepEqual((await rpc(c, g.diallo, "mon_equipe_en_plus")).map((x) => [x.id, x.statut]), [[S, "accepte"]]);
+    assert.deepEqual(await rpc(c, g.sylla, "mon_equipe_en_plus"), []);
+    await refus(rpc(c, S, "mon_equipe_en_plus"), "42501");
+    const { rows: [{ email }] } = await c.query("select email from utilisateurs where id = $1", [S]);
+    await rpc(c, g.sylla, "inviter_assistante", { p_email: email, p_permissions: droits() });
+    await rpc(c, S, "repondre_invitation_medecin", { p_medecin: g.sylla, p_accepter: true });
+    const { rows } = await c.query("select type, destinataire_id d from notifications order by type");
+    assert.deepEqual(rows.map((x) => [x.type, x.d]), [["invitation_recue", S], ["invitation_reponse", g.sylla]]);
+    // Une annulation s'annonce aussi à l'assistante d'un second médecin.
+    const r = await poserRdv(c, g.sylla, "14:00", g.patients[0]);
+    await c.query("delete from notifications");
+    await en(c, g.sylla, "update rendez_vous set statut = 'annule', motif_annulation = 'Essai' where id = $1", [r]);
+    assert.equal((await c.query("select count(*)::int n from notifications where destinataire_id = $1", [S])).rows[0].n, 1);
+    await rpc(c, g.sylla, "retirer_assistante", { p_assistante: S });
+    await refus(rpc(c, S, "agenda_confie", { p_medecin: g.sylla, p_debut: JOUR, p_fin: JOUR }), "42501");
+  });
+});

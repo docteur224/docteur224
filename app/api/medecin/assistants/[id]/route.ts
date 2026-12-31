@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { tracerAuditServeur, verifierMedecin } from "@/lib/gardes-serveur";
+import { creerClientServeur } from "@/lib/supabase/server";
 import { supprimerCompte } from "@/lib/suppression-compte";
 
 /*
@@ -15,6 +16,13 @@ import { supprimerCompte } from "@/lib/suppression-compte";
  */
 
 const BANNISSEMENT_PERMANENT = "876000h"; // 100 ans
+
+/** Cette personne aide-t-elle aussi un autre médecin (migration 0112) ? */
+async function aideUnAutre(admin: SupabaseClient, id: string): Promise<boolean> {
+  const { data } = await admin
+    .from("assistant_medecins").select("medecin_id").eq("assistant_id", id).eq("statut", "accepte").limit(1);
+  return !!data?.length;
+}
 
 async function cible(
   admin: SupabaseClient,
@@ -68,6 +76,13 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/medeci
 
   const controle = await cible(admin, medecinId, id);
   if ("erreur" in controle) return controle.erreur;
+  // Désactiver fermerait sa session chez ses autres médecins aussi.
+  if (!actif && (await aideUnAutre(admin, id))) {
+    return NextResponse.json(
+      { erreur: "Cette personne assiste aussi un autre médecin : son compte ne peut pas être désactivé. Vous pouvez la retirer de votre équipe." },
+      { status: 409 }
+    );
+  }
 
   const { error } = await admin
     .from("utilisateurs")
@@ -113,6 +128,13 @@ export async function DELETE(_request: NextRequest, ctx: RouteContext<"/api/mede
 
   const controle = await cible(admin, medecinId, id);
   if ("erreur" in controle) return controle.erreur;
+
+  // Elle travaille aussi pour un confrère : on s'en sépare, son compte reste.
+  if (await aideUnAutre(admin, id)) {
+    const { data: retiree, error: refus } = await (await creerClientServeur()).rpc("retirer_assistante", { p_assistante: id });
+    if (refus) return NextResponse.json({ erreur: refus.message }, { status: 400 });
+    if (retiree) return NextResponse.json({ ok: true, retiree: true });
+  }
 
   const { erreur } = await supprimerCompte(admin, id, "assistant");
   if (erreur) return NextResponse.json({ erreur }, { status: 400 });

@@ -363,6 +363,14 @@ function Compte({ espace }: { espace: Espace }) {
   );
 }
 
+/*
+ * Faux dans la page compilée et pendant l'hydratation, vrai ensuite.
+ * Les pages connectées sont préparées à la compilation : leur date du jour y
+ * restait celle de la mise en ligne, et React signalait un écart (erreur 418).
+ */
+const sansAbonnement = () => () => {};
+const useDansLeNavigateur = () => useSyncExternalStore(sansAbonnement, () => true, () => false);
+
 /* ---- Assemblage -------------------------------------------------------------------- */
 
 export function Coquille({ espace, liens = espace.menu, children }: {
@@ -371,6 +379,7 @@ export function Coquille({ espace, liens = espace.menu, children }: {
   liens?: EntreeMenu[];
   children: ReactNode;
 }) {
+  const pret = useDansLeNavigateur();
   return (
     <div className="vt-cadre">
       <a href="#contenu" className="vt-evitement">Aller au contenu</a>
@@ -378,7 +387,7 @@ export function Coquille({ espace, liens = espace.menu, children }: {
       <div className="vt-colonne">
         <EnTete espace={espace} liens={liens} />
         <main id="contenu" tabIndex={-1} className="vt-main ui-contenu-page with-tabbar">
-          <div className="vt-page">{children}</div>
+          <div className="vt-page">{pret && children}</div>
         </main>
       </div>
       <TabBarMobile role={espace.role} />

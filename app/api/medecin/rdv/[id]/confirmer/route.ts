@@ -32,11 +32,14 @@ export async function POST(_requete: Request, ctx: RouteContext<"/api/medecin/rd
 
   // Relu avant d'écrire : confirmer un rendez-vous dont l'heure est passée
   // n'a pas de sens — à ce stade il se qualifie (honoré ou absent).
-  const { data: rdv } = await supabase
+  const { data: lisible } = await supabase
     .from("rendez_vous")
     .select("id, date, heure, statut")
     .eq("id", id)
     .maybeSingle();
+  // Assistant(e) d'un autre médecin que le principal : la ligne ne se lit que
+  // par une fonction, qui vérifie le droit accordé par ce médecin (0116).
+  const rdv = lisible ?? (await supabase.rpc("rdv_confie", { p_rdv: id })).data;
   if (!rdv) {
     return NextResponse.json({ erreur: "Rendez-vous introuvable." }, { status: 404 });
   }
@@ -56,9 +59,15 @@ export async function POST(_requete: Request, ctx: RouteContext<"/api/medecin/rd
     .eq("id", id)
     .select("id");
   if (error) return NextResponse.json({ erreur: error.message }, { status: 400 });
-  // Un UPDATE bloqué par la RLS ne lève pas : il ne touche aucune ligne.
+  // Un UPDATE bloqué par la RLS ne lève pas : il ne touche aucune ligne. Reste
+  // le cas du rendez-vous confié, que la fonction accepte ou refuse.
   if (!data?.length) {
-    return NextResponse.json({ erreur: "Ce rendez-vous n’est pas le vôtre." }, { status: 403 });
+    const { error: refus } = await supabase.rpc("modifier_rdv_confie", { p_rdv: id, p_geste: "confirmer" });
+    if (refus) {
+      return NextResponse.json(
+        { erreur: refus.code === "PGRST202" ? "Ce rendez-vous n’est pas le vôtre." : refus.message }, { status: 403 }
+      );
+    }
   }
 
   // L'envoi ne lève jamais et ne conditionne pas la réponse : le rendez-vous

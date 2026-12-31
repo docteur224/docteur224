@@ -1,0 +1,91 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { notifier } from "@/components/vitalis/notifications";
+import { pousserEmails } from "@/lib/pousser-emails";
+import { choisirOrdre, defaire, geste, type ResultatGeste } from "@/lib/salle-attente/donnees";
+import { heureDe, nomComplet, type Journee, type OrdreFile, type PatientSalle } from "@/lib/salle-attente/regles";
+import { T } from "@/lib/salle-attente/textes";
+
+/*
+ * Les gestes de la salle d'attente, et ce qu'ils annoncent.
+ *
+ * « Annuler » n'est proposé que lorsqu'il ramène exactement à l'état d'avant :
+ * une arrivée, un premier appel, un départ, et les deux gestes qui préviennent
+ * le patient. Pour le reste, « Corriger » dit où il ramène.
+ */
+
+/** Le message au patient part 15 secondes après le geste (migration 0114). */
+const DELAI_ENVOI = 16_000;
+
+type Retour = "salle_annuler_arrivee" | "salle_corriger" | "envoi";
+
+export function useGestesSalle(journee: Journee | null) {
+  const [enCours, setEnCours] = useState<string | null>(null);
+  const occupe = useRef(false);
+
+  const nomDe = (id?: string) => {
+    const p = id && journee?.rdvs.find((x) => x.id === id);
+    return p ? nomComplet(p) : undefined;
+  };
+
+  /** Rend la réponse de la base, ou le message d'erreur déjà mis en forme. */
+  async function executer(
+    fonction: string, p: PatientSalle, succes: (r: ResultatGeste) => string,
+    { plus, retour, muet }: { plus?: Record<string, unknown>; retour?: Retour; muet?: boolean } = {},
+  ): Promise<{ resultat?: ResultatGeste; erreur?: string }> {
+    if (occupe.current) return { erreur: "Un autre geste est en cours. Réessayez." };
+    occupe.current = true;
+    setEnCours(`${fonction}-${p.id}`);
+    const res = await geste(fonction, p, plus);
+    occupe.current = false;
+    setEnCours(null);
+    if (res.erreur !== undefined) {
+      if (!muet) notifier(res.erreur, "erreur");
+      return { erreur: res.erreur };
+    }
+    if (res.valeur.issue === "applique" && retour === "envoi") setTimeout(pousserEmails, DELAI_ENVOI);
+    const apres = res.valeur.rdvs[0];
+    notifier(succes(res.valeur), "succes", retour && res.valeur.issue === "applique" ? {
+      libelle: T.annuler, duree: retour === "envoi" ? 14_000 : 10_000,
+      faire: async () => {
+        const r = retour === "envoi" ? await defaire(res.action) : await geste(retour, { id: p.id, version: apres.version ?? p.version });
+        if (r.erreur !== undefined) notifier(r.erreur, "erreur");
+        else notifier(T.fait.retabli);
+      },
+    } : undefined);
+    // Le bouton cliqué a souvent disparu : au clavier, on reste chez ce médecin.
+    setTimeout(() => {
+      if (!document.activeElement || document.activeElement === document.body) {
+        document.getElementById(`salle-${p.medecin_id}`)?.focus({ preventScroll: true });
+      }
+    }, 60);
+    return { resultat: res.valeur };
+  }
+
+  return {
+    /** Le geste en cours sur ce patient, pour montrer le bon bouton occupé. */
+    estEnCours: (fonction: string, p: PatientSalle) => enCours === `${fonction}-${p.id}`,
+    arriver: (p: PatientSalle) => executer("salle_arriver", p,
+      (r) => T.fait.arrive(nomComplet(p), heureDe(r.rdvs[0].arrive_a ?? Date.now())), { retour: "salle_annuler_arrivee" }),
+    appeler: (p: PatientSalle) => executer("salle_appeler", p,
+      (r) => T.fait.appele(nomComplet(p), nomDe(r.remplace)), { retour: p.statut === "present" ? "salle_corriger" : undefined }),
+    entrer: (p: PatientSalle) => executer("salle_faire_entrer", p, (r) => T.fait.entre(nomComplet(p), nomDe(r.termine))),
+    neRepondPas: (p: PatientSalle) => executer("salle_ne_repond_pas", p, () => T.fait.renvoye(nomComplet(p))),
+    terminer: (p: PatientSalle) => executer("salle_terminer", p, () => T.fait.termine(nomComplet(p))),
+    parti: (p: PatientSalle) => executer("salle_marquer_parti", p, () => T.fait.parti(nomComplet(p)), { retour: "salle_corriger" }),
+    nonHonore: (p: PatientSalle) => executer("salle_marquer_non_honore", p, () => T.fait.nonHonore(nomComplet(p)), { retour: "envoi" }),
+    corriger: (p: PatientSalle) => executer("salle_corriger", p, () => T.fait.corrige(nomComplet(p))),
+    annulerArrivee: (p: PatientSalle) => executer("salle_annuler_arrivee", p, () => T.fait.arriveeAnnulee(nomComplet(p))),
+    // Ces deux-là partent d'une fenêtre, qui montre elle-même l'erreur.
+    annuler: (p: PatientSalle, motif: string) => executer("salle_annuler", p, () => T.fait.annule(nomComplet(p)),
+      { retour: "envoi", plus: { p_motif: motif }, muet: true }),
+    modifierArrivee: (p: PatientSalle, heure: string) => executer("salle_modifier_arrivee", p,
+      () => T.fait.arriveeModifiee(nomComplet(p), heure), { plus: { p_arrivee: `${p.date}T${heure}:00Z` }, muet: true }),
+    async ordre(medecin: string, ordre: OrdreFile) {
+      const { erreur } = await choisirOrdre(medecin, ordre);
+      if (erreur !== undefined) notifier(erreur, "erreur");
+    },
+  };
+}
+export type Gestes = ReturnType<typeof useGestesSalle>;

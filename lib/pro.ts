@@ -449,6 +449,24 @@ function versRdvAgenda(l: LigneRdvPro): RdvAgenda {
   };
 }
 
+/** La grille d'un jour : créneaux ouverts, fermés, ou pris par l'un de ces rendez-vous. */
+export function creneauxDuJour(
+  dateISO: string,
+  rdvs: Pick<RdvAgenda, "id" | "date" | "heure" | "motif" | "statut" | "lieu" | "beneficiaire">[],
+  plages: { jour_semaine: number; heure_debut: string; heure_fin: string }[],
+  exceptions: Map<string, EtatCreneau>,
+  absences: PeriodeAbsence[]
+): CreneauAgenda[] {
+  return HEURES_JOURNEE.map((heure) => {
+    const rdv = rdvs.find((r) => r.date === dateISO && r.heure === heure && r.statut !== "annule");
+    if (!rdv) return { heure, statut: statutCreneau(plages, exceptions, dateISO, heure, absences) };
+    return {
+      heure, statut: "reserve", rdvId: rdv.id, patient: rdv.beneficiaire, motif: rdv.motif || "Consultation",
+      statutRdv: rdv.statut, lieu: rdv.lieu,
+    };
+  });
+}
+
 /**
  * Créneaux et rendez-vous du praticien sur une fenêtre glissante.
  *
@@ -540,24 +558,13 @@ export function useAgenda(
   const rdvs = aJour ? charge.rdvs : AUCUN_RDV;
   const absences = aJour ? charge.absences : AUCUNE_ABSENCE;
 
-  const creneauxJour = (dateISO: string): CreneauAgenda[] =>
-    HEURES_JOURNEE.map((heure) => {
-      const rdv = rdvs.find((r) => r.date === dateISO && r.heure === heure && r.statut !== "annule");
-      if (rdv) {
-        return {
-          heure,
-          statut: "reserve" as EtatCreneau,
-          rdvId: rdv.id,
-          patient: rdv.beneficiaire,
-          motif: rdv.motif || "Consultation",
-          statutRdv: rdv.statut,
-          lieu: rdv.lieu,
-          adresseDomicile: rdv.adresseDomicile,
-          rdv,
-        };
-      }
-      return { heure, statut: statutCreneau(plages, exceptions, dateISO, heure, absences) };
+  const creneauxJour = (dateISO: string): CreneauAgenda[] => {
+    const parId = new Map(rdvs.map((r) => [r.id, r]));
+    return creneauxDuJour(dateISO, rdvs, plages, exceptions, absences).map((c) => {
+      const rdv = c.rdvId ? parId.get(c.rdvId) : undefined;
+      return rdv ? { ...c, adresseDomicile: rdv.adresseDomicile, rdv } : c;
     });
+  };
 
   return {
     chargement, erreur: aJour && charge.erreur, creneauxJour, rdvs, recharger: () => setVersion((v) => v + 1),
@@ -1547,11 +1554,11 @@ async function appelEquipeMedecin(
   url: string,
   init: RequestInit,
   echec: string
-): Promise<{ erreur?: string }> {
+): Promise<{ erreur?: string; retiree?: boolean }> {
   try {
     const reponse = await fetch(url, init);
     const corps = await reponse.json().catch(() => ({}));
-    return reponse.ok ? {} : { erreur: corps.erreur ?? echec };
+    return reponse.ok ? { retiree: corps.retiree === true } : { erreur: corps.erreur ?? echec };
   } catch {
     return { erreur: "Connexion impossible. Vérifiez votre réseau, puis réessayez." };
   }
@@ -1595,7 +1602,8 @@ export async function majStatutAssistant(id: string, actif: boolean): Promise<{ 
 }
 
 /** Ferme le compte et libère la place de la formule. */
-export async function supprimerAssistant(id: string): Promise<{ erreur?: string }> {
+/** `retiree` : la personne aide aussi un autre médecin, son compte reste ouvert. */
+export async function supprimerAssistant(id: string): Promise<{ erreur?: string; retiree?: boolean }> {
   return appelEquipeMedecin(
     `/api/medecin/assistants/${id}`,
     { method: "DELETE" },

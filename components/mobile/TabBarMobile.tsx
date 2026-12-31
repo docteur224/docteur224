@@ -60,7 +60,7 @@ const ONGLETS: Record<string, Onglet[]> = {
       href: "/espace-medecin/agenda",
       icone: "calendrier",
       label: "Agenda",
-      prefixes: ["/espace-medecin/agenda", "/espace-medecin/nouveau-rdv"],
+      prefixes: ["/espace-medecin/agenda", "/espace-medecin/nouveau-rdv", "/espace-medecin/salle-attente"],
     },
     { href: "/espace-medecin/messages", icone: "message", label: "Messages", prefixes: ["/espace-medecin/messages"] },
     // Sorti du hub « Profil » (où il était seulement en surbrillance) vers un
@@ -97,7 +97,7 @@ const ONGLETS: Record<string, Onglet[]> = {
       href: "/espace-assistant/rendez-vous",
       icone: "calendrier",
       label: "RDV",
-      prefixes: ["/espace-assistant/rendez-vous", "/espace-assistant/nouveau-rdv"],
+      prefixes: ["/espace-assistant/rendez-vous", "/espace-assistant/nouveau-rdv", "/espace-assistant/salle-attente"],
     },
     { href: "/espace-assistant/messages", icone: "message", label: "Messages", prefixes: ["/espace-assistant/messages"] },
     // Sorti du hub « Compte » vers un onglet dédié. La page patients de
@@ -148,6 +148,7 @@ const ONGLETS: Record<string, Onglet[]> = {
       prefixes: [
         "/espace-etablissement/compte",
         "/espace-etablissement/abonnement",
+        "/espace-etablissement/salle-attente",
         // Manquait : sur « Mon compte » aucun onglet ne s'allumait, et la
         // barre laissait croire qu'on avait quitté l'espace.
         "/espace-etablissement/mon-compte",

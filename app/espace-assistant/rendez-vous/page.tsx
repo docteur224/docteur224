@@ -9,19 +9,32 @@ import {
 import {
   Attente, Bouton, BoutonIcone, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message,
 } from "@/components/vitalis/base";
-import { Valeur } from "@/components/vitalis/champs";
-import { Calendar, CalendarPlus, ChevronLeft, ChevronRight, House } from "@/components/vitalis/icones";
+import { Liste, Valeur } from "@/components/vitalis/champs";
+import { Armchair, Calendar, CalendarPlus, ChevronLeft, ChevronRight, House } from "@/components/vitalis/icones";
 import { capitaliser, creneauPasse, depuisISO, formatDateLongue, versISO } from "@/lib/dates";
 import {
-  confirmerRdvMedecin, marquerAbsentRdv, qualifierRdv, reprogrammerRdv, useContextePro, type RdvAgenda,
+  confirmerRdvMedecin, marquerAbsentRdv, qualifierRdv, reprogrammerRdv, useContextePro,
 } from "@/lib/pro";
+import { aLeDroit, annulerRdvConfie, deplacerRdvConfie, useAgendaConfie, type RdvConfie } from "@/lib/medecins-confies";
+import type { PermissionAssistant } from "@/lib/permissions-assistant";
+import { useMesMedecins } from "@/lib/salle-attente/donnees";
 import { estConfirmable, estCorrigeable, estMarquablePresent, rdvPasse, statutAffiche } from "@/lib/statuts-rdv";
 
 /*
  * Rendez-vous du médecin, jour par jour. La RLS et les fonctions de la base
  * restent seules juges des écritures : l'écran n'évite que de proposer un geste
  * qui serait refusé.
+ *
+ * Au service de plusieurs médecins, on choisit d'abord lequel. Le médecin
+ * principal se lit comme avant ; un autre, par lib/medecins-confies.
  */
+
+/** Jour décalé de `n`, au format ISO. */
+function plus(iso: string, n: number) {
+  const d = depuisISO(iso);
+  d.setDate(d.getDate() + n);
+  return versISO(d);
+}
 
 /** Panneau ouvert sous un rendez-vous. */
 type Panneau = { id: string; genre: "decaler" | "corriger" } | null;
@@ -29,9 +42,23 @@ type Panneau = { id: string; genre: "decaler" | "corriger" } | null;
 export default function RendezVousAssistant() {
   const { permissions, role } = useContextePro();
   const [dateISO, setDateISO] = useState(() => versISO(new Date()));
-  const { creneauxJour, rdvs, recharger, chargement, erreur } = useAgendaAssistant(...bornesSemaine(dateISO));
+  const { acceptes } = useMesMedecins();
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const medecin = acceptes.find((m) => (choisi ? m.id === choisi : m.principal));
+  /** Un autre médecin que le principal. */
+  const confie = medecin && !medecin.principal ? medecin : null;
+  const lundi = plus(dateISO, -((depuisISO(dateISO).getDay() + 6) % 7));
+  const agendaPrincipal = useAgendaAssistant(...bornesSemaine(dateISO));
+  const agendaConfie = useAgendaConfie(confie?.id ?? null, lundi, plus(lundi, 6));
+  const { creneauxJour, recharger, chargement, erreur } = confie ? agendaConfie : agendaPrincipal;
+  const rdvs: RdvConfie[] = confie ? agendaConfie.rdvs : agendaPrincipal.rdvs;
+  const droit = (p: PermissionAssistant) => (confie ? aLeDroit(confie, p) : permissions[p]);
+  const ferme = !!confie && !droit("voirAgenda");
+  // La salle d'attente laisse passer un délai avant « À qualifier » : même règle ici.
+  const delai = (medecin?.salle?.retard_min ?? 0) * 60_000;
+  const etatDe = (r: RdvConfie) => statutAffiche(r, new Date(Date.now() - delai));
   const [panneau, setPanneau] = useState<Panneau>(null);
-  const [annulation, setAnnulation] = useState<RdvAgenda | null>(null);
+  const [annulation, setAnnulation] = useState<RdvConfie | null>(null);
   const { enCours, faire } = useGeste(() => {
     setPanneau(null);
     recharger();
@@ -45,39 +72,35 @@ export default function RendezVousAssistant() {
     setDateISO(iso);
     setPanneau(null);
   };
-  const decaler = (jours: number) => {
-    const d = depuisISO(dateISO);
-    d.setDate(d.getDate() + jours);
-    allerAu(versISO(d));
-  };
+  const decaler = (jours: number) => allerAu(plus(dateISO, jours));
   const basculer = (id: string, genre: NonNullable<Panneau>["genre"]) =>
     setPanneau(panneau?.id === id && panneau.genre === genre ? null : { id, genre });
 
   /** Présent, honoré, non honoré : le constat, ou sa correction. */
-  const presence = (r: RdvAgenda, etat: "present" | "honore" | "absent", correction = false) =>
+  const presence = (r: RdvConfie, etat: "present" | "honore" | "absent", correction = false) =>
     faire(
       `${r.id}-${etat}`,
       () => (etat === "absent" ? marquerAbsentRdv(r.id, { correction }) : qualifierRdv(r.id, etat, correction)),
       () => ({ present: "Patient marqué présent.", honore: "Rendez-vous marqué honoré.", absent: "Rendez-vous marqué non honoré." })[etat]
     );
-  const boutonPresence = (r: RdvAgenda, etat: "present" | "honore" | "absent", correction = false) => (
+  const boutonPresence = (r: RdvConfie, etat: "present" | "honore" | "absent", correction = false) => (
     <BoutonPermis
-      key={etat} permission="confirmerAnnuler" enCours={enCours === `${r.id}-${etat}`}
+      key={etat} permission="confirmerAnnuler" accorde={droit("confirmerAnnuler")} enCours={enCours === `${r.id}-${etat}`}
       className={etat === "absent" ? "vt-texte-danger" : undefined} onClick={() => presence(r, etat, correction)}
     >
       {{ present: "Présent", honore: "Honoré", absent: "Non honoré" }[etat]}
     </BoutonPermis>
   );
 
-  const actions = (r: RdvAgenda) => {
-    const etat = statutAffiche(r);
+  const actions = (r: RdvConfie) => {
+    const etat = etatDe(r);
     // Un rendez-vous déjà constaté se corrige ; il ne se déplace ni ne s'annule.
     const ouvert = r.statut === "en_attente" || r.statut === "confirme";
     return (
       <>
         {estConfirmable(r) && (
           <BoutonPermis
-            permission="confirmerAnnuler" niveau="principal" enCours={enCours === r.id}
+            permission="confirmerAnnuler" accorde={droit("confirmerAnnuler")} niveau="principal" enCours={enCours === r.id}
             onClick={() => faire(r.id, () => confirmerRdvMedecin(r.id), () => "Rendez-vous confirmé.")}
           >
             Confirmer
@@ -89,19 +112,19 @@ export default function RendezVousAssistant() {
         {ouvert && (
           <>
             <BoutonPermis
-              permission="reprogrammer" aria-expanded={panneau?.id === r.id && panneau.genre === "decaler"}
+              permission="reprogrammer" accorde={droit("reprogrammer")} aria-expanded={panneau?.id === r.id && panneau.genre === "decaler"}
               onClick={() => basculer(r.id, "decaler")}
             >
               Décaler
             </BoutonPermis>
-            <BoutonPermis permission="confirmerAnnuler" className="vt-texte-danger" onClick={() => setAnnulation(r)}>
+            <BoutonPermis permission="confirmerAnnuler" accorde={droit("confirmerAnnuler")} className="vt-texte-danger" onClick={() => setAnnulation(r)}>
               Annuler
             </BoutonPermis>
           </>
         )}
         {estCorrigeable(r) && (
           <BoutonPermis
-            permission="confirmerAnnuler" aria-expanded={panneau?.id === r.id && panneau.genre === "corriger"}
+            permission="confirmerAnnuler" accorde={droit("confirmerAnnuler")} aria-expanded={panneau?.id === r.id && panneau.genre === "corriger"}
             onClick={() => basculer(r.id, "corriger")}
           >
             Corriger
@@ -111,7 +134,7 @@ export default function RendezVousAssistant() {
     );
   };
 
-  const contenuPanneau = (r: RdvAgenda) => {
+  const contenuPanneau = (r: RdvConfie) => {
     if (panneau?.id !== r.id) return null;
     if (panneau.genre === "corriger") {
       const possibles = (["present", "honore", "absent"] as const).filter(
@@ -137,7 +160,7 @@ export default function RendezVousAssistant() {
             {libres.map(({ heure }) => (
               <Valeur
                 key={heure} actif={false} disabled={enCours !== null}
-                onClick={() => faire(`${r.id}-decaler`, () => reprogrammerRdv(r.id, r.date, heure), () => `Rendez-vous décalé à ${heure}.`)}
+                onClick={() => faire(`${r.id}-decaler`, () => (confie ? deplacerRdvConfie : reprogrammerRdv)(r.id, r.date, heure), () => `Rendez-vous décalé à ${heure}.`)}
               >
                 {heure}
               </Valeur>
@@ -151,7 +174,8 @@ export default function RendezVousAssistant() {
   return (
     <AssistantShell>
       <EnTetePage titre="Rendez-vous" description="Confirmer, annuler ou reprogrammer, sans accès au dossier médical">
-        {role !== null && (permissions.creerRdv ? (
+        {medecin?.salle && <BoutonLien icone={Armchair} href="/espace-assistant/salle-attente">Salle d’attente</BoutonLien>}
+        {role !== null && !confie && (permissions.creerRdv ? (
           <BoutonLien niveau="principal" icone={CalendarPlus} href="/espace-assistant/nouveau-rdv">Nouveau rendez-vous</BoutonLien>
         ) : (
           <BoutonPermis permission="creerRdv">Nouveau rendez-vous</BoutonPermis>
@@ -160,9 +184,26 @@ export default function RendezVousAssistant() {
       <Message>
         Vous voyez le nom du patient et le motif pour organiser le rendez-vous. Le dossier médical reste réservé au médecin.
       </Message>
-      <AgendaRestreint />
+      {acceptes.length > 1 && (
+        <Liste
+          libelle="Médecin" value={medecin?.id ?? ""}
+          aide={confie ? "Un rendez-vous se crée pour l’instant chez votre médecin principal, ou depuis la salle d’attente." : undefined}
+          onChange={(e) => {
+            setChoisi(e.target.value);
+            setPanneau(null);
+          }}
+        >
+          {acceptes.map((m) => <option key={m.id} value={m.id}>{m.nom}{m.principal ? " (principal)" : ""}</option>)}
+        </Liste>
+      )}
+      {!confie && <AgendaRestreint />}
+      {ferme && (
+        <Message ton="attente" titre="Cet agenda ne vous est pas ouvert">
+          Demandez à {confie.nom} la permission « Voir l’agenda ».
+        </Message>
+      )}
 
-      <Carte
+      {!ferme && <Carte
         titre={capitaliser(formatDateLongue(dateISO))} corps={false}
         description={<span aria-live="polite">{chargement || erreur ? "" : `${duJour.length} rendez-vous`}</span>}
         action={
@@ -188,7 +229,7 @@ export default function RendezVousAssistant() {
             <ul>
               {duJour.map((r) => (
                 <CarteRdv
-                  key={r.id} heure={r.heure} nom={r.beneficiaire} statut={<StatutRdv rdv={r} />} actions={actions(r)}
+                  key={r.id} heure={r.heure} nom={r.beneficiaire} statut={<StatutRdv rdv={r} etat={etatDe(r)} />} actions={actions(r)}
                   detail={
                     <>
                       {r.motif || "Consultation"}
@@ -202,9 +243,9 @@ export default function RendezVousAssistant() {
             </ul>
           </div>
         )}
-      </Carte>
+      </Carte>}
 
-      {annulation && <AnnulerRdv rdv={annulation} onFermer={() => setAnnulation(null)} apres={recharger} />}
+      {annulation && <AnnulerRdv rdv={annulation} annuler={confie ? annulerRdvConfie : undefined} onFermer={() => setAnnulation(null)} apres={recharger} />}
     </AssistantShell>
   );
 }

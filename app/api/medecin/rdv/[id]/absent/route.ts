@@ -37,11 +37,13 @@ export async function POST(requete: Request, ctx: RouteContext<"/api/medecin/rdv
   const corps = await requete.json().catch(() => null);
   const correction = corps?.correction === true;
 
-  const { data: rdv } = await supabase
+  const { data: lisible } = await supabase
     .from("rendez_vous")
     .select("id, statut")
     .eq("id", id)
     .maybeSingle();
+  // Rendez-vous d'un autre médecin que le principal : voir /confirmer (0116).
+  const rdv = lisible ?? (await supabase.rpc("rdv_confie", { p_rdv: id })).data;
   if (!rdv) {
     return NextResponse.json({ erreur: "Rendez-vous introuvable." }, { status: 404 });
   }

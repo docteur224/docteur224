@@ -2,18 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { MENU_ASSISTANT } from "@/components/assistant/menu-assistant";
+import { MENU_ASSISTANT, SALLE_ASSISTANT } from "@/components/assistant/menu-assistant";
 import CompteSuspenduVitalis from "@/components/compte/CompteSuspenduVitalis";
 import { Coquille } from "@/components/vitalis/coquille";
 import { CircleUser, ShieldCheck } from "@/components/vitalis/icones";
 import { useProfilConnecte } from "@/lib/patient";
 import { useContextePro } from "@/lib/pro";
+import { useAttenteSalle } from "@/lib/salle-attente/donnees";
 
 /** Coquille de l'espace assistant(e) (identité VITALIS) : garde d'accès et ossature. */
 export default function AssistantShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { medecin, utilisateur, chargement, role } = useContextePro();
   const { profil } = useProfilConnecte();
+  const salle = useAttenteSalle(role === "assistant" && profil?.statut !== "suspendu");
 
   // Garde d'accès : l'espace assistant exige un compte assistant (ou médecin).
   const refuse = !chargement && role !== "medecin" && role !== "assistant";
@@ -31,11 +33,13 @@ export default function AssistantShell({ children }: { children: React.ReactNode
   const nom = utilisateur ? `${utilisateur.prenom} ${utilisateur.nom}`.trim() : "";
   return (
     <Coquille
+      liens={MENU_ASSISTANT.filter((lien) => lien.href !== SALLE_ASSISTANT || salle.ouverte)}
       espace={{
         role: "assistant",
         accueil: "/espace-assistant",
         nomMenu: "Menu de l’espace assistant(e)",
         menu: MENU_ASSISTANT,
+        compteurs: { [SALLE_ASSISTANT]: salle.enAttente },
         pageHorsMenu: "Nouveau rendez-vous",
         compte: {
           libelle: "Mon compte",

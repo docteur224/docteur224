@@ -1624,3 +1624,49 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
   .vt .vt-coordonnees a { min-height: 44px; }
   .vt .vt-jeton > button:first-child { min-height: 44px; }
 }
+
+/* ---- 19. Salle d'attente --------------------------------------------------------------------------
+   Chaque carte de médecin s'adapte à SA largeur : en colonne, ou en pleine page. */
+.vt .vt-salle-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-3); }
+.vt .vt-salle-onglet { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); text-align: left; transition: background-color var(--vite) ease-out; }
+.vt .vt-salle-onglet:hover { background: var(--tint); }
+.vt .vt-salle-onglet[aria-pressed="true"] { border-color: var(--primary-text); box-shadow: inset 0 0 0 1px var(--primary-text); }
+.vt .vt-salle-onglet > span { display: grid; }
+.vt .vt-salle-onglet b { font-weight: 600; }
+.vt .vt-salle-nombre { flex: none; justify-items: end; }
+.vt .vt-salle-nombre b { font-size: 20px; line-height: 24px; font-weight: 700; }
+.vt .vt-salle-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; gap: var(--space-4); }
+.vt .vt-salle-medecin { container-type: inline-size; }
+.vt .vt-salle-medecin:focus { outline: none; }
+.vt .vt-salle-medecin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vt .vt-salle-blocs { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.vt .vt-salle-blocs > :not(.vt-segments, .vt-salle-libre) { width: 100%; }
+.vt .vt-salle-appel { display: grid; gap: var(--space-3); padding: var(--space-4); border: 2px solid var(--accent); border-radius: var(--radius-md); background: var(--tint); }
+.vt .vt-salle-appel-texte { display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.vt .vt-salle-appel-texte > :first-child { color: var(--primary-text); font-weight: 600; }
+.vt .vt-salle-nom { font-size: 20px; line-height: 28px; font-weight: 700; }
+.vt .vt-salle-appel-boutons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: var(--space-2); }
+.vt .vt-salle-appel-boutons > .vt-btn:is(:first-child, :last-child:nth-child(4)) { grid-column: 1 / -1; }
+.vt .vt-salle-consultation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.vt .vt-salle-boutons { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+.vt .vt-salle-vide { padding: var(--space-4); border-top: 1px solid var(--line); }
+.vt .vt-salle-patient { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+.vt .vt-salle-qui { min-width: 0; align-self: start; overflow-wrap: anywhere; }
+.vt .vt-salle-ticket { margin-right: var(--space-2); color: var(--accent-text); }
+.vt .vt-salle-heures { display: grid; gap: 2px; font-size: 13px; line-height: 18px; }
+.vt .vt-salle-heures > div { display: flex; gap: var(--space-1); }
+.vt .vt-salle-heures dt { color: var(--muted); }
+.vt .vt-salle-heures dd { font-weight: 600; }
+.vt .vt-salle-attente { display: grid; justify-items: end; align-self: start; gap: 2px; }
+.vt .vt-salle-attente > b { font-size: 16px; line-height: 22px; font-weight: 700; }
+.vt .vt-salle-patient > .vt-salle-attente { grid-area: 1 / 2; }
+.vt .vt-salle-patient > .vt-salle-boutons { justify-self: end; }
+@container (min-width: 680px) {
+  .vt .vt-salle-patient { grid-template-columns: minmax(0, 1fr) 96px 120px auto; }
+  .vt .vt-salle-patient > .vt-salle-attente { grid-area: 1 / 3; }
+  .vt .vt-salle-qui, .vt .vt-salle-attente { align-self: center; }
+  .vt .vt-salle-appel { grid-template-columns: minmax(0, 1fr) minmax(280px, 40%); }
+}
+.vt .vt-salle-cabinet { display: flex; align-items: center; gap: var(--space-2); }
+.vt .vt-salle-cabinet > label { display: flex; align-items: center; gap: var(--space-2); }
+.vt .vt-salle-cabinet .vt-saisie { width: 72px; }

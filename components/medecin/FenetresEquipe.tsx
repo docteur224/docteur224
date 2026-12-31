@@ -8,6 +8,7 @@ import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
 import { Lock } from "@/components/vitalis/icones";
 import { motDePasseProvisoire } from "@/lib/permissions-admin";
 import { CATALOGUE_ASSISTANT, libelleProfil, permissionsDuProfil, PROFILS, type CleProfil } from "@/lib/permissions-assistant";
+import { inviterAssistante } from "@/lib/medecins-confies";
 import { creerAssistant, majPermissionsAssistant, type AssistantEquipe } from "@/lib/pro";
 
 const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
@@ -82,8 +83,52 @@ export function FenetreCreation({ onFermer, onCree }: { onFermer: () => void; on
   );
 }
 
-export function FenetrePermissions({ assistant, onFermer, onFait }: {
-  assistant: AssistantEquipe;
+/** Une personne qui travaille déjà pour un confrère : pas de second compte, une invitation. */
+export function FenetreInvitation({ onFermer, onInvite }: { onFermer: () => void; onInvite: () => void }) {
+  const verrou = useVerrou();
+  const [email, setEmail] = useState("");
+  const [profil, setProfil] = useState<CleProfil>("secretariat");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const envoyer = () => verrou(async () => {
+    if (!/^[^\s@]+@[^\s@]+$/.test(email.trim())) return setErreur("Indiquez une adresse complète. Exemple : prenom@exemple.com.");
+    setEnCours(true);
+    const r = await inviterAssistante(email.trim(), permissionsDuProfil(profil));
+    setEnCours(false);
+    if (r.erreur !== undefined) setErreur(r.erreur);
+    else onInvite();
+  });
+  return (
+    <Fenetre
+      titre="Inviter un(e) assistant(e) déjà inscrit(e)" onFermer={onFermer} onEnvoyer={envoyer} bloquee={enCours} modifiee={!!email}
+      pied={
+        <>
+          <BoutonFermer disabled={enCours} />
+          <Bouton type="submit" niveau="principal" enCours={enCours}>{enCours ? "Envoi…" : "Envoyer l’invitation"}</Bouton>
+        </>
+      }
+    >
+      <div className="vt-pile">
+        <p>La personne garde son compte et ses autres médecins. Elle rejoint votre équipe après avoir accepté. Une de vos places lui est réservée dès l’invitation.</p>
+        <Champ
+          libelle="Adresse e-mail de son compte" type="email" required autoComplete="off" placeholder="prenom@exemple.com" value={email}
+          erreur={erreur} onChange={(e) => { setEmail(e.target.value); setErreur(null); }}
+        />
+        <Liste
+          libelle="Permissions de départ" value={profil} onChange={(e) => setProfil(e.target.value as CleProfil)}
+          aide={`${PROFILS.find((p) => p.cle === profil)!.detail}. Elles ne valent que pour vous.`}
+        >
+          {PROFILS.map((p) => <option key={p.cle} value={p.cle}>{majuscule(p.libelle)}</option>)}
+        </Liste>
+      </div>
+    </Fenetre>
+  );
+}
+
+export function FenetrePermissions({ assistant, enregistrer: ecrire, onFermer, onFait }: {
+  assistant: Pick<AssistantEquipe, "id" | "nomComplet" | "cles">;
+  /** Autre écriture : personne dont ce médecin n'est pas le principal. */
+  enregistrer?: (permissions: string[]) => Promise<{ erreur?: string }>;
   onFermer: () => void;
   onFait: () => void;
 }) {
@@ -96,7 +141,7 @@ export function FenetrePermissions({ assistant, onFermer, onFait }: {
   async function enregistrer() {
     setErreur(null);
     setEnCours(true);
-    const res = await majPermissionsAssistant(assistant.id, brouillon).catch((e: Error) => ({ erreur: e.message }));
+    const res = await (ecrire ? ecrire(brouillon) : majPermissionsAssistant(assistant.id, brouillon)).catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
     if (res.erreur) setErreur(res.erreur);
     else onFait();

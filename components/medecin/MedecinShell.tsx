@@ -3,13 +3,14 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import CompteSuspenduVitalis from "@/components/compte/CompteSuspenduVitalis";
-import { MENU_MEDECIN } from "@/components/medecin/menu-medecin";
+import { MENU_MEDECIN, SALLE_MEDECIN } from "@/components/medecin/menu-medecin";
 import { BoutonLien, Carte, EtatVide } from "@/components/vitalis/base";
 import { Coquille } from "@/components/vitalis/coquille";
 import { ArrowLeft, CircleUser, KeyRound, Lock } from "@/components/vitalis/icones";
 import { useParcoursInscription } from "@/lib/inscription-pro";
 import { useProfilConnecte } from "@/lib/patient";
 import { useContextePro } from "@/lib/pro";
+import { useAttenteSalle } from "@/lib/salle-attente/donnees";
 
 /**
  * Coquille de l'espace médecin (identité VITALIS) : gardes d'accès et ossature.
@@ -29,6 +30,9 @@ export default function MedecinShell({ children, reserveAuMedecin = false }: {
   const chemin = usePathname();
   const { medecin, chargement, role } = useContextePro();
   const { profil } = useProfilConnecte();
+  const salle = useAttenteSalle(role === "medecin" && profil?.statut !== "suspendu");
+  // Rattaché à un établissement, il n'a rien à y régler tant qu'elle est fermée.
+  const montrerSalle = salle.ouverte || (salle.connue && !!medecin && !medecin.etablissementId);
 
   // Garde d'accès : l'espace médecin exige un compte medecin ou assistant.
   // Sans ça, un patient (ou une session expirée) restait bloqué sur « Chargement… ».
@@ -67,12 +71,13 @@ export default function MedecinShell({ children, reserveAuMedecin = false }: {
 
   return (
     <Coquille
-      liens={MENU_MEDECIN.filter((lien) => !lien.medecinSeul || chargement || role === "medecin")}
+      liens={MENU_MEDECIN.filter((lien) => (!lien.medecinSeul || chargement || role === "medecin") && (lien.href !== SALLE_MEDECIN || montrerSalle))}
       espace={{
         role: "medecin",
         accueil: "/espace-medecin",
         nomMenu: "Menu de l’espace médecin",
         menu: MENU_MEDECIN,
+        compteurs: { [SALLE_MEDECIN]: salle.enAttente },
         pageHorsMenu: chemin === "/espace-medecin/compte" ? "Mon compte" : "Nouveau rendez-vous",
         compte: {
           libelle: "Mon compte",

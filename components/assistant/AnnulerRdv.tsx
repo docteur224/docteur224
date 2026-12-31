@@ -15,8 +15,10 @@ import { motifsAnnulationRdv } from "@/lib/statuts-rdv";
  * motif que la base exige (migration 0096). Commun aux espaces médecin et
  * assistant(e).
  */
-export default function AnnulerRdv({ rdv, refus, parLePraticien = false, onFermer, apres }: {
-  rdv: RdvAgenda;
+export default function AnnulerRdv({ rdv, refus, parLePraticien = false, annuler: ecrire = annulerRdvMedecin, onFermer, apres }: {
+  rdv: Pick<RdvAgenda, "id" | "beneficiaire" | "date" | "heure">;
+  /** Autre chemin d'écriture : second médecin d'une assistante, salle d'attente (qui annonce elle-même le résultat). */
+  annuler?: (rdvId: string, motif: string) => Promise<{ erreur?: string; annonce?: boolean }>;
   /** Le médecin dit « je suis indisponible », son secrétariat « le praticien ». */
   parLePraticien?: boolean;
   /** La demande n'était pas encore confirmée. */
@@ -36,10 +38,10 @@ export default function AnnulerRdv({ rdv, refus, parLePraticien = false, onFerme
     if (!retenu) return;
     setEnCours(true);
     setErreur("");
-    const res = await annulerRdvMedecin(rdv.id, retenu).catch((e: Error) => ({ erreur: e.message }));
+    const res: { erreur?: string; annonce?: boolean } = await ecrire(rdv.id, retenu).catch((e: Error) => ({ erreur: e.message }));
     setEnCours(false);
     if (res.erreur) return setErreur(lisible(res.erreur));
-    notifier(refus ? "Demande refusée." : "Rendez-vous annulé.");
+    if (!res.annonce) notifier(refus ? "Demande refusée." : "Rendez-vous annulé.");
     apres();
     onFermer();
   }

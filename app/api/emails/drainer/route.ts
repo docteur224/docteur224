@@ -5,6 +5,7 @@ import { drainerEmails } from "@/lib/emails/drain";
 import { drainerRappels } from "@/lib/rappels/drain";
 import { drainerAgendaGoogle } from "@/lib/agenda-google/drain";
 import { expirerDemandesRdv } from "@/lib/rdv/expiration";
+import { viderEnvoisSalle } from "@/lib/salle-attente/envois";
 
 /*
  * Vidange de la file d'e-mails.
@@ -47,6 +48,9 @@ export async function POST(requete: Request) {
       { status: 401 }
     );
   }
+  // La salle d'attente (0114) prévient 15 secondes après le geste. Avant les
+  // courriels : ses notifications en ajoutent à la file vidée juste ensuite.
+  const salle = await viderEnvoisSalle();
   const resultat = await drainerEmails();
   // Les rappels SMS/WhatsApp (0066) partent au même rythme : le planificateur
   // qui appelle cette route chaque minute suffit, sans second travail pg_cron.
@@ -62,5 +66,5 @@ export async function POST(requete: Request) {
   const expiration = await expirerDemandesRdv();
   // Conservation d’un mois des conversations du chatbot (migration 0102).
   const chatbot = await purgerChatbot();
-  return NextResponse.json({ ...resultat, rappels, agenda, expiration, chatbot });
+  return NextResponse.json({ ...resultat, salle, rappels, agenda, expiration, chatbot });
 }

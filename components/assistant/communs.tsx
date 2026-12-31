@@ -31,8 +31,11 @@ const STATUTS: Record<StatutAffiche, [ton: Ton, icone: Icone]> = {
 };
 
 /** Statut affiché, déduction « À qualifier » comprise (lib/statuts-rdv). */
-export function StatutRdv({ rdv }: { rdv: { date: string; heure: string; statut: string } }) {
-  const etat = statutAffiche(rdv);
+export function StatutRdv({ rdv, etat = statutAffiche(rdv) }: {
+  rdv: { date: string; heure: string; statut: string };
+  /** Déjà calculé par l'écran, quand « À qualifier » attend le délai de la salle d'attente. */
+  etat?: StatutAffiche;
+}) {
   const [ton, icone] = STATUTS[etat] ?? ["neutre", CircleHelp];
   return <Statut ton={ton} icone={icone}>{libelleStatut(etat)}</Statut>;
 }
@@ -45,9 +48,13 @@ const titrePermission = (cle: PermissionAssistant) => CATALOGUE_ASSISTANT.find((
  * Bouton d'une action soumise à permission. Refusée, elle reste visible avec un
  * cadenas et dit pourquoi au clic ; la base, elle, refuse quoi qu'il arrive.
  */
-export function BoutonPermis({ permission, onClick, ...reste }: ComponentProps<typeof Bouton> & { permission: PermissionAssistant }) {
+export function BoutonPermis({ permission, accorde, onClick, ...reste }: ComponentProps<typeof Bouton> & {
+  permission: PermissionAssistant;
+  /** Droit accordé par un autre médecin que le principal. */
+  accorde?: boolean;
+}) {
   const { permissions } = useContextePro();
-  if (permissions[permission]) return <Bouton onClick={onClick} {...reste} />;
+  if (accorde ?? permissions[permission]) return <Bouton onClick={onClick} {...reste} />;
   return (
     <Bouton
       {...reste} aria-disabled icone={Lock}

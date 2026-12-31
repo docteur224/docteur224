@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import AssistantShell from "@/components/assistant/AssistantShell";
+import MesMedecins from "@/components/assistant/MesMedecins";
 import { Adresse, Attente, BoutonLien, Carte, EnTetePage, Message, Statut } from "@/components/vitalis/base";
 import { CircleUser, Lock } from "@/components/vitalis/icones";
 import { useProfilConnecte } from "@/lib/patient";
@@ -31,8 +32,9 @@ export default function CompteAssistant() {
       <EnTetePage titre="Mes permissions" description="Vos informations et ce que le médecin vous a accordé">
         <BoutonLien icone={CircleUser} href="/espace-assistant/mon-compte">Mon compte</BoutonLien>
       </EnTetePage>
+      <MesMedecins />
       <div className="vt-duo">
-        <Carte titre="Mes permissions" description="Définies par le médecin. Vous ne pouvez pas les modifier vous-même.">
+        <Carte titre="Mes permissions" description="Définies par votre médecin principal. Vous ne pouvez pas les modifier vous-même.">
           {role === null ? <Attente hauteur={240} /> : (
             <ul>
               {PERMISSIONS.map(([cle, titre]) => (
