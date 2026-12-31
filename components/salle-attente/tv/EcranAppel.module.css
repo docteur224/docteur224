@@ -17,9 +17,19 @@
 .appels { display: grid; grid-auto-rows: auto; grid-template-rows: minmax(0, 1fr); gap: .8em; min-height: 0; }
 
 .appel { display: flex; align-items: center; gap: 2em; min-width: 0; padding: 1.4em 2em; border-radius: 1.2em; background: #14706c; animation: arrive .4s ease-out; }
-.ticket { flex: none; display: grid; place-content: center; justify-items: center; width: 10.5em; height: 10.5em; border-radius: 50%; background: #fff; color: #44546a; box-shadow: 0 0 0 1.6em rgb(255 255 255 / .06); }
+.ticket { position: relative; isolation: isolate; flex: none; display: grid; place-content: center; justify-items: center; width: 10.5em; height: 10.5em; border-radius: 50%; background: #fff; color: #44546a; box-shadow: 0 0 0 1.6em rgb(255 255 255 / .06); }
 .ticket b { font-size: 5.4em; line-height: 1; color: #0c2f4e; }
 .ticket b[data-long] { font-size: 4.2em; line-height: 1.28; }
+/*
+ * L'appel se voit de loin : des ondes partent du ticket. Vives pendant 20
+ * secondes, puis lentes tant que le patient n'est pas entré ; un rappel les
+ * relance. Seules l'échelle et l'opacité bougent : une vieille TV suit sans
+ * peine, et rien ne clignote. L'onde s'arrête avant le nom.
+ */
+.ticket::before, .ticket::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: #fff; opacity: 0; animation: onde 2s ease-out 10, onde-lente 5s ease-out 20s infinite; }
+.ticket::after { animation-delay: 1s, 22.5s; }
+.ticket { animation: battre 2s ease-in-out 10; }
+.qui { animation: glisser .6s ease-out; }
 .qui { display: grid; gap: .7em; min-width: 0; }
 .qui > p:first-child { font-size: 1.3em; }
 .qui h1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 3em; line-height: 1.12; font-weight: 700; overflow-wrap: anywhere; }
@@ -59,4 +69,14 @@
 .boutons button:focus-visible { outline: 3px solid #7fdcd0; outline-offset: 2px; }
 
 @keyframes arrive { from { opacity: 0; transform: scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .appel { animation: none; } }
+@keyframes glisser { from { opacity: 0; transform: translateX(1.5em); } }
+@keyframes battre { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } }
+@keyframes onde { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(1.36); } }
+@keyframes onde-lente { from { opacity: .3; transform: scale(1); } to { opacity: 0; transform: scale(1.36); } }
+@keyframes lueur { 0%, 100% { opacity: 0; } 50% { opacity: .3; } }
+/* Animations refusées dans Windows : rien ne se déplace, un halo s'éclaire doucement. */
+@media (prefers-reduced-motion: reduce) {
+  .appel, .ticket, .qui { animation: none; }
+  .ticket::before { transform: scale(1.25); animation: lueur 3s ease-in-out infinite; }
+  .ticket::after { content: none; }
+}

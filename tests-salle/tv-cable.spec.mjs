@@ -347,3 +347,33 @@ test("se déconnecter vide la TV ; l'accueil fermé, elle le dit", async ({ brow
   await expect(grand(tv)).toHaveText("Bienvenue");
   await expect(tv.locator("body")).not.toContainText("Mamadou");
 });
+
+test("un appel lance les ondes, un rappel les relance ; animations refusées, seul un halo reste", async ({ browser }) => {
+  await poserRdv(c, g.barry, "10:30", g.patients[0]);
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await c.query("update rendez_vous set statut = 'confirme', ticket = null, arrive_a = null, appele_a = null, nb_appels = 0");
+    const page = await ouvrir(browser, { reducedMotion });
+    const tv = await brancher(page);
+    await tv.emulateMedia({ reducedMotion });
+    const noms = () => tv.evaluate(() => document.getAnimations().map((x) => x.animationName.replace(/^.*?_+(?=[a-z-]+(_|$))/, "").replace(/__.*$/, "")).sort());
+    expect((await noms()).join(" ")).not.toMatch(/onde|battre|lueur/); // personne n'est appelé : rien ne bouge
+    await page.getByRole("button", { name: /Attendus/ }).click();
+    await present(page, "Mamadou");
+    await appeler(page, "Mamadou Bah");
+    await expect(grand(tv)).toHaveText("Mamadou B.");
+    const vues = (await noms()).join(" ");
+    if (reducedMotion === "reduce") {
+      expect(vues).toContain("lueur");
+      expect(await tv.evaluate(() => document.getAnimations().find((x) => x.animationName.includes("lueur")).effect.getTiming().duration)).toBe(3000);
+      expect(vues).not.toMatch(/onde|battre|glisser/);
+    } else {
+      expect(vues).toContain("onde");
+      expect(vues).toContain("battre");
+      await tv.evaluate(() => { document.querySelector("h1").dataset.avant = "1"; });
+      await page.getByRole("button", { name: "Rappeler" }).click();
+      await expect(tv.getByText("C’est à vous, 2e appel")).toBeVisible();
+      expect(await tv.locator("h1[data-avant]").count()).toBe(0); // carte neuve : les ondes repartent
+    }
+    await page.context().close();
+  }
+});
