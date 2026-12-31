@@ -54,6 +54,10 @@ export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | 
   if (fonction === "regler_medecin_salle") {
     return { journee: { ...j, medecins: j.medecins.map((m) => (m.id === args.p_medecin ? { ...m, ordre: args.p_ordre as OrdreFile } : m)) } };
   }
+  // Clore un patient d'un jour passé : il quitte le rappel.
+  if (fonction === "salle_finir" && j.fin?.veille.some((p) => p.id === args.p_rdv)) {
+    return { journee: { ...j, fin: { ...j.fin, veille: j.fin.veille.filter((p) => p.id !== args.p_rdv) } } };
+  }
   // Un geste de la veille, encore à envoyer, ne touche pas la liste du jour.
   if (clic.slice(0, 10) !== j.date) return { journee: j };
   const medecin = (champs: Partial<Journee["medecins"][number]>) =>
@@ -63,6 +67,11 @@ export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | 
       return { journee: j, refus: T.organiser.decalerCoupe };
     case "salle_declarer_retour":
       return { journee: { ...j, medecins: medecin({ absent: false, absence_salle: false, retour: null }) } };
+    case "salle_signaler_coupure": {
+      if (!j.fin) return { journee: j };
+      const autres = j.fin.signalees.filter((s) => s !== args.p_salle);
+      return { journee: { ...j, fin: { ...j.fin, signalees: args.p_coupure ? [...autres, args.p_salle as string] : autres } } };
+    }
     case "salle_retablir_ordre":
       return { journee: { ...j, rdvs: j.rdvs.map((p) => (p.medecin_id === args.p_medecin && p.position_manuelle !== null ? { ...p, position_manuelle: null } : p)) } };
     case "salle_declarer_absent": {
@@ -149,6 +158,12 @@ export function simuler(j: Journee, a: Pick<ActionLocale, "fonction" | "args" | 
     case "salle_marquer_non_honore":
       if (r === 0) poser({ statut: "absent" });
       break;
+    case "salle_finir": {
+      const fin = args.p_statut as StatutSalle;
+      if (r >= 4 || (fin === "absent" && r > 0) || (fin === "parti" && ((r !== 1 && r !== 2) || !p.arrive_a))) break;
+      poser({ statut: fin, termine_a: p.statut === "en_consultation" ? clic : null, position_manuelle: null, renvoye_fin_a: null });
+      break;
+    }
     case "salle_annuler":
       if (r === 0) poser({ statut: "annule" });
       break;
@@ -196,5 +211,5 @@ export function lettreAuHasard(j: Journee, hasard = Math.random()): string {
 
 /** Une journée sans liste connue : les médecins et leurs réglages, aucun patient. */
 export const journeeVide = (modele: Journee, date: string): Journee => ({
-  ...modele, date, rdvs: [], reportes: [], medecins: modele.medecins.map((m) => ({ ...m, absent: false, retour: null, ...(m.absence_salle !== undefined && { absence_salle: false }) })),
+  ...modele, date, rdvs: [], reportes: [], ...(modele.fin && { fin: { signalees: [], medecins: {}, veille: [] } }), medecins: modele.medecins.map((m) => ({ ...m, absent: false, retour: null, ...(m.absence_salle !== undefined && { absence_salle: false }) })),
 });

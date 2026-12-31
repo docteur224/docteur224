@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import AnnulerRdv from "@/components/assistant/AnnulerRdv";
+import Cloturer, { rappelCloture, RappelsCloture } from "@/components/salle-attente/Cloturer";
 import Coupure from "@/components/salle-attente/Coupure";
 import FileMedecin from "@/components/salle-attente/FileMedecin";
 import { ModifierArrivee, SansRendezVous, SansReponse } from "@/components/salle-attente/Fenetres";
@@ -11,7 +12,7 @@ import StatutsDuJour from "@/components/salle-attente/StatutsDuJour";
 import BandeauTv, { tvEnMarche } from "@/components/salle-attente/tv/BandeauTv";
 import FenetreTv from "@/components/salle-attente/tv/FenetreTv";
 import { Attente, Bouton, Carte, EnTetePage, EtatErreur, EtatVide } from "@/components/vitalis/base";
-import { Armchair, Monitor, UserPlus } from "@/components/vitalis/icones";
+import { Armchair, ListChecks, Monitor, UserPlus } from "@/components/vitalis/icones";
 import { notifier } from "@/components/vitalis/notifications";
 import { capitaliser, formatDateLongue } from "@/lib/dates";
 import { relireJournee, useJournee, useMaintenant } from "@/lib/salle-attente/donnees";
@@ -25,7 +26,7 @@ import { useTv } from "@/lib/salle-attente/tv/lien";
 /** La page ouverte se relit toutes les 10 secondes ; le compteur du menu, chaque minute. */
 const RYTHME = 10_000;
 
-type Ouverte = { genre: "ajout" } | { genre: "tv" } | { genre: "absent"; medecin: MedecinSalle }
+type Ouverte = { genre: "ajout" } | { genre: "tv" } | { genre: "cloture"; passes: boolean } | { genre: "absent"; medecin: MedecinSalle }
   | { genre: "arrivee" | "sansReponse" | "annuler" | "transferer" | "decaler"; patient: PatientSalle };
 
 /** L'écran du jour, commun à l'assistante et au médecin. */
@@ -61,6 +62,9 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
         <Bouton icone={Monitor} className="vt-salle-tv" onClick={() => setOuverte({ genre: "tv" })}>
           {tvEnMarche(tv) ? T.tv.enMarche : T.tv.afficher}
         </Bouton>
+      )}
+      {journee?.fin && journee.medecins.some((m) => m.droits.statuts) && !rappelCloture(journee, maintenant) && (
+        <Bouton icone={ListChecks} onClick={() => setOuverte({ genre: "cloture", passes: false })}>{T.cloture.bouton}</Bouton>
       )}
       {ajoutables.length > 0 && (
         <Bouton niveau="principal" icone={UserPlus} onClick={() => setOuverte({ genre: "ajout" })}>{T.sansRdv}</Bouton>
@@ -99,7 +103,9 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
   return (
     <>
       {enTete}
-      <Coupure {...lu} conflits={journee.rdvs.filter((p) => p.conflit && etats.some((e) => e.medecin.id === p.medecin_id && e.medecin.droits.statuts))} />
+      <Coupure {...lu} jour={journee.date} conflits={[...journee.rdvs, ...journee.fin?.veille ?? []].filter((p) => p.conflit && etats.some((e) => e.medecin.id === p.medecin_id && e.medecin.droits.statuts))} />
+
+      <RappelsCloture journee={journee} maintenant={maintenant} ouvrir={(passes) => setOuverte({ genre: "cloture", passes })} />
 
       <BandeauTv tv={tv} ouvrir={() => setOuverte({ genre: "tv" })} />
 
@@ -141,6 +147,9 @@ export default function EcranSalle({ parLePraticien = false, actions, vide }: {
         reportes={(journee.reportes ?? []).filter((p) => idsVisibles.has(p.medecin_id))}
       />
 
+      {ouverte?.genre === "cloture" && (
+        <Cloturer journee={journee} passes={ouverte.passes} coupe={coupe} maintenant={maintenant} gestes={gestes} onFermer={fermer} />
+      )}
       {ouverte?.genre === "tv" && <FenetreTv journee={journee} tv={tv} onFermer={fermer} />}
       {ouverte?.genre === "ajout" && (
         <SansRendezVous coupe={coupe} medecins={ajoutables} depart={ajoutables.find((m) => m.id === seul?.medecin.id)?.id} onFermer={fermer} />

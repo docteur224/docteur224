@@ -77,6 +77,21 @@ export interface Seuils {
   attente_longue_min: number;
 }
 
+/** D'un jour passé, et toujours sans statut final (migration 0119). */
+export interface PatientVeille extends PatientSalle {
+  /** Une coupure ce jour-là a suspendu le passage en « Non honoré ». */
+  coupure: boolean;
+}
+
+/** La fin de journée. Absente avant la migration 0119 : rien n'est alors proposé. */
+export interface FinDeJournee {
+  /** Salles dont l'accueil a signalé une coupure aujourd'hui. */
+  signalees: string[];
+  /** Par médecin : heure de fermeture « HH:MM », et minutes sans accueil connecté si elles suspendent la règle de minuit. */
+  medecins: Record<string, { fermeture: string | null; coupure: number | null }>;
+  veille: PatientVeille[];
+}
+
 export interface Journee {
   maintenant: string;
   date: string;
@@ -84,6 +99,7 @@ export interface Journee {
   medecins: MedecinSalle[];
   rdvs: PatientSalle[];
   reportes?: PatientReporte[];
+  fin?: FinDeJournee;
 }
 
 const MINUTE = 60_000;
@@ -215,9 +231,59 @@ export function etatsMedecins(j: Journee): EtatMedecin[] {
   });
 }
 
+/* ---- Clôture ------------------------------------------------------------------- */
+
+export type StatutFinal = "honore" | "absent" | "parti";
+const SANS_FIN: StatutSalle[] = ["confirme", "present", "appele", "en_consultation"];
+/** Encore à clore : une demande jamais confirmée ne l'est pas, elle expire sans absence. */
+export const sansStatutFinal = (p: PatientSalle): boolean => SANS_FIN.includes(p.statut);
+
+/** Ce qu'on peut choisir. Un patient jamais enregistré a pu venir pendant une coupure. */
+export const finsPossibles = (p: PatientSalle): StatutFinal[] =>
+  p.statut === "en_consultation" ? ["honore"] : p.statut === "confirme" ? ["absent", "honore"] : p.arrive_a ? ["honore", "parti"] : ["honore"];
+
+/** Le choix proposé d'office. Après une coupure, jamais « Non honoré ». */
+export const finProposee = (p: PatientSalle, suspendu: boolean): StatutFinal | null =>
+  p.statut === "en_consultation" ? "honore" : p.statut === "confirme" && !suspendu ? "absent" : null;
+
+export interface Cloture {
+  patients: PatientSalle[];
+  /** Attendus plus tard dans la journée. */
+  futurs: number;
+  /** Demandes passées que personne n'a confirmées. */
+  demandes: number;
+  /** Les médecins des patients à clore ont tous fini leur journée. */
+  heure: boolean;
+}
+
+/** Les patients du jour à clore, pour les médecins dont on gère les statuts. */
+export function aCloturer(j: Journee, maintenant: number): Cloture {
+  const etats = etatsMedecins(j).filter((e) => e.medecin.droits.statuts);
+  const patients: PatientSalle[] = [];
+  let futurs = 0, demandes = 0;
+  for (const { medecin, seuils } of etats) {
+    for (const p of j.rdvs.filter((x) => x.medecin_id === medecin.id)) {
+      const passe = aQualifier(p, maintenant, seuils.retard_min);
+      if (p.statut === "en_attente" && passe) demandes++;
+      else if ((p.statut === "confirme" || p.statut === "en_attente") && !passe) futurs++;
+      else if (sansStatutFinal(p)) patients.push(p);
+    }
+  }
+  patients.sort((a, b) => a.heure.localeCompare(b.heure) || a.id.localeCompare(b.id));
+  const fermetures = etats.map((e) => j.fin?.medecins[e.medecin.id]?.fermeture).filter((h) => h != null).sort();
+  return { patients, futurs, demandes, heure: fermetures.length > 0 && heureDe(maintenant) >= fermetures.at(-1)! };
+}
+
+/** La règle de minuit est-elle suspendue pour ce médecin, d'après ce que l'on sait maintenant ? */
+export const suspendu = (j: Journee, medecin: MedecinSalle, coupe: boolean): boolean =>
+  coupe || medecin.absent || !!j.fin?.signalees.includes(medecin.salle_id) || !!j.fin?.medecins[medecin.id]?.coupure;
+
 /** Remplace les lignes que le serveur vient de rendre, sans perdre le nom ni le motif. */
 export function fusionner(j: Journee, lignes: (Partial<PatientSalle> & { id: string })[]): Journee {
   const parId = new Map(lignes.map((l) => [l.id, l]));
   // Reporté à un autre jour, il quitte la liste.
-  return { ...j, rdvs: j.rdvs.map((p) => (parId.has(p.id) ? { ...p, ...parId.get(p.id) } : p)).filter((p) => p.date === j.date) };
+  return {
+    ...j, rdvs: j.rdvs.map((p) => (parId.has(p.id) ? { ...p, ...parId.get(p.id) } : p)).filter((p) => p.date === j.date),
+    ...(j.fin && { fin: { ...j.fin, veille: j.fin.veille.map((p) => (parId.has(p.id) ? { ...p, ...parId.get(p.id) } : p)).filter((p) => sansStatutFinal(p) || p.conflit) } }),
+  };
 }

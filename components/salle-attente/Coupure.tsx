@@ -6,15 +6,18 @@ import { Bouton, Message } from "@/components/vitalis/base";
 import { notifier } from "@/components/vitalis/notifications";
 import { useVerrou } from "@/components/vitalis/verrou";
 import { oublierRefus, relireJournee, trancher, type useJournee } from "@/lib/salle-attente/donnees";
+import { formatDateLongue } from "@/lib/dates";
 import { heureDe, nomComplet, type PatientSalle, type StatutSalle } from "@/lib/salle-attente/regles";
 import { NOM_GESTE, STATUT_TERMINE, T } from "@/lib/salle-attente/textes";
 
 /** Tout ce que l'écran dit d'une coupure : pendant, puis au retour. */
-export default function Coupure({ coupeDepuis, aEnvoyer, refuses, dUnAutre, conflits }: Pick<
+export default function Coupure({ coupeDepuis, aEnvoyer, refuses, dUnAutre, conflits, jour }: Pick<
   ReturnType<typeof useJournee>, "coupeDepuis" | "aEnvoyer" | "refuses" | "dUnAutre"
 > & {
   /** Patients à trancher, parmi ceux dont cette personne gère les statuts. */
   conflits: PatientSalle[];
+  /** La journée affichée. */
+  jour: string;
 }) {
   return (
     <>
@@ -41,7 +44,7 @@ export default function Coupure({ coupeDepuis, aEnvoyer, refuses, dUnAutre, conf
           </ul>
         </Message>
       )}
-      {conflits.map((p) => <Conflit key={p.id} patient={p} />)}
+      {conflits.map((p) => <Conflit key={p.id} patient={p} aujourdhui={p.date === jour} />)}
     </>
   );
 }
@@ -49,7 +52,7 @@ export default function Coupure({ coupeDepuis, aEnvoyer, refuses, dUnAutre, conf
 /** Un appel ou une consultation retrouvés après coup : le patient est venu, il redevient présent. */
 const nomStatut = (s: StatutSalle) => STATUT_TERMINE[s] ?? T.present;
 
-function Conflit({ patient }: { patient: PatientSalle }) {
+function Conflit({ patient, aujourdhui }: { patient: PatientSalle; aujourdhui: boolean }) {
   const verrou = useVerrou();
   const [enCours, setEnCours] = useState<StatutSalle | null>(null);
   const { actuel, propose } = patient.conflit!;
@@ -61,7 +64,7 @@ function Conflit({ patient }: { patient: PatientSalle }) {
     else notifier(`${nomComplet(patient)} : ${nomStatut(statut).toLowerCase()}.`);
   });
   return (
-    <Message ton="attente" annonce titre={`${nomComplet(patient)} (${patient.heure}) : ${T.horsLigne.trancher}`}>
+    <Message ton="attente" annonce titre={`${nomComplet(patient)} (${aujourdhui ? "" : `${formatDateLongue(patient.date)}, `}${patient.heure}) : ${T.horsLigne.trancher}`}>
       <p>
         Enregistré « {nomStatut(actuel)} » sur un appareil, et « {nomStatut(propose)} » pendant la coupure sur un autre.
       </p>

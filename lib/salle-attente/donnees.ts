@@ -165,9 +165,10 @@ async function relireGardes() {
 /** La liste gardée pour ce jour ; sinon, une journée sans patient avec les mêmes médecins. */
 async function listeGardee(jour: string): Promise<Journee | null> {
   const lue = await lireInfo<Journee>(`journee:${jour}`).catch(() => null);
-  if (lue) return lue;
   const modele = recue ?? await lireInfo<Journee>("derniere").catch(() => null);
-  return modele && journeeVide(modele, jour);
+  const vide = modele && journeeVide(modele, jour);
+  // La liste du lendemain, gardée la veille, ne sait rien encore de sa propre fin de journée.
+  return lue ? { ...lue, fin: lue.fin ?? vide?.fin } : vide;
 }
 
 let ouverte: Promise<void> | null = null;
@@ -252,6 +253,7 @@ export async function relireJournee(): Promise<void> {
   recue = lu.valeur;
   poser({ erreur: null, lueA: serveur, decalage: serveur - (parti + Date.now()) / 2, coupeDepuis: null });
   if (revenu) await deRetour();
+  void signalerPresence();
   garderPourLaCoupure(id, lu.valeur).catch(() => {});
 }
 
@@ -373,6 +375,7 @@ function programmer() {
   if (abonnes.size === 0) return;
   minuteur = setTimeout(async () => {
     if (document.visibilityState === "visible" || etat.aEnvoyer > 0) await relireJournee();
+    else void signalerPresence();
     programmer();
   }, Math.min(...abonnes.values()));
 }
@@ -380,6 +383,19 @@ function programmer() {
 const auRetour = () => {
   if (document.visibilityState === "visible") void relireJournee();
 };
+
+/*
+ * Dire à la base que l'accueil est connecté, toutes les 5 minutes, même si une
+ * autre fenêtre est devant. Trente minutes sans signal pendant les horaires, et
+ * aucun patient ne passe en « Non honoré » à minuit (migration 0119).
+ */
+let signale = 0;
+async function signalerPresence() {
+  if (!recue?.fin || etat.coupeDepuis !== null || !recue.medecins.some((m) => m.droits.statuts) || Date.now() - signale < 5 * 60_000) return;
+  signale = Date.now();
+  const r = await demander<null>("salle_presence", {}, PATIENCE.lecture);
+  if (r.coupure) signale = 0;
+}
 
 /** Le navigateur annonce la coupure ou le retour : inutile d'attendre la prochaine relecture. */
 const reseauChange = () => void relireJournee();
@@ -402,6 +418,7 @@ if (typeof window !== "undefined") {
     recue = null;
     compte = id;
     demainLu = 0;
+    signale = 0;
     tour++;
     poser({ ...DEPART, decalage: etat.decalage });
   });
@@ -534,6 +551,8 @@ export async function envoyerGeste(
   if (a.ordre !== undefined) await retirer(a.ordre).catch(() => {});
   if (res.valeur && recue) {
     tour++;
+    // La réponse ne porte que des patients : la coupure signalée est notée ici, sans attendre la relecture.
+    if (fonction === "salle_signaler_coupure") recue = simuler(recue, a).journee;
     recue = fusionner(recue, res.valeur.rdvs);
     poser();
   }

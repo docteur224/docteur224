@@ -85,3 +85,37 @@ test("heures à l'heure de Conakry, durées et rang d'appel lisibles", () => {
   assert.deepEqual([duree(47), duree(65)], ["47 min", "1 h 05"]);
   assert.deepEqual([rangAppel(1), rangAppel(2)], ["1er appel", "2e appel"]);
 });
+
+/* ---- Clôture ---- */
+const { aCloturer, finProposee, finsPossibles, suspendu } = await import("../../lib/salle-attente/regles.ts");
+const clo = (statut, plus = {}) => ({ id: statut, medecin_id: "m", date: "2027-03-10", heure: "10:00", statut, arrive_a: null, position_manuelle: null, renvoye_fin_a: null, ...plus });
+const journeeClo = (rdvs, plus = {}, droits = { statuts: true }) => ({
+  date: "2027-03-10", salles: [{ id: "s", retard_min: 15 }], medecins: [{ id: "m", nom: "Dr M", salle_id: "s", ordre: "rdv", absent: false, droits }], rdvs,
+  fin: { signalees: [], medecins: { m: { fermeture: "18:00", coupure: null } }, veille: [], ...plus },
+});
+
+test("clôture : seulement ce qui n'a pas de statut final ; les demandes et les attendus sont comptés à part", () => {
+  const j = journeeClo([
+    clo("confirme"), clo("en_attente"), clo("present", { arrive_a: "2027-03-10T09:50:00Z" }), clo("en_consultation"), clo("honore"), clo("annule"),
+    clo("confirme", { id: "tard", heure: "17:00" }),
+  ]);
+  const x = aCloturer(j, Date.parse("2027-03-10T12:00:00Z"));
+  assert.deepEqual([x.patients.map((p) => p.id).sort(), x.futurs, x.demandes, x.heure], [["confirme", "en_consultation", "present"], 1, 1, false]);
+  assert.equal(aCloturer(j, Date.parse("2027-03-10T18:00:00Z")).heure, true);
+  assert.equal(aCloturer(journeeClo([clo("confirme")], {}, { statuts: false }), Date.parse("2027-03-10T18:00:00Z")).patients.length, 0);
+});
+
+test("clôture : « Non honoré » n'est jamais proposé d'office après une coupure, ni si le médecin est absent", () => {
+  assert.equal(finProposee(clo("confirme"), false), "absent");
+  assert.equal(finProposee(clo("confirme"), true), null);
+  assert.equal(finProposee(clo("present"), false), null);
+  assert.equal(finProposee(clo("en_consultation"), true), "honore");
+  assert.deepEqual(finsPossibles(clo("present", { arrive_a: "x" })), ["honore", "parti"]);
+  assert.ok(!finsPossibles(clo("confirme")).includes("parti"));
+  const m = journeeClo([]).medecins[0];
+  assert.equal(suspendu(journeeClo([]), m, false), false);
+  assert.equal(suspendu(journeeClo([]), m, true), true);
+  assert.equal(suspendu(journeeClo([]), { ...m, absent: true }, false), true);
+  assert.equal(suspendu(journeeClo([], { signalees: ["s"] }), m, false), true);
+  assert.equal(suspendu(journeeClo([], { medecins: { m: { fermeture: null, coupure: 45 } } }), m, false), true);
+});

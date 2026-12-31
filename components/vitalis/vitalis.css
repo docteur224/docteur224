@@ -1679,10 +1679,11 @@ html[data-theme="dark"]:has(#charte-espace) .vt {
 .vt .vt-salle-repartition > li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: var(--space-1) var(--space-3); padding-block: var(--space-3); }
 .vt .vt-salle-repartition > li + li { border-top: 1px solid var(--line); }
 .vt .vt-salle-repartition > li > :nth-child(n + 3) { grid-column: 2; }
+.vt .vt-salle-cloture > li { grid-template-columns: minmax(0, 1fr) 160px; }
 .vt .vt-salle-effet { color: var(--accent-text); font-size: 13px; line-height: 18px; font-weight: 600; }
 .vt .vt-salle-effet-change { color: var(--warning); }
 @container (min-width: 560px) {
-  .vt .vt-salle-repartition > li { grid-template-columns: 52px minmax(0, 1fr) 200px 150px; }
+  .vt .vt-salle-repartition:not(.vt-salle-cloture) > li { grid-template-columns: 52px minmax(0, 1fr) 200px 150px; }
   .vt .vt-salle-repartition > li > :nth-child(n + 3) { grid-column: auto; }
 }
 @container (min-width: 680px) {

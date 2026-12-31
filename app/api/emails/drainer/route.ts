@@ -6,6 +6,7 @@ import { drainerRappels } from "@/lib/rappels/drain";
 import { drainerAgendaGoogle } from "@/lib/agenda-google/drain";
 import { expirerDemandesRdv } from "@/lib/rdv/expiration";
 import { viderEnvoisSalle } from "@/lib/salle-attente/envois";
+import { passerMinuitSalle } from "@/lib/salle-attente/nuit";
 
 /*
  * Vidange de la file d'e-mails.
@@ -48,6 +49,8 @@ export async function POST(requete: Request) {
       { status: 401 }
     );
   }
+  // Règle de minuit (0119) : chaque journée passée n'est traitée qu'une fois.
+  const nuit = await passerMinuitSalle();
   // La salle d'attente (0114) prévient 15 secondes après le geste. Avant les
   // courriels : ses notifications en ajoutent à la file vidée juste ensuite.
   const salle = await viderEnvoisSalle();
@@ -66,5 +69,5 @@ export async function POST(requete: Request) {
   const expiration = await expirerDemandesRdv();
   // Conservation d’un mois des conversations du chatbot (migration 0102).
   const chatbot = await purgerChatbot();
-  return NextResponse.json({ ...resultat, salle, rappels, agenda, expiration, chatbot });
+  return NextResponse.json({ ...resultat, nuit, salle, rappels, agenda, expiration, chatbot });
 }

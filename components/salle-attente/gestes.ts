@@ -5,7 +5,7 @@ import { notifier } from "@/components/vitalis/notifications";
 import { pousserEmails } from "@/lib/pousser-emails";
 import { annulerGeste, choisirOrdre, envoyerGeste, geste, type ReponseGeste, type ResultatGeste } from "@/lib/salle-attente/donnees";
 import { formatDateLongue } from "@/lib/dates";
-import { heureDe, nomComplet, type Journee, type MedecinSalle, type OrdreFile, type PatientSalle } from "@/lib/salle-attente/regles";
+import { heureDe, nomComplet, type Journee, type MedecinSalle, type OrdreFile, type PatientSalle, type StatutFinal } from "@/lib/salle-attente/regles";
 import type { pourLaBase } from "@/lib/salle-attente/repartition";
 import { T } from "@/lib/salle-attente/textes";
 
@@ -108,6 +108,28 @@ export function useGestesSalle(journee: Journee | null, surTv: (medecin: string)
       surMedecin("salle_declarer_absent", m, { p_repartition: repartition, p_retour: retour },
         T.fait.absent(m.nom, repartition.length, reste), { retour: "envoi", muet: true }),
     declarerRetour: (m: MedecinSalle) => surMedecin("salle_declarer_retour", m, {}, T.fait.deRetour(m.nom)),
+    /** Un statut final par patient. Un refus n'arrête pas les suivants : il est rendu, avec le nom. */
+    async cloturer(choix: { patient: PatientSalle; statut: StatutFinal }[]): Promise<string[]> {
+      if (occupe.current) return ["Un autre geste est en cours. Réessayez."];
+      occupe.current = true;
+      const erreurs: string[] = [];
+      let prevenir = false;
+      for (const { patient, statut } of choix) {
+        const r = await geste("salle_finir", patient, { p_statut: statut });
+        if (r.erreur !== undefined) erreurs.push(`${nomComplet(patient)} : ${r.erreur}`);
+        else prevenir ||= statut === "absent" && r.valeur.issue === "applique" && !r.valeur.differe;
+      }
+      occupe.current = false;
+      if (prevenir) setTimeout(pousserEmails, DELAI_ENVOI);
+      if (erreurs.length < choix.length) notifier(T.cloture.fait(choix.length - erreurs.length));
+      return erreurs;
+    },
+    async signalerCoupure(salles: { id: string; nom: string }[], coupure: boolean): Promise<string | undefined> {
+      for (const s of salles) {
+        const r = await envoyerGeste("salle_signaler_coupure", { p_salle: s.id, p_coupure: coupure }, s.nom);
+        if (r.erreur !== undefined) return r.erreur;
+      }
+    },
     async ordre(medecin: string, ordre: OrdreFile, nom: string) {
       const { erreur } = await choisirOrdre(medecin, ordre, nom);
       if (erreur !== undefined) notifier(erreur, "erreur");

@@ -34,10 +34,12 @@ const GESTES = [
   "salle_faire_entrer", "salle_terminer", "salle_ne_repond_pas", "salle_annuler_arrivee", "salle_modifier_arrivee",
   "salle_marquer_parti", "salle_marquer_non_honore", "salle_annuler", "salle_corriger", "salle_sans_rendez_vous", "regler_medecin_salle",
   "salle_placer", "salle_placer", "salle_retablir_ordre", "salle_transferer", "salle_transferer", "salle_declarer_absent", "salle_declarer_retour",
+  "salle_finir", "salle_finir", "salle_signaler_coupure",
 ];
 const CHAMPS = ["medecin_id", "medecin_origine_id", "position_manuelle", "heure", "statut", "ticket", "nb_appels", "sans_rendez_vous", "occupe_creneau", "prenom", "nom", "motif"];
 const HEURES = ["arrive_a", "appele_a", "entre_a", "termine_a", "renvoye_fin_a"];
 const photo = (j) => ({
+  signalees: j.fin.signalees,
   medecins: Object.fromEntries(j.medecins.map((m) => [m.id, [m.ordre, m.absent, m.absence_salle, m.retour]])),
   rdvs: Object.fromEntries(j.rdvs.map((p) => [p.id, Object.fromEntries([
     ...CHAMPS.map((k) => [k, p[k] ?? null]), ...HEURES.map((k) => [k, p[k] ? Date.parse(p[k]) : null])])])),
@@ -47,7 +49,7 @@ test("60 journées hors connexion tirées au hasard : la base arrive au même é
   let gestes = 0;
   const statuts = new Set();
   for (let jour = 1; jour <= 60; jour++) {
-    await c.query("delete from rendez_vous; delete from salle_journal; delete from absences");
+    await c.query("delete from rendez_vous; delete from salle_journal; delete from absences; delete from salle_coupures");
     await regler(c, a("08:00"));
     await c.query("update salle_medecins set ordre = 'rdv'");
     const de = des(jour * 7919);
@@ -65,16 +67,22 @@ test("60 journées hors connexion tirées au hasard : la base arrive au même é
       const autre = p.medecin_id === g.barry ? g.diallo : g.barry;
       const libre = !ecran.medecins.find((m) => m.id === autre).absent;
       if (fonction === "salle_transferer" && !libre) continue;
+      // L'écran ne propose de modifier l'arrivée que d'un patient arrivé.
+      if (fonction === "salle_modifier_arrivee" && !p.arrive_a) continue;
+      const fin = choix(["honore", "absent", "parti"]);
+      if (fonction === "salle_finir" && t - Date.parse(a(p.heure)) < 15 * 60_000) continue;
       const temps = { p_action: id(), p_clic: clic, p_hors_ligne: true };
       const args = fonction === "salle_retablir_ordre" ? { ...temps, p_medecin: p.medecin_id }
         : fonction === "salle_declarer_retour" ? { p_action: id(), p_medecin: p.medecin_id }
         : fonction === "salle_declarer_absent" ? { ...temps, p_medecin: p.medecin_id, p_retour: null,
           p_repartition: libre ? ecran.rdvs.filter((x) => x.medecin_id === p.medecin_id && ["present", "confirme"].includes(x.statut)).map((x) => ({ rdv: x.id, vers: autre })) : [] }
+        : fonction === "salle_signaler_coupure" ? { ...temps, p_salle: ecran.salles[0].id, p_coupure: de() < 0.6 }
         : fonction === "regler_medecin_salle" ? { p_medecin: p.medecin_id, p_ordre: choix(["rdv", "arrivee"]) } : {
         p_action: id(), p_rdv: p.id, p_clic: clic, p_hors_ligne: true,
         ...(fonction === "salle_arriver" && { p_ticket: ticketLocal(ecran, "B") }),
         ...(fonction === "salle_placer" && { p_position: de() < 0.2 ? null : Math.floor(de() * 40_000) + 0.0005 }),
         ...(fonction === "salle_transferer" && { p_vers: autre }),
+        ...(fonction === "salle_finir" && { p_statut: fin }),
         ...(fonction === "salle_annuler" && { p_motif: "Essai" }),
         ...(fonction === "salle_modifier_arrivee" && { p_arrivee: new Date(t - Math.floor(de() * 40) * 60_000).toISOString() }),
         ...(fonction === "salle_sans_rendez_vous" && {

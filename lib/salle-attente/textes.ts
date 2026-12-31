@@ -16,6 +16,7 @@ export const NOM_GESTE: Record<string, string> = {
   salle_corriger: "Corriger", salle_sans_rendez_vous: "Patient sans rendez-vous", salle_defaire: "Revenir en arrière",
   regler_medecin_salle: "Ordre de la file", salle_placer: "Changer de place", salle_retablir_ordre: "Rétablir l’ordre",
   salle_transferer: "Transférer", salle_deplacer: "Décaler", salle_declarer_absent: "Médecin absent", salle_declarer_retour: "Médecin de retour",
+  salle_finir: "Clôturer", salle_signaler_coupure: "Coupure signalée",
 };
 
 export const T = {
@@ -146,6 +147,42 @@ export const T = {
       bientot: "Message dans quelques secondes",
       prevenu: (heure: string) => `Prévenu à ${heure}`,
       sms: { a_envoyer: "SMS en cours", en_cours: "SMS en cours", envoye: "SMS envoyé", simule: "SMS simulé", echec: "SMS non envoyé" },
+    },
+  },
+  cloture: {
+    titre: "Clôturer la journée",
+    bouton: "Clôturer la journée",
+    aFinir: (n: number, futurs: number, demandes: number) => [
+      n > 1 ? `${n} rendez-vous sans statut final.` : n === 1 ? "1 rendez-vous sans statut final." : "Tous les rendez-vous passés ont un statut final.",
+      futurs > 0 && (futurs > 1 ? `${futurs} patients encore attendus.` : "1 patient encore attendu."),
+      demandes > 0 && (demandes > 1 ? `${demandes} demandes jamais confirmées : elles expireront, sans absence notée.` : "1 demande jamais confirmée : elle expirera, sans absence notée."),
+    ].filter(Boolean).join(" "),
+    coupure: "Il y a eu une coupure aujourd’hui",
+    minuit: "À minuit, les patients jamais arrivés passeront en « Non honoré » et seront prévenus demain à 8 h. Les présents restent à décider.",
+    minuitSuspendu: "Rien ne passera en « Non honoré » à minuit : les patients restants vous seront rappelés demain.",
+    constatee: (nom: string, minutes: string) => `${nom} : accueil déconnecté pendant ${minutes}. Rien ne passera en « Non honoré » à minuit.`,
+    absent: (nom: string) => `${nom} est absent : ses patients ne passeront pas en « Non honoré ».`,
+    statutDe: (nom: string) => `Statut final de ${nom}`,
+    aDecider: "À décider",
+    choix: { honore: "Honoré", absent: "Non honoré", parti: "Parti" },
+    etat: {
+      confirme: (heure: string) => `non arrivé, prévu à ${heure}`,
+      present: (heure: string) => `présent, arrivée à ${heure}`,
+      appele: (heure: string) => `appelé, arrivée à ${heure}`,
+      en_consultation: () => "en consultation",
+    },
+    valider: (n: number) => (n > 1 ? `Valider ${n} statuts` : n === 1 ? "Valider 1 statut" : "Valider"),
+    prevenus: "Un patient marqué « Non honoré » ici est prévenu 15 secondes après.",
+    fait: (n: number) => (n > 1 ? `${n} statuts enregistrés.` : "1 statut enregistré."),
+    refus: "Certains statuts n’ont pas été enregistrés",
+    rappel: (n: number) => (n > 1 ? `C’est l’heure de clôturer : ${n} rendez-vous sans statut final` : "C’est l’heure de clôturer : 1 rendez-vous sans statut final"),
+    veille: {
+      titre: "Jours passés à terminer",
+      rappel: (n: number) => (n > 1 ? `${n} rendez-vous des jours passés sans statut final` : "1 rendez-vous d’un jour passé sans statut final"),
+      coupure: "À cause d’une coupure, ils ne sont pas passés en « Non honoré ». Indiquez qui est venu.",
+      autre: "Un patient présent, ou dont le médecin était absent, n’est jamais clos automatiquement.",
+      sousTitre: "Choisissez un statut pour chaque patient. Ceux que vous laissez reviendront ici pendant 7 jours.",
+      bouton: "Terminer",
     },
   },
   tv: {
