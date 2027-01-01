@@ -1,0 +1,39 @@
+/* 0fr → 1fr : le message se déplie et pousse la suite en douceur */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s 0.26s;
+}
+
+.fold > div { min-height: 0; overflow: hidden; }
+
+.bad .fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s 0.06s;
+}
+
+.text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 2px 2px;
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.text svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* Le bord du champ passe au rouge */
+.field :is(input, select, textarea) { transition: border-color 0.2s, box-shadow 0.2s; }
+.bad :is(input, select, textarea) { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold, .bad .fold { transition: none; }
+}

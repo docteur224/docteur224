@@ -18,6 +18,7 @@ import {
 } from "@/lib/patient";
 import DialogueRdvMemeJour from "@/components/site/DialogueRdvMemeJour";
 import CreneauxProches from "@/components/site/CreneauxProches";
+import FieldError from "@/components/site/FieldError";
 
 /**
  * Partie interactive de l'écran de réservation, dans l'ordre où le patient
@@ -129,6 +130,9 @@ export default function FormulaireReservation({
   const [erreur, setErreur] = useState<string | null>(null);
   // Le serveur a refusé : le créneau vient d'être pris par quelqu'un d'autre.
   const [pris, setPris] = useState(false);
+  /* Erreurs par champ : on montre au patient quoi corriger, et où. */
+  const [errAdresse, setErrAdresse] = useState<string | null>(null);
+  const [errMotif, setErrMotif] = useState<string | null>(null);
   /*
    * Règle maison : un seul rendez-vous actif par bénéficiaire chez un même
    * médecin le même jour. Quand on en détecte un à la confirmation, on
@@ -203,11 +207,19 @@ export default function FormulaireReservation({
   async function confirmer() {
     if (enCours) return;
     setErreur(null);
-    if (lieu === "domicile" && !adresseVisite.trim()) {
-      return setErreur("Indiquez l’adresse où le médecin doit se rendre.");
-    }
-    if (soins.length > 0 && !soin) {
-      return setErreur("Choisissez le motif de la consultation.");
+    const eAdresse =
+      lieu === "domicile" && !adresseVisite.trim()
+        ? "Indiquez l’adresse où le médecin doit se rendre."
+        : null;
+    const eMotif =
+      soins.length > 0 && !soin ? "Choisissez le motif de la consultation." : null;
+    setErrAdresse(eAdresse);
+    setErrMotif(eMotif);
+    if (eAdresse || eMotif) {
+      // Curseur dans le premier champ en erreur, dans l'ordre de l'écran.
+      const cible = eAdresse ? "adresse-visite" : "soin-motif";
+      requestAnimationFrame(() => document.getElementById(cible)?.focus());
+      return;
     }
     if (!selection) {
       return setErreur("Indiquez pour qui est ce rendez-vous.");
@@ -419,21 +431,35 @@ export default function FormulaireReservation({
       </div>
 
       {lieu === "domicile" && (
-        <div className="mt-[14px]">
-          <label className="mb-1.5 block text-[12.5px] font-bold" htmlFor="adresse-visite">
-            Adresse de la visite *
-          </label>
-          <input
-            id="adresse-visite"
-            className={classeChamp}
-            placeholder="Ex. Ratoma, Kipé, immeuble Diallo, 2e étage"
-            value={adresseVisite}
-            onChange={(e) => setAdresse({ saisie: e.target.value, depuis: suggestion })}
-          />
-          <p className="mt-1.5 text-[11.5px] text-muted">
-            Ajoutez un repère (école, mosquée, boutique) : le médecin doit pouvoir vous trouver.
-          </p>
-        </div>
+        <FieldError id="err-adresse" error={errAdresse}>
+          <div className="mt-[14px]">
+            <label className="mb-1.5 block text-[12.5px] font-bold" htmlFor="adresse-visite">
+              Adresse de la visite *
+            </label>
+            <input
+              id="adresse-visite"
+              className={classeChamp}
+              placeholder="Ex. Ratoma, Kipé, immeuble Diallo, 2e étage"
+              value={adresseVisite}
+              aria-describedby="err-adresse"
+              aria-invalid={!!errAdresse}
+              onChange={(e) => {
+                setAdresse({ saisie: e.target.value, depuis: suggestion });
+                if (errAdresse) setErrAdresse(null);
+              }}
+              onBlur={(e) =>
+                setErrAdresse(
+                  e.target.value.trim()
+                    ? null
+                    : "Indiquez l’adresse où le médecin doit se rendre.",
+                )
+              }
+            />
+            <p className="mt-1.5 text-[11.5px] text-muted">
+              Ajoutez un repère (école, mosquée, boutique) : le médecin doit pouvoir vous trouver.
+            </p>
+          </div>
+        </FieldError>
       )}
     </div>
   );
@@ -455,19 +481,27 @@ export default function FormulaireReservation({
           {/* Liste déroulante plutôt que des cartes : un praticien peut
               déclarer beaucoup de soins, et une grille les ferait défiler
               sur des écrans entiers. */}
-          <select
-            aria-label="Soin souhaité"
-            className={classeChamp}
-            value={soin?.libelle ?? ""}
-            onChange={(e) => setSoinChoisi(e.target.value)}
-          >
-            <option value="">Choisissez un soin…</option>
-            {soins.map((option) => (
-              <option key={option.libelle} value={option.libelle}>
-                {option.libelle}
-              </option>
-            ))}
-          </select>
+          <FieldError id="err-motif" error={errMotif}>
+            <select
+              id="soin-motif"
+              aria-label="Soin souhaité"
+              className={classeChamp}
+              value={soin?.libelle ?? ""}
+              aria-describedby="err-motif"
+              aria-invalid={!!errMotif}
+              onChange={(e) => {
+                setSoinChoisi(e.target.value);
+                if (errMotif) setErrMotif(null);
+              }}
+            >
+              <option value="">Choisissez un soin…</option>
+              {soins.map((option) => (
+                <option key={option.libelle} value={option.libelle}>
+                  {option.libelle}
+                </option>
+              ))}
+            </select>
+          </FieldError>
 
           {soin && (
             <div className="mt-[14px] rounded-xl border border-line bg-bg px-[13px] py-3">
