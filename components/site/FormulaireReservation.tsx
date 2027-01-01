@@ -256,7 +256,32 @@ export default function FormulaireReservation({
    * Partagée entre la confirmation directe et le « Remplacer » du popup. */
   async function poser(demande: Parameters<typeof reserverRendezVous>[0]) {
     setEnCours(true);
-    const res = await reserverRendezVous(demande);
+    setErreur(null);
+    /* Réseau très lent : le navigateur ne dit pas « lent », seulement « hors
+     * ligne ». Au bout de 15 s, on invite à vérifier « Mes rendez-vous » avant
+     * de recommencer, pour ne pas poser deux fois le même créneau. */
+    const lent = setTimeout(
+      () =>
+        setErreur(
+          "La réservation prend plus de temps que prévu. Avant de réessayer, vérifiez « Mes rendez-vous » : votre demande est peut-être déjà passée.",
+        ),
+      15000,
+    );
+    let res: Awaited<ReturnType<typeof reserverRendezVous>>;
+    try {
+      res = await reserverRendezVous(demande);
+    } catch {
+      /* Coupure réseau pendant l'envoi : on garde tout ce qui est saisi et on
+       * explique clairement. On n'enregistre RIEN pour plus tard : le créneau
+       * pourrait être pris entre-temps. */
+      clearTimeout(lent);
+      setEnCours(false);
+      setErreur(
+        "Connexion interrompue. Vos informations sont conservées : vérifiez votre réseau, puis réessayez.",
+      );
+      return;
+    }
+    clearTimeout(lent);
     setEnCours(false);
     if (res.erreur === "non_connecte") {
       router.push(`/connexion`);

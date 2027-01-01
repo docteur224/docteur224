@@ -9,6 +9,7 @@ import RevelationAuScroll from "@/components/site/RevelationAuScroll";
 import TransitionPage from "@/components/site/TransitionPage";
 import PWAProvider from "@/components/pwa/PWAProvider";
 import Chatbot from "@/components/chatbot/Chatbot";
+import OfflineBanner from "@/components/site/OfflineBanner";
 
 /*
  * Splash screens iOS (apple-touch-startup-image) : plus d'écran blanc au
@@ -86,6 +87,10 @@ export default function RootLayout({
             lien avec la charte d'espace : routes mutuellement exclusives. */}
         <CharteLocalePublique />
         <SuivreChartePublique />
+        {/* Bandeau « hors ligne / connexion rétablie ». Posé hors de toute
+            enveloppe animée, en position fixe : il ne touche ni la mise en
+            page ni la navigation, et ne rend rien tant que la connexion tient. */}
+        <OfflineBanner />
         {/* Enveloppes d'animation uniquement : transition de page et
             apparition au défilement (voir les deux composants). */}
         <TransitionPage>{children}</TransitionPage>
