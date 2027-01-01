@@ -1,0 +1,26 @@
+.empty { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }
+.empty h2 { margin: 14px 0 4px; font-size: 1.2rem; }
+.empty p { max-width: 32ch; margin: 0 0 18px; color: var(--muted); }
+
+.art { width: 132px; height: 132px; overflow: visible; }
+.page { fill: #fff; }
+.head { fill: #15506b; }
+.hook { fill: none; stroke: #2b94c4; stroke-width: 6; stroke-linecap: round; }
+.day { fill: #c7dbe6; }
+.add circle { fill: #2b94c4; stroke: #e9f0f6; stroke-width: 4; }
+.add path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+
+/* 1. l'agenda se pose, 2. les jours apparaissent, 3. le + arrive. Une seule fois. */
+.art { animation: land 0.5s cubic-bezier(0.34, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }
+.day { transform-box: fill-box; transform-origin: center; animation: dot 0.3s cubic-bezier(0.34, 1.6, 0.6, 1) calc(0.35s + var(--i) * 70ms) both; }
+.add { transform-box: fill-box; transform-origin: center; animation: add 0.5s cubic-bezier(0.34, 1.6, 0.6, 1) 0.8s both; }
+.action { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+
+@keyframes land { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }
+@keyframes dot { from { transform: scale(0); } }
+@keyframes add { from { transform: scale(0) rotate(-120deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .day, .add, .action { animation: none; }
+}

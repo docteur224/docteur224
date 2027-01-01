@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { AnnulerRdv, CarteRdv } from "@/components/patient/communs";
 import DeplacerRdv from "@/components/patient/DeplacerRdv";
 import PatientShell from "@/components/patient/PatientShell";
+import EmptyState from "@/components/site/EmptyState";
 import { usePagination } from "@/components/site/Pagination";
 import {
   Attente, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination,
@@ -91,12 +92,22 @@ function Contenu() {
           ) : !connus ? (
             <EtatErreur titre="Vos rendez-vous n’ont pas pu être chargés" reessayer={recharger} />
           ) : p.total === 0 ? (
-            <EtatVide
-              icone={Calendar} titre={onglet === "avenir" ? "Aucun rendez-vous à venir" : "Aucun rendez-vous passé"}
-            >
-              Réservez un rendez-vous depuis la recherche : il apparaîtra ici. La réservation est gratuite, la consultation se
-              règle sur place.
-            </EtatVide>
+            onglet === "avenir" ? (
+              <EmptyState
+                title="Aucun rendez-vous"
+                text="Vos prochains rendez-vous apparaîtront ici."
+                action={
+                  <BoutonLien niveau="principal" icone={Search} href="/resultats">
+                    Trouver un médecin
+                  </BoutonLien>
+                }
+              />
+            ) : (
+              <EtatVide icone={Calendar} titre="Aucun rendez-vous passé">
+                Réservez un rendez-vous depuis la recherche : il apparaîtra ici. La réservation est gratuite, la consultation
+                se règle sur place.
+              </EtatVide>
+            )
           ) : (
             <div className="vt-rdvs vt-rdvs-haut">
               <ul>
