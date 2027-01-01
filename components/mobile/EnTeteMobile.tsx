@@ -9,6 +9,7 @@ import PanneauNotifications from "@/components/mobile/PanneauNotifications";
 import RechercheRapide from "@/components/mobile/RechercheRapide";
 import TiroirMobile from "@/components/mobile/TiroirMobile";
 import Logo from "@/components/site/Logo";
+import BellBadge from "@/components/site/BellBadge";
 import { useNotifications } from "@/lib/notifications";
 import { useProfilConnecte } from "@/lib/patient";
 import PastilleProfil from "@/components/mobile/PastilleProfil";
@@ -253,8 +254,7 @@ function Cloche({ ouvrir, ouverte }: { ouvrir: () => void; ouverte: boolean }) {
       aria-expanded={ouverte}
       onClick={ouvrir}
     >
-      🔔
-      {nonLues > 0 && <span className="tb-pastille">{nonLues > 9 ? "9+" : nonLues}</span>}
+      <BellBadge count={nonLues}>🔔</BellBadge>
     </button>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ilYA, iconeNotification, useNotifications } from "@/lib/notifications";
 import { useProfilConnecte } from "@/lib/patient";
+import BellBadge from "@/components/site/BellBadge";
 
 /**
  * Cloche des notifications, version web (≥ md) : bouton + panneau déroulant
@@ -63,12 +64,7 @@ export default function ClocheNotifications({ surFonce = false }: { surFonce?: b
             : "border-line bg-white hover:bg-bg"
         }`}
       >
-        🔔
-        {nonLues > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-red px-1 text-[10px] font-extrabold text-white">
-            {nonLues > 9 ? "9+" : nonLues}
-          </span>
-        )}
+        <BellBadge count={nonLues}>🔔</BellBadge>
       </button>
 
       {/* Ancré sous la cloche, et déployé du côté où il y a la place : aligné
