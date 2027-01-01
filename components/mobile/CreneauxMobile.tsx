@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SlotPicker, { type SlotGroup } from "@/components/site/SlotPicker";
+import fm from "@/components/site/FicheMedecin.module.css";
 import {
   MOIS_ABREGES,
   depuisISO,
@@ -121,6 +122,9 @@ export default function CreneauxMobile({
   return (
     <>
       <div className="pad" style={{ paddingTop: 6, paddingBottom: 110 }}>
+        {/* .next : le bloc date/horaire arrive de la droite. La barre fixe du
+            SlotPicker reste HORS de ce bloc, sinon elle cesserait d'être fixée. */}
+        <div className={fm.next}>
         <div className="daytitle">
           <div className="section-t" style={{ marginTop: 6 }}>
             Choisissez une date
@@ -192,6 +196,7 @@ export default function CreneauxMobile({
         </div>
         <div className="section-t" style={{ marginTop: 14 }}>
           Choisissez un horaire
+        </div>
         </div>
         {chargement ? (
           <div className="slots">

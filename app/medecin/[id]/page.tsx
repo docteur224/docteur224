@@ -7,6 +7,7 @@ import CarteLocalisation from "@/components/site/CarteLocalisation";
 import OngletsFiche from "@/components/site/OngletsFiche";
 import AvatarMedecin from "@/components/site/AvatarMedecin";
 import BadgeNote from "@/components/site/BadgeNote";
+import fm from "@/components/site/FicheMedecin.module.css";
 import BoutonFavori from "@/components/site/BoutonFavori";
 import PanneauAvis from "@/components/site/PanneauAvis";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
@@ -361,7 +362,7 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
             )}
           </div>
         </div>
-        <div className="pad" style={{ paddingTop: 6 }}>
+        <div className={`pad ${fm.rise}`} style={{ paddingTop: 6 }}>
           <div className="infoline">
             <span className="ic" aria-hidden>
               🏥
@@ -495,7 +496,7 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
           </div>
         </div>
         <div className="ctafoot">
-          <Link href={`/medecin/${medecin.id}/creneaux`} className="btn">
+          <Link href={`/medecin/${medecin.id}/creneaux`} className={`btn ${fm.button}`}>
             📅 Prendre rendez-vous
           </Link>
           {/* Le tarif est affiché plus haut ; on rappelle ici que la
@@ -525,7 +526,7 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
 
       <div className="mx-auto grid max-w-[1200px] items-start gap-6 px-[30px] py-[26px] lg:grid-cols-[1fr_372px]">
         {/* ===== Colonne principale ===== */}
-        <div className="overflow-hidden rounded-[18px] border border-line bg-white">
+        <div className={`overflow-hidden rounded-[18px] border border-line bg-white ${fm.rise}`}>
           {/* En-tête d'identité */}
           <div className="flex flex-wrap items-center gap-5 border-b border-line p-[26px]">
             <AvatarMedecin
