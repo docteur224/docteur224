@@ -1,0 +1,76 @@
+.box {
+  --p: 0;
+  position: relative;
+}
+
+.mark {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  color: var(--blue);
+  opacity: var(--p);
+  transform: scale(calc(0.7 + var(--p) * 0.3));
+  pointer-events: none;
+}
+
+.mark svg {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Le stéthoscope se dessine à mesure qu'on tire. */
+.mark path,
+.mark circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p));
+}
+
+.list {
+  position: relative;
+}
+.list,
+.mark {
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
+}
+.pulling .list,
+.pulling .mark {
+  transition: none;
+}
+
+/* Pendant l'actualisation, il bat comme un cœur. */
+.busy .mark {
+  animation: ptr-heart 1s ease-in-out infinite;
+}
+
+@keyframes ptr-heart {
+  20% {
+    transform: scale(1.2);
+  }
+  40% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  75% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list,
+  .mark {
+    transition: none;
+  }
+  .busy .mark {
+    animation: none;
+  }
+}

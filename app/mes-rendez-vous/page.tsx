@@ -6,6 +6,7 @@ import { AnnulerRdv, CarteRdv } from "@/components/patient/communs";
 import DeplacerRdv from "@/components/patient/DeplacerRdv";
 import PatientShell from "@/components/patient/PatientShell";
 import EmptyState from "@/components/site/EmptyState";
+import PullToRefresh from "@/components/site/PullToRefresh";
 import { usePagination } from "@/components/site/Pagination";
 import {
   Attente, Bouton, BoutonLien, Carte, EnTetePage, EtatErreur, EtatVide, Message, PiedPagination,
@@ -64,8 +65,17 @@ function Contenu() {
     );
   };
 
+  // Tirer pour actualiser : on relit la liste et on laisse le cœur battre un
+  // court instant (recharger() ne rend pas de promesse : c'est un bump de
+  // version qui déclenche la relecture).
+  const rafraichir = async () => {
+    recharger();
+    await new Promise((r) => setTimeout(r, 650));
+  };
+
   return (
     <PatientShell>
+      <PullToRefresh onRefresh={rafraichir}>
       <EnTetePage titre="Mes rendez-vous" description="Vos rendez-vous et ceux de vos proches, à venir et passés.">
         <BoutonLien niveau="principal" icone={Search} href="/resultats">Prendre rendez-vous</BoutonLien>
       </EnTetePage>
@@ -132,6 +142,7 @@ function Contenu() {
           {connus && <PiedPagination {...p} onPage={p.setPage} libelle="rendez-vous" />}
         </div>
       </Carte>
+      </PullToRefresh>
 
       {aDeplacer && <DeplacerRdv rdv={aDeplacer} onFermer={() => setADeplacer(null)} apres={recharger} />}
       {aAnnuler && (
