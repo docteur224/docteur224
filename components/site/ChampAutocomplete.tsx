@@ -1,6 +1,37 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import s from "@/components/site/ChampAutocomplete.module.css";
+
+/**
+ * Exemples de recherche qui se relaient dans un champ vide : l'ancien monte en
+ * s'effaçant, le nouveau arrive par le bas, toutes les 2,3 s. Le CSS l'efface
+ * dès qu'on touche ou remplit le champ ; ici on ne gère que la rotation, à
+ * l'arrêt quand l'onglet est caché ou si l'on demande de réduire les animations.
+ */
+function AstuceRotative({ exemples }: { exemples: string[] }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (exemples.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      if (!document.hidden) setN((v) => v + 1);
+    }, 2300);
+    return () => clearInterval(t);
+  }, [exemples.length]);
+  const a = (i: number) => exemples[i % exemples.length];
+  return (
+    <span className={s.hint} aria-hidden="true">
+      {n > 0 && (
+        <span key={n - 1} className={s.out}>
+          {a(n - 1)}
+        </span>
+      )}
+      <span key={n} className={n > 0 ? s.in : undefined}>
+        {a(n)}
+      </span>
+    </span>
+  );
+}
 
 /**
  * Champs de recherche saisissables avec liste déroulante de suggestions,
@@ -71,6 +102,8 @@ export default function ChampAutocomplete({
   /** "hero" : bandeau plus haut de l'accueil ; "compact" : barre des résultats. */
   taille = "compact",
   className = "",
+  /** Exemples tournants affichés dans le champ vide (idées de recherche). */
+  exemples,
 }: {
   nom: string;
   libelle: string;
@@ -81,6 +114,7 @@ export default function ChampAutocomplete({
   aLaFrappe?: boolean;
   taille?: "compact" | "hero";
   className?: string;
+  exemples?: string[];
 }) {
   const [valeur, setValeur] = useState(valeurInitiale);
   const [ouvert, setOuvert] = useState(false);
@@ -116,35 +150,38 @@ export default function ChampAutocomplete({
           <b className={`block font-bold text-ink ${hero ? "text-xs" : "text-[11px]"}`}>
             {libelle}
           </b>
-          <input
-            name={nom}
-            value={valeur}
-            autoComplete="off"
-            placeholder={placeholder}
-            onChange={(e) => {
-              setValeur(e.target.value);
-              setOuvert(true);
-              setSurvole(-1);
-            }}
-            onFocus={() => setOuvert(true)}
-            onKeyDown={(e) => {
-              if (!ouvert || filtrees.length === 0) return;
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setSurvole((i) => (i + 1) % filtrees.length);
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setSurvole((i) => (i <= 0 ? filtrees.length - 1 : i - 1));
-              } else if (e.key === "Enter" && survole >= 0) {
-                // Choisir une suggestion ne doit pas soumettre le formulaire.
-                e.preventDefault();
-                choisir(filtrees[survole]);
-              } else if (e.key === "Escape") {
-                setOuvert(false);
-              }
-            }}
-            className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-muted"
-          />
+          <span className={`${s.champ} block w-full text-[13px]`}>
+            <input
+              name={nom}
+              value={valeur}
+              autoComplete="off"
+              placeholder={exemples?.length ? " " : placeholder}
+              onChange={(e) => {
+                setValeur(e.target.value);
+                setOuvert(true);
+                setSurvole(-1);
+              }}
+              onFocus={() => setOuvert(true)}
+              onKeyDown={(e) => {
+                if (!ouvert || filtrees.length === 0) return;
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setSurvole((i) => (i + 1) % filtrees.length);
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setSurvole((i) => (i <= 0 ? filtrees.length - 1 : i - 1));
+                } else if (e.key === "Enter" && survole >= 0) {
+                  // Choisir une suggestion ne doit pas soumettre le formulaire.
+                  e.preventDefault();
+                  choisir(filtrees[survole]);
+                } else if (e.key === "Escape") {
+                  setOuvert(false);
+                }
+              }}
+              className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-muted"
+            />
+            {exemples?.length ? <AstuceRotative exemples={exemples} /> : null}
+          </span>
         </span>
       </label>
       {/* La liste n'est plus plafonnée : sa hauteur l'est, et le reste
@@ -180,6 +217,7 @@ export function ChampMobile({
   valeurInitiale,
   suggestions,
   aLaFrappe = false,
+  exemples,
 }: {
   nom: string;
   icone: string;
@@ -187,6 +225,7 @@ export function ChampMobile({
   valeurInitiale: string;
   suggestions: string[];
   aLaFrappe?: boolean;
+  exemples?: string[];
 }) {
   const [valeur, setValeur] = useState(valeurInitiale);
   const [ouvert, setOuvert] = useState(false);
@@ -205,17 +244,20 @@ export function ChampMobile({
         <span className="ic" aria-hidden>
           {icone}
         </span>
-        <input
-          name={nom}
-          value={valeur}
-          autoComplete="off"
-          placeholder={placeholder}
-          onChange={(e) => {
-            setValeur(e.target.value);
-            setOuvert(true);
-          }}
-          onFocus={() => setOuvert(true)}
-        />
+        <span className={s.champ} style={{ flex: 1, minWidth: 0 }}>
+          <input
+            name={nom}
+            value={valeur}
+            autoComplete="off"
+            placeholder={exemples?.length ? " " : placeholder}
+            onChange={(e) => {
+              setValeur(e.target.value);
+              setOuvert(true);
+            }}
+            onFocus={() => setOuvert(true)}
+          />
+          {exemples?.length ? <AstuceRotative exemples={exemples} /> : null}
+        </span>
       </label>
       {ouvert && filtrees.length > 0 && (
         <ul className="autolist">

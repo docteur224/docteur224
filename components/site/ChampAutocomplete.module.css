@@ -1,0 +1,60 @@
+/* Champ de recherche : des exemples tournants donnent des idées de recherche.
+   L'exemple monte en s'effaçant, le suivant arrive par le bas. Il s'efface dès
+   qu'on touche ou remplit le champ (via :placeholder-shown, l'input portant un
+   placeholder d'un seul espace). */
+.champ {
+  position: relative;
+  display: block;
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+  font: inherit;
+}
+.hint > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Laisse la place dès qu'on touche (focus) ou remplit le champ. */
+.champ input:focus ~ .hint,
+.champ input:not(:placeholder-shown) ~ .hint {
+  visibility: hidden;
+}
+
+.out {
+  animation: champ-out 0.3s ease-in both;
+}
+.in {
+  animation: champ-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+
+@keyframes champ-out {
+  to {
+    opacity: 0;
+    transform: translateY(-60%);
+  }
+}
+@keyframes champ-in {
+  from {
+    opacity: 0;
+    transform: translateY(60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .out,
+  .in {
+    animation: none;
+  }
+}
