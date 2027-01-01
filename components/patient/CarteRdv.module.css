@@ -1,0 +1,14 @@
+/* La carte annulée quitte la liste en fondu-glissé. Une animation (et non une
+   transition) se déclenche de façon fiable dès l'ajout de la classe. */
+.sortante {
+  animation: sortir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+@keyframes sortir {
+  to { opacity: 0; transform: translateX(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sortante { animation-duration: 0.01s; }
+}

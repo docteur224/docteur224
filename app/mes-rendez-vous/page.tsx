@@ -38,6 +38,8 @@ function Contenu() {
   const [onglet, setOnglet] = useState<"avenir" | "passes">(parametres.get("onglet") === "passes" ? "passes" : "avenir");
   const [aAnnuler, setAAnnuler] = useState<RendezVousPatient | null>(null);
   const [aDeplacer, setADeplacer] = useState<RendezVousPatient | null>(null);
+  // Carte en cours de retrait (annulation confirmée) : fondu avant rechargement.
+  const [sortant, setSortant] = useState<string | null>(null);
 
   const maintenant = maintenantConakry();
   const aVenir = rdvs.filter((r) => estRdvAVenir(r, maintenant)).sort((a, b) => quand(a).localeCompare(quand(b)));
@@ -112,7 +114,16 @@ function Contenu() {
             <div className="vt-rdvs vt-rdvs-haut">
               <ul>
                 {p.tranche.map((r) => (
-                  <CarteRdv key={r.id} rdv={r} actions={onglet === "avenir" ? actions(r) : undefined} />
+                  <CarteRdv
+                    key={r.id}
+                    rdv={r}
+                    actions={onglet === "avenir" ? actions(r) : undefined}
+                    sortante={sortant === r.id}
+                    onFin={() => {
+                      setSortant(null);
+                      recharger();
+                    }}
+                  />
                 ))}
               </ul>
             </div>
@@ -122,7 +133,23 @@ function Contenu() {
       </Carte>
 
       {aDeplacer && <DeplacerRdv rdv={aDeplacer} onFermer={() => setADeplacer(null)} apres={recharger} />}
-      {aAnnuler && <AnnulerRdv rdv={aAnnuler} onFermer={() => setAAnnuler(null)} apres={recharger} />}
+      {aAnnuler && (
+        <AnnulerRdv
+          rdv={aAnnuler}
+          onFermer={() => setAAnnuler(null)}
+          apres={() => {
+            // Annulation déjà enregistrée côté serveur : on retire la carte en
+            // douceur (fondu), puis on recharge. Sans animation si l'utilisateur
+            // a demandé à les réduire.
+            const id = aAnnuler.id;
+            setAAnnuler(null);
+            const reduit =
+              typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (reduit) recharger();
+            else setSortant(id);
+          }}
+        />
+      )}
     </PatientShell>
   );
 }

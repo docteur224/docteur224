@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import carteStyles from "./CarteRdv.module.css";
 import { Statut, type Ton } from "@/components/vitalis/base";
 import { Confirmation } from "@/components/vitalis/fenetres";
 import {
@@ -89,10 +90,30 @@ export function PastilleDate({ date }: { date: string }) {
 }
 
 /** À placer dans `<div className="vt-rdvs"><ul>…</ul></div>`. Le haut de la carte ouvre le détail. */
-export function CarteRdv({ rdv, actions }: { rdv: RendezVousPatient; actions?: ReactNode }) {
+export function CarteRdv({
+  rdv,
+  actions,
+  sortante = false,
+  onFin,
+}: {
+  rdv: RendezVousPatient;
+  actions?: ReactNode;
+  /** La carte quitte la liste (annulation confirmée) : fondu-glissé. */
+  sortante?: boolean;
+  /** Appelé une fois le fondu terminé, pour recharger la liste. */
+  onFin?: () => void;
+}) {
   const lieu = [rdv.etablissementNom, rdv.ville].filter(Boolean).join(" · ");
+  /* Fin du fondu pilotée par minuteur (déterministe) plutôt que par
+   * transitionend, qui peut manquer quand le style change en un seul rendu.
+   * La transition est toujours présente pour que le fondu s'anime. */
+  useEffect(() => {
+    if (!sortante) return;
+    const t = setTimeout(() => onFin?.(), 300);
+    return () => clearTimeout(t);
+  }, [sortante, onFin]);
   return (
-    <li className="vt-rdv">
+    <li className={sortante ? `vt-rdv ${carteStyles.sortante}` : "vt-rdv"}>
       <Link href={`/mes-rendez-vous/${rdv.id}`} className="vt-rdv-lien">
         <PastilleDate date={rdv.date} />
         <span className="vt-rdv-texte">
