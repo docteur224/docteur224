@@ -7,6 +7,7 @@ import CarteLocalisation from "@/components/site/CarteLocalisation";
 import OngletsFiche from "@/components/site/OngletsFiche";
 import AvatarMedecin from "@/components/site/AvatarMedecin";
 import BadgeNote from "@/components/site/BadgeNote";
+import VerifiedBadge from "@/components/site/VerifiedBadge";
 import fm from "@/components/site/FicheMedecin.module.css";
 import BoutonFavori from "@/components/site/BoutonFavori";
 import PanneauAvis from "@/components/site/PanneauAvis";
@@ -330,6 +331,14 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
           )}
           <h3>{nomComplet(medecin)}</h3>
           <div className="spec">{medecin.specialite}</div>
+          {medecin.estVerifie && (
+            <div style={{ margin: "0 0 10px" }}>
+              <VerifiedBadge
+                label="Profil vérifié"
+                explication="Compte vérifié par l’équipe Docteur 224 : identité et pièces professionnelles contrôlées avant la mise en ligne."
+              />
+            </div>
+          )}
           <div style={{ marginBottom: 10 }}>
             <BoutonFavori mobile medecinId={medecin.id} nom={nomComplet(medecin)} />
           </div>
@@ -543,9 +552,12 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
               </div>
               <div className="flex flex-wrap gap-2">
                 <BadgeNote note={medecin.note} nbAvis={medecin.nbAvis} />
-                <span className="rounded-lg bg-teal-soft px-[9px] py-1 text-[11px] font-bold text-blue">
-                  ✔ Profil vérifié
-                </span>
+                {medecin.estVerifie && (
+                  <VerifiedBadge
+                    label="Profil vérifié"
+                    explication="Compte vérifié par l’équipe Docteur 224 : identité et pièces professionnelles contrôlées avant la mise en ligne."
+                  />
+                )}
                 <span className="rounded-lg bg-teal-soft px-[9px] py-1 text-[11px] font-bold text-blue">
                   {medecin.anneesExperience} ans d’expérience
                 </span>

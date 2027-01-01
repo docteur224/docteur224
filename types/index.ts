@@ -55,6 +55,8 @@ export type LieuConsultation = "cabinet" | "domicile";
 
 export interface Medecin {
   id: string;
+  /** Dossier contrôlé et validé par l'équipe (statut « valide »). */
+  estVerifie: boolean;
   civilite: "Dr" | "Pr";
   /** Genre du médecin (filtre « Sexe »). null tant qu'il n'est pas renseigné. */
   genre: "femme" | "homme" | null;

@@ -163,7 +163,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
       const { data: ligneMedecin, error: errMedecin } = await supabase
         .from("medecins")
         .select(`
-          id, civilite, genre, tarif_consultation, presentation, soins_et_actes, diplomes,
+          id, statut, civilite, genre, tarif_consultation, presentation, soins_et_actes, diplomes,
           parcours, langues, annees_experience, telephone_secretariat, numero_ordre,
           rccm, visite_domicile, zone_domicile,
           note_moyenne, nb_avis, etablissement_id, commune, quartier, photo_url, localisation,
@@ -182,6 +182,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
       if (!errMedecin && ligneMedecin) {
         const ligne = ligneMedecin as unknown as {
           id: string;
+          statut: string;
           civilite: string;
           genre: string | null;
           tarif_consultation: number | null;
@@ -244,6 +245,7 @@ const ressourceContextePro = creerRessourceSession<ContextePro>(async (publier) 
 
         medecin = {
           id: medecinId,
+          estVerifie: ligne.statut === "valide",
           civilite: (ligne.civilite === "Pr" ? "Pr" : "Dr") as "Dr" | "Pr",
           genre:
             ligne.genre === "femme" || ligne.genre === "homme"

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TopNav from "@/components/site/TopNav";
+import VerifiedBadge from "@/components/site/VerifiedBadge";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CarteLocalisation from "@/components/site/CarteLocalisation";
 import PartageSocial from "@/components/site/PartageSocial";
@@ -296,9 +297,7 @@ export default async function FicheEtablissement({
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {badgeType}
-            <span className="inline-flex items-center gap-1 rounded-full bg-green-soft px-[11px] py-1 text-[12px] font-bold text-green">
-              ✓ Vérifié
-            </span>
+            <VerifiedBadge explication="Établissement vérifié par l’équipe Docteur 224 : pièces contrôlées avant la mise en ligne." />
             {lieu && (
               <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted">
                 📍 {lieu}

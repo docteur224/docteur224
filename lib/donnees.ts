@@ -27,6 +27,7 @@ function clientPublic() {
 
 interface LigneMedecin {
   id: string;
+  statut?: string;
   civilite: string;
   genre: string | null;
   tarif_consultation: number | null;
@@ -59,7 +60,7 @@ interface LigneMedecin {
 }
 
 const SELECTION_MEDECIN = `
-  id, civilite, genre, tarif_consultation, presentation, soins_et_actes, diplomes,
+  id, statut, civilite, genre, tarif_consultation, presentation, soins_et_actes, diplomes,
   parcours, langues, annees_experience, telephone_secretariat, localisation, numero_ordre,
   rccm, visite_domicile, zone_domicile,
   note_moyenne, nb_avis, etablissement_id, commune, quartier, photo_url,
@@ -100,6 +101,10 @@ function versMedecinUI(ligne: LigneMedecin): MedecinAvecPlages {
 
   return {
     id: ligne.id,
+    // Vérifié = dossier contrôlé et validé par l'équipe. Les loaders de liste
+    // ne ramènent que des `valide`, mais la fiche se charge quel que soit le
+    // statut : on s'appuie donc sur la vraie valeur.
+    estVerifie: ligne.statut === "valide",
     civilite: (ligne.civilite === "Pr" ? "Pr" : "Dr") as Medecin["civilite"],
     genre: (ligne.genre === "femme" || ligne.genre === "homme" ? ligne.genre : null) as Medecin["genre"],
     prenom,
