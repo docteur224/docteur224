@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef } from "react";
 import type { TextesPwa } from "@/lib/pwa/i18n";
+import s from "./PWAInstallBanner.module.css";
 
 export default function PWAInstallBanner({
   visible,
@@ -94,14 +95,24 @@ export default function PWAInstallBanner({
         color: "var(--ink)",
       }}
     >
-      <div className="flex items-start gap-3.5">
-        <span
-          className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl"
-          style={{ background: "#ffffff", boxShadow: "0 4px 14px rgba(16,59,80,0.14)" }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- petite icône statique */}
-          <img src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-xl" />
-        </span>
+      <div className="flex items-center gap-4">
+        {/* Illustration animée : re-montée à chaque ouverture (clé sur `visible`)
+            pour rejouer la pose de l'icône. Décorative. */}
+        <div key={visible ? "on" : "off"} className={s.phone} aria-hidden="true">
+          <i className={s.tile} />
+          <i className={s.tile} />
+          <i className={s.tile} />
+          <i className={s.tile} />
+          <span className={s.app}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- petite icône statique */}
+            <img src="/icons/icon-192.png" alt="" width={20} height={20} />
+          </span>
+          <i className={s.tile} />
+          <i className={s.tile} />
+          <i className={s.tile} />
+          <i className={s.tile} />
+        </div>
+
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-extrabold text-start" style={{ color: "var(--blue-encre)" }}>
             {t.install_title}
@@ -109,27 +120,26 @@ export default function PWAInstallBanner({
           <p className="mt-0.5 text-[13px] leading-snug text-start" style={{ color: "var(--muted)" }}>
             {t.install_body}
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              data-focus-initial
+              onClick={installer}
+              className="rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-transform active:scale-[0.97]"
+              style={{ background: "var(--blue)" }}
+            >
+              {t.install_cta}
+            </button>
+            <button
+              type="button"
+              onClick={onLater}
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold transition-transform active:scale-[0.97]"
+              style={{ background: "var(--teal-soft)", color: "var(--blue-encre)" }}
+            >
+              {t.later}
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div className="mt-3.5 flex items-center gap-2.5">
-        <button
-          type="button"
-          data-focus-initial
-          onClick={installer}
-          className="flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-white transition-transform active:scale-[0.97]"
-          style={{ background: "var(--blue)" }}
-        >
-          {t.install_cta}
-        </button>
-        <button
-          type="button"
-          onClick={onLater}
-          className="rounded-xl px-4 py-2.5 text-sm font-semibold transition-transform active:scale-[0.97]"
-          style={{ background: "var(--teal-soft)", color: "var(--blue-encre)" }}
-        >
-          {t.later}
-        </button>
       </div>
     </div>
   );
