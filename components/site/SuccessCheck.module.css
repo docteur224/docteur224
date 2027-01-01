@@ -1,0 +1,50 @@
+.wrap {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.tick {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+
+.disc {
+  fill: var(--green-soft);
+  transform-origin: 60px 60px;
+  animation: grow 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) 0.5s both;
+}
+
+.ring,
+.mark {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+/* 1. le cercle se trace */
+.ring {
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  animation: draw 0.5s ease-in-out 0.1s both;
+}
+
+/* 2. puis la coche */
+.mark { animation: draw 0.28s ease-out 0.68s both, show 0.01s 0.68s both; }
+
+/* 3. puis le texte */
+.after { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes show { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc, .ring, .mark, .after { animation: none; }
+}
