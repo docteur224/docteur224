@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SlotPicker, { type SlotGroup } from "@/components/site/SlotPicker";
+import DayPicker, { type Day } from "@/components/site/DayPicker";
 import fm from "@/components/site/FicheMedecin.module.css";
 import {
   MOIS_ABREGES,
@@ -99,6 +100,16 @@ export default function CreneauxMobile({
     [chargement, creneauxJour]
   );
 
+  // Jours pour DayPicker : id ISO (sert aussi à connaître le sens du glissement),
+  // jour abrégé en haut, numéro, mois abrégé en bas.
+  const joursPicker: Day[] = jours.map((j) => ({
+    id: j.iso,
+    top: j.labelJour,
+    number: String(j.numero),
+    bottom: `${MOIS_ABREGES[depuisISO(j.iso).getMonth()].toLowerCase()}.`,
+    disabled: indisponible(j),
+  }));
+
   const creneaux = chargement ? [] : creneauxJour(jourAffiche);
   const matin = creneaux.filter((c) => Number(c.heure.slice(0, 2)) < 13);
   const apresMidi = creneaux.filter((c) => Number(c.heure.slice(0, 2)) >= 13);
@@ -122,114 +133,82 @@ export default function CreneauxMobile({
   return (
     <>
       <div className="pad" style={{ paddingTop: 6, paddingBottom: 110 }}>
-        {/* .next : le bloc date/horaire arrive de la droite. La barre fixe du
-            SlotPicker reste HORS de ce bloc, sinon elle cesserait d'être fixée. */}
+        {/* .next : le bloc titre/mois arrive de la droite. DayPicker (qui
+            contient la barre fixe du SlotPicker) reste HORS de ce bloc, sinon
+            la barre cesserait d'être fixée. */}
         <div className={fm.next}>
-        <div className="daytitle">
-          <div className="section-t" style={{ marginTop: 6 }}>
-            Choisissez une date
-          </div>
-          {/* Saut direct à un mois de l'horizon (un an). */}
-          <select
-            aria-label="Aller à un mois"
-            className="moissel"
-            value={moisCourant}
-            onChange={(e) => setDecalage(Number(e.target.value))}
-          >
-            {mois.map((m) => (
-              <option key={m.decalage} value={m.decalage}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="dayrow">
-          <button
-            type="button"
-            className="daynav"
-            aria-label="Jours précédents"
-            disabled={!peutReculer}
-            onClick={() => setDecalage((d) => Math.max(0, d - JOURS_PAR_PAGE))}
-          >
-            ‹
-          </button>
-          <div className="daysel">
-          {jours.map((j) => {
-            const inactif = indisponible(j);
-            return (
-            <button
-              key={j.iso}
-              type="button"
-              disabled={inactif}
-              className={`day${j.iso === jourAffiche ? " on" : ""}${inactif ? " off" : ""}`}
-              onClick={() => {
-                setJourISO(j.iso);
-                setHeure(null);
-              }}
+          <div className="daytitle">
+            <div className="section-t" style={{ marginTop: 6 }}>
+              Choisissez une date
+            </div>
+            {/* Saut direct à un mois de l'horizon (un an). */}
+            <select
+              aria-label="Aller à un mois"
+              className="moissel"
+              value={moisCourant}
+              onChange={(e) => setDecalage(Number(e.target.value))}
             >
-              <small>{j.labelJour}</small>
-              <b>{j.numero}</b>
-              {/* Mois abrégé (« déc. ») pour que 5 dates tiennent dans le
-                  bandeau ; MOIS_ABREGES distingue juin/juil. contrairement à
-                  un simple slice. Abrégé à l'affichage, le web garde le mois
-                  complet. */}
-              <span className="mois">
-                {MOIS_ABREGES[depuisISO(j.iso).getMonth()].toLowerCase()}.
-              </span>
-            </button>
-            );
-          })}
+              {mois.map((m) => (
+                <option key={m.decalage} value={m.decalage}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <button
-            type="button"
-            className="daynav"
-            aria-label="Jours suivants"
-            disabled={!peutAvancer}
-            onClick={() =>
-              setDecalage((d) =>
-                Math.min(d + JOURS_PAR_PAGE, Math.max(0, total - JOURS_PAR_PAGE))
-              )
-            }
-          >
-            ›
-          </button>
         </div>
-        <div className="section-t" style={{ marginTop: 14 }}>
-          Choisissez un horaire
-        </div>
-        </div>
-        {chargement ? (
-          <div className="slots">
-            {Array.from({ length: 6 }, (_, i) => (
-              <span key={i} className="ui-skeleton" style={{ height: 50 }} aria-hidden />
-            ))}
+        {/* DayPicker : bande de jours (pastille qui glisse, flèches) + créneaux
+            dans ses <section>. Seules les sections glissent à chaque changement
+            de jour ; la barre fixe du SlotPicker est un <div> frère, pas une
+            section, donc elle ne bouge pas. */}
+        <DayPicker
+          days={joursPicker}
+          value={jourAffiche}
+          onChange={(id) => {
+            setJourISO(id);
+            setHeure(null);
+          }}
+          onPrev={peutReculer ? () => setDecalage((d) => Math.max(0, d - JOURS_PAR_PAGE)) : undefined}
+          onNext={
+            peutAvancer
+              ? () => setDecalage((d) => Math.min(d + JOURS_PAR_PAGE, Math.max(0, total - JOURS_PAR_PAGE)))
+              : undefined
+          }
+        >
+          <div className="section-t" style={{ marginTop: 14 }}>
+            Choisissez un horaire
           </div>
-        ) : groupes.length === 0 ? (
-          <p className="muted" style={{ fontSize: 12, textAlign: "center", padding: "10px 0" }}>
-            Aucun créneau — choisissez une autre date.
-          </p>
-        ) : (
-          /* La clé relance l'arrivée des créneaux à chaque changement de jour. */
-          <SlotPicker
-            key={jourAffiche}
-            groups={groupes}
-            value={heure}
-            onChange={(id) => {
-              // Figer le jour réellement affiché (voir plus haut) avant de
-              // retenir l'heure, comme le faisait le bouton de créneau.
-              setJourISO(jourAffiche);
-              setHeure(id);
-            }}
-            onConfirm={() =>
-              router.push(
-                `/reservation?medecin=${medecinId}&date=${jourAffiche}&heure=${encodeURIComponent(
-                  heure ?? ""
-                )}`
-              )
-            }
-            confirmLabel={`Continuer · ${formatDateRelative(jourAffiche)}${heure ? ` à ${heure}` : ""}`}
-          />
-        )}
+          {chargement ? (
+            <section className="slots">
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} className="ui-skeleton" style={{ height: 50 }} aria-hidden />
+              ))}
+            </section>
+          ) : groupes.length === 0 ? (
+            <section>
+              <p className="muted" style={{ fontSize: 12, textAlign: "center", padding: "10px 0" }}>
+                Aucun créneau — choisissez une autre date.
+              </p>
+            </section>
+          ) : (
+            <SlotPicker
+              groups={groupes}
+              value={heure}
+              onChange={(id) => {
+                // Figer le jour réellement affiché avant de retenir l'heure.
+                setJourISO(jourAffiche);
+                setHeure(id);
+              }}
+              onConfirm={() =>
+                router.push(
+                  `/reservation?medecin=${medecinId}&date=${jourAffiche}&heure=${encodeURIComponent(
+                    heure ?? ""
+                  )}`
+                )
+              }
+              confirmLabel={`Continuer · ${formatDateRelative(jourAffiche)}${heure ? ` à ${heure}` : ""}`}
+            />
+          )}
+        </DayPicker>
       </div>
     </>
   );
