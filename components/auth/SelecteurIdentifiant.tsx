@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import SegmentedChoice from "@/components/site/SegmentedChoice";
 
 /*
  * Segmented control « Téléphone | E-mail » des pages Connexion et
@@ -41,33 +42,20 @@ export default function SelecteurIdentifiant({
   mobile?: boolean;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="Identifiant de connexion"
-      className={
-        mobile
-          ? "tabsm"
-          : "mb-5 flex gap-1.5 rounded-[13px] border border-line bg-card p-[5px]"
-      }
-      style={mobile ? { margin: "0 0 18px" } : undefined}
-    >
-      {OPTIONS.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-pressed={mode === o.id}
-          onClick={() => onChange(o.id)}
-          className={
-            mobile
-              ? `tabm${mode === o.id ? " on" : ""}`
-              : `flex-1 rounded-[9px] px-3 py-[10px] text-[13.5px] font-bold transition-colors ${
-                  mode === o.id ? "bg-blue text-white" : "text-muted hover:text-ink"
-                }`
-          }
-        >
-          <span aria-hidden>{o.icone}</span> {o.libelle}
-        </button>
-      ))}
+    <div className={mobile ? "" : "mb-5"} style={mobile ? { margin: "0 0 18px" } : undefined}>
+      <SegmentedChoice
+        label="Identifiant de connexion"
+        value={mode}
+        onChange={onChange}
+        options={OPTIONS.map((o) => ({
+          value: o.id,
+          label: (
+            <>
+              <span aria-hidden>{o.icone}</span> {o.libelle}
+            </>
+          ),
+        }))}
+      />
     </div>
   );
 }

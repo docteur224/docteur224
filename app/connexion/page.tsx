@@ -126,6 +126,8 @@ export default function Connexion() {
           className="inp"
           placeholder="vous@exemple.com"
           type="email"
+          inputMode="email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -180,6 +182,8 @@ export default function Connexion() {
               className={champ}
               placeholder="vous@exemple.com"
               type="email"
+              inputMode="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
