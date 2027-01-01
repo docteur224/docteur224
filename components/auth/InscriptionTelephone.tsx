@@ -5,6 +5,7 @@ import { useState } from "react";
 import CaseCocher from "@/components/site/CaseCocher";
 import ChampTelephoneGN from "@/components/site/ChampTelephoneGN";
 import ChiffresCode from "@/components/auth/ChiffresCode";
+import CodeInput from "@/components/auth/CodeInput";
 import {
   BoutonPrincipal,
   BoutonRetour,
@@ -290,12 +291,15 @@ export default function InscriptionTelephone({
           {p.codeDemonstration && (
             <CodeDemonstration code={p.codeDemonstration.code} test={p.codeDemonstration.test} />
           )}
-          <ChiffresCode
-            longueur={LONGUEUR_CODE}
-            valeur={p.code}
+          {/* Code SMS visible : CodeInput (rebond des chiffres, tremblement sur
+              mauvais code). Statut dérivé de l'état existant, sans toucher aux
+              hooks ; le PIN reste sur ChiffresCode masqué. */}
+          <CodeInput
+            value={p.code}
             onChange={p.setCode}
-            libelle="Code reçu"
-            onValider={p.verifier}
+            onComplete={p.verifier}
+            status={p.erreur && p.code.length === 0 ? "error" : "idle"}
+            length={LONGUEUR_CODE}
             autoFocus
           />
           <p className="mb-4 text-center text-[12.5px] text-muted">
