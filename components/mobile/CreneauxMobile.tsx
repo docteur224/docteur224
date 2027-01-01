@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import SlotPicker, { type SlotGroup } from "@/components/site/SlotPicker";
 import {
   MOIS_ABREGES,
   depuisISO,
@@ -9,6 +10,7 @@ import {
   moisDeLHorizon,
   nbJoursAffichables,
   prochainsJours,
+  formatDateRelative,
 } from "@/lib/dates";
 import { useDisponibilites } from "@/lib/disponibilites";
 
@@ -30,6 +32,7 @@ export default function CreneauxMobile({
   /** Fenêtre de réservation du médecin, en mois (migration 0089). */
   horizonMois: number;
 }) {
+  const router = useRouter();
   const { chargement, creneauxJour, etendreFenetre, horizonJours } = useDisponibilites(medecinId, {
     horizonMois,
   });
@@ -99,49 +102,25 @@ export default function CreneauxMobile({
   const matin = creneaux.filter((c) => Number(c.heure.slice(0, 2)) < 13);
   const apresMidi = creneaux.filter((c) => Number(c.heure.slice(0, 2)) >= 13);
 
-  const grille = (liste: typeof creneaux) => (
-    <div className="slots">
-      {liste.map((c) =>
-        c.statut === "reserve" ? (
-          <span key={c.heure} className="slot taken">
-            {c.heure}
-          </span>
-        ) : (
-          <button
-            key={c.heure}
-            type="button"
-            className={`slot${heure === c.heure ? " sel" : ""}`}
-            onClick={() => {
-              // Figer le jour RÉELLEMENT affiché : aujourd'hui pouvait être
-              // vide, auquel cas jourAffiche a glissé vers le premier jour
-              // garni sans toucher jourISO. Sans ça, choisir une heure fait
-              // retomber jourAffiche sur aujourd'hui (le garde `heure`), la
-              // grille se vide et le lien part sur la mauvaise date.
-              setJourISO(jourAffiche);
-              setHeure(c.heure);
-            }}
-          >
-            {c.heure}
-          </button>
-        )
-      )}
-      {/* Squelette pendant la lecture des disponibilités, plutôt qu'un
-          « Aucun créneau » trompeur le temps du chargement. */}
-      {chargement &&
-        Array.from({ length: 3 }, (_, i) => (
-          <span key={i} className="ui-skeleton" style={{ height: 44 }} aria-hidden />
-        ))}
-      {!chargement && liste.length === 0 && (
-        <p className="muted" style={{ gridColumn: "1 / -1", fontSize: 12, textAlign: "center", padding: "6px 0" }}>
-          Aucun créneau — choisissez une autre date.
-        </p>
-      )}
-    </div>
-  );
+  // Créneaux réservés : affichés barrés et non cliquables (disabled), comme
+  // avant. Un groupe vide (aucun créneau ce demi-jour) disparaît.
+  const groupes: SlotGroup[] = [
+    { title: "Matin", slots: matin },
+    { title: "Après-midi", slots: apresMidi },
+  ]
+    .map((g) => ({
+      title: g.title,
+      slots: g.slots.map((c) => ({
+        id: c.heure,
+        label: c.heure,
+        disabled: c.statut === "reserve",
+      })),
+    }))
+    .filter((g) => g.slots.length > 0);
 
   return (
     <>
-      <div className="pad" style={{ paddingTop: 6 }}>
+      <div className="pad" style={{ paddingTop: 6, paddingBottom: 110 }}>
         <div className="daytitle">
           <div className="section-t" style={{ marginTop: 6 }}>
             Choisissez une date
@@ -214,23 +193,37 @@ export default function CreneauxMobile({
         <div className="section-t" style={{ marginTop: 14 }}>
           Choisissez un horaire
         </div>
-        <div className="section-t">Matin</div>
-        {grille(matin)}
-        <div className="section-t">Après-midi</div>
-        {grille(apresMidi)}
-      </div>
-      <div className="ctafoot">
-        {heure ? (
-          <Link
-            href={`/reservation?medecin=${medecinId}&date=${jourAffiche}&heure=${encodeURIComponent(heure)}`}
-            className="btn"
-          >
-            Continuer · {heure}
-          </Link>
+        {chargement ? (
+          <div className="slots">
+            {Array.from({ length: 6 }, (_, i) => (
+              <span key={i} className="ui-skeleton" style={{ height: 50 }} aria-hidden />
+            ))}
+          </div>
+        ) : groupes.length === 0 ? (
+          <p className="muted" style={{ fontSize: 12, textAlign: "center", padding: "10px 0" }}>
+            Aucun créneau — choisissez une autre date.
+          </p>
         ) : (
-          <span className="btn" style={{ opacity: 0.5, pointerEvents: "none" }}>
-            Sélectionnez un horaire
-          </span>
+          /* La clé relance l'arrivée des créneaux à chaque changement de jour. */
+          <SlotPicker
+            key={jourAffiche}
+            groups={groupes}
+            value={heure}
+            onChange={(id) => {
+              // Figer le jour réellement affiché (voir plus haut) avant de
+              // retenir l'heure, comme le faisait le bouton de créneau.
+              setJourISO(jourAffiche);
+              setHeure(id);
+            }}
+            onConfirm={() =>
+              router.push(
+                `/reservation?medecin=${medecinId}&date=${jourAffiche}&heure=${encodeURIComponent(
+                  heure ?? ""
+                )}`
+              )
+            }
+            confirmLabel={`Continuer · ${formatDateRelative(jourAffiche)}${heure ? ` à ${heure}` : ""}`}
+          />
         )}
       </div>
     </>

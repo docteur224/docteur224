@@ -1,0 +1,101 @@
+.title {
+  margin: 16px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: var(--blue);
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed="true"] { color: #fff; border-color: var(--blue); }
+.slot[aria-pressed="true"]::before { transform: none; }
+.slot:disabled { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: var(--teal-soft);
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: var(--teal);
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go > span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.go:not(:disabled):hover { background: var(--teal-hover); }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }
+}
