@@ -256,7 +256,13 @@ function VignetteMedecin({
           {mentionPrecision(point.precision, point.lieuApproximatif)}
         </span>
         <span className="carte-meta">
-          <b>★ {formatNote(point.note)}</b> ({point.nbAvis} avis)
+          {point.nbAvis > 0 ? (
+            <>
+              <b>★ {formatNote(point.note)}</b> ({point.nbAvis} avis)
+            </>
+          ) : (
+            "Pas encore d’avis"
+          )}
           {point.distanceAffichee ? ` · à ${point.distanceAffichee} de vous` : ""}
         </span>
       </div>

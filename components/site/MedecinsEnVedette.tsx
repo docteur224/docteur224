@@ -43,6 +43,7 @@ export interface MedecinVedette {
   gradient: string;
   specialite: string;
   lieu: string;
+  /** Note affichée (« 4,3 »), ou "" tant que le médecin n'a aucun avis. */
   note: string;
   creneaux: CreneauVedette[];
   /** Statut dérivé du 1er créneau (« Disponible aujourd'hui »…), ou null. */
@@ -57,6 +58,7 @@ export interface MedecinAnnuaire {
   gradient: string;
   specialite: string;
   lieu: string;
+  /** Note affichée (« 4,3 »), ou "" tant que le médecin n'a aucun avis. */
   note: string;
   ville: string;
   genre: "femme" | "homme" | null;
@@ -532,9 +534,10 @@ export default function MedecinsEnVedette({
                             <span className="mv-liste-infos">
                               <span className="mv-liste-nom-ligne">
                                 <span className="mv-liste-nom">{m.nom}</span>
-                                <span className="mv-liste-note">★ {m.note}</span>
+                                {m.note && <span className="mv-liste-note">★ {m.note}</span>}
                               </span>
                               <span className="mv-liste-specialite">{m.specialite}</span>
+                              {!m.note && <span className="mv-sans-avis">Pas encore d’avis</span>}
                               <span className="mv-liste-lieu">📍 {m.lieu}</span>
                             </span>
                           </Link>
@@ -636,9 +639,10 @@ export default function MedecinsEnVedette({
               <span className="mv-infos">
                 <span className="mv-nom-ligne">
                   <span className="mv-nom">{m.nom}</span>
-                  <span className="mv-note">★ {m.note}</span>
+                  {m.note && <span className="mv-note">★ {m.note}</span>}
                 </span>
                 <span className="mv-specialite">{m.specialite}</span>
+                {!m.note && <span className="mv-sans-avis">Pas encore d’avis</span>}
                 <span className="mv-lieu">📍 {m.lieu}</span>
               </span>
             </Link>

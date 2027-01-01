@@ -582,9 +582,11 @@ export default async function Resultats({
                     <PopupAvis
                       medecinId={m.id}
                       medecinNom={nomComplet(m)}
-                      className="border-0 bg-transparent p-0 text-[12.5px] font-bold text-amber"
+                      className={`border-0 bg-transparent p-0 text-[12.5px] font-bold ${
+                        m.nbAvis > 0 ? "text-amber" : "text-muted"
+                      }`}
                     >
-                      ★ {formatNote(m.note)} ({m.nbAvis} avis)
+                      {m.nbAvis > 0 ? `★ ${formatNote(m.note)} (${m.nbAvis} avis)` : "Pas encore d’avis"}
                     </PopupAvis>
                     <span
                       className={`rounded-lg px-[9px] py-1 text-[11px] font-bold ${

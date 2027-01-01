@@ -171,7 +171,7 @@ export default async function Accueil() {
       gradient: m.gradient,
       specialite: m.specialite,
       lieu: lieuDe(m),
-      note: formatNote(m.note),
+      note: m.nbAvis > 0 ? formatNote(m.note) : "",
       creneaux,
       dispo: statutDispo(creneaux),
     };
@@ -190,7 +190,7 @@ export default async function Accueil() {
       gradient: m.gradient,
       specialite: m.specialite,
       lieu: lieuDe(m),
-      note: formatNote(m.note),
+      note: m.nbAvis > 0 ? formatNote(m.note) : "",
       // Champs du panneau de filtres (web) : volontairement légers — une
       // chaîne, un nombre, une date. Les critères coûteux (assurances,
       // langues, type d'établissement) restent sur /resultats plutôt que

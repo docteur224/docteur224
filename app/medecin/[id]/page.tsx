@@ -334,8 +334,17 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
           </div>
           <div className="statrow">
             <div className="s">
-              <b>★ {formatNote(medecin.note)}</b>
-              <small>{medecin.nbAvis} avis</small>
+              {medecin.nbAvis > 0 ? (
+                <>
+                  <b>★ {formatNote(medecin.note)}</b>
+                  <small>{medecin.nbAvis} avis</small>
+                </>
+              ) : (
+                <>
+                  <b>Pas encore</b>
+                  <small>d&apos;avis</small>
+                </>
+              )}
             </div>
             <div className="s">
               <b>{medecin.anneesExperience} ans</b>

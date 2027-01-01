@@ -340,10 +340,14 @@ function FicheCarte({
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[12.5px] font-bold text-amber">
-          ★ {formatNote(point.note)}{" "}
-          <span className="font-semibold text-muted">({point.nbAvis} avis)</span>
-        </span>
+        {point.nbAvis > 0 ? (
+          <span className="text-[12.5px] font-bold text-amber">
+            ★ {formatNote(point.note)}{" "}
+            <span className="font-semibold text-muted">({point.nbAvis} avis)</span>
+          </span>
+        ) : (
+          <span className="text-[12.5px] font-semibold text-muted">Pas encore d’avis</span>
+        )}
         {point.anneesExperience > 0 && (
           <span className="text-[12px] text-muted">· {point.anneesExperience} ans d’expérience</span>
         )}

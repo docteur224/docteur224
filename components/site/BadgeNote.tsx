@@ -21,7 +21,7 @@ export default function BadgeNote({ note, nbAvis }: { note: number; nbAvis: numb
       onClick={ouvrirAvis}
       aria-label={
         nbAvis === 0
-          ? "Aucun avis — voir la section Avis"
+          ? "Pas encore d’avis — voir la section Avis"
           : `Note ${formatNote(note)} sur 5, ${nbAvis} avis — voir le détail`
       }
       // `after:` : zone de clic de 45px de haut autour d'un badge de 25px,
@@ -29,7 +29,7 @@ export default function BadgeNote({ note, nbAvis }: { note: number; nbAvis: numb
       // que le badge grossisse.
       className="relative rounded-lg bg-green-soft px-[9px] py-1 text-[11px] font-bold text-green transition-colors after:absolute after:inset-x-0 after:-inset-y-[10px] hover:bg-[#CDEBD8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
     >
-      ★ {formatNote(note)} ({nbAvis} avis)
+      {nbAvis === 0 ? "Pas encore d’avis" : `★ ${formatNote(note)} (${nbAvis} avis)`}
     </button>
   );
 }

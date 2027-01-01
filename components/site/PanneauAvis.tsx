@@ -1,6 +1,6 @@
 import Etoiles from "@/components/site/Etoiles";
+import RatingBars from "@/components/site/RatingBars";
 import SignalerAvis from "@/components/site/SignalerAvis";
-import { formatNote } from "@/lib/format";
 import { MOIS_LONGS } from "@/lib/dates";
 import { repartitionNotes, type AvisPublic } from "@/lib/donnees";
 
@@ -8,8 +8,8 @@ import { repartitionNotes, type AvisPublic } from "@/lib/donnees";
  * Volet « Avis » de la fiche médecin : note moyenne, répartition par étoile,
  * puis la liste des avis publiés avec la réponse du médecin quand il y en a.
  *
- * Composant serveur : les avis arrivent déjà chargés par la page, rien ici
- * n'a besoin d'interactivité.
+ * Composant serveur : les avis arrivent déjà chargés par la page. Seule la
+ * synthèse animée (RatingBars) est cliente.
  */
 
 /** « 14 mars 2026 » à partir d'un timestamptz Postgres. */
@@ -37,58 +37,18 @@ export default function PanneauAvis({
   avis: AvisPublic[];
   nomMedecin: string;
 }) {
-  const { moyenne, total, lignes } = repartitionNotes(avis);
-
-  if (total === 0) {
-    return (
-      <div className="px-[26px] py-6">
-        <div className="py-8 text-center">
-          <div className="text-3xl" aria-hidden>
-            ⭐
-          </div>
-          <b className="mt-3 block text-[15px] font-extrabold">Aucun avis pour le moment</b>
-          <p className="mx-auto mt-2 max-w-[380px] text-[13px] leading-relaxed text-muted">
-            Les avis sont publiés par les patients après une consultation honorée.
-            Soyez le premier à partager votre expérience avec {nomMedecin}.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // Comptés sur la liste affichée elle-même (avis publiés seulement) : les
+  // barres, la moyenne et la liste ne peuvent pas se contredire.
+  const counts = repartitionNotes(avis).lignes.map((l) => l.nb) as [
+    number, number, number, number, number,
+  ];
 
   return (
     <div className="px-[26px] py-6">
-      {/* ===== Synthèse : moyenne + répartition ===== */}
-      <div className="mb-6 grid gap-6 rounded-2xl border border-line bg-bg p-5 sm:grid-cols-[170px_1fr]">
-        <div className="text-center sm:border-r sm:border-line">
-          <b className="block text-[38px] font-extrabold leading-none text-blue">
-            {formatNote(moyenne)}
-          </b>
-          <div className="mt-2">
-            <Etoiles note={moyenne} taille={17} />
-          </div>
-          <small className="mt-1.5 block text-xs text-muted">
-            {total} avis vérifié{total > 1 ? "s" : ""}
-          </small>
-        </div>
-        <div className="flex flex-col justify-center gap-[7px]">
-          {lignes.map((l) => (
-            <div key={l.etoiles} className="flex items-center gap-[10px] text-[12px]">
-              <span className="w-[38px] flex-none font-bold text-muted">{l.etoiles} ★</span>
-              <span className="h-[7px] flex-1 overflow-hidden rounded-full bg-line">
-                <span
-                  className="block h-full rounded-full bg-amber-hover"
-                  style={{ width: `${l.pourcentage}%` }}
-                />
-              </span>
-              <span className="w-[26px] flex-none text-right font-bold text-muted">{l.nb}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <RatingBars counts={counts} />
 
       {/* ===== Liste des avis ===== */}
-      <ul className="flex flex-col gap-[14px]">
+      <ul className="mt-6 flex flex-col gap-[14px] empty:hidden">
         {avis.map((a) => (
           <li key={a.id} className="rounded-2xl border border-line bg-white p-[18px]">
             <div className="flex items-start gap-3">

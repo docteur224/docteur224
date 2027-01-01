@@ -72,11 +72,19 @@ export default function CarteResultatMobile({
         <span className="info">
           <span className="nomligne">
             <b>{nomComplet}</b>
-            <PopupAvis medecinId={id} medecinNom={nomComplet} className="stars border-0 bg-transparent p-0">
-              ★ {formatNote(note)} ({nbAvis})
-            </PopupAvis>
+            {nbAvis > 0 && (
+              <PopupAvis medecinId={id} medecinNom={nomComplet} className="stars border-0 bg-transparent p-0">
+                ★ {formatNote(note)} ({nbAvis})
+              </PopupAvis>
+            )}
           </span>
           <span className="spec">{specialite}</span>
+          {/* Sous le nom : à côté, ce texte plus long couperait le nom. */}
+          {nbAvis === 0 && (
+            <PopupAvis medecinId={id} medecinNom={nomComplet} className="sans-avis border-0 bg-transparent p-0">
+              Pas encore d’avis
+            </PopupAvis>
+          )}
           <span className="meta">
             📍 {etablissementNom} · {ville}
           </span>
