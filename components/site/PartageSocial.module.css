@@ -1,0 +1,62 @@
+/* Copier le lien : la chaîne rétrécit en tournant et s'efface, la coche se
+   dessine par-dessus. Le texte confirme « Lien copié » en glissant. Largeur
+   fixe : les icônes voisines ne bougent pas. */
+.link {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.15s, transform 0.25s;
+}
+.tick {
+  opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.done .link {
+  opacity: 0;
+  transform: scale(0.4) rotate(45deg);
+}
+.done .tick {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.28s 0.1s ease-out, opacity 0s 0.1s;
+}
+
+/* Largeur fixe : le bouton ne bouge pas quand le texte change. */
+.words {
+  display: inline-block;
+  min-width: 7.2em;
+  text-align: left;
+}
+.words > span {
+  display: block;
+  animation: cl-word 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.done {
+  background: var(--green-soft) !important;
+  color: var(--green) !important;
+  border-color: transparent !important;
+}
+.error {
+  background: var(--red-soft) !important;
+  color: var(--red) !important;
+  border-color: transparent !important;
+}
+
+@keyframes cl-word {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .done .tick {
+    transition: none;
+  }
+  .words > span {
+    animation: none;
+  }
+}

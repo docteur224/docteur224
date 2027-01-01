@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import s from "@/components/site/PartageSocial.module.css";
 
 /*
  * Partage d'une page de conseils santé sur les réseaux.
@@ -68,8 +69,16 @@ export default function PartageSocial({
   /** Variante resserrée (pied de fiche) sans le libellé de section. */
   compact?: boolean;
 }) {
-  const [copie, setCopie] = useState(false);
+  const [copie, setCopie] = useState<"idle" | "done" | "error">("idle");
+  const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [partageNatif, setPartageNatif] = useState(false);
+
+  useEffect(
+    () => () => {
+      if (minuteur.current) clearTimeout(minuteur.current);
+    },
+    []
+  );
 
   useEffect(() => {
     // Détection du partage natif APRÈS le montage (jamais au rendu serveur, où
@@ -102,13 +111,15 @@ export default function PartageSocial({
   }
 
   async function copier() {
+    let suite: "done" | "error" = "done";
     try {
       await navigator.clipboard.writeText(urlCourante());
-      setCopie(true);
-      setTimeout(() => setCopie(false), 2000);
     } catch {
-      /* presse-papiers indisponible */
+      suite = "error"; // presse-papiers indisponible
     }
+    setCopie(suite);
+    if (minuteur.current) clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setCopie("idle"), 2200);
   }
 
   return (
@@ -164,17 +175,30 @@ export default function PartageSocial({
           onClick={copier}
           aria-label="Copier le lien"
           title="Copier le lien"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-[14px] py-2.5 text-[12.5px] font-bold text-blue transition-colors hover:border-teal"
+          className={`inline-flex items-center gap-2 rounded-full border border-line bg-white px-[14px] py-2.5 text-[12.5px] font-bold text-blue transition-colors hover:border-teal ${copie === "idle" ? "" : s[copie]}`}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path
-              d="M9.5 14.5 14.5 9.5M8 12H6.5a3.5 3.5 0 0 1 0-7H10a3.5 3.5 0 0 1 3.5 3.5M16 12h1.5a3.5 3.5 0 0 1 0 7H14a3.5 3.5 0 0 1-3.5-3.5"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <g className={s.link}>
+              <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
+              <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+            </g>
+            <path className={s.tick} pathLength={1} d="m5 12.5 4.5 4.5L19 7" />
           </svg>
-          {copie ? "Lien copié ✓" : "Copier le lien"}
+          <span className={s.words} role="status">
+            <span key={copie}>
+              {copie === "done" ? "Lien copié" : copie === "error" ? "Copie refusée" : "Copier le lien"}
+            </span>
+          </span>
         </button>
       </div>
     </div>
