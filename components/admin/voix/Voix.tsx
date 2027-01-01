@@ -12,22 +12,27 @@ import Generer from "./Generer";
 import { choisirFichiers, envoyerSon, essais, ROUTE, TOTAL, useEcoute } from "./sons";
 
 /** Une voix : son état, ses sons, et ce qu'on peut en faire. */
-export default function Voix({ voix, remplace, elevenLabs, onRenommer, recharger }: {
+export default function Voix({ voix, remplace, seule, elevenLabs, onRenommer, recharger }: {
   voix: VoixAdmin;
   /** La voix publiée de cette langue, qu'une publication remplacerait. */
   remplace: VoixAdmin | undefined;
+  /** La seule de sa langue : ses sons sont montrés d'emblée. */
+  seule: boolean;
   elevenLabs: boolean;
   onRenommer: () => void;
   recharger: () => void;
 }) {
   const [fenetre, setFenetre] = useState<"generer" | "publier" | "retirer" | "supprimer" | { son: string } | null>(null);
   const [import_, setImport] = useState<{ faits: number; total: number } | null>(null);
+  const [voirSons, setVoirSons] = useState<boolean | null>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
   const [refuses, setRefuses] = useState<string[]>([]);
   const ecouter = useEcoute();
   const sons = new Map(voix.sons.map((s) => [s.son, s]));
   const manquants = TOTAL - sons.size;
   const nbEssais = essais(voix);
+  // Repliés, les en-têtes de deux voix tiennent ensemble à l'écran.
+  const ouverts = voirSons ?? (seule || (sons.size > 0 && manquants > 0));
 
   async function importer(fichiers: File[]) {
     const echecs: string[] = [];
@@ -127,7 +132,8 @@ export default function Voix({ voix, remplace, elevenLabs, onRenommer, recharger
           {elevenLabs && voix.langue === LANGUE_GENEREE && <Bouton onClick={() => setFenetre("generer")}>Générer avec ElevenLabs</Bouton>}
           {voix.publiee
             ? <Bouton onClick={() => setFenetre("retirer")}>Retirer des TV</Bouton>
-            : <Bouton niveau="principal" disabled={sons.size === 0 || nbEssais > 0} onClick={() => setFenetre("publier")}>Publier</Bouton>}
+            : <Bouton niveau="principal" disabled={sons.size === 0 || nbEssais > 0} onClick={() => setFenetre("publier")}>{remplace ? `Publier à la place de « ${remplace.nom} »` : "Publier"}</Bouton>}
+          {!seule && <Bouton niveau="tertiaire" aria-expanded={ouverts} onClick={() => setVoirSons(!ouverts)}>{ouverts ? "Masquer les sons" : "Voir les sons"}</Bouton>}
         </div>
         {nbEssais > 0 && (
           <Message ton="attente" compact>Créée avec un compte ElevenLabs gratuit : à écouter seulement. Elle ne peut pas être publiée.</Message>
@@ -144,19 +150,19 @@ export default function Voix({ voix, remplace, elevenLabs, onRenommer, recharger
             {refuses.length > 8 && <p>Et {refuses.length - 8} autres.</p>}
           </Message>
         )}
-        {grille("Tickets", TICKETS)}
-        {grille("Cabinets", CABINETS)}
-        <p className="vt-meta">
+        {ouverts && grille("Tickets", TICKETS)}
+        {ouverts && grille("Cabinets", CABINETS)}
+        {ouverts && <p className="vt-meta">
           Cliquez sur un numéro pour l’entendre, le remplacer ou le retirer. En pointillés : son manquant.
           {voix.publiee && " Cette voix est publiée : un changement vaut dès la prochaine ouverture d’une TV."}
-        </p>
+        </p>}
       </div>
 
       {fenetre === "generer" && <Generer voix={voix} onFermer={() => { setFenetre(null); recharger(); }} />}
       {fenetre === "publier" && (
         <Confirmation
           titre={`Publier « ${voix.nom} » ?`} action="Publier" onFermer={() => setFenetre(null)}
-          onConfirmer={() => agir("PATCH", { id: voix.id, publiee: true }, "Voix publiée.")}
+          onConfirmer={() => agir("PATCH", { id: voix.id, publiee: true }, remplace ? `« ${voix.nom} » remplace « ${remplace.nom} » sur les TV.` : `« ${voix.nom} » est publiée sur les TV.`)}
         >
           <p>Toutes les salles d’attente qui utilisent cette langue l’entendront à la prochaine ouverture de leur TV.</p>
           {remplace && <p>Elle remplace « {remplace.nom} », qui reste disponible ici.</p>}

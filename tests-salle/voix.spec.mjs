@@ -168,6 +168,27 @@ test("ElevenLabs : essais non publiables avec un compte gratuit, puis voix publi
   expect(page.erreurs).toEqual([]);
 });
 
+test("remplacer la voix publiée : les cartes ne changent pas de place, la voix active est nommée", async ({ browser }) => {
+  for (const [nom, age] of [["Ancienne", 2], ["Nouvelle", 1]]) {
+    const { rows: [v] } = await c.query("insert into voix_annonces (langue, nom, cree_le) values ('fr', $1, now() - make_interval(hours => $2)) returning id", [nom, age]);
+    await c.query("insert into voix_sons (voix_id, son, empreinte) values ($1, 'ticket-01', $2)", [v.id, String(age).repeat(40)]);
+  }
+  await c.query("update voix_annonces set publiee = true where nom = 'Ancienne'");
+  const page = await ouvrir(browser);
+  const active = page.getByText(/^Voix entendue sur les TV/);
+  const cartes = page.locator("#panneau-voix .vt-carte h2");
+  await expect(active).toHaveText("Voix entendue sur les TV : Ancienne");
+  await expect(cartes).toHaveText(["Nouvelle", "Ancienne"]);
+  await page.screenshot({ path: "test-results/voix-deux.png", fullPage: true });
+  await confirmer(page, "Publier à la place de « Ancienne »", "Publier");
+  await expect(active).toHaveText("Voix entendue sur les TV : Nouvelle");
+  await expect(page.getByText("« Nouvelle » remplace « Ancienne » sur les TV.")).toBeVisible();
+  await expect(cartes).toHaveText(["Nouvelle", "Ancienne"]);
+  expect((await tv(page))["fr/ticket-01"]).toContain("1".repeat(40));
+  await expect(page.getByRole("button", { name: "Publier à la place de « Nouvelle »" })).toBeVisible();
+  expect(page.erreurs).toEqual([]);
+});
+
 test("une langue désactivée disparaît des réglages et des TV ; le choix de la salle revient", async ({ browser }) => {
   const page = await ouvrir(browser);
   await onglet(page, "Soussou").click();

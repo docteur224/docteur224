@@ -41,7 +41,9 @@ export default function VoixAdminPage() {
   }, [tour]);
 
   const active = !!lu?.actives.includes(langue);
-  const liste = (lu?.voix ?? []).filter((v) => v.langue === langue).sort((a, b) => Number(b.publiee) - Number(a.publiee));
+  // La plus récente d'abord, publiée ou non : une carte qui change de place ferait publier l'autre par erreur.
+  const liste = (lu?.voix ?? []).filter((v) => v.langue === langue);
+  const publiee = liste.find((v) => v.publiee);
 
   async function basculer(v: boolean) {
     setEnCours(true);
@@ -86,10 +88,15 @@ export default function VoixAdminPage() {
                 </EtatVide>
               </Carte>
             )}
+            {liste.length > 0 && (
+              <Message ton={publiee && active ? "succes" : "attente"} titre={publiee ? `Voix entendue sur les TV : ${publiee.nom}` : "Aucune voix publiée : les TV jouent seulement le carillon"}>
+                {publiee && (active ? "Une TV déjà ouverte garde l’ancienne voix : fermez-la, puis rouvrez-la." : "Cette langue est désactivée : elle n’est pas annoncée.")}
+              </Message>
+            )}
             {liste.map((v) => (
               <Voix
                 key={v.id} voix={v} elevenLabs={lu.elevenLabs} recharger={recharger}
-                remplace={liste.find((x) => x.publiee && x.id !== v.id)} onRenommer={() => setEdition({ id: v.id, nom: v.nom })}
+                remplace={v.publiee ? undefined : publiee} seule={liste.length === 1} onRenommer={() => setEdition({ id: v.id, nom: v.nom })}
               />
             ))}
           </div>
