@@ -1,0 +1,57 @@
+.box { position: relative; max-width: 380px; }
+
+.input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* sous 16px, l'iPhone zoome */
+  cursor: text;
+}
+
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 2px solid #b9cdd8;
+  border-radius: 14px;
+  background: #fff;
+  color: #10242f;
+  font-size: 22px;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.full { border-color: #2b94c4; }
+.input:focus ~ .cells .here { border-color: #15506b; box-shadow: 0 0 0 3px #bfe1f0; }
+
+/* Chaque chiffre arrive avec un petit rebond */
+.cell b { animation: digit 0.25s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+.checking .cell { animation: wait 1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+
+/* Bon code : la vague verte */
+.ok .cell {
+  border-color: #23875a;
+  background: #dff3e8;
+  color: #1c6b45;
+  transition-delay: calc(var(--i) * 60ms);
+  animation: hop 0.4s calc(var(--i) * 60ms);
+}
+
+/* Mauvais code : non de la tête */
+.error .cells { animation: shake 0.4s; }
+.error .cell { border-color: #c0392b; background: #fdf0ee; }
+
+@keyframes digit { from { opacity: 0; transform: scale(0.4); } }
+@keyframes wait { 50% { opacity: 0.45; } }
+@keyframes hop { 40% { transform: translateY(-7px); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell, .cell b, .error .cells { animation: none !important; transition: none; }
+}

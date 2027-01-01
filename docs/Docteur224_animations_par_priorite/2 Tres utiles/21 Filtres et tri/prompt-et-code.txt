@@ -1,0 +1,154 @@
+Sur docteur224.com (Next.js), anime les filtres et le tri de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /resultats : les boutons Filtres, Note et Trier par, et la façon dont la liste est filtrée (URL, serveur ou navigateur).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée FilterSheet.tsx, FilterSheet.module.css et AnimatedList.tsx dans le dossier des composants.
+2. Affiche le contenu actuel de Filtres, Note et Trier par dans <FilterSheet>. Garde les mêmes options.
+3. Remplace le conteneur de la liste par <AnimatedList>. Chaque médecin est un enfant direct <li key={id} data-id={id}>, avec le même id avant et après le tri.
+4. AnimatedList doit rester affiché pendant le changement. S'il est remplacé par un écran de chargement, garde l'ancienne liste visible avec useTransition.
+5. Garde l'espacement actuel entre les cartes.
+6. Indique le nombre de filtres actifs sur le bouton, par exemple « Filtres (2) », si ce n'est pas déjà fait.
+
+À NE PAS MODIFIER
+- Les critères de filtre, le tri et les URL.
+- Le nombre de résultats affiché.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un filtre, deux filtres, un tri, puis tout effacer.
+- Teste la fermeture en touchant à côté, avec « Fermer » et avec le bouton retour.
+- Termine par la liste des fichiers modifiés.
+
+--- FilterSheet.tsx ---
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+import s from "./FilterSheet.module.css";
+
+type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
+
+export default function FilterSheet({ open, title, onClose, children }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open) {
+      d.classList.remove(s.closing);
+      if (!d.open) d.showModal(); // gère le focus et bloque l'arrière-plan
+      return;
+    }
+    if (!d.open) return;
+    d.classList.add(s.closing); // redescend, puis se ferme vraiment
+    const t = setTimeout(() => d.close(), 200);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className={s.sheet}
+      aria-label={title}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className={s.inner}>
+        <div className={s.top}>
+          <h2>{title}</h2>
+          <button type="button" className={s.close} onClick={onClose}>Fermer</button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+--- AnimatedList.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+/**
+ * Chaque enfant direct est un <li key={id} data-id={id}>.
+ * Quand l'ordre change, chaque carte glisse de son ancienne place à la nouvelle.
+ */
+export default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const before = useRef(new Map<string, { x: number; y: number }>());
+
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const first = before.current.size === 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = new Map<string, { x: number; y: number }>();
+
+    for (const el of Array.from(ul.children) as HTMLElement[]) {
+      const id = el.dataset.id;
+      if (!id) continue;
+      const to = { x: el.offsetLeft, y: el.offsetTop };
+      now.set(id, to);
+      if (first || still) continue;
+      const from = before.current.get(id);
+      if (!from) {
+        el.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+      } else if (from.x !== to.x || from.y !== to.y) {
+        el.animate(
+          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: "none" }],
+          { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" },
+        );
+      }
+    }
+    before.current = now;
+  });
+
+  return <ul ref={ref} className={className} style={{ listStyle: "none", margin: 0, padding: 0 }}>{children}</ul>;
+}
+
+--- FilterSheet.module.css ---
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: #fff;
+  color: #10242f;
+  overscroll-behavior: contain;
+}
+
+.inner { padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.top h2 { margin: 0; font-size: 1.15rem; }
+
+.close {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet[open] { animation: sheetUp 0.32s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.sheet::backdrop { background: rgba(10, 36, 49, 0.5); animation: shade 0.2s; }
+.sheet.closing { animation: sheetDown 0.2s ease-in forwards; }
+.sheet.closing::backdrop { animation: shadeOut 0.2s forwards; }
+
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes shade { from { opacity: 0; } }
+@keyframes shadeOut { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet.closing, .sheet::backdrop, .sheet.closing::backdrop { animation: none; }
+}

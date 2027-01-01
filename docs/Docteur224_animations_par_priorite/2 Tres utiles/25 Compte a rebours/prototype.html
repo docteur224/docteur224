@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 17 — Compte à rebours</title>
+<meta name="claude:search" content="Fiche de l'animation « Compte à rebours » pour Docteur 224. Démo tactile : un anneau bleu se remplit à l’approche du prochain rendez-vous. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>17. Compte à rebours</h1><p class="sub">Touche un délai pour voir l’anneau changer.</p>
+<style>.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #10242f;
+}
+
+.ring { position: relative; display: grid; flex: none; place-items: center; width: 68px; height: 68px; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #dbe7ee; stroke-width: 6; }
+.ring b { font-size: 15px; }
+
+.ring .fill {
+  stroke: #2b94c4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--full));
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.when { display: block; min-height: 1.5em; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring .fill { transition: none; }
+}
+</style>
+<style>.demo{min-height:200px}.pk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}.pk button{min-height:46px;padding:0;border:0;border-radius:14px;background:#fff;color:#15506b;font-weight:700;font-size:13px;cursor:pointer}.pk [aria-pressed=true]{background:#15506b;color:#fff}.card small{display:block;color:#516b79}</style><div class="demo"><div class="card"><span class="ring" id="rg" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="fill" cx="32" cy="32" r="28" pathLength="1"/></svg><b id="j"></b></span><div><strong class="when" id="w"></strong><small>08:30 · Dr Aminata Exemple<br>Pédiatrie · Conakry</small></div></div><div class="pk" id="pk"></div></div><p class="sub fine">Rendez-vous d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’anneau se remplit.</b> Vide deux semaines avant, il est complet le jour du rendez-vous.</li><li><b>Le texte reste simple.</b> « Dans 2 jours », « Demain », puis « Aujourd’hui ».</li><li><b>Le calcul suit l’heure de Guinée.</b> Même si le téléphone est réglé sur un autre pays, le bon jour s’affiche.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Début du remplissage</td><td><code>windowDays={14}</code></td></tr><tr><td>Vitesse</td><td><code>0.9s</code> dans <code>.fill</code></td></tr><tr><td>Fuseau horaire</td><td><code>Africa/Conakry</code> dans le fichier <code>.tsx</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), mets en avant le prochain rendez-vous dans « Mes RDV », avec un compte à rebours. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Mes RDV : la liste des rendez-vous, leurs statuts et le format des dates enregistrées.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée NextVisit.tsx et NextVisit.module.css dans le dossier des composants.
+2. En haut de la page, affiche &lt;NextVisit date={…}&gt; pour le premier rendez-vous à venir et confirmé, avec l&#x27;heure, le médecin et le lieu à l&#x27;intérieur.
+3. date : une date ISO avec son fuseau (par exemple 2026-12-30T08:30:00Z). La Guinée est à l&#x27;heure UTC toute l&#x27;année.
+4. Ne l&#x27;affiche pas s&#x27;il n&#x27;y a aucun rendez-vous à venir. Ignore les rendez-vous annulés ou en attente.
+5. Garde la liste complète en dessous, et rends la carte cliquable vers le même détail que dans la liste.
+
+À NE PAS MODIFIER
+- Les données et les statuts des rendez-vous.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un rendez-vous aujourd&#x27;hui, demain, dans 5 jours et dans un mois.
+- Teste avec le téléphone réglé sur l&#x27;heure de Paris.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>NextVisit.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from &quot;react&quot;;
+import s from &quot;./NextVisit.module.css&quot;;
+
+// Numéro du jour en Guinée, quel que soit le réglage du téléphone
+const dayNumber = (d: Date) =&gt;
+  Date.parse(new Intl.DateTimeFormat(&quot;en-CA&quot;, { timeZone: &quot;Africa/Conakry&quot;, year: &quot;numeric&quot;, month: &quot;2-digit&quot;, day: &quot;2-digit&quot; }).format(d)) / 86400000;
+
+type Props = {
+  /** Date du rendez-vous au format ISO */
+  date: string;
+  /** L&#x27;anneau commence à se remplir ce nombre de jours avant */
+  windowDays?: number;
+  children: ReactNode;
+};
+
+export default function NextVisit({ date, windowDays = 14, children }: Props) {
+  const [days, setDays] = useState&lt;number | null&gt;(null);
+
+  // Calculé dans le navigateur, et à chaque retour dans l&#x27;app
+  useEffect(() =&gt; {
+    const update = () =&gt; setDays(dayNumber(new Date(date)) - dayNumber(new Date()));
+    update();
+    document.addEventListener(&quot;visibilitychange&quot;, update);
+    return () =&gt; document.removeEventListener(&quot;visibilitychange&quot;, update);
+  }, [date]);
+
+  const full = days === null ? 0 : Math.min(1, Math.max(0.06, 1 - days / windowDays));
+  const text = days === null ? &quot;&quot; : days &lt; 0 ? &quot;Passé&quot; : days === 0 ? &quot;Aujourd&#x27;hui&quot; : days === 1 ? &quot;Demain&quot; : `Dans ${days} jours`;
+
+  return (
+    &lt;div className={s.card}&gt;
+      &lt;span className={s.ring} style={{ &quot;--full&quot;: full } as CSSProperties} aria-hidden=&quot;true&quot;&gt;
+        &lt;svg viewBox=&quot;0 0 64 64&quot;&gt;
+          &lt;circle cx=&quot;32&quot; cy=&quot;32&quot; r=&quot;28&quot; /&gt;
+          &lt;circle className={s.fill} cx=&quot;32&quot; cy=&quot;32&quot; r=&quot;28&quot; pathLength={1} /&gt;
+        &lt;/svg&gt;
+        &lt;b&gt;{days === null || days &lt; 0 ? &quot;&quot; : days === 0 ? &quot;J&quot; : `J-${days}`}&lt;/b&gt;
+      &lt;/span&gt;
+      &lt;div&gt;
+        &lt;strong className={s.when}&gt;{text}&lt;/strong&gt;
+        {children}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>NextVisit.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #10242f;
+}
+
+.ring { position: relative; display: grid; flex: none; place-items: center; width: 68px; height: 68px; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #dbe7ee; stroke-width: 6; }
+.ring b { font-size: 15px; }
+
+.ring .fill {
+  stroke: #2b94c4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--full));
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.when { display: block; min-height: 1.5em; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring .fill { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const set=d=>{$('rg').style.setProperty('--full',Math.max(.06,1-d/14));$('j').textContent=d?'J-'+d:'J';$('w').textContent=d===0?"Aujourd'hui":d===1?'Demain':`Dans ${d} jours`;$('pk').innerHTML=[10,5,1,0].map(x=>`<button data-d="${x}" aria-pressed="${x===d}">${x?x+(x>1?' jours':' jour'):'Jour J'}</button>`).join('')};$('pk').onclick=e=>{const b=e.target.closest('[data-d]');if(b)set(+b.dataset.d)};$('rg').style.setProperty('--full',0);requestAnimationFrame(()=>requestAnimationFrame(()=>set(5)));
+const FULL="Sur docteur224.com (Next.js), mets en avant le prochain rendez-vous dans « Mes RDV », avec un compte à rebours. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page Mes RDV : la liste des rendez-vous, leurs statuts et le format des dates enregistrées.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée NextVisit.tsx et NextVisit.module.css dans le dossier des composants.\n2. En haut de la page, affiche <NextVisit date={…}> pour le premier rendez-vous à venir et confirmé, avec l'heure, le médecin et le lieu à l'intérieur.\n3. date : une date ISO avec son fuseau (par exemple 2026-12-30T08:30:00Z). La Guinée est à l'heure UTC toute l'année.\n4. Ne l'affiche pas s'il n'y a aucun rendez-vous à venir. Ignore les rendez-vous annulés ou en attente.\n5. Garde la liste complète en dessous, et rends la carte cliquable vers le même détail que dans la liste.\n\nÀ NE PAS MODIFIER\n- Les données et les statuts des rendez-vous.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec un rendez-vous aujourd'hui, demain, dans 5 jours et dans un mois.\n- Teste avec le téléphone réglé sur l'heure de Paris.\n- Termine par la liste des fichiers modifiés.\n\n--- NextVisit.tsx ---\n\"use client\";\n\nimport { useEffect, useState, type CSSProperties, type ReactNode } from \"react\";\nimport s from \"./NextVisit.module.css\";\n\n// Numéro du jour en Guinée, quel que soit le réglage du téléphone\nconst dayNumber = (d: Date) =>\n  Date.parse(new Intl.DateTimeFormat(\"en-CA\", { timeZone: \"Africa/Conakry\", year: \"numeric\", month: \"2-digit\", day: \"2-digit\" }).format(d)) / 86400000;\n\ntype Props = {\n  /** Date du rendez-vous au format ISO */\n  date: string;\n  /** L'anneau commence à se remplir ce nombre de jours avant */\n  windowDays?: number;\n  children: ReactNode;\n};\n\nexport default function NextVisit({ date, windowDays = 14, children }: Props) {\n  const [days, setDays] = useState<number | null>(null);\n\n  // Calculé dans le navigateur, et à chaque retour dans l'app\n  useEffect(() => {\n    const update = () => setDays(dayNumber(new Date(date)) - dayNumber(new Date()));\n    update();\n    document.addEventListener(\"visibilitychange\", update);\n    return () => document.removeEventListener(\"visibilitychange\", update);\n  }, [date]);\n\n  const full = days === null ? 0 : Math.min(1, Math.max(0.06, 1 - days / windowDays));\n  const text = days === null ? \"\" : days < 0 ? \"Passé\" : days === 0 ? \"Aujourd'hui\" : days === 1 ? \"Demain\" : `Dans ${days} jours`;\n\n  return (\n    <div className={s.card}>\n      <span className={s.ring} style={{ \"--full\": full } as CSSProperties} aria-hidden=\"true\">\n        <svg viewBox=\"0 0 64 64\">\n          <circle cx=\"32\" cy=\"32\" r=\"28\" />\n          <circle className={s.fill} cx=\"32\" cy=\"32\" r=\"28\" pathLength={1} />\n        <\/svg>\n        <b>{days === null || days < 0 ? \"\" : days === 0 ? \"J\" : `J-${days}`}<\/b>\n      <\/span>\n      <div>\n        <strong className={s.when}>{text}<\/strong>\n        {children}\n      <\/div>\n    <\/div>\n  );\n}\n\n--- NextVisit.module.css ---\n.card {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  padding: 16px;\n  border-radius: 20px;\n  background: #fff;\n  color: #10242f;\n}\n\n.ring { position: relative; display: grid; flex: none; place-items: center; width: 68px; height: 68px; }\n.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }\n.ring circle { fill: none; stroke: #dbe7ee; stroke-width: 6; }\n.ring b { font-size: 15px; }\n\n.ring .fill {\n  stroke: #2b94c4;\n  stroke-linecap: round;\n  stroke-dasharray: 1;\n  stroke-dashoffset: calc(1 - var(--full));\n  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n\n.when { display: block; min-height: 1.5em; font-size: 1.1rem; }\n\n@media (prefers-reduced-motion: reduce) {\n  .ring .fill { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

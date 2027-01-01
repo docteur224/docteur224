@@ -1,0 +1,12 @@
+Créneau déjà pris (animation 50)
+Deux patients sur le même horaire : vérifier d’abord que le serveur l’empêche
+
+COMMENT ÇA MARCHE
+- L’heure se barre. Elle passe du bleu au gris, puis un trait rouge la raye. On comprend sans lire.
+- Le message rassure. Il dit clairement que rien n’est réservé, sans parler d’erreur.
+- Trois horaires s’avancent. Les plus proches de l’heure perdue. Un seul appui suffit pour repartir.
+
+À RÉGLER SI BESOIN
+- Moment où les horaires arrivent : 0.6s dans .box li
+- Nombre d’horaires : slice(0, 3) dans le fichier .tsx
+- Rebond : 1.35 : 1 = aucun rebond

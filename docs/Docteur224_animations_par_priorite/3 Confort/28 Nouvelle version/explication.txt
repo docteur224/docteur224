@@ -1,0 +1,12 @@
+Nouvelle version (animation 32)
+Utile après chaque mise en ligne
+
+COMMENT ÇA MARCHE
+- Le bandeau monte. Il arrive au-dessus du menu, sans bloquer la page.
+- Les flèches tournent. Une barre passe en dessous : on voit que l’app travaille.
+- Il confirme au retour. Après le rechargement, il passe au vert : « L’application est à jour ».
+
+À RÉGLER SI BESOIN
+- Durée du message vert : 2600 (millisecondes)
+- Position : bottom dans .banner
+- Vert : #1c6b45 dans .done

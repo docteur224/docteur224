@@ -1,0 +1,12 @@
+Ajouter à l’agenda (animation 18)
+Aide à ne pas oublier
+
+COMMENT ÇA MARCHE
+- Le + devient une coche. Il tourne et disparaît, puis la coche se dessine dans l’agenda.
+- Un fichier d’agenda est créé. Il contient la date, le médecin, l’adresse et un rappel 2 heures avant.
+- Le message reste juste. Le bouton dit « Fichier prêt : ouvrez-le », car seul le téléphone sait si le patient a validé l’ajout.
+
+À RÉGLER SI BESOIN
+- Rappel : -PT2H : -P1D pour la veille
+- Retour à la normale : 4000 (millisecondes)
+- Vert : #dff3e8 et #1c6b45

@@ -1,0 +1,12 @@
+Choix du créneau (animation 1)
+Le geste central de la réservation
+
+COMMENT ÇA MARCHE
+- La case se remplit. Un disque bleu grandit à partir de l’endroit touché, en 0,32 s.
+- Elle rebondit. Elle rétrécit un peu, grossit un peu, puis revient à sa taille. On sent que l’appui est pris en compte.
+- Le bouton du bas s’active. « Sélectionnez un horaire » passe du pâle au bleu et rappelle la date et l’heure choisies.
+
+À RÉGLER SI BESOIN
+- Couleur de la case : #15506b dans .slot::before
+- Vitesse du bleu : 0.32s dans .slot::before
+- Rebond du bouton : 1.45 dans .ready : 1 = aucun rebond

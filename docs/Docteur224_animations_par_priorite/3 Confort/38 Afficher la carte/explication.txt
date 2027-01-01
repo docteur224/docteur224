@@ -1,0 +1,12 @@
+Afficher la carte (animation 11)
+Si les adresses sont fiables
+
+COMMENT ÇA MARCHE
+- La liste s’écarte. Elle glisse vers le bas et découvre la carte, qui était cachée derrière.
+- Les repères tombent. Un par un, avec un petit rebond, pour montrer où sont les médecins.
+- La carte se charge à la demande. Rien n’est téléchargé avant l’appui : important sur une connexion lente.
+
+À RÉGLER SI BESOIN
+- Hauteur de la carte : height={300}
+- Vitesse : duration: 380 dans le fichier .tsx
+- Écart entre repères : 80ms dans .pin

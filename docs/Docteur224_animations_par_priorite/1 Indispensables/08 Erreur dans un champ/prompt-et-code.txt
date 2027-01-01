@@ -1,0 +1,101 @@
+Sur docteur224.com (Next.js), anime les messages d'erreur des formulaires. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Liste les formulaires (connexion, inscription, réservation, profil) et la façon dont les erreurs s'affichent aujourd'hui.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée FieldError.tsx et FieldError.module.css dans le dossier des composants.
+2. Commence par UN seul formulaire, celui de la réservation, et montre-le-moi avant les autres.
+3. Entoure chaque libellé et son champ avec <FieldError id="…" error={…}>. Sur le champ, ajoute aria-describedby avec le même id et aria-invalid quand il y a une erreur.
+4. Vérifie un champ quand le patient le quitte, pas à chaque lettre. Retire l'erreur dès que la valeur devient bonne.
+5. À l'envoi, place le curseur dans le premier champ en erreur.
+6. Écris des messages utiles : « Le numéro doit avoir 9 chiffres » plutôt que « Champ invalide ».
+
+À NE PAS MODIFIER
+- Les règles de validation et la vérification côté serveur.
+- Les valeurs déjà saisies : une erreur ne doit rien effacer.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un champ vide, une valeur fausse, une correction et une erreur du serveur.
+- Vérifie que le clavier du téléphone ne cache pas le champ en erreur.
+- Termine par la liste des fichiers modifiés.
+
+--- FieldError.tsx ---
+"use client";
+
+import { useState, type ReactNode } from "react";
+import s from "./FieldError.module.css";
+
+type Props = {
+  /** Utilise le même id dans aria-describedby sur le champ */
+  id: string;
+  /** Le message, ou rien si tout va bien */
+  error?: string | null;
+  /** Le libellé et le champ */
+  children: ReactNode;
+};
+
+export default function FieldError({ id, error, children }: Props) {
+  // Garde le dernier texte pendant que le message se replie
+  const [last, setLast] = useState(error ?? "");
+  if (error && error !== last) setLast(error);
+
+  return (
+    <div className={error ? `${s.field} ${s.bad}` : s.field}>
+      {children}
+      <div className={s.fold}>
+        <div>
+          <p id={id} className={s.text} role="alert">
+            {error && <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" /><path d="M12 7v6M12 16.500v.1" /></svg>}
+            <span aria-hidden={!error}>{error || last}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+--- FieldError.module.css ---
+/* 0fr → 1fr : le message se déplie et pousse la suite en douceur */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s 0.26s;
+}
+
+.fold > div { min-height: 0; overflow: hidden; }
+
+.bad .fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s 0.06s;
+}
+
+.text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 2px 2px;
+  color: #a32a1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.text svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* Le bord du champ passe au rouge */
+.field :is(input, select, textarea) { transition: border-color 0.2s, box-shadow 0.2s; }
+.bad :is(input, select, textarea) { border-color: #c0392b; box-shadow: 0 0 0 3px #f8dcd8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold, .bad .fold { transition: none; }
+}

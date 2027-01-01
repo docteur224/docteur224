@@ -1,0 +1,12 @@
+Bulle d’aide (animation 14)
+Accès à l’aide
+
+COMMENT ÇA MARCHE
+- La bulle s’ouvre. La fenêtre est découpée en rond, à la taille de la bulle, puis le rond s’agrandit.
+- Le contenu arrive. Le texte monte juste après, une fois la fenêtre presque ouverte.
+- Elle se referme au même endroit. Le rond rétrécit vers la bulle : on sait où la retrouver.
+
+À RÉGLER SI BESOIN
+- Vitesse d’ouverture : 0.55s dans .open
+- Vitesse de fermeture : 0.32s dans .panel
+- Position de la bulle : bottom dans .bubble

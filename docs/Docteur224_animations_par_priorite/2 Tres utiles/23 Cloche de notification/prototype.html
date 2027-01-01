@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 13 — Cloche de notification</title>
+<meta name="claude:search" content="Fiche de l'animation « Cloche de notification » pour Docteur 224. Démo tactile : la cloche se balance une fois et le compteur rouge rebondit à chaque nouvelle notification. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>13. Cloche de notification</h1><p class="sub">Ajoute une notification pour la voir sonner.</p>
+<style>.wrap { position: relative; display: inline-block; line-height: 1; }
+
+/* La cloche pivote depuis son point d'accroche, en haut */
+.bell { display: inline-block; transform-origin: 50% 8%; }
+.ring { animation: ring 0.9s ease-in-out; }
+
+.count {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  min-width: 20px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pop { animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+/* Chaque balancement est plus petit que le précédent */
+@keyframes ring {
+  15% { transform: rotate(18deg); }
+  32% { transform: rotate(-15deg); }
+  49% { transform: rotate(11deg); }
+  66% { transform: rotate(-7deg); }
+  83% { transform: rotate(3deg); }
+}
+
+@keyframes pop { from { transform: scale(0.4); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .pop { animation: none; }
+}
+</style>
+<style>.demo{display:grid;place-items:center;min-height:200px}.bx{width:76px;height:76px;border-radius:22px;background:#fff;display:grid;place-items:center;font-size:34px}.bx .count{top:-20px;right:-24px}</style><div class="demo"><div class="bx" id="bx"></div></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="copy s again" id="ad">Nouvelle notification</button><button class="copy s again" id="rd">Tout marquer comme lu</button></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La cloche se balance.</b> Une seule fois, de moins en moins fort, comme une vraie cloche.</li><li><b>Le compteur rebondit.</b> La pastille rouge grossit d’un coup pour attirer l’œil.</li><li><b>Elle sait se taire.</b> Rien au chargement de la page, ni quand le nombre baisse. Une cloche qui bouge sans arrêt finit ignorée.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Force du balancement</td><td><code>18deg</code> dans <code>ring</code></td></tr><tr><td>Durée</td><td><code>0.9s</code> dans <code>.ring</code></td></tr><tr><td>Rouge</td><td><code>#c0392b</code> dans <code>.count</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la cloche de l&#x27;en-tête à l&#x27;arrivée d&#x27;une notification. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve la cloche de l&#x27;en-tête et la façon dont le nombre de notifications est mis à jour (temps réel, actualisation régulière ou chargement de la page).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée BellBadge.tsx et BellBadge.module.css dans le dossier des composants.
+2. Remplace le contenu du bouton cloche par &lt;BellBadge count={nombreReel}&gt;…&lt;/BellBadge&gt;, avec l&#x27;icône actuelle à l&#x27;intérieur.
+3. count doit être le vrai nombre (12, 13…), pas le texte « 9+ » : sinon la cloche ne sonne plus au-dessus de 9.
+4. Attends que le nombre soit chargé avant d&#x27;afficher BellBadge, pour éviter qu&#x27;elle sonne en passant de 0 au vrai nombre.
+5. Garde le lien ou l&#x27;action du bouton, et son texte pour lecteur d&#x27;écran avec le nombre.
+6. Si le nombre ne change qu&#x27;au chargement de la page, dis-le-moi et propose une solution légère, sans l&#x27;ajouter.
+
+À NE PAS MODIFIER
+- Le système de notifications et ce qui les marque comme lues.
+- N&#x27;ajoute ni son ni vibration.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Vérifie qu&#x27;elle ne sonne pas en changeant de page ni en rechargeant.
+- Vérifie le passage de 9 à 10, puis de 10 à 11.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>BellBadge.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./BellBadge.module.css&quot;;
+
+type Props = {
+  /** Le vrai nombre, même au-dessus de 9 */
+  count: number;
+  /** L&#x27;icône de cloche actuelle */
+  children: ReactNode;
+};
+
+export default function BellBadge({ count, children }: Props) {
+  const [last, setLast] = useState(count);
+  const [rings, setRings] = useState(0);
+
+  // Sonne seulement si le nombre augmente, jamais au chargement de la page
+  if (count !== last) {
+    setLast(count);
+    if (count &gt; last) setRings(rings + 1);
+  }
+
+  return (
+    &lt;span className={s.wrap}&gt;
+      &lt;span key={rings} className={rings ? `${s.bell} ${s.ring}` : s.bell}&gt;{children}&lt;/span&gt;
+      {count &gt; 0 &amp;&amp; (
+        &lt;span key={`n${rings}`} className={rings ? `${s.count} ${s.pop}` : s.count}&gt;{count &gt; 9 ? &quot;9+&quot; : count}&lt;/span&gt;
+      )}
+    &lt;/span&gt;
+  );
+}
+</pre><div class="file"><span>BellBadge.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.wrap { position: relative; display: inline-block; line-height: 1; }
+
+/* La cloche pivote depuis son point d&#x27;accroche, en haut */
+.bell { display: inline-block; transform-origin: 50% 8%; }
+.ring { animation: ring 0.9s ease-in-out; }
+
+.count {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  min-width: 20px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pop { animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+/* Chaque balancement est plus petit que le précédent */
+@keyframes ring {
+  15% { transform: rotate(18deg); }
+  32% { transform: rotate(-15deg); }
+  49% { transform: rotate(11deg); }
+  66% { transform: rotate(-7deg); }
+  83% { transform: rotate(3deg); }
+}
+
+@keyframes pop { from { transform: scale(0.4); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .pop { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let n=7;const dr=r=>$('bx').innerHTML=`<span class="wrap"><span class="bell ${r?'ring':''}" aria-hidden="true">🔔</span>${n?`<span class="count ${r?'pop':''}">${n>9?'9+':n}</span>`:''}</span>`;$('ad').onclick=()=>{n++;dr(1)};$('rd').onclick=()=>{n=0;dr(0)};dr(0);
+const FULL="Sur docteur224.com (Next.js), anime la cloche de l'en-tête à l'arrivée d'une notification. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve la cloche de l'en-tête et la façon dont le nombre de notifications est mis à jour (temps réel, actualisation régulière ou chargement de la page).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée BellBadge.tsx et BellBadge.module.css dans le dossier des composants.\n2. Remplace le contenu du bouton cloche par <BellBadge count={nombreReel}>…<\/BellBadge>, avec l'icône actuelle à l'intérieur.\n3. count doit être le vrai nombre (12, 13…), pas le texte « 9+ » : sinon la cloche ne sonne plus au-dessus de 9.\n4. Attends que le nombre soit chargé avant d'afficher BellBadge, pour éviter qu'elle sonne en passant de 0 au vrai nombre.\n5. Garde le lien ou l'action du bouton, et son texte pour lecteur d'écran avec le nombre.\n6. Si le nombre ne change qu'au chargement de la page, dis-le-moi et propose une solution légère, sans l'ajouter.\n\nÀ NE PAS MODIFIER\n- Le système de notifications et ce qui les marque comme lues.\n- N'ajoute ni son ni vibration.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Vérifie qu'elle ne sonne pas en changeant de page ni en rechargeant.\n- Vérifie le passage de 9 à 10, puis de 10 à 11.\n- Termine par la liste des fichiers modifiés.\n\n--- BellBadge.tsx ---\n\"use client\";\n\nimport { useState, type ReactNode } from \"react\";\nimport s from \"./BellBadge.module.css\";\n\ntype Props = {\n  /** Le vrai nombre, même au-dessus de 9 */\n  count: number;\n  /** L'icône de cloche actuelle */\n  children: ReactNode;\n};\n\nexport default function BellBadge({ count, children }: Props) {\n  const [last, setLast] = useState(count);\n  const [rings, setRings] = useState(0);\n\n  // Sonne seulement si le nombre augmente, jamais au chargement de la page\n  if (count !== last) {\n    setLast(count);\n    if (count > last) setRings(rings + 1);\n  }\n\n  return (\n    <span className={s.wrap}>\n      <span key={rings} className={rings ? `${s.bell} ${s.ring}` : s.bell}>{children}<\/span>\n      {count > 0 && (\n        <span key={`n${rings}`} className={rings ? `${s.count} ${s.pop}` : s.count}>{count > 9 ? \"9+\" : count}<\/span>\n      )}\n    <\/span>\n  );\n}\n\n--- BellBadge.module.css ---\n.wrap { position: relative; display: inline-block; line-height: 1; }\n\n/* La cloche pivote depuis son point d'accroche, en haut */\n.bell { display: inline-block; transform-origin: 50% 8%; }\n.ring { animation: ring 0.9s ease-in-out; }\n\n.count {\n  position: absolute;\n  top: -14px;\n  right: -16px;\n  min-width: 20px;\n  padding: 4px 6px;\n  border-radius: 10px;\n  background: #c0392b;\n  color: #fff;\n  font-size: 11px;\n  font-weight: 700;\n  text-align: center;\n}\n\n.pop { animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.6, 1); }\n\n/* Chaque balancement est plus petit que le précédent */\n@keyframes ring {\n  15% { transform: rotate(18deg); }\n  32% { transform: rotate(-15deg); }\n  49% { transform: rotate(11deg); }\n  66% { transform: rotate(-7deg); }\n  83% { transform: rotate(3deg); }\n}\n\n@keyframes pop { from { transform: scale(0.4); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .ring, .pop { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

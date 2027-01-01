@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 38 — Ticket de réservation</title>
+<meta name="claude:search" content="Fiche de l'animation « Ticket de réservation » pour Docteur 224. Démo tactile : le récapitulatif prend la forme d’un ticket et le cadenas s’ouvre après la connexion. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>38. Ticket de réservation</h1><p class="sub">Touche « Se connecter » pour ouvrir le cadenas.</p>
+<style>.ticket { filter: drop-shadow(0 10px 22px rgba(15, 61, 82, 0.14)); color: #10242f; }
+
+/* Les encoches : deux ronds transparents au niveau de la ligne de découpe */
+.main, .stub { --r: 11px; background: #fff; }
+.main {
+  padding: 20px 20px 18px;
+  border-radius: 24px 24px 0 0;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub {
+  position: relative;
+  padding: 20px;
+  border-radius: 0 0 24px 24px;
+  text-align: center;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub::before { content: ""; position: absolute; top: -1px; right: 20px; left: 20px; border-top: 2px dashed #b9cdd8; }
+
+.when { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.when b { color: #15506b; font-size: 2.1rem; line-height: 1; letter-spacing: -0.03em; }
+.when span { color: #445d6a; font-weight: 600; }
+.main dl { margin: 0; }
+.main dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid #e3ecf1; }
+.main dt { color: #516b79; }
+.main dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* Le haut du ticket arrive, puis le bas se déplie sous lui */
+.main { animation: main 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stub { transform-origin: top; animation: stub 0.42s 0.22s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+
+.lock { width: 58px; margin-bottom: 4px; overflow: visible; }
+.lock rect { fill: #15506b; transition: fill 0.3s 0.15s; }
+.lock path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.lock .shackle { stroke: #15506b; stroke-width: 4.5; transform-origin: 33px 22px; transition: transform 0.42s cubic-bezier(0.34, 1.5, 0.6, 1), stroke 0.3s 0.15s; }
+.key { transition: opacity 0.15s; }
+.lock .check { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+/* Connecté : l'anse se soulève, le cadenas verdit, la coche se dessine */
+.open rect { fill: #23875a; }
+.open .shackle { stroke: #23875a; transform: translateY(-5px) rotate(24deg); }
+.open .key { opacity: 0; }
+.open .check { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.3s 0.34s ease-out, opacity 0s 0.34s; }
+
+.swap { animation: swap 0.3s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes main { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes stub { from { opacity: 0; transform: perspective(600px) rotateX(-55deg); } }
+@keyframes swap { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .main, .stub, .swap { animation: none; }
+  .lock *, .lock .check { transition: none !important; }
+}
+</style>
+<style>.demo{min-height:460px}.stub p{margin:0 0 14px;color:#516b79;font-size:14px}.stub h3{margin:0;font-size:18px}.stub button{width:100%;min-height:50px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}</style><div class="demo" id="bx"></div><button class="copy s again" id="again">Rejouer</button><p class="sub fine">Rendez-vous d’exemple : rien n’est réservé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le ticket se déplie.</b> Le haut arrive, puis le bas s’ouvre sous la ligne de découpe.</li><li><b>L’heure est en grand.</b> C’est l’information que le patient vérifie en premier.</li><li><b>Le cadenas s’ouvre.</b> Après la connexion, l’anse se soulève, il passe au vert et « Confirmer » apparaît.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Taille des encoches</td><td><code>--r: 11px</code></td></tr><tr><td>Vitesse du cadenas</td><td><code>0.42s</code> dans <code>.shackle</code></td></tr><tr><td>Vert</td><td><code>#23875a</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), présente le récapitulatif de réservation sous forme de ticket. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /reservation connecté et déconnecté : le récapitulatif, le bloc « Connectez-vous pour réserver », et ce que deviennent medecin, date et heure pendant la connexion.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée BookingTicket.tsx et BookingTicket.module.css dans le dossier des composants.
+2. Remplace les deux blocs par &lt;BookingTicket date time rows locked={!connecte}&gt;…&lt;/BookingTicket&gt;.
+3. rows : Médecin, Spécialité et Lieu. Ajoute l&#x27;adresse et le tarif s&#x27;ils sont connus.
+4. Déconnecté : garde « Se connecter » et « Créer un compte » en bas du ticket. Connecté : les champs actuels, puis « Confirmer le rendez-vous ».
+5. Après la connexion ou la création du compte, ramène le patient ici avec le même médecin, la même date et la même heure. Si ce n&#x27;est pas déjà le cas, explique-moi comment tu vas faire. L&#x27;adresse de retour doit rester sur docteur224.com.
+6. Pour voir le cadenas s&#x27;ouvrir au retour, affiche-le fermé pendant 300 ms, puis ouvert. Le bouton doit être utilisable tout de suite.
+7. Le cadenas ouvert ne veut pas dire que le rendez-vous est pris : n&#x27;écris « confirmé » qu&#x27;après la réponse du serveur.
+
+À NE PAS MODIFIER
+- La réservation, et la vérification que le créneau est toujours libre.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste déconnecté, puis avec un compte existant et un compte neuf, du créneau à la confirmation.
+- Teste un créneau pris par quelqu&#x27;un d&#x27;autre pendant la connexion.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>BookingTicket.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { ReactNode } from &quot;react&quot;;
+import s from &quot;./BookingTicket.module.css&quot;;
+
+type Props = {
+  date: string;
+  time: string;
+  /** Ex. [[&quot;Médecin&quot;, &quot;Dr …&quot;], [&quot;Spécialité&quot;, &quot;…&quot;], [&quot;Lieu&quot;, &quot;…&quot;]] */
+  rows: [string, string][];
+  /** true tant que le patient n&#x27;est pas connecté */
+  locked: boolean;
+  /** Bas du ticket : boutons de connexion, puis de confirmation */
+  children: ReactNode;
+};
+
+export default function BookingTicket({ date, time, rows, locked, children }: Props) {
+  return (
+    &lt;div className={s.ticket}&gt;
+      &lt;div className={s.main}&gt;
+        &lt;div className={s.when}&gt;&lt;b&gt;{time}&lt;/b&gt;&lt;span&gt;{date}&lt;/span&gt;&lt;/div&gt;
+        &lt;dl&gt;
+          {rows.map(([k, v]) =&gt; &lt;div key={k}&gt;&lt;dt&gt;{k}&lt;/dt&gt;&lt;dd&gt;{v}&lt;/dd&gt;&lt;/div&gt;)}
+        &lt;/dl&gt;
+      &lt;/div&gt;
+      &lt;div className={s.stub}&gt;
+        &lt;svg className={locked ? s.lock : `${s.lock} ${s.open}`} viewBox=&quot;0 0 48 48&quot; aria-hidden=&quot;true&quot;&gt;
+          &lt;path className={s.shackle} d=&quot;M15 22v-6a9 9 0 0 1 18 0v6&quot; /&gt;
+          &lt;rect x=&quot;9&quot; y=&quot;21&quot; width=&quot;30&quot; height=&quot;22&quot; rx=&quot;6&quot; /&gt;
+          &lt;path className={s.key} d=&quot;M24 29.500v5&quot; /&gt;
+          &lt;path className={s.check} pathLength={1} d=&quot;m17.500 32 4.500 4.500 8.500-9&quot; /&gt;
+        &lt;/svg&gt;
+        &lt;div key={locked ? &quot;a&quot; : &quot;b&quot;} className={s.swap}&gt;{children}&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>BookingTicket.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.ticket { filter: drop-shadow(0 10px 22px rgba(15, 61, 82, 0.14)); color: #10242f; }
+
+/* Les encoches : deux ronds transparents au niveau de la ligne de découpe */
+.main, .stub { --r: 11px; background: #fff; }
+.main {
+  padding: 20px 20px 18px;
+  border-radius: 24px 24px 0 0;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub {
+  position: relative;
+  padding: 20px;
+  border-radius: 0 0 24px 24px;
+  text-align: center;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub::before { content: &quot;&quot;; position: absolute; top: -1px; right: 20px; left: 20px; border-top: 2px dashed #b9cdd8; }
+
+.when { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.when b { color: #15506b; font-size: 2.1rem; line-height: 1; letter-spacing: -0.03em; }
+.when span { color: #445d6a; font-weight: 600; }
+.main dl { margin: 0; }
+.main dl &gt; div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid #e3ecf1; }
+.main dt { color: #516b79; }
+.main dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* Le haut du ticket arrive, puis le bas se déplie sous lui */
+.main { animation: main 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stub { transform-origin: top; animation: stub 0.42s 0.22s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+
+.lock { width: 58px; margin-bottom: 4px; overflow: visible; }
+.lock rect { fill: #15506b; transition: fill 0.3s 0.15s; }
+.lock path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.lock .shackle { stroke: #15506b; stroke-width: 4.5; transform-origin: 33px 22px; transition: transform 0.42s cubic-bezier(0.34, 1.5, 0.6, 1), stroke 0.3s 0.15s; }
+.key { transition: opacity 0.15s; }
+.lock .check { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+/* Connecté : l&#x27;anse se soulève, le cadenas verdit, la coche se dessine */
+.open rect { fill: #23875a; }
+.open .shackle { stroke: #23875a; transform: translateY(-5px) rotate(24deg); }
+.open .key { opacity: 0; }
+.open .check { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.3s 0.34s ease-out, opacity 0s 0.34s; }
+
+.swap { animation: swap 0.3s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes main { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes stub { from { opacity: 0; transform: perspective(600px) rotateX(-55deg); } }
+@keyframes swap { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .main, .stub, .swap { animation: none; }
+  .lock *, .lock .check { transition: none !important; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const d=new Date();d.setDate(d.getDate()+1);const dl=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),low=(h,p,b)=>`<h3>${h}</h3><p>${p}</p><button>${b}</button>`;
+$('again').onclick=()=>{$('bx').innerHTML=`<div class="ticket"><div class="main"><div class="when"><b>08:30</b><span>${dl}</span></div><dl><div><dt>Médecin</dt><dd>Dr Aminata Exemple</dd></div><div><dt>Spécialité</dt><dd>Pédiatrie</dd></div><div><dt>Lieu</dt><dd>Cabinet, Conakry</dd></div></dl></div><div class="stub"><svg class="lock" viewBox="0 0 48 48" aria-hidden="true"><path class="shackle" d="M15 22v-6a9 9 0 0 1 18 0v6"/><rect x="9" y="21" width="30" height="22" rx="6"/><path class="key" d="M24 29.500v5"/><path class="check" pathLength="1" d="m17.500 32 4.500 4.500 8.500-9"/></svg><div id="lw"><div class="swap">${low('Connectez-vous pour réserver','Le compte patient est gratuit.','Se connecter')}</div></div></div></div>`;
+$('lw').onclick=e=>{if(!e.target.closest('button'))return;const k=$('bx').querySelector('.lock');if(k.classList.contains('open'))return $('again').onclick();k.classList.add('open');$('lw').innerHTML=`<div class="swap">${low('Tout est prêt','Vérifiez, puis confirmez.','Confirmer le rendez-vous')}</div>`}};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), présente le récapitulatif de réservation sous forme de ticket. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /reservation connecté et déconnecté : le récapitulatif, le bloc « Connectez-vous pour réserver », et ce que deviennent medecin, date et heure pendant la connexion.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée BookingTicket.tsx et BookingTicket.module.css dans le dossier des composants.\n2. Remplace les deux blocs par <BookingTicket date time rows locked={!connecte}>…<\/BookingTicket>.\n3. rows : Médecin, Spécialité et Lieu. Ajoute l'adresse et le tarif s'ils sont connus.\n4. Déconnecté : garde « Se connecter » et « Créer un compte » en bas du ticket. Connecté : les champs actuels, puis « Confirmer le rendez-vous ».\n5. Après la connexion ou la création du compte, ramène le patient ici avec le même médecin, la même date et la même heure. Si ce n'est pas déjà le cas, explique-moi comment tu vas faire. L'adresse de retour doit rester sur docteur224.com.\n6. Pour voir le cadenas s'ouvrir au retour, affiche-le fermé pendant 300 ms, puis ouvert. Le bouton doit être utilisable tout de suite.\n7. Le cadenas ouvert ne veut pas dire que le rendez-vous est pris : n'écris « confirmé » qu'après la réponse du serveur.\n\nÀ NE PAS MODIFIER\n- La réservation, et la vérification que le créneau est toujours libre.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste déconnecté, puis avec un compte existant et un compte neuf, du créneau à la confirmation.\n- Teste un créneau pris par quelqu'un d'autre pendant la connexion.\n- Termine par la liste des fichiers modifiés.\n\n--- BookingTicket.tsx ---\nimport type { ReactNode } from \"react\";\nimport s from \"./BookingTicket.module.css\";\n\ntype Props = {\n  date: string;\n  time: string;\n  /** Ex. [[\"Médecin\", \"Dr …\"], [\"Spécialité\", \"…\"], [\"Lieu\", \"…\"]] */\n  rows: [string, string][];\n  /** true tant que le patient n'est pas connecté */\n  locked: boolean;\n  /** Bas du ticket : boutons de connexion, puis de confirmation */\n  children: ReactNode;\n};\n\nexport default function BookingTicket({ date, time, rows, locked, children }: Props) {\n  return (\n    <div className={s.ticket}>\n      <div className={s.main}>\n        <div className={s.when}><b>{time}<\/b><span>{date}<\/span><\/div>\n        <dl>\n          {rows.map(([k, v]) => <div key={k}><dt>{k}<\/dt><dd>{v}<\/dd><\/div>)}\n        <\/dl>\n      <\/div>\n      <div className={s.stub}>\n        <svg className={locked ? s.lock : `${s.lock} ${s.open}`} viewBox=\"0 0 48 48\" aria-hidden=\"true\">\n          <path className={s.shackle} d=\"M15 22v-6a9 9 0 0 1 18 0v6\" />\n          <rect x=\"9\" y=\"21\" width=\"30\" height=\"22\" rx=\"6\" />\n          <path className={s.key} d=\"M24 29.500v5\" />\n          <path className={s.check} pathLength={1} d=\"m17.500 32 4.500 4.500 8.500-9\" />\n        <\/svg>\n        <div key={locked ? \"a\" : \"b\"} className={s.swap}>{children}<\/div>\n      <\/div>\n    <\/div>\n  );\n}\n\n--- BookingTicket.module.css ---\n.ticket { filter: drop-shadow(0 10px 22px rgba(15, 61, 82, 0.14)); color: #10242f; }\n\n/* Les encoches : deux ronds transparents au niveau de la ligne de découpe */\n.main, .stub { --r: 11px; background: #fff; }\n.main {\n  padding: 20px 20px 18px;\n  border-radius: 24px 24px 0 0;\n  -webkit-mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;\n  mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;\n}\n.stub {\n  position: relative;\n  padding: 20px;\n  border-radius: 0 0 24px 24px;\n  text-align: center;\n  -webkit-mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;\n  mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;\n}\n.stub::before { content: \"\"; position: absolute; top: -1px; right: 20px; left: 20px; border-top: 2px dashed #b9cdd8; }\n\n.when { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }\n.when b { color: #15506b; font-size: 2.1rem; line-height: 1; letter-spacing: -0.03em; }\n.when span { color: #445d6a; font-weight: 600; }\n.main dl { margin: 0; }\n.main dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid #e3ecf1; }\n.main dt { color: #516b79; }\n.main dd { margin: 0; font-weight: 700; text-align: right; }\n\n/* Le haut du ticket arrive, puis le bas se déplie sous lui */\n.main { animation: main 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }\n.stub { transform-origin: top; animation: stub 0.42s 0.22s cubic-bezier(0.3, 1.2, 0.4, 1) both; }\n\n.lock { width: 58px; margin-bottom: 4px; overflow: visible; }\n.lock rect { fill: #15506b; transition: fill 0.3s 0.15s; }\n.lock path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }\n.lock .shackle { stroke: #15506b; stroke-width: 4.5; transform-origin: 33px 22px; transition: transform 0.42s cubic-bezier(0.34, 1.5, 0.6, 1), stroke 0.3s 0.15s; }\n.key { transition: opacity 0.15s; }\n.lock .check { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }\n\n/* Connecté : l'anse se soulève, le cadenas verdit, la coche se dessine */\n.open rect { fill: #23875a; }\n.open .shackle { stroke: #23875a; transform: translateY(-5px) rotate(24deg); }\n.open .key { opacity: 0; }\n.open .check { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.3s 0.34s ease-out, opacity 0s 0.34s; }\n\n.swap { animation: swap 0.3s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }\n\n@keyframes main { from { opacity: 0; transform: translateY(-18px); } }\n@keyframes stub { from { opacity: 0; transform: perspective(600px) rotateX(-55deg); } }\n@keyframes swap { from { opacity: 0; transform: translateY(10px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .main, .stub, .swap { animation: none; }\n  .lock *, .lock .check { transition: none !important; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

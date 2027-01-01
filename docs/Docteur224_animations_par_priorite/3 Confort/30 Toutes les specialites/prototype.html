@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 28 — Toutes les spécialités</title>
+<meta name="claude:search" content="Fiche de l'animation « Toutes les spécialités » pour Docteur 224. Démo tactile : la rangée de spécialités se déploie en grille, chaque carte glissant vers sa place. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>28. Toutes les spécialités</h1><p class="sub">Touche « Voir tout ».</p>
+<style>.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head h2 { margin: 0; font-size: 1rem; }
+
+.head button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow { display: inline-block; font-size: 1.3em; line-height: 1; transition: transform 0.3s; }
+.up { transform: rotate(-90deg); }
+
+/* Fermé : une rangée qui défile. Ouvert : une grille. */
+.list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar { display: none; }
+.list > li { flex: none; min-width: 0; }
+
+.open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow { transition: none; }
+}
+</style>
+<style>.demo{min-height:330px}.sc{display:grid;justify-items:center;align-content:center;gap:4px;height:86px;padding:0 14px;border-radius:16px;background:#fff;font-size:12px;font-weight:700;text-align:center;line-height:1.25}.sc span{font-size:22px}.open .sc{padding:0 4px;overflow-wrap:anywhere}.nx{height:58px;margin-top:18px;border-radius:18px;background:#fff;display:grid;place-items:center;color:#516b79;font-weight:600;font-size:14px}</style><div class="demo"><div class="head"><h2 style="font-size:16px">Spécialités courantes</h2><button id="tg" aria-expanded="false"><span id="tx">Voir tout</span><span class="arrow" id="ar" aria-hidden="true">›</span></button></div><ul class="list" id="ls"></ul><div class="nx">La suite de la page</div></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Les cartes voyagent.</b> Chacune part de sa place dans la rangée et rejoint sa case dans la grille.</li><li><b>La page s’ouvre en douceur.</b> La suite descend en même temps, sans saut.</li><li><b>On ne quitte pas l’accueil.</b> Le patient voit toutes les spécialités d’un coup, sans attendre une nouvelle page.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>380</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Nombre de colonnes</td><td><code>repeat(3, …)</code> dans <code>.open</code></td></tr><tr><td>Texte du bouton</td><td>« Voir tout » et « Réduire »</td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), déploie la rangée « Spécialités courantes » en grille sur l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis cette section et ce que fait « Voir tout » aujourd&#x27;hui. Compte toutes les spécialités du site.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée ExpandableRow.tsx et ExpandableRow.module.css dans le dossier des composants.
+2. Remplace la section par &lt;ExpandableRow title=&quot;Spécialités courantes&quot;&gt;, avec chaque carte actuelle dans un &lt;li key={specialite}&gt;.
+3. Dans la grille, chaque carte prend toute la largeur de sa case. Les noms longs (« Médecine générale », « Ophtalmologie ») passent à la ligne sans être coupés.
+4. Si « Voir tout » ouvre déjà une page avec plus de spécialités, dis-le-moi : on peut garder ce lien sous la grille ouverte.
+5. Au-delà de 12 spécialités, montre les 12 premières et ajoute un lien vers la liste complète.
+
+À NE PAS MODIFIER
+- Les liens des spécialités vers /resultats.
+- Le défilement au doigt de la rangée fermée.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Fais défiler la rangée jusqu&#x27;au bout, puis ouvre et ferme.
+- Teste en 360px et 390px, et avec un texte agrandi dans les réglages du téléphone.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>ExpandableRow.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./ExpandableRow.module.css&quot;;
+
+type Props = {
+  title: string;
+  /** Chaque enfant direct est un &lt;li key={…}&gt; */
+  children: ReactNode;
+};
+
+export default function ExpandableRow({ title, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const list = useRef&lt;HTMLUListElement&gt;(null);
+  const before = useRef&lt;{ height: number; rects: DOMRect[] } | null&gt;(null);
+
+  function toggle() {
+    const ul = list.current;
+    if (ul) {
+      before.current = {
+        height: ul.offsetHeight,
+        rects: Array.from(ul.children, (el) =&gt; el.getBoundingClientRect()),
+      };
+    }
+    setOpen(!open);
+  }
+
+  // Chaque carte part de son ancienne place et glisse vers la nouvelle
+  useLayoutEffect(() =&gt; {
+    const ul = list.current;
+    const old = before.current;
+    before.current = null;
+    if (!ul || !old) return;
+    if (!open) ul.scrollLeft = 0;
+    if (matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+
+    const time = { duration: 380, easing: &quot;cubic-bezier(.2, .8, .2, 1)&quot; };
+    ul.animate([{ height: `${old.height}px` }, { height: `${ul.offsetHeight}px` }], time);
+    Array.from(ul.children).forEach((el, i) =&gt; {
+      const a = old.rects[i];
+      const b = el.getBoundingClientRect();
+      if (!a) return;
+      el.animate(
+        [
+          { transformOrigin: &quot;0 0&quot;, transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
+          { transformOrigin: &quot;0 0&quot;, transform: &quot;none&quot; },
+        ],
+        time,
+      );
+    });
+  }, [open]);
+
+  return (
+    &lt;section&gt;
+      &lt;div className={s.head}&gt;
+        &lt;h2&gt;{title}&lt;/h2&gt;
+        &lt;button type=&quot;button&quot; onClick={toggle} aria-expanded={open}&gt;
+          {open ? &quot;Réduire&quot; : &quot;Voir tout&quot;}
+          &lt;span className={open ? `${s.arrow} ${s.up}` : s.arrow} aria-hidden=&quot;true&quot;&gt;›&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+      &lt;ul ref={list} className={open ? `${s.list} ${s.open}` : s.list}&gt;{children}&lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}
+</pre><div class="file"><span>ExpandableRow.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head h2 { margin: 0; font-size: 1rem; }
+
+.head button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow { display: inline-block; font-size: 1.3em; line-height: 1; transition: transform 0.3s; }
+.up { transform: rotate(-90deg); }
+
+/* Fermé : une rangée qui défile. Ouvert : une grille. */
+.list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar { display: none; }
+.list &gt; li { flex: none; min-width: 0; }
+
+.open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('ls').innerHTML=[['🩺','Médecine générale'],['👶','Pédiatrie'],['🌸','Gynécologie'],['🧪','Laboratoire'],['🦷','Dentaire'],['❤️','Cardiologie'],['👁️','Ophtalmo&shy;logie'],['🧴','Dermato&shy;logie'],['👂','ORL']].map(([e,n])=>`<li><div class="sc"><span aria-hidden="true">${e}</span>${n}</div></li>`).join('');let o=false;
+$('tg').onclick=()=>{const u=$('ls'),h=u.offsetHeight,r=[...u.children].map(x=>x.getBoundingClientRect());o=!o;u.classList.toggle('open',o);$('ar').classList.toggle('up',o);$('tx').textContent=o?'Réduire':'Voir tout';$('tg').setAttribute('aria-expanded',o);if(!o)u.scrollLeft=0;if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t={duration:380,easing:'cubic-bezier(.2,.8,.2,1)'};u.animate([{height:h+'px'},{height:u.offsetHeight+'px'}],t);[...u.children].forEach((x,i)=>{const b=x.getBoundingClientRect();x.animate([{transform:`translate(${r[i].left-b.left}px,${r[i].top-b.top}px)`},{transform:'none'}],t)})};
+const FULL="Sur docteur224.com (Next.js), déploie la rangée « Spécialités courantes » en grille sur l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis cette section et ce que fait « Voir tout » aujourd'hui. Compte toutes les spécialités du site.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée ExpandableRow.tsx et ExpandableRow.module.css dans le dossier des composants.\n2. Remplace la section par <ExpandableRow title=\"Spécialités courantes\">, avec chaque carte actuelle dans un <li key={specialite}>.\n3. Dans la grille, chaque carte prend toute la largeur de sa case. Les noms longs (« Médecine générale », « Ophtalmologie ») passent à la ligne sans être coupés.\n4. Si « Voir tout » ouvre déjà une page avec plus de spécialités, dis-le-moi : on peut garder ce lien sous la grille ouverte.\n5. Au-delà de 12 spécialités, montre les 12 premières et ajoute un lien vers la liste complète.\n\nÀ NE PAS MODIFIER\n- Les liens des spécialités vers /resultats.\n- Le défilement au doigt de la rangée fermée.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Fais défiler la rangée jusqu'au bout, puis ouvre et ferme.\n- Teste en 360px et 390px, et avec un texte agrandi dans les réglages du téléphone.\n- Termine par la liste des fichiers modifiés.\n\n--- ExpandableRow.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, useState, type ReactNode } from \"react\";\nimport s from \"./ExpandableRow.module.css\";\n\ntype Props = {\n  title: string;\n  /** Chaque enfant direct est un <li key={…}> */\n  children: ReactNode;\n};\n\nexport default function ExpandableRow({ title, children }: Props) {\n  const [open, setOpen] = useState(false);\n  const list = useRef<HTMLUListElement>(null);\n  const before = useRef<{ height: number; rects: DOMRect[] } | null>(null);\n\n  function toggle() {\n    const ul = list.current;\n    if (ul) {\n      before.current = {\n        height: ul.offsetHeight,\n        rects: Array.from(ul.children, (el) => el.getBoundingClientRect()),\n      };\n    }\n    setOpen(!open);\n  }\n\n  // Chaque carte part de son ancienne place et glisse vers la nouvelle\n  useLayoutEffect(() => {\n    const ul = list.current;\n    const old = before.current;\n    before.current = null;\n    if (!ul || !old) return;\n    if (!open) ul.scrollLeft = 0;\n    if (matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n\n    const time = { duration: 380, easing: \"cubic-bezier(.2, .8, .2, 1)\" };\n    ul.animate([{ height: `${old.height}px` }, { height: `${ul.offsetHeight}px` }], time);\n    Array.from(ul.children).forEach((el, i) => {\n      const a = old.rects[i];\n      const b = el.getBoundingClientRect();\n      if (!a) return;\n      el.animate(\n        [\n          { transformOrigin: \"0 0\", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },\n          { transformOrigin: \"0 0\", transform: \"none\" },\n        ],\n        time,\n      );\n    });\n  }, [open]);\n\n  return (\n    <section>\n      <div className={s.head}>\n        <h2>{title}<\/h2>\n        <button type=\"button\" onClick={toggle} aria-expanded={open}>\n          {open ? \"Réduire\" : \"Voir tout\"}\n          <span className={open ? `${s.arrow} ${s.up}` : s.arrow} aria-hidden=\"true\">›<\/span>\n        <\/button>\n      <\/div>\n      <ul ref={list} className={open ? `${s.list} ${s.open}` : s.list}>{children}<\/ul>\n    <\/section>\n  );\n}\n\n--- ExpandableRow.module.css ---\n.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.head h2 { margin: 0; font-size: 1rem; }\n\n.head button {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 44px;\n  padding: 0;\n  border: 0;\n  background: none;\n  color: #17719b;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.arrow { display: inline-block; font-size: 1.3em; line-height: 1; transition: transform 0.3s; }\n.up { transform: rotate(-90deg); }\n\n/* Fermé : une rangée qui défile. Ouvert : une grille. */\n.list {\n  display: flex;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  overflow-x: auto;\n  list-style: none;\n  scrollbar-width: none;\n}\n\n.list::-webkit-scrollbar { display: none; }\n.list > li { flex: none; min-width: 0; }\n\n.open {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  overflow: hidden;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .arrow { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,137 @@
+Sur docteur224.com (Next.js), déploie la rangée « Spécialités courantes » en grille sur l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis cette section et ce que fait « Voir tout » aujourd'hui. Compte toutes les spécialités du site.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée ExpandableRow.tsx et ExpandableRow.module.css dans le dossier des composants.
+2. Remplace la section par <ExpandableRow title="Spécialités courantes">, avec chaque carte actuelle dans un <li key={specialite}>.
+3. Dans la grille, chaque carte prend toute la largeur de sa case. Les noms longs (« Médecine générale », « Ophtalmologie ») passent à la ligne sans être coupés.
+4. Si « Voir tout » ouvre déjà une page avec plus de spécialités, dis-le-moi : on peut garder ce lien sous la grille ouverte.
+5. Au-delà de 12 spécialités, montre les 12 premières et ajoute un lien vers la liste complète.
+
+À NE PAS MODIFIER
+- Les liens des spécialités vers /resultats.
+- Le défilement au doigt de la rangée fermée.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Fais défiler la rangée jusqu'au bout, puis ouvre et ferme.
+- Teste en 360px et 390px, et avec un texte agrandi dans les réglages du téléphone.
+- Termine par la liste des fichiers modifiés.
+
+--- ExpandableRow.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import s from "./ExpandableRow.module.css";
+
+type Props = {
+  title: string;
+  /** Chaque enfant direct est un <li key={…}> */
+  children: ReactNode;
+};
+
+export default function ExpandableRow({ title, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const before = useRef<{ height: number; rects: DOMRect[] } | null>(null);
+
+  function toggle() {
+    const ul = list.current;
+    if (ul) {
+      before.current = {
+        height: ul.offsetHeight,
+        rects: Array.from(ul.children, (el) => el.getBoundingClientRect()),
+      };
+    }
+    setOpen(!open);
+  }
+
+  // Chaque carte part de son ancienne place et glisse vers la nouvelle
+  useLayoutEffect(() => {
+    const ul = list.current;
+    const old = before.current;
+    before.current = null;
+    if (!ul || !old) return;
+    if (!open) ul.scrollLeft = 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const time = { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" };
+    ul.animate([{ height: `${old.height}px` }, { height: `${ul.offsetHeight}px` }], time);
+    Array.from(ul.children).forEach((el, i) => {
+      const a = old.rects[i];
+      const b = el.getBoundingClientRect();
+      if (!a) return;
+      el.animate(
+        [
+          { transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        time,
+      );
+    });
+  }, [open]);
+
+  return (
+    <section>
+      <div className={s.head}>
+        <h2>{title}</h2>
+        <button type="button" onClick={toggle} aria-expanded={open}>
+          {open ? "Réduire" : "Voir tout"}
+          <span className={open ? `${s.arrow} ${s.up}` : s.arrow} aria-hidden="true">›</span>
+        </button>
+      </div>
+      <ul ref={list} className={open ? `${s.list} ${s.open}` : s.list}>{children}</ul>
+    </section>
+  );
+}
+
+--- ExpandableRow.module.css ---
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head h2 { margin: 0; font-size: 1rem; }
+
+.head button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow { display: inline-block; font-size: 1.3em; line-height: 1; transition: transform 0.3s; }
+.up { transform: rotate(-90deg); }
+
+/* Fermé : une rangée qui défile. Ouvert : une grille. */
+.list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar { display: none; }
+.list > li { flex: none; min-width: 0; }
+
+.open {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow { transition: none; }
+}

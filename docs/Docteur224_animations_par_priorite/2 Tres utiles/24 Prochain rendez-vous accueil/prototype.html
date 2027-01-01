@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 54 — Prochain rendez-vous (accueil)</title>
+<meta name="claude:search" content="Fiche de l'animation « Prochain rendez-vous (accueil) » pour Docteur 224. Démo tactile : un anneau se remplit autour du rond blanc de la carte Votre prochain rendez-vous, puis la flèche fait signe. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>54. Prochain rendez-vous (accueil)</h1><p class="sub">Choisis une date pour voir l’anneau changer.</p>
+<style>/* Anneau autour du rond blanc */
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+}
+
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.track { stroke: rgba(255, 255, 255, 0.16); }
+
+.fill {
+  stroke: #7fd3f5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1; /* vide tant que la date n'est pas calculée */
+}
+
+.ready .fill {
+  stroke-dashoffset: calc(1 - var(--full));
+  animation: draw 1.1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+/* Le rond blanc et la flèche */
+.disc {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease-out;
+}
+
+a:active .disc,
+button:active .disc { transform: scale(0.93); }
+
+.arrow {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #12405a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La flèche fait signe deux fois quand l'anneau est rempli */
+.ready .arrow { animation: nudge 0.9s 1.35s ease-in-out 2 both; }
+
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  40% { transform: translateX(4px); }
+}
+
+/* Le jour même : anneau vert et halo qui respire deux fois */
+.today .fill { stroke: #8ee0b4; }
+
+.today.ready::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(142, 224, 180, 0.55);
+  animation: halo 1.6s 1.35s ease-out 2;
+}
+
+@keyframes halo {
+  to { box-shadow: 0 0 0 14px rgba(142, 224, 180, 0); }
+}
+
+/* Étiquette « Demain » */
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(127, 211, 245, 0.18);
+  color: #bfe9fb;
+  font-size: 0.8em;
+  font-weight: 700;
+  vertical-align: 2px;
+  white-space: nowrap;
+  animation: badge 0.4s 0.6s ease-out backwards;
+}
+
+.badge.today {
+  background: rgba(142, 224, 180, 0.2);
+  color: #c4f0d8;
+}
+
+@keyframes badge {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready .fill,
+  .ready .arrow,
+  .today.ready::after,
+  .badge { animation: none; }
+}
+</style>
+<style>.demo{background:#e9f0f6}.nv{position:relative;display:flex;align-items:center;gap:12px;overflow:hidden;padding:22px 16px 22px 22px;border-radius:24px;background:#123f59;color:#fff;text-decoration:none;box-shadow:0 10px 24px rgba(18,63,89,.25)}.nv::before{content:"";position:absolute;right:-60px;top:-10px;width:230px;height:230px;border-radius:50%;background:#1a5675}.nv>div,.nv>span{position:relative}.nv>div{flex:1;min-width:0}.nv small{font-size:15px;color:#d7e6ee;font-weight:600}.nv b{display:block;margin:6px 0;font-size:21px;line-height:1.2}.nv p{margin:0;color:#d7e6ee;font-size:14px}.ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.ch button{padding:9px 13px;border:1px solid #c9d8e2;border-radius:999px;background:#fff;color:#12303f;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.ch button[aria-pressed=true]{background:#15506b;border-color:#15506b;color:#fff}</style>
+<div class="demo"><a class="nv" href="#" id="nv"></a><div class="ch" id="ch"></div></div><p class="sub fine">Médecin d’exemple. La date est simulée.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’anneau se remplit.</b> Autour du rond blanc, il se trace selon le temps restant : presque vide à deux semaines, plein le jour même.</li><li><b>L’étiquette arrive.</b> « Demain », « Dans 5 jours » ou « Aujourd’hui » apparaît à côté du titre. Le patient n’a pas à compter.</li><li><b>La flèche fait signe.</b> Elle glisse deux fois vers la droite pour inviter à toucher. Le jour même, l’anneau passe au vert et un halo respire deux fois.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Début du remplissage</td><td><code>windowDays={14}</code> : 14 jours avant</td></tr><tr><td>Couleur de l’anneau</td><td><code>#7fd3f5</code>, et <code>#8ee0b4</code> le jour même</td></tr><tr><td>Vitesse</td><td><code>1.1s</code> dans <code>.ready .fill</code></td></tr><tr><td>Sans la flèche qui bouge</td><td>supprime la ligne <code>.ready .arrow</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la carte « Votre prochain rendez-vous » de l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve sur l&#x27;accueil la carte « Votre prochain rendez-vous » (fond bleu foncé, rond blanc avec une flèche) et d&#x27;où vient sa date.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée NextVisitRing.tsx et NextVisitRing.module.css dans le dossier des composants.
+2. Remplace uniquement le rond blanc et sa flèche par &lt;NextVisitRing date={…} /&gt;, à l&#x27;intérieur du lien ou du bouton existant. Garde le lien, sa destination et son libellé accessible.
+3. Ajoute &lt;DaysLeft date={…} /&gt; juste après le texte « Votre prochain rendez-vous ».
+4. date : la date et l&#x27;heure du rendez-vous au format ISO avec son fuseau (par exemple 2026-12-30T12:00:00Z). La Guinée est à l&#x27;heure UTC toute l&#x27;année.
+5. Si la carte est dans un composant serveur, laisse-la ainsi : seul NextVisitRing.tsx est « use client ».
+6. Ne change rien d&#x27;autre au design de la carte : fond, cercle décoratif, textes et marges.
+
+À NE PAS MODIFIER
+- Le choix du rendez-vous affiché et les données.
+- Le texte de la date et de l&#x27;heure.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un rendez-vous aujourd&#x27;hui, demain, dans 5 jours et dans un mois.
+- Teste avec le téléphone réglé sur l&#x27;heure de Paris.
+- Vérifie que la carte s&#x27;ouvre toujours sur le bon rendez-vous et qu&#x27;elle ne bouge pas au chargement.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>NextVisitRing.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState, type CSSProperties } from &quot;react&quot;;
+import s from &quot;./NextVisitRing.module.css&quot;;
+
+// Numéro du jour en Guinée, quel que soit le réglage du téléphone
+const dayNumber = (d: Date) =&gt;
+  Date.parse(
+    new Intl.DateTimeFormat(&quot;en-CA&quot;, { timeZone: &quot;Africa/Conakry&quot;, year: &quot;numeric&quot;, month: &quot;2-digit&quot;, day: &quot;2-digit&quot; }).format(d)
+  ) / 86400000;
+
+/** Nombre de jours avant le rendez-vous, calculé dans le navigateur (null avant). */
+export function useDaysUntil(date: string) {
+  const [days, setDays] = useState&lt;number | null&gt;(null);
+  useEffect(() =&gt; {
+    const update = () =&gt; setDays(dayNumber(new Date(date)) - dayNumber(new Date()));
+    update();
+    document.addEventListener(&quot;visibilitychange&quot;, update);
+    return () =&gt; document.removeEventListener(&quot;visibilitychange&quot;, update);
+  }, [date]);
+  return days;
+}
+
+const words = (days: number) =&gt;
+  days === 0 ? &quot;Aujourd&#x27;hui&quot; : days === 1 ? &quot;Demain&quot; : `Dans ${days} jours`;
+
+/** Petite étiquette « Demain », « Dans 3 jours »… à placer près du titre. */
+export function DaysLeft({ date }: { date: string }) {
+  const days = useDaysUntil(date);
+  if (days === null || days &lt; 0) return null;
+  return &lt;span className={`${s.badge} ${days === 0 ? s.today : &quot;&quot;}`}&gt;{words(days)}&lt;/span&gt;;
+}
+
+type Props = {
+  /** Date du rendez-vous au format ISO, avec son fuseau */
+  date: string;
+  /** L&#x27;anneau commence à se remplir ce nombre de jours avant */
+  windowDays?: number;
+};
+
+/** Remplace le rond blanc avec la flèche. À mettre DANS le lien existant. */
+export default function NextVisitRing({ date, windowDays = 14 }: Props) {
+  const days = useDaysUntil(date);
+  const full = days === null || days &lt; 0 ? 0 : Math.min(1, Math.max(0.08, 1 - days / windowDays));
+
+  return (
+    &lt;span
+      className={`${s.ring} ${days !== null ? s.ready : &quot;&quot;} ${days === 0 ? s.today : &quot;&quot;}`}
+      style={{ &quot;--full&quot;: full } as CSSProperties}
+      aria-hidden=&quot;true&quot;
+    &gt;
+      &lt;svg viewBox=&quot;0 0 80 80&quot;&gt;
+        &lt;circle className={s.track} cx=&quot;40&quot; cy=&quot;40&quot; r=&quot;36&quot; /&gt;
+        &lt;circle className={s.fill} cx=&quot;40&quot; cy=&quot;40&quot; r=&quot;36&quot; pathLength={1} /&gt;
+      &lt;/svg&gt;
+      &lt;span className={s.disc}&gt;
+        &lt;svg className={s.arrow} viewBox=&quot;0 0 24 24&quot;&gt;
+          &lt;path d=&quot;M9 5l7 7-7 7&quot; /&gt;
+        &lt;/svg&gt;
+      &lt;/span&gt;
+    &lt;/span&gt;
+  );
+}
+</pre><div class="file"><span>NextVisitRing.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* Anneau autour du rond blanc */
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+}
+
+.ring &gt; svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.track { stroke: rgba(255, 255, 255, 0.16); }
+
+.fill {
+  stroke: #7fd3f5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1; /* vide tant que la date n&#x27;est pas calculée */
+}
+
+.ready .fill {
+  stroke-dashoffset: calc(1 - var(--full));
+  animation: draw 1.1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+
+/* Le rond blanc et la flèche */
+.disc {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s ease-out;
+}
+
+a:active .disc,
+button:active .disc { transform: scale(0.93); }
+
+.arrow {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #12405a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La flèche fait signe deux fois quand l&#x27;anneau est rempli */
+.ready .arrow { animation: nudge 0.9s 1.35s ease-in-out 2 both; }
+
+@keyframes nudge {
+  0%, 100% { transform: none; }
+  40% { transform: translateX(4px); }
+}
+
+/* Le jour même : anneau vert et halo qui respire deux fois */
+.today .fill { stroke: #8ee0b4; }
+
+.today.ready::after {
+  content: &quot;&quot;;
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(142, 224, 180, 0.55);
+  animation: halo 1.6s 1.35s ease-out 2;
+}
+
+@keyframes halo {
+  to { box-shadow: 0 0 0 14px rgba(142, 224, 180, 0); }
+}
+
+/* Étiquette « Demain » */
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(127, 211, 245, 0.18);
+  color: #bfe9fb;
+  font-size: 0.8em;
+  font-weight: 700;
+  vertical-align: 2px;
+  white-space: nowrap;
+  animation: badge 0.4s 0.6s ease-out backwards;
+}
+
+.badge.today {
+  background: rgba(142, 224, 180, 0.2);
+  color: #c4f0d8;
+}
+
+@keyframes badge {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ready .fill,
+  .ready .arrow,
+  .today.ready::after,
+  .badge { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const OPT=[[0,'Aujourd’hui'],[1,'Demain'],[5,'Dans 5 jours'],[30,'Dans 1 mois']];let cur=1;
+const draw=()=>{const d=new Date();d.setDate(d.getDate()+cur);const full=Math.min(1,Math.max(.08,1-cur/14));const w=cur===0?'Aujourd’hui':cur===1?'Demain':'Dans '+cur+' jours';const t=cur===0?' today':'';
+const date=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+$('nv').innerHTML=`<div><small>Votre prochain rendez-vous<span class="badge${t}">${w}</span></small><b>${date[0].toUpperCase()+date.slice(1)} · 12:00</b><p>Dr Exemple · Cardiologie</p></div><span class="ring${t}" style="--full:${full}" aria-hidden="true"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="36"/><circle class="fill" cx="40" cy="40" r="36" pathLength="1"/></svg><span class="disc"><svg class="arrow" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></span>`;
+$('nv').setAttribute('aria-label','Voir le rendez-vous');requestAnimationFrame(()=>requestAnimationFrame(()=>$('nv').querySelector('.ring').classList.add('ready')));
+$('ch').innerHTML=OPT.map(([n,l])=>`<button aria-pressed="${n===cur}" data-n="${n}">${l}</button>`).join('')};
+$('ch').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.n;draw()}};$('nv').onclick=e=>e.preventDefault();draw();
+const FULL="Sur docteur224.com (Next.js), anime la carte « Votre prochain rendez-vous » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve sur l'accueil la carte « Votre prochain rendez-vous » (fond bleu foncé, rond blanc avec une flèche) et d'où vient sa date.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée NextVisitRing.tsx et NextVisitRing.module.css dans le dossier des composants.\n2. Remplace uniquement le rond blanc et sa flèche par <NextVisitRing date={…} />, à l'intérieur du lien ou du bouton existant. Garde le lien, sa destination et son libellé accessible.\n3. Ajoute <DaysLeft date={…} /> juste après le texte « Votre prochain rendez-vous ».\n4. date : la date et l'heure du rendez-vous au format ISO avec son fuseau (par exemple 2026-12-30T12:00:00Z). La Guinée est à l'heure UTC toute l'année.\n5. Si la carte est dans un composant serveur, laisse-la ainsi : seul NextVisitRing.tsx est « use client ».\n6. Ne change rien d'autre au design de la carte : fond, cercle décoratif, textes et marges.\n\nÀ NE PAS MODIFIER\n- Le choix du rendez-vous affiché et les données.\n- Le texte de la date et de l'heure.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec un rendez-vous aujourd'hui, demain, dans 5 jours et dans un mois.\n- Teste avec le téléphone réglé sur l'heure de Paris.\n- Vérifie que la carte s'ouvre toujours sur le bon rendez-vous et qu'elle ne bouge pas au chargement.\n- Termine par la liste des fichiers modifiés.\n\n--- NextVisitRing.tsx ---\n\"use client\";\n\nimport { useEffect, useState, type CSSProperties } from \"react\";\nimport s from \"./NextVisitRing.module.css\";\n\n// Numéro du jour en Guinée, quel que soit le réglage du téléphone\nconst dayNumber = (d: Date) =>\n  Date.parse(\n    new Intl.DateTimeFormat(\"en-CA\", { timeZone: \"Africa/Conakry\", year: \"numeric\", month: \"2-digit\", day: \"2-digit\" }).format(d)\n  ) / 86400000;\n\n/** Nombre de jours avant le rendez-vous, calculé dans le navigateur (null avant). */\nexport function useDaysUntil(date: string) {\n  const [days, setDays] = useState<number | null>(null);\n  useEffect(() => {\n    const update = () => setDays(dayNumber(new Date(date)) - dayNumber(new Date()));\n    update();\n    document.addEventListener(\"visibilitychange\", update);\n    return () => document.removeEventListener(\"visibilitychange\", update);\n  }, [date]);\n  return days;\n}\n\nconst words = (days: number) =>\n  days === 0 ? \"Aujourd'hui\" : days === 1 ? \"Demain\" : `Dans ${days} jours`;\n\n/** Petite étiquette « Demain », « Dans 3 jours »… à placer près du titre. */\nexport function DaysLeft({ date }: { date: string }) {\n  const days = useDaysUntil(date);\n  if (days === null || days < 0) return null;\n  return <span className={`${s.badge} ${days === 0 ? s.today : \"\"}`}>{words(days)}<\/span>;\n}\n\ntype Props = {\n  /** Date du rendez-vous au format ISO, avec son fuseau */\n  date: string;\n  /** L'anneau commence à se remplir ce nombre de jours avant */\n  windowDays?: number;\n};\n\n/** Remplace le rond blanc avec la flèche. À mettre DANS le lien existant. */\nexport default function NextVisitRing({ date, windowDays = 14 }: Props) {\n  const days = useDaysUntil(date);\n  const full = days === null || days < 0 ? 0 : Math.min(1, Math.max(0.08, 1 - days / windowDays));\n\n  return (\n    <span\n      className={`${s.ring} ${days !== null ? s.ready : \"\"} ${days === 0 ? s.today : \"\"}`}\n      style={{ \"--full\": full } as CSSProperties}\n      aria-hidden=\"true\"\n    >\n      <svg viewBox=\"0 0 80 80\">\n        <circle className={s.track} cx=\"40\" cy=\"40\" r=\"36\" />\n        <circle className={s.fill} cx=\"40\" cy=\"40\" r=\"36\" pathLength={1} />\n      <\/svg>\n      <span className={s.disc}>\n        <svg className={s.arrow} viewBox=\"0 0 24 24\">\n          <path d=\"M9 5l7 7-7 7\" />\n        <\/svg>\n      <\/span>\n    <\/span>\n  );\n}\n\n--- NextVisitRing.module.css ---\n/* Anneau autour du rond blanc */\n.ring {\n  position: relative;\n  display: grid;\n  flex: none;\n  place-items: center;\n  width: 80px;\n  height: 80px;\n}\n\n.ring > svg {\n  position: absolute;\n  inset: 0;\n  transform: rotate(-90deg);\n}\n\n.ring circle {\n  fill: none;\n  stroke-width: 4;\n}\n\n.track { stroke: rgba(255, 255, 255, 0.16); }\n\n.fill {\n  stroke: #7fd3f5;\n  stroke-linecap: round;\n  stroke-dasharray: 1;\n  stroke-dashoffset: 1; /* vide tant que la date n'est pas calculée */\n}\n\n.ready .fill {\n  stroke-dashoffset: calc(1 - var(--full));\n  animation: draw 1.1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;\n}\n\n@keyframes draw {\n  from { stroke-dashoffset: 1; }\n}\n\n/* Le rond blanc et la flèche */\n.disc {\n  display: grid;\n  place-items: center;\n  width: 62px;\n  height: 62px;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);\n  transition: transform 0.15s ease-out;\n}\n\na:active .disc,\nbutton:active .disc { transform: scale(0.93); }\n\n.arrow {\n  width: 26px;\n  height: 26px;\n  fill: none;\n  stroke: #12405a;\n  stroke-width: 3;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n\n/* La flèche fait signe deux fois quand l'anneau est rempli */\n.ready .arrow { animation: nudge 0.9s 1.35s ease-in-out 2 both; }\n\n@keyframes nudge {\n  0%, 100% { transform: none; }\n  40% { transform: translateX(4px); }\n}\n\n/* Le jour même : anneau vert et halo qui respire deux fois */\n.today .fill { stroke: #8ee0b4; }\n\n.today.ready::after {\n  content: \"\";\n  position: absolute;\n  inset: 4px;\n  border-radius: 50%;\n  box-shadow: 0 0 0 0 rgba(142, 224, 180, 0.55);\n  animation: halo 1.6s 1.35s ease-out 2;\n}\n\n@keyframes halo {\n  to { box-shadow: 0 0 0 14px rgba(142, 224, 180, 0); }\n}\n\n/* Étiquette « Demain » */\n.badge {\n  display: inline-block;\n  margin-left: 8px;\n  padding: 2px 10px;\n  border-radius: 999px;\n  background: rgba(127, 211, 245, 0.18);\n  color: #bfe9fb;\n  font-size: 0.8em;\n  font-weight: 700;\n  vertical-align: 2px;\n  white-space: nowrap;\n  animation: badge 0.4s 0.6s ease-out backwards;\n}\n\n.badge.today {\n  background: rgba(142, 224, 180, 0.2);\n  color: #c4f0d8;\n}\n\n@keyframes badge {\n  from { opacity: 0; transform: translateY(4px); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ready .fill,\n  .ready .arrow,\n  .today.ready::after,\n  .badge { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 5 — Comment ça marche</title>
+<meta name="claude:search" content="Fiche de l'animation « Comment ça marche » pour Docteur 224. Démo tactile : trois étapes grises s’allument en bleu, reliées par une ligne qui se trace. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>5. Comment ça marche</h1><p class="sub">Les étapes s’allument l’une après l’autre.</p>
+<style>/* --d = moment où l'étape s'allume */
+.steps { margin: 0; padding: 0; list-style: none; }
+
+.steps li {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  min-height: 92px;
+}
+
+.steps li:last-child { min-height: 60px; }
+
+.icon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #c7d8e2;
+  color: #fff;
+}
+
+.icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #2d9aca, #15506b);
+  opacity: 0;
+  transition: opacity 0.3s var(--d);
+}
+
+.icon > span {
+  position: relative;
+  display: grid;
+  transform: scale(0.8);
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) var(--d);
+}
+
+/* Pointillés gris, puis trait bleu par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 57px;
+  bottom: 5px;
+  left: 25px;
+  width: 2px;
+  background: repeating-linear-gradient(#b4c9d5 0 4px, transparent 4px 8px);
+}
+
+.steps li:not(:last-child)::after {
+  background: #1d7fab;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s ease-in-out calc(var(--d) + 0.3s);
+}
+
+.text {
+  opacity: 0.5;
+  transform: translateX(6px);
+  transition: opacity 0.35s var(--d), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
+}
+
+.text h3 { margin: 0; font-size: 1rem; }
+.text p { margin: 0; color: #516b79; font-size: 0.875rem; }
+
+.play .icon::before { opacity: 1; }
+.play .icon > span { transform: none; }
+.play li:not(:last-child)::after { transform: none; }
+.play .text { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon::before, .icon > span, .text, .steps li:not(:last-child)::after { transition: none; }
+}
+</style>
+<div class="demo"><ol class="steps" id="st"></ol></div><button class="copy s again" id="again">Rejouer</button>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Elle attend d’être vue.</b> L’animation démarre quand la section entre à l’écran, une seule fois.</li><li><b>L’étape s’allume.</b> Le fond passe du gris au bleu et l’icône grossit avec un petit rebond.</li><li><b>La ligne se trace.</b> Elle descend vers l’étape suivante, qui s’allume à son tour. Le tout dure environ 2 secondes.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Écart entre étapes</td><td><code>0.75</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Bleu</td><td><code>#2d9aca</code> et <code>#15506b</code></td></tr><tr><td>Démarrer plus tôt</td><td>baisse <code>threshold: 0.5</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la section « Comment ça marche » de l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve cette section et relève ses textes et ses icônes.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée HowItWorks.tsx et HowItWorks.module.css dans le dossier des composants.
+2. Remplace la liste des étapes par &lt;HowItWorks steps={…} /&gt; avec les textes et les icônes déjà présents (24px).
+3. Garde le titre et le sous-titre de la section au-dessus.
+4. Conserve les libellés « Étape 1 », « Étape 2 » et « Étape 3 », et les pastilles numérotées si le design actuel en a.
+5. Si la page d&#x27;accueil est un composant serveur, laisse-la ainsi : seul HowItWorks est « use client ».
+
+À NE PAS MODIFIER
+- Les textes des étapes.
+- Le reste de la page d&#x27;accueil.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste en 360px et 390px en faisant défiler depuis le haut.
+- Vérifie que l&#x27;animation ne se joue pas avant que la section soit visible.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>HowItWorks.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from &quot;react&quot;;
+import s from &quot;./HowItWorks.module.css&quot;;
+
+export type Step = { icon: ReactNode; title: string; text: string };
+
+export default function HowItWorks({ steps }: { steps: Step[] }) {
+  const ref = useRef&lt;HTMLOListElement&gt;(null);
+  const [play, setPlay] = useState(false);
+
+  useEffect(() =&gt; {
+    const el = ref.current;
+    if (!el) return;
+    // Se lance une seule fois, quand la liste est bien visible
+    const io = new IntersectionObserver(
+      ([entry]) =&gt; {
+        if (!entry.isIntersecting) return;
+        setPlay(true);
+        io.disconnect();
+      },
+      { threshold: 0.5, rootMargin: &quot;0px 0px -20% 0px&quot; },
+    );
+    io.observe(el);
+    return () =&gt; io.disconnect();
+  }, []);
+
+  return (
+    &lt;ol ref={ref} className={play ? `${s.steps} ${s.play}` : s.steps}&gt;
+      {steps.map((step, i) =&gt; (
+        &lt;li key={step.title} style={{ &quot;--d&quot;: `${0.1 + i * 0.75}s` } as CSSProperties}&gt;
+          &lt;span className={s.icon} aria-hidden=&quot;true&quot;&gt;
+            &lt;span&gt;{step.icon}&lt;/span&gt;
+          &lt;/span&gt;
+          &lt;div className={s.text}&gt;
+            &lt;h3&gt;{step.title}&lt;/h3&gt;
+            &lt;p&gt;{step.text}&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;
+      ))}
+    &lt;/ol&gt;
+  );
+}
+</pre><div class="file"><span>HowItWorks.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* --d = moment où l&#x27;étape s&#x27;allume */
+.steps { margin: 0; padding: 0; list-style: none; }
+
+.steps li {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  min-height: 92px;
+}
+
+.steps li:last-child { min-height: 60px; }
+
+.icon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #c7d8e2;
+  color: #fff;
+}
+
+.icon::before {
+  content: &quot;&quot;;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #2d9aca, #15506b);
+  opacity: 0;
+  transition: opacity 0.3s var(--d);
+}
+
+.icon &gt; span {
+  position: relative;
+  display: grid;
+  transform: scale(0.8);
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) var(--d);
+}
+
+/* Pointillés gris, puis trait bleu par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: &quot;&quot;;
+  position: absolute;
+  top: 57px;
+  bottom: 5px;
+  left: 25px;
+  width: 2px;
+  background: repeating-linear-gradient(#b4c9d5 0 4px, transparent 4px 8px);
+}
+
+.steps li:not(:last-child)::after {
+  background: #1d7fab;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s ease-in-out calc(var(--d) + 0.3s);
+}
+
+.text {
+  opacity: 0.5;
+  transform: translateX(6px);
+  transition: opacity 0.35s var(--d), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
+}
+
+.text h3 { margin: 0; font-size: 1rem; }
+.text p { margin: 0; color: #516b79; font-size: 0.875rem; }
+
+.play .icon::before { opacity: 1; }
+.play .icon &gt; span { transform: none; }
+.play li:not(:last-child)::after { transform: none; }
+.play .text { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon::before, .icon &gt; span, .text, .steps li:not(:last-child)::after { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const I=['<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>','<rect x="3" y="4.500" width="18" height="16.500" rx="2.500"/><path d="M8 2.500v4M16 2.500v4M3 10h18"/>','<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'],X=[['Cherchez','Par spécialité, ville, établissement ou nom du médecin.'],['Choisissez un créneau','Réservez l’horaire qui vous convient.'],['Confirmez','Recevez une confirmation par SMS et e-mail.']];
+$('again').onclick=()=>{$('st').className='steps';$('st').innerHTML=X.map(([a,b],i)=>`<li style="--d:${.1+i*.75}s"><span class="icon"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[i]}</svg></span></span><div class="text"><h3>${a}</h3><p>${b}</p></div></li>`).join('');requestAnimationFrame(()=>requestAnimationFrame(()=>$('st').classList.add('play')))};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), anime la section « Comment ça marche » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve cette section et relève ses textes et ses icônes.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée HowItWorks.tsx et HowItWorks.module.css dans le dossier des composants.\n2. Remplace la liste des étapes par <HowItWorks steps={…} /> avec les textes et les icônes déjà présents (24px).\n3. Garde le titre et le sous-titre de la section au-dessus.\n4. Conserve les libellés « Étape 1 », « Étape 2 » et « Étape 3 », et les pastilles numérotées si le design actuel en a.\n5. Si la page d'accueil est un composant serveur, laisse-la ainsi : seul HowItWorks est « use client ».\n\nÀ NE PAS MODIFIER\n- Les textes des étapes.\n- Le reste de la page d'accueil.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste en 360px et 390px en faisant défiler depuis le haut.\n- Vérifie que l'animation ne se joue pas avant que la section soit visible.\n- Termine par la liste des fichiers modifiés.\n\n--- HowItWorks.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, useState, type CSSProperties, type ReactNode } from \"react\";\nimport s from \"./HowItWorks.module.css\";\n\nexport type Step = { icon: ReactNode; title: string; text: string };\n\nexport default function HowItWorks({ steps }: { steps: Step[] }) {\n  const ref = useRef<HTMLOListElement>(null);\n  const [play, setPlay] = useState(false);\n\n  useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    // Se lance une seule fois, quand la liste est bien visible\n    const io = new IntersectionObserver(\n      ([entry]) => {\n        if (!entry.isIntersecting) return;\n        setPlay(true);\n        io.disconnect();\n      },\n      { threshold: 0.5, rootMargin: \"0px 0px -20% 0px\" },\n    );\n    io.observe(el);\n    return () => io.disconnect();\n  }, []);\n\n  return (\n    <ol ref={ref} className={play ? `${s.steps} ${s.play}` : s.steps}>\n      {steps.map((step, i) => (\n        <li key={step.title} style={{ \"--d\": `${0.1 + i * 0.75}s` } as CSSProperties}>\n          <span className={s.icon} aria-hidden=\"true\">\n            <span>{step.icon}<\/span>\n          <\/span>\n          <div className={s.text}>\n            <h3>{step.title}<\/h3>\n            <p>{step.text}<\/p>\n          <\/div>\n        <\/li>\n      ))}\n    <\/ol>\n  );\n}\n\n--- HowItWorks.module.css ---\n/* --d = moment où l'étape s'allume */\n.steps { margin: 0; padding: 0; list-style: none; }\n\n.steps li {\n  position: relative;\n  display: flex;\n  gap: 16px;\n  min-height: 92px;\n}\n\n.steps li:last-child { min-height: 60px; }\n\n.icon {\n  position: relative;\n  z-index: 1;\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 52px;\n  height: 52px;\n  overflow: hidden;\n  border-radius: 17px;\n  background: #c7d8e2;\n  color: #fff;\n}\n\n.icon::before {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  background: linear-gradient(145deg, #2d9aca, #15506b);\n  opacity: 0;\n  transition: opacity 0.3s var(--d);\n}\n\n.icon > span {\n  position: relative;\n  display: grid;\n  transform: scale(0.8);\n  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) var(--d);\n}\n\n/* Pointillés gris, puis trait bleu par-dessus */\n.steps li:not(:last-child)::before,\n.steps li:not(:last-child)::after {\n  content: \"\";\n  position: absolute;\n  top: 57px;\n  bottom: 5px;\n  left: 25px;\n  width: 2px;\n  background: repeating-linear-gradient(#b4c9d5 0 4px, transparent 4px 8px);\n}\n\n.steps li:not(:last-child)::after {\n  background: #1d7fab;\n  transform: scaleY(0);\n  transform-origin: top;\n  transition: transform 0.45s ease-in-out calc(var(--d) + 0.3s);\n}\n\n.text {\n  opacity: 0.5;\n  transform: translateX(6px);\n  transition: opacity 0.35s var(--d), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);\n}\n\n.text h3 { margin: 0; font-size: 1rem; }\n.text p { margin: 0; color: #516b79; font-size: 0.875rem; }\n\n.play .icon::before { opacity: 1; }\n.play .icon > span { transform: none; }\n.play li:not(:last-child)::after { transform: none; }\n.play .text { opacity: 1; transform: none; }\n\n@media (prefers-reduced-motion: reduce) {\n  .icon::before, .icon > span, .text, .steps li:not(:last-child)::after { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 18 — Ajouter à l’agenda</title>
+<meta name="claude:search" content="Fiche de l'animation « Ajouter à l’agenda » pour Docteur 224. Démo tactile : l’icône d’agenda saute, le plus tourne et devient une coche verte. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>18. Ajouter à l’agenda</h1><p class="sub">Touche le bouton.</p>
+<style>.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: #d9ebf4;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+.icon {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus { transform-origin: 12px 15px; transition: transform 0.25s, opacity 0.2s; }
+.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .icon { animation: hop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1); }
+/* Le + tourne et disparaît, la coche se trace */
+.done .plus { opacity: 0; transform: rotate(90deg) scale(0.4); }
+.done .check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s 0.15s, opacity 0s 0.15s; }
+
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .plus, .done .check { transition: none; }
+  .done .icon { animation: none; }
+}
+</style>
+<style>.demo{display:grid;align-items:center;min-height:170px}</style><div class="demo"><button class="btn" id="b"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="16.500" rx="3"/><path class="top" d="M8 2.500v4M16 2.500v4M3 9.500h18"/><path class="plus" d="M12 12v6M9 15h6"/><path class="check" d="m8 15 3 3 5-5.500" pathLength="1"/></svg><span id="tx" role="status">Ajouter à mon agenda</span></button></div><p class="sub fine">Démo : aucun fichier n’est créé ici.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le + devient une coche.</b> Il tourne et disparaît, puis la coche se dessine dans l’agenda.</li><li><b>Un fichier d’agenda est créé.</b> Il contient la date, le médecin, l’adresse et un rappel 2 heures avant.</li><li><b>Le message reste juste.</b> Le bouton dit « Fichier prêt : ouvrez-le », car seul le téléphone sait si le patient a validé l’ajout.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Rappel</td><td><code>-PT2H</code> : <code>-P1D</code> pour la veille</td></tr><tr><td>Retour à la normale</td><td><code>4000</code> (millisecondes)</td></tr><tr><td>Vert</td><td><code>#dff3e8</code> et <code>#1c6b45</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute un bouton animé « Ajouter à mon agenda ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve l&#x27;écran de rendez-vous confirmé et le détail d&#x27;un rendez-vous dans Mes RDV. Vérifie si un ajout à l&#x27;agenda existe déjà.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CalendarButton.tsx et CalendarButton.module.css dans le dossier des composants.
+2. Ajoute &lt;CalendarButton title start end place /&gt; sur ces deux écrans, seulement pour un rendez-vous confirmé.
+3. title : « Rendez-vous Dr … ». N&#x27;y mets ni le motif ni la spécialité : l&#x27;agenda peut être visible par d&#x27;autres personnes.
+4. start et end : dates ISO avec fuseau. Si la durée n&#x27;est pas connue, utilise 30 minutes.
+5. place : l&#x27;adresse du cabinet.
+6. Si un bouton existe déjà, garde sa logique et reprends seulement l&#x27;animation.
+
+À NE PAS MODIFIER
+- Les SMS et e-mails de rappel existants.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Ouvre le fichier sur un téléphone Android et sur un iPhone, et vérifie la date et l&#x27;heure.
+- Vérifie avec un téléphone réglé sur l&#x27;heure de Paris : 08:30 à Conakry doit donner 09:30 en hiver.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CalendarButton.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, useState } from &quot;react&quot;;
+import s from &quot;./CalendarButton.module.css&quot;;
+
+type Props = {
+  title: string;
+  /** Début et fin au format ISO */
+  start: string;
+  end: string;
+  place?: string;
+};
+
+const stamp = (iso: string | Date) =&gt; new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, &quot;&quot;);
+const clean = (t: string) =&gt; t.replace(/[\\;,]/g, &quot;\\$&amp;&quot;).replace(/\r?\n/g, &quot;\\n&quot;);
+
+export default function CalendarButton({ title, start, end, place = &quot;&quot; }: Props) {
+  const [done, setDone] = useState(false);
+  const timer = useRef&lt;ReturnType&lt;typeof setTimeout&gt; | null&gt;(null);
+  useEffect(() =&gt; () =&gt; { if (timer.current) clearTimeout(timer.current); }, []);
+
+  function add() {
+    // Fichier .ics : lu par Google Agenda, Samsung, Apple et Outlook
+    const ics = [
+      &quot;BEGIN:VCALENDAR&quot;, &quot;VERSION:2.0&quot;, &quot;PRODID:-//Docteur 224//FR&quot;, &quot;BEGIN:VEVENT&quot;,
+      `UID:${stamp(start)}-${encodeURIComponent(title).slice(0, 40)}@docteur224.com`,
+      `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+      `SUMMARY:${clean(title)}`, `LOCATION:${clean(place)}`,
+      &quot;BEGIN:VALARM&quot;, &quot;ACTION:DISPLAY&quot;, &quot;TRIGGER:-PT2H&quot;, `DESCRIPTION:${clean(title)}`, &quot;END:VALARM&quot;,
+      &quot;END:VEVENT&quot;, &quot;END:VCALENDAR&quot;,
+    ].join(&quot;\r\n&quot;);
+    const url = URL.createObjectURL(new Blob([ics], { type: &quot;text/calendar;charset=utf-8&quot; }));
+    const a = document.createElement(&quot;a&quot;);
+    a.href = url;
+    a.download = &quot;rendez-vous-docteur224.ics&quot;;
+    a.click();
+    setTimeout(() =&gt; URL.revokeObjectURL(url), 10000);
+
+    setDone(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() =&gt; setDone(false), 4000);
+  }
+
+  return (
+    &lt;button type=&quot;button&quot; className={done ? `${s.btn} ${s.done}` : s.btn} onClick={add}&gt;
+      &lt;svg className={s.icon} viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;rect x=&quot;3&quot; y=&quot;4.500&quot; width=&quot;18&quot; height=&quot;16.500&quot; rx=&quot;3&quot; /&gt;
+        &lt;path className={s.top} d=&quot;M8 2.500v4M16 2.500v4M3 9.500h18&quot; /&gt;
+        &lt;path className={s.plus} d=&quot;M12 12v6M9 15h6&quot; /&gt;
+        &lt;path className={s.check} d=&quot;m8 15 3 3 5-5.500&quot; pathLength={1} /&gt;
+      &lt;/svg&gt;
+      &lt;span role=&quot;status&quot;&gt;{done ? &quot;Fichier prêt : ouvrez-le&quot; : &quot;Ajouter à mon agenda&quot;}&lt;/span&gt;
+    &lt;/button&gt;
+  );
+}
+</pre><div class="file"><span>CalendarButton.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: #d9ebf4;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+.icon {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus { transform-origin: 12px 15px; transition: transform 0.25s, opacity 0.2s; }
+.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .icon { animation: hop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1); }
+/* Le + tourne et disparaît, la coche se trace */
+.done .plus { opacity: 0; transform: rotate(90deg) scale(0.4); }
+.done .check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s 0.15s, opacity 0s 0.15s; }
+
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .plus, .done .check { transition: none; }
+  .done .icon { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let t;$('b').onclick=()=>{$('b').classList.add('done');$('tx').textContent='Fichier prêt : ouvrez-le';clearTimeout(t);t=setTimeout(()=>{$('b').classList.remove('done');$('tx').textContent='Ajouter à mon agenda'},4000)};
+const FULL="Sur docteur224.com (Next.js), ajoute un bouton animé « Ajouter à mon agenda ». Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve l'écran de rendez-vous confirmé et le détail d'un rendez-vous dans Mes RDV. Vérifie si un ajout à l'agenda existe déjà.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CalendarButton.tsx et CalendarButton.module.css dans le dossier des composants.\n2. Ajoute <CalendarButton title start end place /> sur ces deux écrans, seulement pour un rendez-vous confirmé.\n3. title : « Rendez-vous Dr … ». N'y mets ni le motif ni la spécialité : l'agenda peut être visible par d'autres personnes.\n4. start et end : dates ISO avec fuseau. Si la durée n'est pas connue, utilise 30 minutes.\n5. place : l'adresse du cabinet.\n6. Si un bouton existe déjà, garde sa logique et reprends seulement l'animation.\n\nÀ NE PAS MODIFIER\n- Les SMS et e-mails de rappel existants.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Ouvre le fichier sur un téléphone Android et sur un iPhone, et vérifie la date et l'heure.\n- Vérifie avec un téléphone réglé sur l'heure de Paris : 08:30 à Conakry doit donner 09:30 en hiver.\n- Termine par la liste des fichiers modifiés.\n\n--- CalendarButton.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, useState } from \"react\";\nimport s from \"./CalendarButton.module.css\";\n\ntype Props = {\n  title: string;\n  /** Début et fin au format ISO */\n  start: string;\n  end: string;\n  place?: string;\n};\n\nconst stamp = (iso: string | Date) => new Date(iso).toISOString().replace(/[-:]|\\.\\d{3}/g, \"\");\nconst clean = (t: string) => t.replace(/[\\\\;,]/g, \"\\\\$&\").replace(/\\r?\\n/g, \"\\\\n\");\n\nexport default function CalendarButton({ title, start, end, place = \"\" }: Props) {\n  const [done, setDone] = useState(false);\n  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);\n  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);\n\n  function add() {\n    // Fichier .ics : lu par Google Agenda, Samsung, Apple et Outlook\n    const ics = [\n      \"BEGIN:VCALENDAR\", \"VERSION:2.0\", \"PRODID:-//Docteur 224//FR\", \"BEGIN:VEVENT\",\n      `UID:${stamp(start)}-${encodeURIComponent(title).slice(0, 40)}@docteur224.com`,\n      `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,\n      `SUMMARY:${clean(title)}`, `LOCATION:${clean(place)}`,\n      \"BEGIN:VALARM\", \"ACTION:DISPLAY\", \"TRIGGER:-PT2H\", `DESCRIPTION:${clean(title)}`, \"END:VALARM\",\n      \"END:VEVENT\", \"END:VCALENDAR\",\n    ].join(\"\\r\\n\");\n    const url = URL.createObjectURL(new Blob([ics], { type: \"text/calendar;charset=utf-8\" }));\n    const a = document.createElement(\"a\");\n    a.href = url;\n    a.download = \"rendez-vous-docteur224.ics\";\n    a.click();\n    setTimeout(() => URL.revokeObjectURL(url), 10000);\n\n    setDone(true);\n    if (timer.current) clearTimeout(timer.current);\n    timer.current = setTimeout(() => setDone(false), 4000);\n  }\n\n  return (\n    <button type=\"button\" className={done ? `${s.btn} ${s.done}` : s.btn} onClick={add}>\n      <svg className={s.icon} viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <rect x=\"3\" y=\"4.500\" width=\"18\" height=\"16.500\" rx=\"3\" />\n        <path className={s.top} d=\"M8 2.500v4M16 2.500v4M3 9.500h18\" />\n        <path className={s.plus} d=\"M12 12v6M9 15h6\" />\n        <path className={s.check} d=\"m8 15 3 3 5-5.500\" pathLength={1} />\n      <\/svg>\n      <span role=\"status\">{done ? \"Fichier prêt : ouvrez-le\" : \"Ajouter à mon agenda\"}<\/span>\n    <\/button>\n  );\n}\n\n--- CalendarButton.module.css ---\n.btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  width: 100%;\n  min-height: 52px;\n  border: 0;\n  border-radius: 15px;\n  background: #d9ebf4;\n  color: #15506b;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  transition: background-color 0.25s, color 0.25s;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n\n.icon {\n  width: 24px;\n  height: 24px;\n  overflow: visible;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n\n.plus { transform-origin: 12px 15px; transition: transform 0.25s, opacity 0.2s; }\n.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }\n\n.done { background: #dff3e8; color: #1c6b45; }\n.done .icon { animation: hop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1); }\n/* Le + tourne et disparaît, la coche se trace */\n.done .plus { opacity: 0; transform: rotate(90deg) scale(0.4); }\n.done .check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s 0.15s, opacity 0s 0.15s; }\n\n@keyframes hop { 40% { transform: translateY(-5px) scale(1.12); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .btn, .plus, .done .check { transition: none; }\n  .done .icon { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

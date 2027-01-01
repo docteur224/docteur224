@@ -1,0 +1,36 @@
+.box { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.box::-webkit-scrollbar { display: none; }
+
+.box > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22px;
+  background: #15506b;
+  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.box button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1.5px solid #c3d5df;
+  border-radius: 22px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { border-color: transparent; color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i, .box button { transition: none; }
+}

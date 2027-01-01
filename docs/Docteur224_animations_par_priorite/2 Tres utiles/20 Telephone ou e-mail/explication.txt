@@ -1,0 +1,12 @@
+Téléphone ou e-mail (animation 36)
+Connexion plus simple
+
+COMMENT ÇA MARCHE
+- Le fond glisse. Un seul fond bleu se déplace, avec un léger rebond.
+- Le texte change de couleur. Il passe au blanc au moment où le bleu arrive.
+- Le champ suit. Il se met à jour tout de suite, avec le bon clavier.
+
+À RÉGLER SI BESOIN
+- Vitesse : 0.36s dans .box > i
+- Rebond : 1.25 : 1 = aucun rebond
+- Bleu : #15506b

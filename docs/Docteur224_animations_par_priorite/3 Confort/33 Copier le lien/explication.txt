@@ -1,0 +1,11 @@
+Copier le lien (animation 41)
+Partager une fiche
+
+COMMENT ÇA MARCHE
+- La chaîne devient une coche. Elle rétrécit en tournant, puis la coche se dessine.
+- Le texte confirme. « Lien copié », pendant 2 secondes.
+- Le bouton ne bouge pas. Sa largeur est fixe : les icônes voisines restent en place.
+
+À RÉGLER SI BESOIN
+- Durée du message : 2200 (millisecondes)
+- Vert : #dff3e8 et #1c6b45

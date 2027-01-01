@@ -1,0 +1,12 @@
+Inscription par étapes (animation 34)
+Inscription moins longue à l’œil
+
+COMMENT ÇA MARCHE
+- La barre avance. Elle remplace les 9 numéros : le médecin voit où il en est, sans compter.
+- Le formulaire glisse. Vers la gauche quand on avance, vers la droite quand on revient.
+- On sait ce qui suit. « Ensuite : Profil médical ». Pas de mauvaise surprise.
+
+À RÉGLER SI BESOIN
+- Vitesse du glissement : duration: 320 dans le fichier .tsx
+- Distance : 44 dans le fichier .tsx
+- Vitesse de la barre : 0.5s dans .bar i

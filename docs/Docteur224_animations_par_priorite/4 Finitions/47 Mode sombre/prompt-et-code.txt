@@ -1,0 +1,67 @@
+Sur docteur224.com (Next.js), anime le passage en mode sombre. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve « Passer en mode sombre » dans le menu latéral et la fonction qui change le thème (next-themes ou code maison).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée theme-reveal.ts dans le dossier des fonctions utilitaires, et ajoute le contenu de theme-reveal.css au CSS global.
+2. Au toucher du bouton, appelle revealTheme(x, y, apply). x et y : le centre du bouton, avec getBoundingClientRect(). apply : la fonction actuelle qui change le thème.
+3. Le thème doit changer immédiatement quand apply s'exécute. S'il ne change qu'après un useEffect ou un délai, applique aussi la classe ou l'attribut du thème sur <html> dans apply.
+4. Laisse le menu latéral ouvert pendant l'animation.
+5. Si les couleurs du site ont une transition CSS globale, désactive-la quand <html> porte la classe theme-reveal.
+
+À NE PAS MODIFIER
+- Les couleurs du mode sombre et l'enregistrement du choix.
+- Le thème affiché au chargement de la page.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste clair vers sombre et sombre vers clair, sur l'accueil et sur une fiche, après défilement.
+- Vérifie qu'il n'y a pas d'éclair blanc et que le choix est gardé après rechargement.
+- Termine par la liste des fichiers modifiés.
+
+--- theme-reveal.ts ---
+import { flushSync } from "react-dom";
+
+type Transition = { ready: Promise<void>; finished: Promise<void> };
+type WithTransition = { startViewTransition?: (update: () => void) => Transition };
+
+/**
+ * Change le thème en étendant la nouvelle couleur depuis le point (x, y).
+ * apply = la fonction qui change déjà le thème sur le site.
+ */
+export function revealTheme(x: number, y: number, apply: () => void) {
+  const doc = document as unknown as WithTransition;
+  const root = document.documentElement;
+
+  // Ancien navigateur ou animations réduites : changement immédiat
+  if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    apply();
+    return;
+  }
+
+  root.classList.add("theme-reveal");
+  const t = doc.startViewTransition(() => flushSync(apply));
+
+  t.ready
+    .then(() => {
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 450, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" },
+      );
+    })
+    .catch(() => {});
+  t.finished.finally(() => root.classList.remove("theme-reveal")).catch(() => {});
+}
+
+--- theme-reveal.css ---
+/* À ajouter dans le CSS global. Désactive le fondu par défaut du navigateur. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

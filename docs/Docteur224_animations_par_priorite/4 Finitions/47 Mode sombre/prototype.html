@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 15 — Mode sombre</title>
+<meta name="claude:search" content="Fiche de l'animation « Mode sombre » pour Docteur 224. Démo tactile : la couleur sombre s’étend en cercle depuis le bouton jusqu’à couvrir l’écran. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>15. Mode sombre</h1><p class="sub">Touche le bouton pour changer de mode.</p>
+<style>/* À ajouter dans le CSS global. Désactive le fondu par défaut du navigateur. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+</style>
+<style>.demo{position:relative;height:340px;padding:0;border:1px solid #cfdfe8}.th{position:absolute;inset:0;padding:22px 18px;background:#e9f0f6;color:#10242f}.th h3{margin:0 0 14px;font-size:20px}.th p{margin-bottom:10px;padding:16px;border-radius:18px;background:#fff}.th button{position:absolute;left:18px;bottom:18px;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}.th.nuit{background:#0b1d27;color:#e6f2f8}.nuit p{background:#15303e}.nuit button{background:#8fd3ef;color:#0b1d27}</style><div class="demo" id="box"></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le cercle part du bouton.</b> La version sombre apparaît dans un rond qui grandit, en 0,45 s.</li><li><b>Le navigateur fait le travail.</b> Il photographie l’ancien écran et révèle le nouveau par-dessus. Ton site reste léger.</li><li><b>Il y a un plan B.</b> Sur un ancien téléphone, le mode change d’un coup, sans animation.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>duration: 450</code></td></tr><tr><td>Départ du cercle</td><td>les valeurs <code>x</code> et <code>y</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le passage en mode sombre. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve « Passer en mode sombre » dans le menu latéral et la fonction qui change le thème (next-themes ou code maison).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée theme-reveal.ts dans le dossier des fonctions utilitaires, et ajoute le contenu de theme-reveal.css au CSS global.
+2. Au toucher du bouton, appelle revealTheme(x, y, apply). x et y : le centre du bouton, avec getBoundingClientRect(). apply : la fonction actuelle qui change le thème.
+3. Le thème doit changer immédiatement quand apply s&#x27;exécute. S&#x27;il ne change qu&#x27;après un useEffect ou un délai, applique aussi la classe ou l&#x27;attribut du thème sur &lt;html&gt; dans apply.
+4. Laisse le menu latéral ouvert pendant l&#x27;animation.
+5. Si les couleurs du site ont une transition CSS globale, désactive-la quand &lt;html&gt; porte la classe theme-reveal.
+
+À NE PAS MODIFIER
+- Les couleurs du mode sombre et l&#x27;enregistrement du choix.
+- Le thème affiché au chargement de la page.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste clair vers sombre et sombre vers clair, sur l&#x27;accueil et sur une fiche, après défilement.
+- Vérifie qu&#x27;il n&#x27;y a pas d&#x27;éclair blanc et que le choix est gardé après rechargement.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>theme-reveal.ts</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import { flushSync } from &quot;react-dom&quot;;
+
+type Transition = { ready: Promise&lt;void&gt;; finished: Promise&lt;void&gt; };
+type WithTransition = { startViewTransition?: (update: () =&gt; void) =&gt; Transition };
+
+/**
+ * Change le thème en étendant la nouvelle couleur depuis le point (x, y).
+ * apply = la fonction qui change déjà le thème sur le site.
+ */
+export function revealTheme(x: number, y: number, apply: () =&gt; void) {
+  const doc = document as unknown as WithTransition;
+  const root = document.documentElement;
+
+  // Ancien navigateur ou animations réduites : changement immédiat
+  if (!doc.startViewTransition || matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) {
+    apply();
+    return;
+  }
+
+  root.classList.add(&quot;theme-reveal&quot;);
+  const t = doc.startViewTransition(() =&gt; flushSync(apply));
+
+  t.ready
+    .then(() =&gt; {
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 450, easing: &quot;ease-in-out&quot;, pseudoElement: &quot;::view-transition-new(root)&quot; },
+      );
+    })
+    .catch(() =&gt; {});
+  t.finished.finally(() =&gt; root.classList.remove(&quot;theme-reveal&quot;)).catch(() =&gt; {});
+}
+</pre><div class="file"><span>theme-reveal.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* À ajouter dans le CSS global. Désactive le fondu par défaut du navigateur. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let nt=false,busy=false;const vw=()=>{const d=document.createElement('div');d.className='th'+(nt?' nuit':'');d.innerHTML=`<h3>Trouvez un médecin</h3><p>Médecine générale</p><p>Pédiatrie</p><button>${nt?'Passer en mode clair':'Passer en mode sombre'}</button>`;return d};$('box').append(vw());
+$('box').onclick=async e=>{const b=e.target.closest('button');if(!b||busy)return;busy=true;const o=$('box').firstChild,x=b.offsetLeft+b.offsetWidth/2,y=b.offsetTop+b.offsetHeight/2;nt=!nt;const v=vw();$('box').append(v);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)await v.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${Math.hypot(v.offsetWidth,v.offsetHeight)}px at ${x}px ${y}px)`]},{duration:450,easing:'ease-in-out'}).finished;o.remove();busy=false;v.querySelector('button').focus({preventScroll:true})};
+const FULL="Sur docteur224.com (Next.js), anime le passage en mode sombre. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve « Passer en mode sombre » dans le menu latéral et la fonction qui change le thème (next-themes ou code maison).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée theme-reveal.ts dans le dossier des fonctions utilitaires, et ajoute le contenu de theme-reveal.css au CSS global.\n2. Au toucher du bouton, appelle revealTheme(x, y, apply). x et y : le centre du bouton, avec getBoundingClientRect(). apply : la fonction actuelle qui change le thème.\n3. Le thème doit changer immédiatement quand apply s'exécute. S'il ne change qu'après un useEffect ou un délai, applique aussi la classe ou l'attribut du thème sur <html> dans apply.\n4. Laisse le menu latéral ouvert pendant l'animation.\n5. Si les couleurs du site ont une transition CSS globale, désactive-la quand <html> porte la classe theme-reveal.\n\nÀ NE PAS MODIFIER\n- Les couleurs du mode sombre et l'enregistrement du choix.\n- Le thème affiché au chargement de la page.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste clair vers sombre et sombre vers clair, sur l'accueil et sur une fiche, après défilement.\n- Vérifie qu'il n'y a pas d'éclair blanc et que le choix est gardé après rechargement.\n- Termine par la liste des fichiers modifiés.\n\n--- theme-reveal.ts ---\nimport { flushSync } from \"react-dom\";\n\ntype Transition = { ready: Promise<void>; finished: Promise<void> };\ntype WithTransition = { startViewTransition?: (update: () => void) => Transition };\n\n/**\n * Change le thème en étendant la nouvelle couleur depuis le point (x, y).\n * apply = la fonction qui change déjà le thème sur le site.\n */\nexport function revealTheme(x: number, y: number, apply: () => void) {\n  const doc = document as unknown as WithTransition;\n  const root = document.documentElement;\n\n  // Ancien navigateur ou animations réduites : changement immédiat\n  if (!doc.startViewTransition || matchMedia(\"(prefers-reduced-motion: reduce)\").matches) {\n    apply();\n    return;\n  }\n\n  root.classList.add(\"theme-reveal\");\n  const t = doc.startViewTransition(() => flushSync(apply));\n\n  t.ready\n    .then(() => {\n      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));\n      root.animate(\n        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },\n        { duration: 450, easing: \"ease-in-out\", pseudoElement: \"::view-transition-new(root)\" },\n      );\n    })\n    .catch(() => {});\n  t.finished.finally(() => root.classList.remove(\"theme-reveal\")).catch(() => {});\n}\n\n--- theme-reveal.css ---\n/* À ajouter dans le CSS global. Désactive le fondu par défaut du navigateur. */\nhtml.theme-reveal::view-transition-old(root),\nhtml.theme-reveal::view-transition-new(root) {\n  animation: none;\n  mix-blend-mode: normal;\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,16 @@
+.bar { position: fixed; z-index: 45; right: 0; left: 0; height: 4px; overflow: hidden; background: rgba(43, 148, 196, 0.18); transition: opacity 0.3s; }
+
+/* Suit le doigt directement : pas de transition, donc pas de retard */
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #15506b, #2b94c4); transform: scaleX(var(--p, 0)); transform-origin: left; }
+
+.short { opacity: 0; }
+
+/* Article terminé : la barre verdit et s'illumine une fois */
+.end i { background: #23875a; animation: end 0.6s ease-out; }
+
+@keyframes end { 30% { filter: brightness(1.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+  .end i { animation: none; }
+}

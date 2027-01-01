@@ -1,0 +1,45 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.photo {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 30%;
+  background: #dde8ef;
+}
+
+.lines { flex: 1; }
+
+.lines > span {
+  display: block;
+  height: 11px;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: #dde8ef;
+}
+
+/* Le reflet : seul « transform » bouge, donc fluide sur petit téléphone */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 1.2s infinite;
+}
+
+@keyframes sweep { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after { animation: none; }
+}

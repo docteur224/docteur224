@@ -1,0 +1,94 @@
+Sur docteur224.com (Next.js), anime l'arrivée des messages dans la messagerie. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Messages : la liste, l'envoi, la réception (temps réel ou actualisation) et l'enregistrement.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée MessageBubble.tsx et MessageBubble.module.css dans le dossier des composants.
+2. Remplace l'affichage de chaque message par <MessageBubble mine isNew status>…</MessageBubble>, en gardant l'heure et les pièces jointes.
+3. isNew : seulement pour un message envoyé ou reçu pendant que la conversation est ouverte. L'historique s'affiche sans animation.
+4. À l'envoi, affiche le message tout de suite avec status="sending", puis « sent » ou « error » selon la réponse du serveur. Garde la même key avant et après la réponse, sinon l'animation se rejoue.
+5. onRetry : renvoie le même texte, sans créer de doublon.
+6. Pour rester en bas de la conversation, utilise un conteneur avec flex-direction: column-reverse. Si le patient relit d'anciens messages, ne le ramène pas en bas.
+
+À NE PAS MODIFIER
+- Le contenu, l'ordre et l'enregistrement des messages.
+- N'écris aucun message dans la console : ce sont des données de santé.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste trois envois rapides, un message très long, une réception et un envoi sans réseau.
+- Vérifie qu'aucun message n'apparaît deux fois après actualisation.
+- Termine par la liste des fichiers modifiés.
+
+--- MessageBubble.tsx ---
+import type { ReactNode } from "react";
+import s from "./MessageBubble.module.css";
+
+type Props = {
+  mine: boolean;
+  /** true seulement pour un message qui vient d'arriver, pas pour l'historique */
+  isNew?: boolean;
+  /** Pour mes messages */
+  status?: "sending" | "sent" | "error";
+  onRetry?: () => void;
+  children: ReactNode;
+};
+
+export default function MessageBubble({ mine, isNew, status, onRetry, children }: Props) {
+  return (
+    <div className={`${s.line} ${mine ? s.mine : s.theirs} ${isNew ? s.fresh : ""}`}>
+      <div>
+        <div className={s.bubble}>{children}</div>
+        {mine && status && (
+          <div className={s.status} role="status">
+            {status === "error" ? (
+              <button type="button" className={s.retry} onClick={onRetry}>Non envoyé. Réessayer</button>
+            ) : (
+              <span key={status}>{status === "sending" ? "Envoi…" : "Envoyé ✓"}</span>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+--- MessageBubble.module.css ---
+.line { display: grid; grid-template-rows: 1fr; }
+.line > div { display: flex; flex-direction: column; min-height: 0; padding-bottom: 10px; }
+.mine > div { align-items: flex-end; }
+.theirs > div { align-items: flex-start; }
+
+.bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.mine .bubble { border-bottom-right-radius: 5px; background: #15506b; color: #fff; }
+.theirs .bubble { border-bottom-left-radius: 5px; background: #fff; color: #10242f; }
+
+/* La place s'ouvre, et la bulle monte depuis le champ de texte */
+.fresh { animation: room 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fresh .bubble { animation: fly 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.mine .bubble { transform-origin: 100% 100%; }
+.theirs .bubble { transform-origin: 0 100%; }
+
+.status { min-height: 18px; padding: 2px 4px 0; color: #516b79; font-size: 12px; }
+.status span { display: block; animation: soft 0.25s; }
+
+.retry { min-height: 44px; padding: 0; border: 0; background: none; color: #a32a1c; font: inherit; font-weight: 700; cursor: pointer; }
+
+@keyframes room { from { grid-template-rows: 0fr; } }
+@keyframes fly { from { opacity: 0; transform: translateY(46px) scale(0.86); } }
+@keyframes soft { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh, .fresh .bubble, .status span { animation: none; }
+}

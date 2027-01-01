@@ -1,0 +1,173 @@
+Sur docteur224.com (Next.js), anime le changement de jour sur la page des créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /medecin/[id]/creneaux : la bande de jours, les flèches, le choix du mois et le chargement des horaires.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée DayPicker.tsx et DayPicker.module.css dans le dossier des composants.
+2. Remplace la bande de jours et ses flèches par <DayPicker />. days : les jours visibles, avec id au format AAAA-MM-JJ, top (AUJ., MER…), number et bottom (déc.).
+3. onPrev et onNext : les actions actuelles des flèches. Passe undefined quand la flèche doit être désactivée.
+4. Place les horaires dans children. Avec SlotPicker (animation 1), mets-le directement dans DayPicker : ses groupes sont déjà des <section>.
+5. Si les horaires d'un jour se chargent après coup, garde l'état de chargement actuel dans une <section>.
+6. Garde le menu « décembre 2026 » au-dessus, relié comme aujourd'hui.
+
+À NE PAS MODIFIER
+- Le calcul des disponibilités et le fuseau horaire.
+- La barre fixe du bas : elle ne doit pas bouger pendant l'animation.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un jour plus loin, un jour plus proche, les flèches et le passage de décembre à janvier.
+- Vérifie que les horaires affichés sont bien ceux du jour choisi.
+- Termine par la liste des fichiers modifiés.
+
+--- DayPicker.tsx ---
+"use client";
+
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import s from "./DayPicker.module.css";
+
+/** id au format AAAA-MM-JJ : il sert aussi à savoir si l'on avance ou recule */
+export type Day = { id: string; top: string; number: string; bottom: string; disabled?: boolean };
+
+type Props = {
+  /** Les jours visibles (4 par exemple) */
+  days: Day[];
+  value: string;
+  onChange: (id: string) => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  /** Les horaires du jour, dans des balises <section> */
+  children: ReactNode;
+};
+
+/** Retient le sens du dernier changement : avant ou après */
+function useDirection(id: string) {
+  const [state, set] = useState({ id, dir: "" });
+  if (state.id === id) return state.dir;
+  const dir = id > state.id ? s.right : s.left;
+  set({ id, dir });
+  return dir;
+}
+
+export default function DayPicker({ days, value, onChange, onPrev, onNext, children }: Props) {
+  const slide = useDirection(value);
+  const page = useDirection(days[0]?.id ?? "");
+  const at = days.findIndex((d) => d.id === value);
+
+  return (
+    <>
+      <div className={s.row}>
+        <button type="button" className={s.arrow} onClick={onPrev} disabled={!onPrev} aria-label="Jours précédents">‹</button>
+        <div className={s.view}>
+          <div
+            key={days[0]?.id}
+            className={`${s.strip} ${page}`}
+            style={{ "--n": days.length, "--i": Math.max(at, 0) } as CSSProperties}
+          >
+            <span className={s.pill} style={{ opacity: at < 0 ? 0 : 1 }} aria-hidden="true" />
+            {days.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className={s.day}
+                aria-pressed={d.id === value}
+                disabled={d.disabled}
+                onClick={() => onChange(d.id)}
+              >
+                {d.top}<b>{d.number}</b>{d.bottom}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button type="button" className={s.arrow} onClick={onNext} disabled={!onNext} aria-label="Jours suivants">›</button>
+      </div>
+      <div className={`${s.content} ${slide}`}>
+        <Fragment key={value}>{children}</Fragment>
+      </div>
+    </>
+  );
+}
+
+--- DayPicker.module.css ---
+.row { display: flex; align-items: center; gap: 8px; }
+
+.arrow {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: #15506b;
+  font-size: 20px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow:disabled { opacity: 0.4; cursor: default; }
+
+.view { flex: 1; min-width: 0; overflow: hidden; border-radius: 15px; }
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+}
+
+/* Le fond bleu : une seule pastille qui glisse derrière les jours */
+.pill {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: calc((100% - (var(--n) - 1) * 6px) / var(--n));
+  border-radius: 15px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * (100% + 6px)));
+  transition: transform 0.36s cubic-bezier(0.34, 1.3, 0.6, 1);
+}
+
+.day {
+  position: relative;
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #516b79;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day b { display: block; color: #10242f; font-size: 17px; }
+
+/* Le jour choisi devient transparent pour laisser voir la pastille */
+.day[aria-pressed="true"],
+.day[aria-pressed="true"] b {
+  z-index: 2;
+  background: none;
+  color: #fff;
+  transition: color 0.2s;
+}
+
+.day:disabled { opacity: 0.4; }
+.day:focus-visible, .arrow:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+/* On anime les <section>, jamais le conteneur : la barre fixe du bas reste en place */
+.strip.right, .content.right > section { animation: fromRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.strip.left, .content.left > section { animation: fromLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .strip, .content > section { animation: none !important; }
+}

@@ -1,0 +1,11 @@
+Erreur dans un champ (animation 20)
+Montre quoi corriger
+
+COMMENT ÇA MARCHE
+- Le message se déplie. Il s’ouvre sous le bon champ, et la suite descend en douceur.
+- Le champ se colore. Le bord devient rouge, avec un léger halo.
+- Il disparaît dès que c’est corrigé. Le patient voit tout de suite qu’il a bien fait.
+
+À RÉGLER SI BESOIN
+- Vitesse : 0.26s dans .fold
+- Rouge : #a32a1c et #c0392b

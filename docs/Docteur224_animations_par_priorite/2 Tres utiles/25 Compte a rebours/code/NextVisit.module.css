@@ -1,0 +1,28 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #10242f;
+}
+
+.ring { position: relative; display: grid; flex: none; place-items: center; width: 68px; height: 68px; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #dbe7ee; stroke-width: 6; }
+.ring b { font-size: 15px; }
+
+.ring .fill {
+  stroke: #2b94c4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--full));
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.when { display: block; min-height: 1.5em; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring .fill { transition: none; }
+}

@@ -1,0 +1,12 @@
+Mot de passe (animation 37)
+Moins d’échecs à l’inscription
+
+COMMENT ÇA MARCHE
+- L’œil s’ouvre. La paupière se lève et la pupille apparaît quand le mot de passe est visible.
+- La jauge se remplit. Du rouge au vert, avec un mot : « Trop faible », « Moyen », « Bon », « Très solide ».
+- La longueur compte. Une phrase facile à retenir vaut mieux qu’un mot court avec des symboles.
+
+À RÉGLER SI BESOIN
+- Vitesse de l’œil : 0.28s dans .lid
+- Règles de la jauge : strength dans le fichier .tsx
+- Mots : WORDS

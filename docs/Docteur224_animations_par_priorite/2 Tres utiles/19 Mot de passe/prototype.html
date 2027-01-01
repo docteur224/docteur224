@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 37 — Mot de passe</title>
+<meta name="claude:search" content="Fiche de l'animation « Mot de passe » pour Docteur 224. Démo tactile : l’œil s’ouvre et se ferme, et une jauge de quatre barres montre la solidité. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>37. Mot de passe</h1><p class="sub">Tape un faux mot de passe, puis touche l’œil.</p>
+<style>.box { position: relative; }
+.box input { width: 100%; padding-right: 58px; }
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #15506b;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eye:focus-visible { outline: 3px solid #6fc3e6; }
+.eye svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lid, .pupil, .lashes { transform-origin: 12px 12px; transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.6, 1), opacity 0.18s; }
+
+/* Fermé : la paupière du haut se rabat sur celle du bas */
+.lid { transform: scaleY(-1); }
+.pupil { opacity: 0; transform: scale(0); }
+.open .lid, .open .pupil { opacity: 1; transform: none; }
+.open .lashes { opacity: 0; transform: scaleY(0.5); }
+
+.meter { display: flex; align-items: center; gap: 12px; min-height: 26px; margin-top: 8px; }
+.meter > div { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.meter i { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: #cfdfe8; }
+.meter i::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: var(--c); transform: translateX(-101%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s; }
+.meter span { min-width: 88px; color: var(--c); font-size: 0.8rem; font-weight: 700; text-align: right; }
+
+.meter[data-score="1"] { --c: #b3372a; }
+.meter[data-score="2"] { --c: #96600f; }
+.meter[data-score="3"] { --c: #17719b; }
+.meter[data-score="4"] { --c: #1c6b45; }
+.meter:not([data-score="0"]) i:nth-child(1)::after,
+.meter:is([data-score="2"], [data-score="3"], [data-score="4"]) i:nth-child(2)::after,
+.meter:is([data-score="3"], [data-score="4"]) i:nth-child(3)::after,
+.meter[data-score="4"] i:nth-child(4)::after { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lid, .pupil, .lashes, .meter i::after { transition: none; }
+}
+</style>
+<style>.fd{display:block;margin-bottom:12px}.fd span{display:block;margin-bottom:5px;font-weight:700;font-size:14px}.demo input:not([type=checkbox]){width:100%;height:50px;padding:0 14px;border:2px solid #b9cdd8;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px;outline:0}.demo input:not([type=checkbox]):focus{border-color:#15506b}.demo{min-height:180px}.demo .box input{padding-right:58px}</style><div class="demo"><label class="fd" style="margin:0"><span>Mot de passe d’essai</span></label><div class="box"><input id="pw" type="password" autocomplete="off" aria-label="Mot de passe d’essai"><button class="eye" id="ey" aria-pressed="false" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lid" d="M2 12C5 7 8.500 5 12 5s7 2 10 7"/><path d="M2 12c3 5 6.500 7 10 7s7-2 10-7"/><circle class="pupil" cx="12" cy="12" r="3.200"/><path class="lashes" d="M12 19v3M5.500 17l-1.800 2.200M18.500 17l1.800 2.200"/></svg></button></div><div class="meter" id="mt" data-score="0"><div aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="wd" role="status"></span></div></div><p class="sub fine">N’utilise pas un vrai mot de passe. Essaie « bonjour », puis une phrase entière.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’œil s’ouvre.</b> La paupière se lève et la pupille apparaît quand le mot de passe est visible.</li><li><b>La jauge se remplit.</b> Du rouge au vert, avec un mot : « Trop faible », « Moyen », « Bon », « Très solide ».</li><li><b>La longueur compte.</b> Une phrase facile à retenir vaut mieux qu’un mot court avec des symboles.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse de l’œil</td><td><code>0.28s</code> dans <code>.lid</code></td></tr><tr><td>Règles de la jauge</td><td><code>strength</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Mots</td><td><code>WORDS</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les champs de mot de passe. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis les champs de mot de passe de la connexion, des inscriptions et de la réinitialisation. Relève la règle exigée par le serveur.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée PasswordField.tsx et PasswordField.module.css dans le dossier des composants.
+2. Remplace ces champs par &lt;PasswordField /&gt;, en gardant name, onChange et le style actuel des champs.
+3. meter : seulement à l&#x27;inscription et à la réinitialisation, pas à la connexion.
+4. autoComplete : « current-password » à la connexion, « new-password » ailleurs. Laisse coller un mot de passe.
+5. Adapte strength() pour que « Trop faible » corresponde exactement à ce que le serveur refuse.
+6. Affiche la règle en une phrase sous le champ, avant la saisie.
+
+À NE PAS MODIFIER
+- La règle du serveur et le chiffrement des mots de passe.
+- N&#x27;écris jamais le mot de passe dans la console, dans l&#x27;URL ni dans un stockage du navigateur.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un gestionnaire de mots de passe.
+- Vérifie qu&#x27;afficher puis cacher ne déplace pas le curseur et n&#x27;envoie pas le formulaire.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>PasswordField.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useState, type InputHTMLAttributes } from &quot;react&quot;;
+import s from &quot;./PasswordField.module.css&quot;;
+
+const WORDS = [&quot;&quot;, &quot;Trop faible&quot;, &quot;Moyen&quot;, &quot;Bon&quot;, &quot;Très solide&quot;];
+
+/** Repère visuel seulement : la vraie règle reste vérifiée par le serveur. */
+export function strength(p: string) {
+  if (!p) return 0;
+  if (p.length &lt; 8 || /^(.)\1+$/.test(p) || /^(0?123456789?|azerty|qwerty|password|motdepasse|docteur224)/i.test(p)) return 1;
+  const kinds = [/[a-zà-ÿ]/, /[A-ZÀ-Ý]/, /\d/, /[^\wÀ-ÿ]/].filter((r) =&gt; r.test(p)).length;
+  return Math.min(4, 1 + (kinds &gt; 1 ? 1 : 0) + (p.length &gt;= 12 ? 1 : 0) + (p.length &gt;= 16 || kinds &gt; 2 ? 1 : 0));
+}
+
+type Props = Omit&lt;InputHTMLAttributes&lt;HTMLInputElement&gt;, &quot;type&quot; | &quot;value&quot;&gt; &amp; {
+  value: string;
+  /** La jauge : à l&#x27;inscription, pas à la connexion */
+  meter?: boolean;
+};
+
+export default function PasswordField({ value, meter = false, className = &quot;&quot;, ...rest }: Props) {
+  const [show, setShow] = useState(false);
+  const score = strength(value);
+
+  return (
+    &lt;div&gt;
+      &lt;div className={s.box}&gt;
+        &lt;input {...rest} value={value} type={show ? &quot;text&quot; : &quot;password&quot;} className={className} /&gt;
+        &lt;button type=&quot;button&quot; className={show ? `${s.eye} ${s.open}` : s.eye} aria-pressed={show} aria-label=&quot;Afficher le mot de passe&quot; onClick={() =&gt; setShow(!show)}&gt;
+          &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+            &lt;path className={s.lid} d=&quot;M2 12C5 7 8.500 5 12 5s7 2 10 7&quot; /&gt;
+            &lt;path d=&quot;M2 12c3 5 6.500 7 10 7s7-2 10-7&quot; /&gt;
+            &lt;circle className={s.pupil} cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3.200&quot; /&gt;
+            &lt;path className={s.lashes} d=&quot;M12 19v3M5.500 17l-1.800 2.200M18.500 17l1.800 2.200&quot; /&gt;
+          &lt;/svg&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+      {meter &amp;&amp; (
+        &lt;div className={s.meter} data-score={score}&gt;
+          &lt;div aria-hidden=&quot;true&quot;&gt;&lt;i /&gt;&lt;i /&gt;&lt;i /&gt;&lt;i /&gt;&lt;/div&gt;
+          &lt;span role=&quot;status&quot;&gt;{WORDS[score]}&lt;/span&gt;
+        &lt;/div&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>PasswordField.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { position: relative; }
+.box input { width: 100%; padding-right: 58px; }
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #15506b;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eye:focus-visible { outline: 3px solid #6fc3e6; }
+.eye svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lid, .pupil, .lashes { transform-origin: 12px 12px; transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.6, 1), opacity 0.18s; }
+
+/* Fermé : la paupière du haut se rabat sur celle du bas */
+.lid { transform: scaleY(-1); }
+.pupil { opacity: 0; transform: scale(0); }
+.open .lid, .open .pupil { opacity: 1; transform: none; }
+.open .lashes { opacity: 0; transform: scaleY(0.5); }
+
+.meter { display: flex; align-items: center; gap: 12px; min-height: 26px; margin-top: 8px; }
+.meter &gt; div { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.meter i { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: #cfdfe8; }
+.meter i::after { content: &quot;&quot;; position: absolute; inset: 0; border-radius: 3px; background: var(--c); transform: translateX(-101%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s; }
+.meter span { min-width: 88px; color: var(--c); font-size: 0.8rem; font-weight: 700; text-align: right; }
+
+.meter[data-score=&quot;1&quot;] { --c: #b3372a; }
+.meter[data-score=&quot;2&quot;] { --c: #96600f; }
+.meter[data-score=&quot;3&quot;] { --c: #17719b; }
+.meter[data-score=&quot;4&quot;] { --c: #1c6b45; }
+.meter:not([data-score=&quot;0&quot;]) i:nth-child(1)::after,
+.meter:is([data-score=&quot;2&quot;], [data-score=&quot;3&quot;], [data-score=&quot;4&quot;]) i:nth-child(2)::after,
+.meter:is([data-score=&quot;3&quot;], [data-score=&quot;4&quot;]) i:nth-child(3)::after,
+.meter[data-score=&quot;4&quot;] i:nth-child(4)::after { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lid, .pupil, .lashes, .meter i::after { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const st=p=>{if(!p)return 0;if(p.length<8||/^(.)\1+$/.test(p)||/^(0?123456789?|azerty|qwerty|password|motdepasse|docteur224)/i.test(p))return 1;const k=[/[a-zà-ÿ]/,/[A-ZÀ-Ý]/,/\d/,/[^\wÀ-ÿ]/].filter(r=>r.test(p)).length;return Math.min(4,1+(k>1)+(p.length>=12)+(p.length>=16||k>2))};
+$('pw').oninput=()=>{const n=st($('pw').value);$('mt').dataset.score=n;$('wd').textContent=['','Trop faible','Moyen','Bon','Très solide'][n]};$('ey').onclick=()=>{const v=$('pw').type==='password';$('pw').type=v?'text':'password';$('ey').classList.toggle('open',v);$('ey').setAttribute('aria-pressed',v)};
+const FULL="Sur docteur224.com (Next.js), anime les champs de mot de passe. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis les champs de mot de passe de la connexion, des inscriptions et de la réinitialisation. Relève la règle exigée par le serveur.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée PasswordField.tsx et PasswordField.module.css dans le dossier des composants.\n2. Remplace ces champs par <PasswordField />, en gardant name, onChange et le style actuel des champs.\n3. meter : seulement à l'inscription et à la réinitialisation, pas à la connexion.\n4. autoComplete : « current-password » à la connexion, « new-password » ailleurs. Laisse coller un mot de passe.\n5. Adapte strength() pour que « Trop faible » corresponde exactement à ce que le serveur refuse.\n6. Affiche la règle en une phrase sous le champ, avant la saisie.\n\nÀ NE PAS MODIFIER\n- La règle du serveur et le chiffrement des mots de passe.\n- N'écris jamais le mot de passe dans la console, dans l'URL ni dans un stockage du navigateur.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec un gestionnaire de mots de passe.\n- Vérifie qu'afficher puis cacher ne déplace pas le curseur et n'envoie pas le formulaire.\n- Termine par la liste des fichiers modifiés.\n\n--- PasswordField.tsx ---\n\"use client\";\n\nimport { useState, type InputHTMLAttributes } from \"react\";\nimport s from \"./PasswordField.module.css\";\n\nconst WORDS = [\"\", \"Trop faible\", \"Moyen\", \"Bon\", \"Très solide\"];\n\n/** Repère visuel seulement : la vraie règle reste vérifiée par le serveur. */\nexport function strength(p: string) {\n  if (!p) return 0;\n  if (p.length < 8 || /^(.)\\1+$/.test(p) || /^(0?123456789?|azerty|qwerty|password|motdepasse|docteur224)/i.test(p)) return 1;\n  const kinds = [/[a-zà-ÿ]/, /[A-ZÀ-Ý]/, /\\d/, /[^\\wÀ-ÿ]/].filter((r) => r.test(p)).length;\n  return Math.min(4, 1 + (kinds > 1 ? 1 : 0) + (p.length >= 12 ? 1 : 0) + (p.length >= 16 || kinds > 2 ? 1 : 0));\n}\n\ntype Props = Omit<InputHTMLAttributes<HTMLInputElement>, \"type\" | \"value\"> & {\n  value: string;\n  /** La jauge : à l'inscription, pas à la connexion */\n  meter?: boolean;\n};\n\nexport default function PasswordField({ value, meter = false, className = \"\", ...rest }: Props) {\n  const [show, setShow] = useState(false);\n  const score = strength(value);\n\n  return (\n    <div>\n      <div className={s.box}>\n        <input {...rest} value={value} type={show ? \"text\" : \"password\"} className={className} />\n        <button type=\"button\" className={show ? `${s.eye} ${s.open}` : s.eye} aria-pressed={show} aria-label=\"Afficher le mot de passe\" onClick={() => setShow(!show)}>\n          <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n            <path className={s.lid} d=\"M2 12C5 7 8.500 5 12 5s7 2 10 7\" />\n            <path d=\"M2 12c3 5 6.500 7 10 7s7-2 10-7\" />\n            <circle className={s.pupil} cx=\"12\" cy=\"12\" r=\"3.200\" />\n            <path className={s.lashes} d=\"M12 19v3M5.500 17l-1.800 2.200M18.500 17l1.800 2.200\" />\n          <\/svg>\n        <\/button>\n      <\/div>\n      {meter && (\n        <div className={s.meter} data-score={score}>\n          <div aria-hidden=\"true\"><i /><i /><i /><i /><\/div>\n          <span role=\"status\">{WORDS[score]}<\/span>\n        <\/div>\n      )}\n    <\/div>\n  );\n}\n\n--- PasswordField.module.css ---\n.box { position: relative; }\n.box input { width: 100%; padding-right: 58px; }\n\n.eye {\n  position: absolute;\n  top: 50%;\n  right: 5px;\n  display: grid;\n  place-items: center;\n  width: 46px;\n  height: 46px;\n  margin-top: -23px;\n  padding: 0;\n  border: 0;\n  border-radius: 12px;\n  background: none;\n  color: #15506b;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.eye:focus-visible { outline: 3px solid #6fc3e6; }\n.eye svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n.lid, .pupil, .lashes { transform-origin: 12px 12px; transition: transform 0.28s cubic-bezier(0.34, 1.4, 0.6, 1), opacity 0.18s; }\n\n/* Fermé : la paupière du haut se rabat sur celle du bas */\n.lid { transform: scaleY(-1); }\n.pupil { opacity: 0; transform: scale(0); }\n.open .lid, .open .pupil { opacity: 1; transform: none; }\n.open .lashes { opacity: 0; transform: scaleY(0.5); }\n\n.meter { display: flex; align-items: center; gap: 12px; min-height: 26px; margin-top: 8px; }\n.meter > div { display: grid; flex: 1; grid-template-columns: repeat(4, 1fr); gap: 5px; }\n.meter i { position: relative; height: 6px; overflow: hidden; border-radius: 3px; background: #cfdfe8; }\n.meter i::after { content: \"\"; position: absolute; inset: 0; border-radius: 3px; background: var(--c); transform: translateX(-101%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s; }\n.meter span { min-width: 88px; color: var(--c); font-size: 0.8rem; font-weight: 700; text-align: right; }\n\n.meter[data-score=\"1\"] { --c: #b3372a; }\n.meter[data-score=\"2\"] { --c: #96600f; }\n.meter[data-score=\"3\"] { --c: #17719b; }\n.meter[data-score=\"4\"] { --c: #1c6b45; }\n.meter:not([data-score=\"0\"]) i:nth-child(1)::after,\n.meter:is([data-score=\"2\"], [data-score=\"3\"], [data-score=\"4\"]) i:nth-child(2)::after,\n.meter:is([data-score=\"3\"], [data-score=\"4\"]) i:nth-child(3)::after,\n.meter[data-score=\"4\"] i:nth-child(4)::after { transform: none; }\n\n@media (prefers-reduced-motion: reduce) {\n  .lid, .pupil, .lashes, .meter i::after { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 19 — Code reçu par SMS</title>
+<meta name="claude:search" content="Fiche de l'animation « Code reçu par SMS » pour Docteur 224. Démo tactile : les six cases se remplissent une par une, passent au vert ou tremblent si le code est faux. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>19. Code reçu par SMS</h1><p class="sub">Tape 224224 (bon code), ou autre chose.</p>
+<style>.box { position: relative; max-width: 380px; }
+
+.input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* sous 16px, l'iPhone zoome */
+  cursor: text;
+}
+
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 2px solid #b9cdd8;
+  border-radius: 14px;
+  background: #fff;
+  color: #10242f;
+  font-size: 22px;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.full { border-color: #2b94c4; }
+.input:focus ~ .cells .here { border-color: #15506b; box-shadow: 0 0 0 3px #bfe1f0; }
+
+/* Chaque chiffre arrive avec un petit rebond */
+.cell b { animation: digit 0.25s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+.checking .cell { animation: wait 1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+
+/* Bon code : la vague verte */
+.ok .cell {
+  border-color: #23875a;
+  background: #dff3e8;
+  color: #1c6b45;
+  transition-delay: calc(var(--i) * 60ms);
+  animation: hop 0.4s calc(var(--i) * 60ms);
+}
+
+/* Mauvais code : non de la tête */
+.error .cells { animation: shake 0.4s; }
+.error .cell { border-color: #c0392b; background: #fdf0ee; }
+
+@keyframes digit { from { opacity: 0; transform: scale(0.4); } }
+@keyframes wait { 50% { opacity: 0.45; } }
+@keyframes hop { 40% { transform: translateY(-7px); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell, .cell b, .error .cells { animation: none !important; transition: none; }
+}
+</style>
+<style>.demo{display:grid;place-content:center;min-height:200px}.box{width:min(300px,74vw)}.msg{min-height:24px;margin-top:12px;text-align:center;font-weight:700;font-size:14px}</style><div class="demo"><div class="box" id="bx" style="--n:6"><input class="input" id="in" inputmode="numeric" autocomplete="off" aria-label="Code à 6 chiffres" maxlength="6"><div class="cells" id="ce" aria-hidden="true"></div></div><p class="msg" id="ms" role="status"></p></div><button class="copy s again" id="rz">Effacer</button><p class="sub fine">Démo : n’utilise pas un vrai code.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Chaque chiffre rebondit.</b> La case suivante s’allume : on sait où l’on en est.</li><li><b>Bon code : une vague verte.</b> Les cases sautent l’une après l’autre.</li><li><b>Mauvais code : elles tremblent.</b> Comme un « non » de la tête. On corrige sans tout retaper.</li><li><b>Le SMS se remplit tout seul.</b> Le téléphone propose le code reçu, et le coller fonctionne aussi.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Nombre de cases</td><td><code>length={6}</code></td></tr><tr><td>Force du tremblement</td><td><code>-7px</code> dans <code>shake</code></td></tr><tr><td>Vague</td><td><code>60ms</code> dans <code>.ok .cell</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la saisie du code reçu par SMS. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve l&#x27;écran où le patient tape un code (connexion, inscription ou réservation). Si le site n&#x27;utilise aucun code, ARRÊTE-TOI et dis-le-moi.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CodeInput.tsx et CodeInput.module.css dans le dossier des composants.
+2. Remplace le champ du code par &lt;CodeInput /&gt;, avec le bon nombre de cases dans length.
+3. onComplete : lance la vérification existante. status passe à « checking », puis « ok » ou « error » selon la réponse du serveur.
+4. Quand le patient corrige, remets status à « idle ».
+5. Affiche le message d&#x27;erreur du serveur sous les cases, dans un élément role=&quot;alert&quot;.
+6. Après « ok », attends 600 ms avant de changer de page, pour laisser voir la vague verte.
+7. Garde « Renvoyer le code » et son délai.
+
+À NE PAS MODIFIER
+- La vérification côté serveur, la durée du code et la limite d&#x27;essais.
+- N&#x27;affiche jamais le code attendu et ne l&#x27;enregistre pas dans la console.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste sur un vrai téléphone : code proposé par le clavier, code collé, code faux, code expiré.
+- Vérifie qu&#x27;un seul envoi part par code complet.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CodeInput.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import type { CSSProperties } from &quot;react&quot;;
+import s from &quot;./CodeInput.module.css&quot;;
+
+type Props = {
+  value: string;
+  onChange: (code: string) =&gt; void;
+  /** Appelé quand toutes les cases sont remplies */
+  onComplete: (code: string) =&gt; void;
+  status?: &quot;idle&quot; | &quot;checking&quot; | &quot;ok&quot; | &quot;error&quot;;
+  length?: number;
+  name?: string;
+  autoFocus?: boolean;
+};
+
+export default function CodeInput({ value, onChange, onComplete, status = &quot;idle&quot;, length = 6, name, autoFocus }: Props) {
+  return (
+    &lt;div className={`${s.box} ${s[status]}`} style={{ &quot;--n&quot;: length } as CSSProperties}&gt;
+      {/* Un seul vrai champ, invisible : le code du SMS se remplit et se colle d&#x27;un coup */}
+      &lt;input
+        className={s.input}
+        name={name}
+        value={value}
+        autoFocus={autoFocus}
+        readOnly={status === &quot;checking&quot; || status === &quot;ok&quot;}
+        inputMode=&quot;numeric&quot;
+        autoComplete=&quot;one-time-code&quot;
+        aria-label={`Code à ${length} chiffres`}
+        aria-invalid={status === &quot;error&quot;}
+        onChange={(e) =&gt; {
+          const code = e.target.value.replace(/\D/g, &quot;&quot;).slice(0, length);
+          if (code === value) return;
+          onChange(code);
+          if (code.length === length) onComplete(code);
+        }}
+      /&gt;
+      &lt;div className={s.cells} aria-hidden=&quot;true&quot;&gt;
+        {Array.from({ length }, (_, i) =&gt; (
+          &lt;span
+            key={i}
+            className={`${s.cell} ${value[i] ? s.full : &quot;&quot;} ${i === Math.min(value.length, length - 1) ? s.here : &quot;&quot;}`}
+            style={{ &quot;--i&quot;: i } as CSSProperties}
+          &gt;
+            {value[i] &amp;&amp; &lt;b&gt;{value[i]}&lt;/b&gt;}
+          &lt;/span&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>CodeInput.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { position: relative; max-width: 380px; }
+
+.input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* sous 16px, l&#x27;iPhone zoome */
+  cursor: text;
+}
+
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 2px solid #b9cdd8;
+  border-radius: 14px;
+  background: #fff;
+  color: #10242f;
+  font-size: 22px;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.full { border-color: #2b94c4; }
+.input:focus ~ .cells .here { border-color: #15506b; box-shadow: 0 0 0 3px #bfe1f0; }
+
+/* Chaque chiffre arrive avec un petit rebond */
+.cell b { animation: digit 0.25s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+.checking .cell { animation: wait 1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+
+/* Bon code : la vague verte */
+.ok .cell {
+  border-color: #23875a;
+  background: #dff3e8;
+  color: #1c6b45;
+  transition-delay: calc(var(--i) * 60ms);
+  animation: hop 0.4s calc(var(--i) * 60ms);
+}
+
+/* Mauvais code : non de la tête */
+.error .cells { animation: shake 0.4s; }
+.error .cell { border-color: #c0392b; background: #fdf0ee; }
+
+@keyframes digit { from { opacity: 0; transform: scale(0.4); } }
+@keyframes wait { 50% { opacity: 0.45; } }
+@keyframes hop { 40% { transform: translateY(-7px); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell, .cell b, .error .cells { animation: none !important; transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let v='',tm;$('ce').innerHTML=[0,1,2,3,4,5].map(i=>`<span class="cell" style="--i:${i}"></span>`).join('');const st=(s,m)=>{$('bx').className='box '+s;$('ms').textContent=m||''};
+const dr=()=>[...$('ce').children].forEach((c,i)=>{const x=v[i]||'';if(c.textContent!==x)c.innerHTML=x?`<b>${x}</b>`:'';c.classList.toggle('full',!!x);c.classList.toggle('here',i===Math.min(v.length,5))});
+$('in').oninput=()=>{v=$('in').value=$('in').value.replace(/\D/g,'').slice(0,6);clearTimeout(tm);st('');dr();if(v.length===6){st('checking','Vérification…');tm=setTimeout(()=>v==='224224'?st('ok','Code correct'):st('error','Code incorrect. Vérifiez le SMS.'),900)}};$('rz').onclick=()=>{$('in').value=v='';clearTimeout(tm);st('');dr();$('in').focus()};dr();
+const FULL="Sur docteur224.com (Next.js), anime la saisie du code reçu par SMS. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve l'écran où le patient tape un code (connexion, inscription ou réservation). Si le site n'utilise aucun code, ARRÊTE-TOI et dis-le-moi.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CodeInput.tsx et CodeInput.module.css dans le dossier des composants.\n2. Remplace le champ du code par <CodeInput />, avec le bon nombre de cases dans length.\n3. onComplete : lance la vérification existante. status passe à « checking », puis « ok » ou « error » selon la réponse du serveur.\n4. Quand le patient corrige, remets status à « idle ».\n5. Affiche le message d'erreur du serveur sous les cases, dans un élément role=\"alert\".\n6. Après « ok », attends 600 ms avant de changer de page, pour laisser voir la vague verte.\n7. Garde « Renvoyer le code » et son délai.\n\nÀ NE PAS MODIFIER\n- La vérification côté serveur, la durée du code et la limite d'essais.\n- N'affiche jamais le code attendu et ne l'enregistre pas dans la console.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste sur un vrai téléphone : code proposé par le clavier, code collé, code faux, code expiré.\n- Vérifie qu'un seul envoi part par code complet.\n- Termine par la liste des fichiers modifiés.\n\n--- CodeInput.tsx ---\n\"use client\";\n\nimport type { CSSProperties } from \"react\";\nimport s from \"./CodeInput.module.css\";\n\ntype Props = {\n  value: string;\n  onChange: (code: string) => void;\n  /** Appelé quand toutes les cases sont remplies */\n  onComplete: (code: string) => void;\n  status?: \"idle\" | \"checking\" | \"ok\" | \"error\";\n  length?: number;\n  name?: string;\n  autoFocus?: boolean;\n};\n\nexport default function CodeInput({ value, onChange, onComplete, status = \"idle\", length = 6, name, autoFocus }: Props) {\n  return (\n    <div className={`${s.box} ${s[status]}`} style={{ \"--n\": length } as CSSProperties}>\n      {/* Un seul vrai champ, invisible : le code du SMS se remplit et se colle d'un coup */}\n      <input\n        className={s.input}\n        name={name}\n        value={value}\n        autoFocus={autoFocus}\n        readOnly={status === \"checking\" || status === \"ok\"}\n        inputMode=\"numeric\"\n        autoComplete=\"one-time-code\"\n        aria-label={`Code à ${length} chiffres`}\n        aria-invalid={status === \"error\"}\n        onChange={(e) => {\n          const code = e.target.value.replace(/\\D/g, \"\").slice(0, length);\n          if (code === value) return;\n          onChange(code);\n          if (code.length === length) onComplete(code);\n        }}\n      />\n      <div className={s.cells} aria-hidden=\"true\">\n        {Array.from({ length }, (_, i) => (\n          <span\n            key={i}\n            className={`${s.cell} ${value[i] ? s.full : \"\"} ${i === Math.min(value.length, length - 1) ? s.here : \"\"}`}\n            style={{ \"--i\": i } as CSSProperties}\n          >\n            {value[i] && <b>{value[i]}<\/b>}\n          <\/span>\n        ))}\n      <\/div>\n    <\/div>\n  );\n}\n\n--- CodeInput.module.css ---\n.box { position: relative; max-width: 380px; }\n\n.input {\n  position: absolute;\n  z-index: 1;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  border: 0;\n  opacity: 0;\n  font-size: 16px; /* sous 16px, l'iPhone zoome */\n  cursor: text;\n}\n\n.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }\n\n.cell {\n  display: grid;\n  place-items: center;\n  height: 56px;\n  border: 2px solid #b9cdd8;\n  border-radius: 14px;\n  background: #fff;\n  color: #10242f;\n  font-size: 22px;\n  transition: border-color 0.2s, background-color 0.2s, color 0.2s;\n}\n\n.full { border-color: #2b94c4; }\n.input:focus ~ .cells .here { border-color: #15506b; box-shadow: 0 0 0 3px #bfe1f0; }\n\n/* Chaque chiffre arrive avec un petit rebond */\n.cell b { animation: digit 0.25s cubic-bezier(0.34, 1.6, 0.6, 1); }\n\n.checking .cell { animation: wait 1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }\n\n/* Bon code : la vague verte */\n.ok .cell {\n  border-color: #23875a;\n  background: #dff3e8;\n  color: #1c6b45;\n  transition-delay: calc(var(--i) * 60ms);\n  animation: hop 0.4s calc(var(--i) * 60ms);\n}\n\n/* Mauvais code : non de la tête */\n.error .cells { animation: shake 0.4s; }\n.error .cell { border-color: #c0392b; background: #fdf0ee; }\n\n@keyframes digit { from { opacity: 0; transform: scale(0.4); } }\n@keyframes wait { 50% { opacity: 0.45; } }\n@keyframes hop { 40% { transform: translateY(-7px); } }\n@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .cell, .cell b, .error .cells { animation: none !important; transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

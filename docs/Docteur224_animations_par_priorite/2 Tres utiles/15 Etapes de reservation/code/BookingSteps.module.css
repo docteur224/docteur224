@@ -1,0 +1,72 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #516b79;
+  font-size: 13px;
+  text-align: center;
+}
+
+.steps li { position: relative; transition: color 0.3s; }
+
+/* La ligne entre deux étapes : grise, puis bleue par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 3px;
+  border-radius: 2px;
+  background: #c7d8e2;
+}
+
+.steps li:not(:last-child)::after {
+  background: #2b94c4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease-in-out;
+}
+
+.steps .done::after { transform: none !important; }
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #c7d8e2;
+  color: #2b4a59;
+  transition: background-color 0.3s, transform 0.4s cubic-bezier(0.34, 1.5, 0.6, 1);
+}
+
+.dot b, .dot svg { grid-area: 1 / 1; transition: opacity 0.2s; }
+
+.dot svg {
+  width: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s 0.1s, opacity 0s 0.1s; }
+
+/* L'étape en cours s'allume une fois la ligne arrivée */
+.now { color: #10242f; font-weight: 700; }
+.now .dot { background: #15506b; color: #fff; transform: scale(1.12); transition-delay: 0.3s; }
+
+.done .dot { background: #2b94c4; }
+.done .dot b { opacity: 0; }
+.done .dot path { stroke-dashoffset: 0; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps *, .steps li::after { transition: none !important; }
+}

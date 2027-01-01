@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 2 — Rendez-vous confirmé</title>
+<meta name="claude:search" content="Fiche de l'animation « Rendez-vous confirmé » pour Docteur 224. Démo tactile : un cercle vert se trace, puis la coche, puis le texte apparaît. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>2. Rendez-vous confirmé</h1><p class="sub">Touche le bouton pour rejouer.</p>
+<style>.wrap {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.tick {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+
+.disc {
+  fill: #dff3e8;
+  transform-origin: 60px 60px;
+  animation: grow 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) 0.5s both;
+}
+
+.ring,
+.mark {
+  fill: none;
+  stroke: #23875a;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+/* 1. le cercle se trace */
+.ring {
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  animation: draw 0.5s ease-in-out 0.1s both;
+}
+
+/* 2. puis la coche */
+.mark { animation: draw 0.28s ease-out 0.68s both, show 0.01s 0.68s both; }
+
+/* 3. puis le texte */
+.after { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes show { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc, .ring, .mark, .after { animation: none; }
+}
+</style>
+<style>.demo{display:grid;place-items:center;min-height:360px}.demo h3{margin:0 0 4px;font-size:21px}.demo p{color:#516b79}</style><div class="demo"><div id="box"></div></div><button class="copy s again" id="again">Rejouer</button>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le cercle se trace.</b> Le contour est un trait SVG d’abord invisible, qui se dessine en 0,5 s.</li><li><b>La coche arrive.</b> Le fond vert clair grossit avec un petit rebond, puis la coche se trace.</li><li><b>Le texte monte.</b> La date et le médecin apparaissent en dernier. Tout est fini en 1,2 s.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vert</td><td><code>#23875a</code> et <code>#dff3e8</code></td></tr><tr><td>Taille</td><td><code>124px</code> dans <code>.tick</code></td></tr><tr><td>Aller plus vite</td><td>réduis les délais <code>0.5s</code>, <code>0.68s</code> et <code>0.85s</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute l&#x27;animation de rendez-vous confirmé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve l&#x27;écran affiché après une réservation réussie, et ce qui le déclenche.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SuccessCheck.tsx et SuccessCheck.module.css dans le dossier des composants.
+2. Sur cet écran, remplace l&#x27;icône ou le titre de succès actuel par &lt;SuccessCheck&gt;…&lt;/SuccessCheck&gt;.
+3. Place à l&#x27;intérieur le contenu existant : « Rendez-vous confirmé », la date, l&#x27;heure, le médecin, l&#x27;adresse et les boutons.
+4. Affiche le composant uniquement quand le serveur a confirmé la réservation, jamais avant.
+5. En cas d&#x27;erreur, garde le message d&#x27;erreur actuel, sans animation.
+
+À NE PAS MODIFIER
+- La logique de réservation, les SMS et les e-mails.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Fais une réservation complète et une réservation qui échoue.
+- Vérifie que les boutons marchent dès qu&#x27;ils apparaissent.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SuccessCheck.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { ReactNode } from &quot;react&quot;;
+import s from &quot;./SuccessCheck.module.css&quot;;
+
+/** L&#x27;animation se joue une fois, quand le composant apparaît. */
+export default function SuccessCheck({ children }: { children: ReactNode }) {
+  return (
+    &lt;div className={s.wrap} role=&quot;status&quot;&gt;
+      &lt;svg className={s.tick} viewBox=&quot;0 0 120 120&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;circle className={s.disc} cx=&quot;60&quot; cy=&quot;60&quot; r=&quot;54&quot; /&gt;
+        &lt;circle className={s.ring} cx=&quot;60&quot; cy=&quot;60&quot; r=&quot;54&quot; pathLength={1} /&gt;
+        &lt;path className={s.mark} d=&quot;M37 62l16 16 31-34&quot; pathLength={1} /&gt;
+      &lt;/svg&gt;
+      &lt;div className={s.after}&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>SuccessCheck.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.wrap {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.tick {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+
+.disc {
+  fill: #dff3e8;
+  transform-origin: 60px 60px;
+  animation: grow 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) 0.5s both;
+}
+
+.ring,
+.mark {
+  fill: none;
+  stroke: #23875a;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+/* 1. le cercle se trace */
+.ring {
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  animation: draw 0.5s ease-in-out 0.1s both;
+}
+
+/* 2. puis la coche */
+.mark { animation: draw 0.28s ease-out 0.68s both, show 0.01s 0.68s both; }
+
+/* 3. puis le texte */
+.after { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes show { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc, .ring, .mark, .after { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const M=`<div class="wrap" role="status"><svg class="tick" viewBox="0 0 120 120" aria-hidden="true"><circle class="disc" cx="60" cy="60" r="54"/><circle class="ring" cx="60" cy="60" r="54" pathLength="1"/><path class="mark" d="M37 62l16 16 31-34" pathLength="1"/></svg><div class="after"><h3>Rendez-vous confirmé</h3><p>Demain à 08:30<br>Dr Exemple · Pédiatrie</p></div></div>`;$('again').onclick=()=>$('box').innerHTML=M;$('box').innerHTML=M;
+const FULL="Sur docteur224.com (Next.js), ajoute l'animation de rendez-vous confirmé. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve l'écran affiché après une réservation réussie, et ce qui le déclenche.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SuccessCheck.tsx et SuccessCheck.module.css dans le dossier des composants.\n2. Sur cet écran, remplace l'icône ou le titre de succès actuel par <SuccessCheck>…<\/SuccessCheck>.\n3. Place à l'intérieur le contenu existant : « Rendez-vous confirmé », la date, l'heure, le médecin, l'adresse et les boutons.\n4. Affiche le composant uniquement quand le serveur a confirmé la réservation, jamais avant.\n5. En cas d'erreur, garde le message d'erreur actuel, sans animation.\n\nÀ NE PAS MODIFIER\n- La logique de réservation, les SMS et les e-mails.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Fais une réservation complète et une réservation qui échoue.\n- Vérifie que les boutons marchent dès qu'ils apparaissent.\n- Termine par la liste des fichiers modifiés.\n\n--- SuccessCheck.tsx ---\nimport type { ReactNode } from \"react\";\nimport s from \"./SuccessCheck.module.css\";\n\n/** L'animation se joue une fois, quand le composant apparaît. */\nexport default function SuccessCheck({ children }: { children: ReactNode }) {\n  return (\n    <div className={s.wrap} role=\"status\">\n      <svg className={s.tick} viewBox=\"0 0 120 120\" aria-hidden=\"true\">\n        <circle className={s.disc} cx=\"60\" cy=\"60\" r=\"54\" />\n        <circle className={s.ring} cx=\"60\" cy=\"60\" r=\"54\" pathLength={1} />\n        <path className={s.mark} d=\"M37 62l16 16 31-34\" pathLength={1} />\n      <\/svg>\n      <div className={s.after}>{children}<\/div>\n    <\/div>\n  );\n}\n\n--- SuccessCheck.module.css ---\n.wrap {\n  display: grid;\n  justify-items: center;\n  text-align: center;\n}\n\n.tick {\n  width: 124px;\n  height: 124px;\n  margin-bottom: 24px;\n  overflow: visible;\n}\n\n.disc {\n  fill: #dff3e8;\n  transform-origin: 60px 60px;\n  animation: grow 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) 0.5s both;\n}\n\n.ring,\n.mark {\n  fill: none;\n  stroke: #23875a;\n  stroke-width: 6;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-dasharray: 1;\n}\n\n/* 1. le cercle se trace */\n.ring {\n  transform: rotate(-90deg);\n  transform-origin: 60px 60px;\n  animation: draw 0.5s ease-in-out 0.1s both;\n}\n\n/* 2. puis la coche */\n.mark { animation: draw 0.28s ease-out 0.68s both, show 0.01s 0.68s both; }\n\n/* 3. puis le texte */\n.after { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }\n\n@keyframes draw { from { stroke-dashoffset: 1; } }\n@keyframes show { from { opacity: 0; } }\n@keyframes grow { from { transform: scale(0); } }\n@keyframes rise { from { opacity: 0; transform: translateY(14px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .disc, .ring, .mark, .after { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

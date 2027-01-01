@@ -1,0 +1,140 @@
+Sur docteur224.com (Next.js), anime la fenêtre « Installer Docteur 224 ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la fenêtre actuelle : quand elle s'affiche, combien de temps « Plus tard » la cache, l'événement beforeinstallprompt et la version iPhone (« Partager », puis « Sur l'écran d'accueil »).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée InstallCard.tsx et InstallCard.module.css dans le dossier des composants.
+2. Remplace le contenu de la fenêtre Android par <InstallCard />. Garde ses textes, onInstall (l'action actuelle) et onLater.
+3. icon : la vraie icône de l'app, en <img alt="">.
+4. Sur iPhone, l'installation ne peut pas se lancer depuis un bouton : garde les instructions actuelles et reprends seulement le petit téléphone animé.
+5. Ne l'affiche pas dès l'arrivée. Le meilleur moment est après un rendez-vous confirmé, ou à la deuxième visite. Propose-moi la règle avant de la changer.
+6. Après « Plus tard », attends au moins 7 jours, sauf si la règle actuelle est plus longue.
+
+À NE PAS MODIFIER
+- L'événement d'installation et le manifest.
+- Ne l'affiche jamais dans l'app déjà installée.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste sur un Android sans l'app, puis avec l'app installée.
+- Teste sur un iPhone.
+- Vérifie qu'elle ne cache ni le menu ni un bouton de réservation.
+- Termine par la liste des fichiers modifiés.
+
+--- InstallCard.tsx ---
+import type { ReactNode } from "react";
+import s from "./InstallCard.module.css";
+
+type Props = {
+  /** L'icône de l'app, ex. <img src="/icon-192.png" alt="" /> */
+  icon: ReactNode;
+  title: string;
+  text: string;
+  onInstall: () => void;
+  onLater: () => void;
+};
+
+export default function InstallCard({ icon, title, text, onInstall, onLater }: Props) {
+  return (
+    <div className={s.card}>
+      <div className={s.phone} aria-hidden="true">
+        <i /><i /><i /><i />
+        <span className={s.app}>{icon}</span>
+        <i /><i /><i /><i />
+      </div>
+      <div className={s.body}>
+        <b>{title}</b>
+        <p>{text}</p>
+        <div className={s.actions}>
+          <button type="button" className={s.yes} onClick={onInstall}>Installer</button>
+          <button type="button" className={s.no} onClick={onLater}>Plus tard</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+--- InstallCard.module.css ---
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  color: #10242f;
+  box-shadow: 0 14px 40px rgba(15, 61, 82, 0.22);
+  animation: enter 0.45s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+
+/* Le petit téléphone : une grille de 3 colonnes, avec l'app au milieu */
+.phone {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 20px);
+  gap: 7px;
+  align-content: center;
+  justify-content: center;
+  width: 92px;
+  height: 142px;
+  border: 4px solid #0f3d52;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #2b94c4, #15506b);
+}
+
+.phone i { height: 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.26); animation: seat 0.3s calc(0.25s + var(--d, 0s)) backwards; }
+.phone i:nth-of-type(3n) { --d: 0.08s; }
+.phone i:nth-of-type(3n + 1) { --d: 0.04s; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #fff;
+  /* Elle arrive en grand, puis se pose à sa place */
+  animation: land 0.7s 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.app > * { display: block; max-width: 78%; max-height: 78%; }
+
+/* Une onde quand elle touche l'écran */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: inherit;
+  opacity: 0;
+  animation: ripple 0.5s 1.18s ease-out;
+}
+
+.body { min-width: 0; }
+.body b { font-size: 1.05rem; }
+.body p { margin: 3px 0 12px; color: #516b79; font-size: 0.875rem; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.yes { background: #15506b; color: #fff; }
+.no { background: none; color: #15506b; }
+
+@keyframes enter { from { opacity: 0; transform: translateY(60px); } }
+@keyframes seat { from { opacity: 0; transform: scale(0.4); } }
+@keyframes land {
+  0% { opacity: 0; transform: translateY(-46px) scale(2.8) rotate(-10deg); }
+  30% { opacity: 1; transform: translateY(-30px) scale(2.8); }
+  80% { transform: scale(0.86); }
+}
+@keyframes ripple { from { opacity: 0.9; } to { opacity: 0; transform: scale(2.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .phone i, .app, .app::after { animation: none; }
+}

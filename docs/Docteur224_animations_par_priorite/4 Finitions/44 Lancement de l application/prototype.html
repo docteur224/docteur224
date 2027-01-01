@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 26 — Lancement de l’application</title>
+<meta name="claude:search" content="Fiche de l'animation « Lancement de l’application » pour Docteur 224. Démo tactile : une pulsation parcourt le logo stéthoscope, une vague bleue remplit l’écran, puis le bleu et le logo rejoignent leur place dans l’accueil. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>26. Lancement de l’application</h1><p class="sub">Touche l’icône pour ouvrir l’app.</p>
+<style>/*
+ * --size, --x, --y : taille et décalage du logo sur l'écran blanc d'Android.
+ * Mesurés sur un Samsung (360px de large). À ajuster si le logo « saute » au départ.
+ */
+.splash {
+  --size: 179px;
+  --x: 18px;
+  --y: 7px;
+  --k: 1; /* 1 = version complète, 0.5 = version courte */
+  --lock: 236px; /* largeur du logo complet */
+  --small: 64px; /* hauteur de l'icône dans le logo complet */
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  animation: giveUp 0s 6s forwards; /* sécurité : ne reste jamais bloqué */
+}
+
+.play .splash { display: block; }
+
+.white, .blue, .back { position: absolute; inset: 0; }
+.white { background: #fff; color: #30878f; }
+
+.markDark {
+  position: absolute;
+  top: calc(50% + var(--y));
+  left: calc(50% + var(--x));
+  height: var(--size);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+/* 1. Une pulsation remonte le tube du stéthoscope… */
+.glow {
+  stroke: #a5ecec;
+  stroke-dasharray: 0.16 1.2;
+  stroke-dashoffset: 0.17;
+  animation: travel calc(0.46s * var(--k)) calc(0.06s * var(--k)) cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+
+/* 2. …et le repère bat comme un cœur */
+.pin { transform-box: fill-box; transform-origin: 50% 60%; }
+.markDark .pin { animation: beat calc(0.34s * var(--k)) calc(0.46s * var(--k)) ease-out; }
+
+/* 3. Le bleu s'étend depuis le repère. Le logo devient blanc sur son passage. */
+.blue {
+  --px: calc(50% + var(--x) - var(--size) * 0.11);
+  --py: calc(50% + var(--y) - var(--size) * 0.2);
+  color: #fff;
+  animation: wave calc(0.62s * var(--k)) calc(0.58s * var(--k)) cubic-bezier(0.6, 0, 0.35, 1) both;
+}
+
+.back { background: linear-gradient(170deg, #1b617f, #15506b 45%, #0f3d52); }
+
+/* 4. L'icône se range à gauche et le nom apparaît */
+.lock {
+  position: absolute;
+  top: calc(50% - var(--small) / 2);
+  left: calc(50% - var(--lock) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--lock);
+  height: var(--small);
+  transform-origin: 0 0;
+}
+
+.markLight {
+  flex: none;
+  width: calc(var(--small) * 0.8);
+  height: var(--small);
+  overflow: visible;
+  animation: settle calc(0.54s * var(--k)) calc(1.02s * var(--k)) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.words { white-space: nowrap; }
+.words b, .words span { display: block; animation: reveal calc(0.5s * var(--k)) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.words b { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; animation-delay: calc(1.38s * var(--k)); }
+.words span { margin-top: 3px; font-size: 11.5px; font-weight: 500; opacity: 0.85; animation-delay: calc(1.46s * var(--k)); }
+
+@keyframes travel { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.02; } }
+@keyframes beat { 35% { transform: scale(1.2); } 65% { transform: scale(0.96); } }
+@keyframes wave { from { clip-path: circle(0px at var(--px) var(--py)); } to { clip-path: circle(70vmax at var(--px) var(--py)); } }
+@keyframes settle {
+  from {
+    transform: translate(calc(var(--lock) / 2 - var(--small) * 0.4 + var(--x)), var(--y)) scale(calc(var(--ratio)));
+  }
+}
+@keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }
+@keyframes giveUp { to { visibility: hidden; } }
+
+/* Rapport entre les deux tailles du logo : 179 / 64 */
+.splash { --ratio: 2.797; }
+
+@media (prefers-reduced-motion: reduce) {
+  .play .splash { display: none; }
+}
+</style>
+<style>  .fnav{--top:#003a33;--bot:#002321;--edge-top:#7fc9b5;--edge-bot:#2b5a52;--b1:#40dcbb;--b2:#1fae92;--b3:#12866f;--rim:#8df0d8;--glow:rgba(31,190,158,.5);
+    position:relative;width:100%;max-width:356px;height:61px;margin:0 auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .fnav>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .fnav button{position:absolute;top:0;height:61px;padding:0;border:0;background:none;color:#eefaf7;font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .fnav button:focus-visible{outline:2px solid var(--rim);outline-offset:-4px;border-radius:14px}
+  .fnav button svg,.fnav .ico svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .fnav button svg{position:absolute;left:50%;top:14px;margin-left:-9px;width:18px;height:18px}
+  .fnav button span{position:absolute;left:0;right:0;top:38px;text-align:center;white-space:nowrap}
+  .fnav .bubble{position:absolute;left:-24.5px;top:-23px;width:49px;height:49px;border-radius:50%;pointer-events:none;color:#f2fffb;
+    background:radial-gradient(circle at 50% 22%,var(--b1),var(--b2) 62%,var(--b3));border:1px solid var(--rim);box-shadow:0 0 15px 1px var(--glow),0 5px 14px var(--glow)}
+  .fnav .ico{position:absolute;inset:0;display:grid;place-items:center}
+  .fnav .ico svg{width:19px;height:19px}
+
+.demo .splash,.demo{--vh:680px}.fr{position:relative;height:680px;margin:0 -10px;overflow:hidden;border-radius:34px;background:#e9f0f6;box-shadow:0 0 0 1px #cfdfe8,0 18px 44px rgba(15,61,82,.18);contain:paint}.fr .splash{position:absolute}
+.hm{position:absolute;inset:0}.hero{padding:18px 18px 22px;border-radius:0 0 28px 28px;background:linear-gradient(170deg,#1b617f,#0f3d52);color:#fff}.lg{display:inline-flex;align-items:center;gap:7px;height:38px}.lg svg{width:30px;height:38px;overflow:visible}.lg b,.lg small{display:block;white-space:nowrap}.lg b{font-size:16.600px;font-weight:800;line-height:1.1;letter-spacing:-.03em}.lg small{margin-top:2px;font-size:6.800px;opacity:.85}
+.hero h3{margin:16px 0 14px;font-size:21px;line-height:1.25;letter-spacing:-.02em}.fo{padding:6px;border-radius:20px;background:#fff;color:#5c7583;font-size:14px}.fo div{padding:10px 14px;border-bottom:1px solid #e3ecf1}.fo strong{display:block;margin-top:6px;padding:13px;border-radius:14px;background:#2b94c4;color:#fff;text-align:center}
+.sp{padding:18px 18px 0}.sp>b{display:block;margin-bottom:10px}.sp div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sp i{padding:14px 4px;border-radius:16px;background:#fff;font-style:normal;font-weight:700;font-size:12px;text-align:center}
+.fnav{--top:#1b617f;--bot:#0f4058;--edge-top:#8cc6de;--edge-bot:#3a7590;--b1:#6fd0f2;--b2:#2b94bf;--b3:#1b6f94;--rim:#b5e8fb;--glow:rgba(43,148,191,.5)}.fnav button span{font-family:inherit;font-size:clamp(9.5px,3.05vw,11px)}.dk{position:absolute;left:8px;right:8px;bottom:16px}
+.os{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(160deg,#56636b,#20292e);color:#fff;transition:opacity .2s,visibility 0s .2s}.os button{display:grid;justify-items:center;gap:10px;border:0;background:none;color:#fff;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.os span{display:grid;place-items:center;width:84px;height:84px;border-radius:26px;background:#fff;color:#30878f}.os svg{width:42px;height:52px;overflow:visible}.os.off{opacity:0;visibility:hidden}
+.nat{position:absolute;inset:0;z-index:15;background:#fff;color:#30878f;visibility:hidden}.nat svg{position:absolute;top:calc(50% + 7px);left:calc(50% + 18px);height:179px;transform:translate(-50%,-50%);overflow:visible}.nat.on{visibility:visible;animation:zoom .3s cubic-bezier(.2,.8,.2,1)}@keyframes zoom{from{clip-path:inset(38% 34% 38% 34% round 60px)}to{clip-path:inset(0 0 0 0 round 0)}}
+.ct{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}.ct button{min-height:48px;padding:0 6px;border:0;border-radius:14px;background:#d9ebf4;color:#15506b;font-weight:700;font-size:14px;cursor:pointer}.ct button:first-child{background:#15506b;color:#fff}</style>
+<div class="fr" id="fr"><div class="hm" id="hm"><div class="hero" data-splash-hero><div class="lg" data-splash-logo><svg viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path class="pin" fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g></svg><div><b>Docteur 224</b><small>La santé accessible en Guinée</small></div></div><h3 data-splash-rise>Trouvez un médecin<br>et prenez rendez-vous</h3><div class="fo" data-splash-rise><div>Spécialité (ex. Pédiatrie)</div><div>Ville (ex. Conakry)</div><strong>Rechercher</strong></div></div><div class="sp" data-splash-rise><b>Spécialités courantes</b><div><i>Généraliste</i><i>Pédiatrie</i><i>Gynécologie</i></div></div><div class="dk"><div data-splash-rise><nav class="fnav" id="nv" aria-label="Menu"></nav></div></div></div>
+<div id="holder"></div><div class="nat" id="nat"><svg viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path class="pin" fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g></svg></div><div class="os" id="os"><button id="ic"><span><svg viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path class="pin" fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g></svg></span>Docteur 224</button></div></div>
+<div class="ct"><button id="b1">Complète</button><button id="b2">Courte</button><button id="b3">Avant</button></div><p class="sub fine">Le logo est redessiné d’après ta vidéo. Un appui sur l’écran passe l’animation.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Aucune coupure au départ.</b> L’animation commence avec le même logo, au même endroit que l’écran blanc d’Android.</li><li><b>Le logo prend vie.</b> Une lumière remonte le tube du stéthoscope, puis le repère bat comme un cœur.</li><li><b>La vague bleue.</b> Elle part du repère et remplit l’écran. Le logo devient blanc sur son passage.</li><li><b>Le nom se dévoile.</b> « Docteur 224 » apparaît à côté du logo.</li><li><b>Tout se range.</b> Le bleu remonte et devient le haut de l’accueil. Le logo rejoint l’en-tête, et le contenu monte.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Durée totale</td><td>2,5 s la première fois du jour, 1,5 s ensuite</td></tr><tr><td>Pause sur le logo</td><td><code>1850</code> et <code>950</code> dans <code>RUN</code></td></tr><tr><td>Position de départ</td><td><code>--size</code>, <code>--x</code>, <code>--y</code> dans <code>.splash</code></td></tr><tr><td>Bleus</td><td><code>.back</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js, app installable), ajoute un écran de lancement animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis le layout principal, le manifest, les balises theme-color, la page d&#x27;accueil et le logo SVG. Vérifie que background_color vaut bien #ffffff, comme l&#x27;écran blanc actuel. Dis-moi si le site a une politique CSP qui bloque les scripts en ligne.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SplashScreen.tsx et SplashScreen.module.css dans le dossier des composants.
+2. Dans le layout principal, place &lt;SplashScreen /&gt; en tout premier dans &lt;body&gt;. Ajoute suppressHydrationWarning sur &lt;html&gt; s&#x27;il n&#x27;y est pas : le script y pose un attribut avant React.
+3. Remplace le dessin de Mark par le vrai logo SVG de l&#x27;icône de l&#x27;app, avec exactement la même forme et le même cadrage. Garde la classe pin sur le repère et la classe glow sur le trait lumineux, recalé sur le tube.
+4. Dans .words, utilise la police et le texte du logo officiel.
+5. Sur l&#x27;accueil, ajoute data-splash-hero au bloc bleu du haut, data-splash-logo au logo de l&#x27;en-tête, et data-splash-rise au titre, à la recherche, aux spécialités et au menu du bas.
+6. Pour le menu du bas, mets data-splash-rise sur un élément à l&#x27;intérieur, pas sur celui qui est en position fixed.
+7. Ne change pas background_color dans le manifest : l&#x27;animation part du même blanc.
+8. S&#x27;il y a une CSP, passe le nonce au script. S&#x27;il existe déjà un écran de chargement, dis-le-moi avant de l&#x27;enlever.
+
+À NE PAS MODIFIER
+- RUN et START : ce sont des textes exécutés avant React, ne les transforme pas en code React.
+- Le chargement de l&#x27;accueil : l&#x27;animation se joue par-dessus et ne doit jamais le retarder.
+- Le manifest, l&#x27;icône et le service worker, sauf si je le demande.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Installe l&#x27;app sur un vrai Android, ferme-la complètement et rouvre-la 3 fois.
+- Filme le lancement au ralenti : le logo ne doit pas sauter entre l&#x27;écran blanc et l&#x27;animation. Sinon, ajuste --size, --x et --y.
+- Vérifie qu&#x27;elle ne se joue ni dans Chrome normal, ni en changeant de page, ni en rechargeant.
+- Teste une ouverture depuis une notification, sans réseau, et avec « Réduire les animations » activé.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SplashScreen.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import s from &quot;./SplashScreen.module.css&quot;;
+
+/*
+ * Écran de lancement. À placer en tout premier dans &lt;body&gt;, dans le layout principal.
+ * Il ne s&#x27;affiche que dans l&#x27;app installée, une fois par ouverture.
+ *
+ * Repères à poser dans la page d&#x27;accueil :
+ *   data-splash-hero  sur le bloc bleu du haut
+ *   data-splash-logo  sur le logo de l&#x27;en-tête
+ *   data-splash-rise  sur les blocs qui doivent monter (titre, recherche, spécialités…)
+ */
+
+// Texte brut volontairement : il s&#x27;exécute avant React, dès le premier affichage.
+const RUN = `function run(box, page, kind, end) {
+  var quick = kind === &quot;short&quot;, left = false, tries = 0;
+  var ease = &quot;cubic-bezier(.65,0,.2,1)&quot;, soft = &quot;cubic-bezier(.2,.8,.2,1)&quot;;
+  var get = function (n) { return box.querySelector(&quot;[data-part=&quot; + n + &quot;]&quot;); };
+  box.style.setProperty(&quot;--k&quot;, quick ? 0.5 : 1);
+
+  function out() {
+    if (left) return;
+    left = true;
+    clearTimeout(timer);
+    var hero = page.querySelector(&quot;[data-splash-hero]&quot;);
+    var logo = page.querySelector(&quot;[data-splash-logo]&quot;);
+    var all = { fill: &quot;both&quot;, easing: ease };
+    get(&quot;white&quot;).style.visibility = &quot;hidden&quot;;
+
+    if (!hero) {
+      box.animate({ opacity: [1, 0] }, { duration: 260, fill: &quot;forwards&quot; }).onfinish = end;
+      return;
+    }
+
+    // Le bleu remonte et prend la forme exacte du bloc bleu de l&#x27;accueil
+    var time = quick ? 420 : 560;
+    var b = box.getBoundingClientRect(), h = hero.getBoundingClientRect();
+    var round = getComputedStyle(hero).borderBottomLeftRadius || &quot;0px&quot;;
+    var cut = Math.max(0, b.bottom - h.bottom);
+    get(&quot;blue&quot;).animate(
+      { clipPath: [&quot;inset(0px 0px 0px 0px round 0px 0px 0px 0px)&quot;, &quot;inset(0px 0px &quot; + cut + &quot;px 0px round 0px 0px &quot; + round + &quot; &quot; + round + &quot;)&quot;] },
+      Object.assign({ duration: time }, all)
+    );
+
+    // Le logo rejoint sa place dans l&#x27;en-tête
+    if (logo) {
+      var a = get(&quot;lock&quot;).getBoundingClientRect(), c = logo.getBoundingClientRect(), z = c.height / a.height;
+      get(&quot;lock&quot;).animate(
+        { transform: [&quot;none&quot;, &quot;translate(&quot; + (c.left - a.left) + &quot;px,&quot; + (c.top - a.top) + &quot;px) scale(&quot; + z + &quot;)&quot;] },
+        Object.assign({ duration: time }, all)
+      );
+      logo.animate({ opacity: [0, 0] }, { duration: time + 60 });
+    }
+
+    // Le fond s&#x27;efface, le contenu monte
+    get(&quot;back&quot;).animate({ opacity: [1, 0] }, { duration: 160, delay: time * 0.72, fill: &quot;both&quot; });
+    page.querySelectorAll(&quot;[data-splash-rise]&quot;).forEach(function (el, i) {
+      el.animate(
+        [{ opacity: 0, transform: &quot;translateY(36px)&quot; }, { opacity: 1, transform: &quot;none&quot; }],
+        { duration: 480, delay: time * 0.62 + Math.min(i, 6) * 60, easing: soft, fill: &quot;backwards&quot; }
+      );
+    });
+    box.animate({ opacity: [1, 0] }, { duration: 120, delay: time + 60, fill: &quot;both&quot; }).onfinish = end;
+  }
+
+  function ready() {
+    // Laisse au plus 1,5 s de plus à une connexion lente
+    if (page.querySelector(&quot;[data-splash-hero]&quot;) || document.readyState !== &quot;loading&quot; || ++tries &gt; 15) out();
+    else timer = setTimeout(ready, 100);
+  }
+
+  var timer = setTimeout(ready, quick ? 950 : 1850);
+  box.addEventListener(&quot;pointerdown&quot;, out, { once: true }); // un appui passe l&#x27;animation
+  return out;
+}`;
+
+const START = `(function () {
+  try {
+    var root = document.documentElement;
+    var app = matchMedia(&quot;(display-mode: standalone)&quot;).matches || navigator.standalone === true;
+    if (!app || sessionStorage.getItem(&quot;splash&quot;) || matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+    sessionStorage.setItem(&quot;splash&quot;, &quot;1&quot;);
+
+    // Version complète une fois par jour, version courte ensuite
+    var today = new Date().toDateString(), kind = &quot;full&quot;;
+    try { if (localStorage.getItem(&quot;splash-day&quot;) === today) kind = &quot;short&quot;; localStorage.setItem(&quot;splash-day&quot;, today); } catch (e) {}
+
+    // La barre d&#x27;état passe du blanc au bleu en même temps que l&#x27;écran
+    var metas = [].slice.call(document.querySelectorAll(&#x27;meta[name=&quot;theme-color&quot;]&#x27;));
+    var old = metas.map(function (m) { return m.content; });
+    var paint = function (c) { metas.forEach(function (m, i) { m.content = c || old[i]; }); };
+    paint(&quot;#ffffff&quot;);
+    setTimeout(paint, kind === &quot;short&quot; ? 380 : 760);
+
+    root.setAttribute(&quot;data-splash&quot;, kind);
+    var end = function () { root.removeAttribute(&quot;data-splash&quot;); };
+    ${RUN}
+    var begin = function () { run(document.getElementById(&quot;splash&quot;), document, kind, end); };
+    document.getElementById(&quot;splash&quot;) ? begin() : new MutationObserver(function (_, o) {
+      if (document.getElementById(&quot;splash&quot;)) { o.disconnect(); begin(); }
+    }).observe(root, { childList: true, subtree: true });
+  } catch (e) { document.documentElement.removeAttribute(&quot;data-splash&quot;); }
+})();`;
+
+/** Remplace ce dessin par le vrai logo SVG : même forme et même cadrage que l&#x27;icône de l&#x27;app. */
+function Mark({ light = false }: { light?: boolean }) {
+  return (
+    &lt;svg viewBox=&quot;0 0 860 1075&quot; className={light ? s.markLight : s.markDark}&gt;
+      &lt;g fill=&quot;none&quot; stroke=&quot;currentColor&quot; strokeLinecap=&quot;round&quot;&gt;
+        &lt;path strokeWidth=&quot;53&quot; d=&quot;M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440&quot; /&gt;
+        &lt;path strokeWidth=&quot;57&quot; d=&quot;M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885&quot; /&gt;
+        &lt;circle strokeWidth=&quot;55&quot; cx=&quot;760&quot; cy=&quot;805&quot; r=&quot;70&quot; /&gt;
+      &lt;/g&gt;
+      &lt;g fill=&quot;currentColor&quot;&gt;
+        &lt;circle cx=&quot;210&quot; cy=&quot;61&quot; r=&quot;58&quot; /&gt;
+        &lt;circle cx=&quot;445&quot; cy=&quot;76&quot; r=&quot;57&quot; /&gt;
+        &lt;path d=&quot;M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z&quot; /&gt;
+        &lt;path className={s.pin} fillRule=&quot;evenodd&quot; d=&quot;M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z&quot; /&gt;
+      &lt;/g&gt;
+      {!light &amp;&amp; (
+        &lt;path className={s.glow} pathLength={1} fill=&quot;none&quot; strokeWidth=&quot;30&quot; strokeLinecap=&quot;round&quot; d=&quot;M690 805C690 880 640 1045 512 1045C390 1045 289 945 289 765V655&quot; /&gt;
+      )}
+    &lt;/svg&gt;
+  );
+}
+
+export default function SplashScreen() {
+  return (
+    &lt;&gt;
+      &lt;script dangerouslySetInnerHTML={{ __html: START }} /&gt;
+      &lt;div id=&quot;splash&quot; className={s.splash} aria-hidden=&quot;true&quot;&gt;
+        &lt;div data-part=&quot;white&quot; className={s.white}&gt;&lt;Mark /&gt;&lt;/div&gt;
+        &lt;div data-part=&quot;blue&quot; className={s.blue}&gt;
+          &lt;div data-part=&quot;back&quot; className={s.back} /&gt;
+          &lt;div data-part=&quot;lock&quot; className={s.lock}&gt;
+            &lt;Mark light /&gt;
+            &lt;div className={s.words}&gt;
+              &lt;b&gt;Docteur 224&lt;/b&gt;
+              &lt;span&gt;La santé accessible en Guinée&lt;/span&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+</pre><div class="file"><span>SplashScreen.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/*
+ * --size, --x, --y : taille et décalage du logo sur l&#x27;écran blanc d&#x27;Android.
+ * Mesurés sur un Samsung (360px de large). À ajuster si le logo « saute » au départ.
+ */
+.splash {
+  --size: 179px;
+  --x: 18px;
+  --y: 7px;
+  --k: 1; /* 1 = version complète, 0.5 = version courte */
+  --lock: 236px; /* largeur du logo complet */
+  --small: 64px; /* hauteur de l&#x27;icône dans le logo complet */
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  animation: giveUp 0s 6s forwards; /* sécurité : ne reste jamais bloqué */
+}
+
+:global(html[data-splash]) .splash { display: block; }
+
+.white, .blue, .back { position: absolute; inset: 0; }
+.white { background: #fff; color: #30878f; }
+
+.markDark {
+  position: absolute;
+  top: calc(50% + var(--y));
+  left: calc(50% + var(--x));
+  height: var(--size);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+/* 1. Une pulsation remonte le tube du stéthoscope… */
+.glow {
+  stroke: #a5ecec;
+  stroke-dasharray: 0.16 1.2;
+  stroke-dashoffset: 0.17;
+  animation: travel calc(0.46s * var(--k)) calc(0.06s * var(--k)) cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+
+/* 2. …et le repère bat comme un cœur */
+.pin { transform-box: fill-box; transform-origin: 50% 60%; }
+.markDark .pin { animation: beat calc(0.34s * var(--k)) calc(0.46s * var(--k)) ease-out; }
+
+/* 3. Le bleu s&#x27;étend depuis le repère. Le logo devient blanc sur son passage. */
+.blue {
+  --px: calc(50% + var(--x) - var(--size) * 0.11);
+  --py: calc(50% + var(--y) - var(--size) * 0.2);
+  color: #fff;
+  animation: wave calc(0.62s * var(--k)) calc(0.58s * var(--k)) cubic-bezier(0.6, 0, 0.35, 1) both;
+}
+
+.back { background: linear-gradient(170deg, #1b617f, #15506b 45%, #0f3d52); }
+
+/* 4. L&#x27;icône se range à gauche et le nom apparaît */
+.lock {
+  position: absolute;
+  top: calc(50% - var(--small) / 2);
+  left: calc(50% - var(--lock) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--lock);
+  height: var(--small);
+  transform-origin: 0 0;
+}
+
+.markLight {
+  flex: none;
+  width: calc(var(--small) * 0.8);
+  height: var(--small);
+  overflow: visible;
+  animation: settle calc(0.54s * var(--k)) calc(1.02s * var(--k)) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.words { white-space: nowrap; }
+.words b, .words span { display: block; animation: reveal calc(0.5s * var(--k)) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.words b { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; animation-delay: calc(1.38s * var(--k)); }
+.words span { margin-top: 3px; font-size: 11.5px; font-weight: 500; opacity: 0.85; animation-delay: calc(1.46s * var(--k)); }
+
+@keyframes travel { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.02; } }
+@keyframes beat { 35% { transform: scale(1.2); } 65% { transform: scale(0.96); } }
+@keyframes wave { from { clip-path: circle(0px at var(--px) var(--py)); } to { clip-path: circle(70vmax at var(--px) var(--py)); } }
+@keyframes settle {
+  from {
+    transform: translate(calc(var(--lock) / 2 - var(--small) * 0.4 + var(--x)), var(--y)) scale(calc(var(--ratio)));
+  }
+}
+@keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }
+@keyframes giveUp { to { visibility: hidden; } }
+
+/* Rapport entre les deux tailles du logo : 179 / 64 */
+.splash { --ratio: 2.797; }
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-splash]) .splash { display: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const ICON = {
+  home:'<path d="M2.8 11.2 12 3l9.2 8.2"/><path d="M5.2 9.5V21h13.6V9.5"/>',
+  heart:'<path d="M12 20.8 3.9 12.6a5.2 5.2 0 0 1 7.4-7.3l.7.7.7-.7a5.2 5.2 0 0 1 7.4 7.3z"/>',
+  plus:'<circle cx="12" cy="12" r="9.8"/><path d="M12 7.8v8.4M7.8 12h8.4"/>',
+  user:'<circle cx="12" cy="7.2" r="4.6"/><path d="M4 21.5c0-4.6 3.4-7 8-7s8 2.4 8 7"/>',
+  bell:'<path d="M12 2.2v1.2M5.6 10a6.4 6.4 0 0 1 12.8 0c0 4.6 1.2 6 2.4 7.6H3.2C4.4 16 5.6 14.600 5.600 10z"/><path d="M9.800 21.400h4.400"/>',
+  steth:'<path d="M5 3H3.500v6a5.500 5.500 0 0 0 11 0V3H13"/><path d="M9 14.500a6 6 0 0 0 11.500 1.500v-3"/><circle cx="20.500" cy="10.500" r="2"/>',
+  cal:'<rect x="3" y="4.500" width="18" height="16.500" rx="2.500"/><path d="M8 2.500v4M16 2.500v4M3 10h18M9 15.500l2 2 4-4"/>'
+};
+
+// Mesures relevées sur la vidéo
+const H = 61, R = 30.5, DEPTH = 27.5, HALF = 46, PAD = 39;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Bord supérieur = coin arrondi et creux, fondus l'un dans l'autre
+function barPath(w, cx) {
+  const edge = x => {
+    const d = Math.min(x, w - x);
+    const corner = d < R ? R - Math.sqrt(R * R - (R - d) ** 2) : 0;
+    const o = Math.abs(x - cx);
+    const dip = o < HALF ? DEPTH * (1 + Math.cos(Math.PI * o / HALF)) / 2 : 0;
+    const k = 14 * Math.min(1, corner / 7, dip / 7), diff = Math.abs(corner - dip);
+    return Math.min(R, Math.max(corner, dip) + (k > 0 && diff < k ? (k - diff) ** 2 / (4 * k) : 0));
+  };
+  const xs = [];
+  for (let a = 0; a <= 20; a++) xs.push(R * (1 - Math.cos(a / 20 * Math.PI / 2)));
+  for (let x = R + 1.5; x < w - R; x += 1.5) xs.push(x);
+  for (let a = 20; a >= 0; a--) xs.push(w - R * (1 - Math.cos(a / 20 * Math.PI / 2)));
+  return 'M' + xs.map(x => x.toFixed(2) + ' ' + edge(x).toFixed(2)).join('L') +
+    `A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 0 ${R}Z`;
+}
+
+function floatingNav(nav, items, start, onChange) {
+  const id = nav.id, svg = i => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`;
+  nav.innerHTML = `<svg aria-hidden="true"><defs>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--top)"/><stop offset="1" stop-color="var(--bot)"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--edge-top)"/><stop offset="1" stop-color="var(--edge-bot)"/></linearGradient>
+    </defs><path fill="url(#${id}f)" stroke="url(#${id}s)"/></svg>` +
+    items.map(([l, i]) => `<button type="button">${svg(i)}<span>${l}</span></button>`).join('') +
+    `<div class="bubble">${items.map(([, i]) => `<div class="ico">${svg(i)}</div>`).join('')}</div>`;
+  const path = nav.querySelector('path'), bubble = nav.querySelector('.bubble');
+  const btns = [...nav.querySelectorAll('button')], icos = [...nav.querySelectorAll('.ico')];
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  let w = 356, step = 69.5, active = start, shown = start;
+  let x = 0, v = 0, squash = 0, lift = 0, tilt = 0, raf = 0, last = 0;
+  const center = i => PAD + i * step;
+
+  function draw() {
+    path.setAttribute('d', barPath(w, clamp(x, center(0), center(items.length - 1))));
+    bubble.style.transform = `translate(${x}px,${-5 * lift}px) scale(${1 + .12 * squash},${1 - .13 * squash})`;
+    btns.forEach((b, i) => {
+      const d = Math.abs(x - center(i)) / step;           // 0 = sous la bulle, 1 = un onglet plus loin
+      b.children[0].style.opacity = clamp((d - .3) / .4, 0, 1);
+      b.children[1].style.transform = `translateY(${3 * clamp(1 - d, 0, 1)}px)`;
+      icos[i].style.opacity = clamp(1 - d / .5, 0, 1);
+      icos[i].style.transform = `rotate(${tilt}deg)`;
+    });
+  }
+  function tick(now) {
+    let t = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    const goal = center(shown);
+    for (; t > 0; t -= .004) {
+      const dt = Math.min(t, .004);
+      v += (-420 * (x - goal) - 27 * v) * dt; x += v * dt;   // ressort
+      const s = clamp(Math.abs(v) / 260, 0, 1);
+      squash += (s - squash) * dt * 28; lift += (s - lift) * dt * 13;
+      tilt += (clamp(v / 22, -22, 22) - tilt) * dt * 16;
+    }
+    const done = Math.abs(x - goal) < .05 && Math.abs(v) < 1 && lift < .01 && Math.abs(tilt) < .1;
+    if (done) { x = goal; v = squash = lift = tilt = 0; }
+    draw();
+    raf = done ? 0 : requestAnimationFrame(tick);
+  }
+  function show(i) {
+    shown = i;
+    if (still.matches) { x = center(i); draw(); }
+    else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  function commit(i) {
+    show(i); active = i;
+    btns.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    onChange?.(i);
+  }
+  const at = e => clamp(Math.round((e.clientX - nav.getBoundingClientRect().left - PAD) / step), 0, items.length - 1);
+  let down = false;
+  nav.addEventListener('pointerdown', e => { if (e.button) return; down = true; nav.setPointerCapture(e.pointerId); show(at(e)); });
+  nav.addEventListener('pointermove', e => { if (down) show(at(e)); });
+  nav.addEventListener('pointerup', e => { if (down) { down = false; commit(at(e)); } });
+  nav.addEventListener('pointercancel', () => { down = false; show(active); });
+  btns.forEach((b, i) => b.addEventListener('click', e => { if (e.detail === 0) commit(i); }));  // clavier
+
+  new ResizeObserver(() => {
+    w = nav.clientWidth; step = (w - 2 * PAD) / (items.length - 1);
+    btns.forEach((b, i) => { b.style.left = center(i) - step / 2 + 'px'; b.style.width = step + 'px'; });
+    x = center(shown); v = 0; draw();
+  }).observe(nav);
+  commit(start);
+}
+
+ICON.msg='<path d="M3.500 4.500h17v12H8l-4.500 4z"/>';ICON.find='<circle cx="11" cy="11" r="7.500"/><path d="m20.500 20.500-4-4"/>';floatingNav($('nv'),[['Accueil','home'],['Mes RDV','cal'],['Messages','msg'],['Recherche','find'],['Mon espace','user']],0);
+function run(box, page, kind, end) {
+  var quick = kind === "short", left = false, tries = 0;
+  var ease = "cubic-bezier(.65,0,.2,1)", soft = "cubic-bezier(.2,.8,.2,1)";
+  var get = function (n) { return box.querySelector("[data-part=" + n + "]"); };
+  box.style.setProperty("--k", quick ? 0.5 : 1);
+
+  function out() {
+    if (left) return;
+    left = true;
+    clearTimeout(timer);
+    var hero = page.querySelector("[data-splash-hero]");
+    var logo = page.querySelector("[data-splash-logo]");
+    var all = { fill: "both", easing: ease };
+    get("white").style.visibility = "hidden";
+
+    if (!hero) {
+      box.animate({ opacity: [1, 0] }, { duration: 260, fill: "forwards" }).onfinish = end;
+      return;
+    }
+
+    // Le bleu remonte et prend la forme exacte du bloc bleu de l'accueil
+    var time = quick ? 420 : 560;
+    var b = box.getBoundingClientRect(), h = hero.getBoundingClientRect();
+    var round = getComputedStyle(hero).borderBottomLeftRadius || "0px";
+    var cut = Math.max(0, b.bottom - h.bottom);
+    get("blue").animate(
+      { clipPath: ["inset(0px 0px 0px 0px round 0px 0px 0px 0px)", "inset(0px 0px " + cut + "px 0px round 0px 0px " + round + " " + round + ")"] },
+      Object.assign({ duration: time }, all)
+    );
+
+    // Le logo rejoint sa place dans l'en-tête
+    if (logo) {
+      var a = get("lock").getBoundingClientRect(), c = logo.getBoundingClientRect(), z = c.height / a.height;
+      get("lock").animate(
+        { transform: ["none", "translate(" + (c.left - a.left) + "px," + (c.top - a.top) + "px) scale(" + z + ")"] },
+        Object.assign({ duration: time }, all)
+      );
+      logo.animate({ opacity: [0, 0] }, { duration: time + 60 });
+    }
+
+    // Le fond s'efface, le contenu monte
+    get("back").animate({ opacity: [1, 0] }, { duration: 160, delay: time * 0.72, fill: "both" });
+    page.querySelectorAll("[data-splash-rise]").forEach(function (el, i) {
+      el.animate(
+        [{ opacity: 0, transform: "translateY(36px)" }, { opacity: 1, transform: "none" }],
+        { duration: 480, delay: time * 0.62 + Math.min(i, 6) * 60, easing: soft, fill: "backwards" }
+      );
+    });
+    box.animate({ opacity: [1, 0] }, { duration: 120, delay: time + 60, fill: "both" }).onfinish = end;
+  }
+
+  function ready() {
+    // Laisse au plus 1,5 s de plus à une connexion lente
+    if (page.querySelector("[data-splash-hero]") || document.readyState !== "loading" || ++tries > 15) out();
+    else timer = setTimeout(ready, 100);
+  }
+
+  var timer = setTimeout(ready, quick ? 950 : 1850);
+  box.addEventListener("pointerdown", out, { once: true }); // un appui passe l'animation
+  return out;
+}
+const SPL=`<div class="splash"><div data-part="white" class="white"><svg class="markDark" viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path class="pin" fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g><path class="glow" pathLength="1" fill="none" stroke-width="30" stroke-linecap="round" d="M690 805C690 880 640 1045 512 1045C390 1045 289 945 289 765V655" /></svg></div><div data-part="blue" class="blue"><div data-part="back" class="back"></div><div data-part="lock" class="lock"><svg class="markLight" viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path class="pin" fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g></svg><div class="words"><b>Docteur 224</b><span>La santé accessible en Guinée</span></div></div></div></div>`;
+let turn=0;const slow=matchMedia('(prefers-reduced-motion:reduce)').matches,nap=t=>new Promise(r=>setTimeout(r,t));
+async function launch(kind){const me=++turn,N=$('nat'),F=$('fr');F.classList.remove('play');$('holder').innerHTML='';N.getAnimations().forEach(a=>a.cancel());N.className='nat';N.getBoundingClientRect();N.classList.add('on');$('os').classList.add('off');await nap(700);if(me!==turn)return;
+if(kind!=='old'&&!slow){$('holder').innerHTML=SPL;F.classList.add('play');N.className='nat';run($('holder').firstChild,$('hm'),kind,()=>{if(me===turn){F.classList.remove('play');$('holder').innerHTML=''}})}
+else N.animate({opacity:[1,0]},{duration:250}).onfinish=()=>{if(me===turn)N.className='nat'}}
+$('ic').onclick=$('b1').onclick=()=>launch('full');$('b2').onclick=()=>launch('short');$('b3').onclick=()=>launch('old');
+const FULL="Sur docteur224.com (Next.js, app installable), ajoute un écran de lancement animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis le layout principal, le manifest, les balises theme-color, la page d'accueil et le logo SVG. Vérifie que background_color vaut bien #ffffff, comme l'écran blanc actuel. Dis-moi si le site a une politique CSP qui bloque les scripts en ligne.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SplashScreen.tsx et SplashScreen.module.css dans le dossier des composants.\n2. Dans le layout principal, place <SplashScreen /> en tout premier dans <body>. Ajoute suppressHydrationWarning sur <html> s'il n'y est pas : le script y pose un attribut avant React.\n3. Remplace le dessin de Mark par le vrai logo SVG de l'icône de l'app, avec exactement la même forme et le même cadrage. Garde la classe pin sur le repère et la classe glow sur le trait lumineux, recalé sur le tube.\n4. Dans .words, utilise la police et le texte du logo officiel.\n5. Sur l'accueil, ajoute data-splash-hero au bloc bleu du haut, data-splash-logo au logo de l'en-tête, et data-splash-rise au titre, à la recherche, aux spécialités et au menu du bas.\n6. Pour le menu du bas, mets data-splash-rise sur un élément à l'intérieur, pas sur celui qui est en position fixed.\n7. Ne change pas background_color dans le manifest : l'animation part du même blanc.\n8. S'il y a une CSP, passe le nonce au script. S'il existe déjà un écran de chargement, dis-le-moi avant de l'enlever.\n\nÀ NE PAS MODIFIER\n- RUN et START : ce sont des textes exécutés avant React, ne les transforme pas en code React.\n- Le chargement de l'accueil : l'animation se joue par-dessus et ne doit jamais le retarder.\n- Le manifest, l'icône et le service worker, sauf si je le demande.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Installe l'app sur un vrai Android, ferme-la complètement et rouvre-la 3 fois.\n- Filme le lancement au ralenti : le logo ne doit pas sauter entre l'écran blanc et l'animation. Sinon, ajuste --size, --x et --y.\n- Vérifie qu'elle ne se joue ni dans Chrome normal, ni en changeant de page, ni en rechargeant.\n- Teste une ouverture depuis une notification, sans réseau, et avec « Réduire les animations » activé.\n- Termine par la liste des fichiers modifiés.\n\n--- SplashScreen.tsx ---\nimport s from \"./SplashScreen.module.css\";\n\n/*\n * Écran de lancement. À placer en tout premier dans <body>, dans le layout principal.\n * Il ne s'affiche que dans l'app installée, une fois par ouverture.\n *\n * Repères à poser dans la page d'accueil :\n *   data-splash-hero  sur le bloc bleu du haut\n *   data-splash-logo  sur le logo de l'en-tête\n *   data-splash-rise  sur les blocs qui doivent monter (titre, recherche, spécialités…)\n */\n\n// Texte brut volontairement : il s'exécute avant React, dès le premier affichage.\nconst RUN = `function run(box, page, kind, end) {\n  var quick = kind === \"short\", left = false, tries = 0;\n  var ease = \"cubic-bezier(.65,0,.2,1)\", soft = \"cubic-bezier(.2,.8,.2,1)\";\n  var get = function (n) { return box.querySelector(\"[data-part=\" + n + \"]\"); };\n  box.style.setProperty(\"--k\", quick ? 0.5 : 1);\n\n  function out() {\n    if (left) return;\n    left = true;\n    clearTimeout(timer);\n    var hero = page.querySelector(\"[data-splash-hero]\");\n    var logo = page.querySelector(\"[data-splash-logo]\");\n    var all = { fill: \"both\", easing: ease };\n    get(\"white\").style.visibility = \"hidden\";\n\n    if (!hero) {\n      box.animate({ opacity: [1, 0] }, { duration: 260, fill: \"forwards\" }).onfinish = end;\n      return;\n    }\n\n    // Le bleu remonte et prend la forme exacte du bloc bleu de l'accueil\n    var time = quick ? 420 : 560;\n    var b = box.getBoundingClientRect(), h = hero.getBoundingClientRect();\n    var round = getComputedStyle(hero).borderBottomLeftRadius || \"0px\";\n    var cut = Math.max(0, b.bottom - h.bottom);\n    get(\"blue\").animate(\n      { clipPath: [\"inset(0px 0px 0px 0px round 0px 0px 0px 0px)\", \"inset(0px 0px \" + cut + \"px 0px round 0px 0px \" + round + \" \" + round + \")\"] },\n      Object.assign({ duration: time }, all)\n    );\n\n    // Le logo rejoint sa place dans l'en-tête\n    if (logo) {\n      var a = get(\"lock\").getBoundingClientRect(), c = logo.getBoundingClientRect(), z = c.height / a.height;\n      get(\"lock\").animate(\n        { transform: [\"none\", \"translate(\" + (c.left - a.left) + \"px,\" + (c.top - a.top) + \"px) scale(\" + z + \")\"] },\n        Object.assign({ duration: time }, all)\n      );\n      logo.animate({ opacity: [0, 0] }, { duration: time + 60 });\n    }\n\n    // Le fond s'efface, le contenu monte\n    get(\"back\").animate({ opacity: [1, 0] }, { duration: 160, delay: time * 0.72, fill: \"both\" });\n    page.querySelectorAll(\"[data-splash-rise]\").forEach(function (el, i) {\n      el.animate(\n        [{ opacity: 0, transform: \"translateY(36px)\" }, { opacity: 1, transform: \"none\" }],\n        { duration: 480, delay: time * 0.62 + Math.min(i, 6) * 60, easing: soft, fill: \"backwards\" }\n      );\n    });\n    box.animate({ opacity: [1, 0] }, { duration: 120, delay: time + 60, fill: \"both\" }).onfinish = end;\n  }\n\n  function ready() {\n    // Laisse au plus 1,5 s de plus à une connexion lente\n    if (page.querySelector(\"[data-splash-hero]\") || document.readyState !== \"loading\" || ++tries > 15) out();\n    else timer = setTimeout(ready, 100);\n  }\n\n  var timer = setTimeout(ready, quick ? 950 : 1850);\n  box.addEventListener(\"pointerdown\", out, { once: true }); // un appui passe l'animation\n  return out;\n}`;\n\nconst START = `(function () {\n  try {\n    var root = document.documentElement;\n    var app = matchMedia(\"(display-mode: standalone)\").matches || navigator.standalone === true;\n    if (!app || sessionStorage.getItem(\"splash\") || matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n    sessionStorage.setItem(\"splash\", \"1\");\n\n    // Version complète une fois par jour, version courte ensuite\n    var today = new Date().toDateString(), kind = \"full\";\n    try { if (localStorage.getItem(\"splash-day\") === today) kind = \"short\"; localStorage.setItem(\"splash-day\", today); } catch (e) {}\n\n    // La barre d'état passe du blanc au bleu en même temps que l'écran\n    var metas = [].slice.call(document.querySelectorAll('meta[name=\"theme-color\"]'));\n    var old = metas.map(function (m) { return m.content; });\n    var paint = function (c) { metas.forEach(function (m, i) { m.content = c || old[i]; }); };\n    paint(\"#ffffff\");\n    setTimeout(paint, kind === \"short\" ? 380 : 760);\n\n    root.setAttribute(\"data-splash\", kind);\n    var end = function () { root.removeAttribute(\"data-splash\"); };\n    ${RUN}\n    var begin = function () { run(document.getElementById(\"splash\"), document, kind, end); };\n    document.getElementById(\"splash\") ? begin() : new MutationObserver(function (_, o) {\n      if (document.getElementById(\"splash\")) { o.disconnect(); begin(); }\n    }).observe(root, { childList: true, subtree: true });\n  } catch (e) { document.documentElement.removeAttribute(\"data-splash\"); }\n})();`;\n\n/** Remplace ce dessin par le vrai logo SVG : même forme et même cadrage que l'icône de l'app. */\nfunction Mark({ light = false }: { light?: boolean }) {\n  return (\n    <svg viewBox=\"0 0 860 1075\" className={light ? s.markLight : s.markDark}>\n      <g fill=\"none\" stroke=\"currentColor\" strokeLinecap=\"round\">\n        <path strokeWidth=\"53\" d=\"M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440\" />\n        <path strokeWidth=\"57\" d=\"M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885\" />\n        <circle strokeWidth=\"55\" cx=\"760\" cy=\"805\" r=\"70\" />\n      <\/g>\n      <g fill=\"currentColor\">\n        <circle cx=\"210\" cy=\"61\" r=\"58\" />\n        <circle cx=\"445\" cy=\"76\" r=\"57\" />\n        <path d=\"M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z\" />\n        <path className={s.pin} fillRule=\"evenodd\" d=\"M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z\" />\n      <\/g>\n      {!light && (\n        <path className={s.glow} pathLength={1} fill=\"none\" strokeWidth=\"30\" strokeLinecap=\"round\" d=\"M690 805C690 880 640 1045 512 1045C390 1045 289 945 289 765V655\" />\n      )}\n    <\/svg>\n  );\n}\n\nexport default function SplashScreen() {\n  return (\n    <>\n      <script dangerouslySetInnerHTML={{ __html: START }} />\n      <div id=\"splash\" className={s.splash} aria-hidden=\"true\">\n        <div data-part=\"white\" className={s.white}><Mark /><\/div>\n        <div data-part=\"blue\" className={s.blue}>\n          <div data-part=\"back\" className={s.back} />\n          <div data-part=\"lock\" className={s.lock}>\n            <Mark light />\n            <div className={s.words}>\n              <b>Docteur 224<\/b>\n              <span>La santé accessible en Guinée<\/span>\n            <\/div>\n          <\/div>\n        <\/div>\n      <\/div>\n    <\/>\n  );\n}\n\n--- SplashScreen.module.css ---\n/*\n * --size, --x, --y : taille et décalage du logo sur l'écran blanc d'Android.\n * Mesurés sur un Samsung (360px de large). À ajuster si le logo « saute » au départ.\n */\n.splash {\n  --size: 179px;\n  --x: 18px;\n  --y: 7px;\n  --k: 1; /* 1 = version complète, 0.5 = version courte */\n  --lock: 236px; /* largeur du logo complet */\n  --small: 64px; /* hauteur de l'icône dans le logo complet */\n  display: none;\n  position: fixed;\n  z-index: 9999;\n  inset: 0;\n  overflow: hidden;\n  animation: giveUp 0s 6s forwards; /* sécurité : ne reste jamais bloqué */\n}\n\n:global(html[data-splash]) .splash { display: block; }\n\n.white, .blue, .back { position: absolute; inset: 0; }\n.white { background: #fff; color: #30878f; }\n\n.markDark {\n  position: absolute;\n  top: calc(50% + var(--y));\n  left: calc(50% + var(--x));\n  height: var(--size);\n  overflow: visible;\n  transform: translate(-50%, -50%);\n}\n\n/* 1. Une pulsation remonte le tube du stéthoscope… */\n.glow {\n  stroke: #a5ecec;\n  stroke-dasharray: 0.16 1.2;\n  stroke-dashoffset: 0.17;\n  animation: travel calc(0.46s * var(--k)) calc(0.06s * var(--k)) cubic-bezier(0.5, 0, 0.7, 1) both;\n}\n\n/* 2. …et le repère bat comme un cœur */\n.pin { transform-box: fill-box; transform-origin: 50% 60%; }\n.markDark .pin { animation: beat calc(0.34s * var(--k)) calc(0.46s * var(--k)) ease-out; }\n\n/* 3. Le bleu s'étend depuis le repère. Le logo devient blanc sur son passage. */\n.blue {\n  --px: calc(50% + var(--x) - var(--size) * 0.11);\n  --py: calc(50% + var(--y) - var(--size) * 0.2);\n  color: #fff;\n  animation: wave calc(0.62s * var(--k)) calc(0.58s * var(--k)) cubic-bezier(0.6, 0, 0.35, 1) both;\n}\n\n.back { background: linear-gradient(170deg, #1b617f, #15506b 45%, #0f3d52); }\n\n/* 4. L'icône se range à gauche et le nom apparaît */\n.lock {\n  position: absolute;\n  top: calc(50% - var(--small) / 2);\n  left: calc(50% - var(--lock) / 2);\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: var(--lock);\n  height: var(--small);\n  transform-origin: 0 0;\n}\n\n.markLight {\n  flex: none;\n  width: calc(var(--small) * 0.8);\n  height: var(--small);\n  overflow: visible;\n  animation: settle calc(0.54s * var(--k)) calc(1.02s * var(--k)) cubic-bezier(0.7, 0, 0.2, 1) both;\n}\n\n.words { white-space: nowrap; }\n.words b, .words span { display: block; animation: reveal calc(0.5s * var(--k)) cubic-bezier(0.2, 0.8, 0.2, 1) both; }\n.words b { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; animation-delay: calc(1.38s * var(--k)); }\n.words span { margin-top: 3px; font-size: 11.5px; font-weight: 500; opacity: 0.85; animation-delay: calc(1.46s * var(--k)); }\n\n@keyframes travel { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.02; } }\n@keyframes beat { 35% { transform: scale(1.2); } 65% { transform: scale(0.96); } }\n@keyframes wave { from { clip-path: circle(0px at var(--px) var(--py)); } to { clip-path: circle(70vmax at var(--px) var(--py)); } }\n@keyframes settle {\n  from {\n    transform: translate(calc(var(--lock) / 2 - var(--small) * 0.4 + var(--x)), var(--y)) scale(calc(var(--ratio)));\n  }\n}\n@keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }\n@keyframes giveUp { to { visibility: hidden; } }\n\n/* Rapport entre les deux tailles du logo : 179 / 64 */\n.splash { --ratio: 2.797; }\n\n@media (prefers-reduced-motion: reduce) {\n  :global(html[data-splash]) .splash { display: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

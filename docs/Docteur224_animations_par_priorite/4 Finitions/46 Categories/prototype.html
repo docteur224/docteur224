@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 43 — Catégories</title>
+<meta name="claude:search" content="Fiche de l'animation « Catégories » pour Docteur 224. Démo tactile : la pastille bleue glisse vers la catégorie choisie et les cartes se réorganisent. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>43. Catégories</h1><p class="sub">Touche une catégorie.</p>
+<style>.box { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.box::-webkit-scrollbar { display: none; }
+
+.box > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22px;
+  background: #15506b;
+  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.box button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1.5px solid #c3d5df;
+  border-radius: 22px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { border-color: transparent; color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i, .box button { transition: none; }
+}
+</style>
+<style>.demo{min-height:410px;padding-right:0}.demo ul{position:relative;margin:16px 18px 0 0;padding:0;list-style:none}.cn{display:flex;gap:12px;align-items:center;margin-bottom:9px;padding:12px 14px;border-radius:18px;background:#fff}.cn span{font-size:24px}.cn b,.cn small{display:block}.cn small{color:#516b79}</style><div class="demo"><div class="box" id="bx" role="group" aria-label="Catégories"></div><ul id="ul"></ul></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La pastille s’adapte.</b> Elle glisse et change de largeur selon le mot choisi.</li><li><b>La rangée se recentre.</b> La catégorie choisie vient au milieu : on voit celles d’à côté.</li><li><b>Les cartes bougent.</b> Celles qui restent glissent à leur place, les nouvelles apparaissent en fondu.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse de la pastille</td><td><code>0.36s</code> dans <code>.box > i</code></td></tr><tr><td>Vitesse des cartes</td><td><code>380</code> dans <code>AnimatedList.tsx</code></td></tr><tr><td>Bleu</td><td><code>#15506b</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les catégories des conseils santé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /conseils-sante, puis les filtres du centre d&#x27;aide et du blog. Regarde comment les cartes sont filtrées et si elles restent invisibles avant le défilement.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CategoryTabs.tsx et CategoryTabs.module.css dans le dossier des composants. Si AnimatedList.tsx existe déjà (animation 9), réutilise-le.
+2. Dans /conseils-sante, remplace les boutons par &lt;CategoryTabs label options value onChange /&gt;, et la liste par &lt;AnimatedList&gt; avec des &lt;li key={id} data-id={id}&gt;.
+3. Déclare la liste options en dehors du composant, ou avec useMemo.
+4. Garde la recherche : elle se combine avec la catégorie.
+5. Si des cartes attendent le défilement pour s&#x27;afficher, elles doivent rester visibles sans JavaScript et sur une connexion lente. Explique-moi comment c&#x27;est fait aujourd&#x27;hui avant de le changer.
+6. Utilise ensuite CategoryTabs pour les thèmes du centre d&#x27;aide.
+
+À NE PAS MODIFIER
+- Le texte des conseils et leurs avertissements médicaux.
+- L&#x27;encadré « Consulter sans attendre » : il reste toujours visible, quel que soit le filtre.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste chaque catégorie, puis une recherche sans résultat.
+- Teste en 360px : la catégorie choisie doit toujours être visible en entier.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CategoryTabs.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef } from &quot;react&quot;;
+import s from &quot;./CategoryTabs.module.css&quot;;
+
+type Props = { label: string; options: string[]; value: string; onChange: (value: string) =&gt; void };
+
+export default function CategoryTabs({ label, options, value, onChange }: Props) {
+  const box = useRef&lt;HTMLDivElement&gt;(null);
+  const pill = useRef&lt;HTMLElement&gt;(null);
+
+  // La pastille prend la place et la largeur du bouton choisi
+  useLayoutEffect(() =&gt; {
+    const el = box.current!;
+    const place = () =&gt; {
+      const on = el.querySelector&lt;HTMLElement&gt;(&#x27;[aria-pressed=&quot;true&quot;]&#x27;);
+      if (!on || !pill.current) return;
+      pill.current.style.width = `${on.offsetWidth}px`;
+      pill.current.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    place();
+    const on = el.querySelector&lt;HTMLElement&gt;(&#x27;[aria-pressed=&quot;true&quot;]&#x27;);
+    if (on) {
+      const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+      el.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? &quot;auto&quot; : &quot;smooth&quot; });
+    }
+    const ro = new ResizeObserver(place); // police chargée, écran tourné…
+    for (const b of Array.from(el.children)) if (b !== pill.current) ro.observe(b);
+    return () =&gt; ro.disconnect();
+  }, [value, options]);
+
+  return (
+    &lt;div ref={box} role=&quot;group&quot; aria-label={label} className={s.box}&gt;
+      &lt;i ref={pill} aria-hidden=&quot;true&quot; /&gt;
+      {options.map((o) =&gt; (
+        &lt;button key={o} type=&quot;button&quot; aria-pressed={o === value} onClick={() =&gt; onChange(o)}&gt;{o}&lt;/button&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>AnimatedList.tsx</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, type ReactNode } from &quot;react&quot;;
+
+/**
+ * Chaque enfant direct est un &lt;li key={id} data-id={id}&gt;.
+ * Quand l&#x27;ordre change, chaque carte glisse de son ancienne place à la nouvelle.
+ */
+export default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef&lt;HTMLUListElement&gt;(null);
+  const before = useRef(new Map&lt;string, { x: number; y: number }&gt;());
+
+  useLayoutEffect(() =&gt; {
+    const ul = ref.current;
+    if (!ul) return;
+    const first = before.current.size === 0;
+    const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+    const now = new Map&lt;string, { x: number; y: number }&gt;();
+
+    for (const el of Array.from(ul.children) as HTMLElement[]) {
+      const id = el.dataset.id;
+      if (!id) continue;
+      const to = { x: el.offsetLeft, y: el.offsetTop };
+      now.set(id, to);
+      if (first || still) continue;
+      const from = before.current.get(id);
+      if (!from) {
+        el.animate([{ opacity: 0, transform: &quot;scale(.96)&quot; }, { opacity: 1, transform: &quot;none&quot; }], { duration: 260, easing: &quot;ease-out&quot; });
+      } else if (from.x !== to.x || from.y !== to.y) {
+        el.animate(
+          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: &quot;none&quot; }],
+          { duration: 380, easing: &quot;cubic-bezier(.2, .8, .2, 1)&quot; },
+        );
+      }
+    }
+    before.current = now;
+  });
+
+  return &lt;ul ref={ref} className={className} style={{ listStyle: &quot;none&quot;, margin: 0, padding: 0 }}&gt;{children}&lt;/ul&gt;;
+}
+</pre><div class="file"><span>CategoryTabs.module.css</span><button class="copy s" data-c="f2">Copier</button></div><pre id="f2" tabindex="0">.box { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.box::-webkit-scrollbar { display: none; }
+
+.box &gt; i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22px;
+  background: #15506b;
+  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.box button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1.5px solid #c3d5df;
+  border-radius: 22px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed=&quot;true&quot;] { border-color: transparent; color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box &gt; i, .box button { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const L=[['a','🦟','Se protéger du paludisme','Prévention'],['b','💧','Eau et hygiène','Prévention'],['c','🤰','Suivre une grossesse','Maternité'],['d','❤️','Tension et diabète','Maladies chroniques'],['e','👶','Vaccination des enfants','Enfance'],],C=['Toutes','Prévention','Maternité','Maladies chroniques','Enfance'];let cur='Toutes',pos=new Map;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('bx').innerHTML='<i aria-hidden="true"></i>'+C.map(c=>`<button data-c2="${c}">${c}</button>`).join('');
+const place=()=>{const b=$('bx').querySelector('[aria-pressed=true]'),i=$('bx').firstChild;i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`;return b};
+const go=c=>{cur=c;$('bx').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c2===c));const b=place();$('bx').scrollTo({left:b.offsetLeft+b.offsetWidth/2-$('bx').clientWidth/2,behavior:calm?'auto':'smooth'});
+const l=L.filter(x=>c==='Toutes'||x[3]===c),u=$('ul'),old=pos;l.forEach(d=>{let e=u.querySelector(`[data-id=${d[0]}]`);if(!e){e=document.createElement('li');e.className='cn';e.dataset.id=d[0];e.innerHTML=`<span aria-hidden="true">${d[1]}</span><div><b>${d[2]}</b><small>${d[3]}</small></div>`}u.append(e)});[...u.children].forEach(e=>l.some(d=>d[0]===e.dataset.id)||e.remove());pos=new Map;for(const e of u.children){const y=e.offsetTop,i=e.dataset.id;pos.set(i,y);if(!old.size||calm)continue;if(!old.has(i))e.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});else if(old.get(i)!==y)e.animate([{transform:`translateY(${old.get(i)-y}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})}};
+$('bx').onclick=e=>{const b=e.target.closest('[data-c2]');if(b)go(b.dataset.c2)};go('Toutes');document.fonts?.ready.then(place);new ResizeObserver(place).observe($('bx'));
+const FULL="Sur docteur224.com (Next.js), anime les catégories des conseils santé. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /conseils-sante, puis les filtres du centre d'aide et du blog. Regarde comment les cartes sont filtrées et si elles restent invisibles avant le défilement.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CategoryTabs.tsx et CategoryTabs.module.css dans le dossier des composants. Si AnimatedList.tsx existe déjà (animation 9), réutilise-le.\n2. Dans /conseils-sante, remplace les boutons par <CategoryTabs label options value onChange />, et la liste par <AnimatedList> avec des <li key={id} data-id={id}>.\n3. Déclare la liste options en dehors du composant, ou avec useMemo.\n4. Garde la recherche : elle se combine avec la catégorie.\n5. Si des cartes attendent le défilement pour s'afficher, elles doivent rester visibles sans JavaScript et sur une connexion lente. Explique-moi comment c'est fait aujourd'hui avant de le changer.\n6. Utilise ensuite CategoryTabs pour les thèmes du centre d'aide.\n\nÀ NE PAS MODIFIER\n- Le texte des conseils et leurs avertissements médicaux.\n- L'encadré « Consulter sans attendre » : il reste toujours visible, quel que soit le filtre.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste chaque catégorie, puis une recherche sans résultat.\n- Teste en 360px : la catégorie choisie doit toujours être visible en entier.\n- Termine par la liste des fichiers modifiés.\n\n--- CategoryTabs.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef } from \"react\";\nimport s from \"./CategoryTabs.module.css\";\n\ntype Props = { label: string; options: string[]; value: string; onChange: (value: string) => void };\n\nexport default function CategoryTabs({ label, options, value, onChange }: Props) {\n  const box = useRef<HTMLDivElement>(null);\n  const pill = useRef<HTMLElement>(null);\n\n  // La pastille prend la place et la largeur du bouton choisi\n  useLayoutEffect(() => {\n    const el = box.current!;\n    const place = () => {\n      const on = el.querySelector<HTMLElement>('[aria-pressed=\"true\"]');\n      if (!on || !pill.current) return;\n      pill.current.style.width = `${on.offsetWidth}px`;\n      pill.current.style.transform = `translateX(${on.offsetLeft}px)`;\n    };\n    place();\n    const on = el.querySelector<HTMLElement>('[aria-pressed=\"true\"]');\n    if (on) {\n      const still = matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n      el.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? \"auto\" : \"smooth\" });\n    }\n    const ro = new ResizeObserver(place); // police chargée, écran tourné…\n    for (const b of Array.from(el.children)) if (b !== pill.current) ro.observe(b);\n    return () => ro.disconnect();\n  }, [value, options]);\n\n  return (\n    <div ref={box} role=\"group\" aria-label={label} className={s.box}>\n      <i ref={pill} aria-hidden=\"true\" />\n      {options.map((o) => (\n        <button key={o} type=\"button\" aria-pressed={o === value} onClick={() => onChange(o)}>{o}<\/button>\n      ))}\n    <\/div>\n  );\n}\n\n--- AnimatedList.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, type ReactNode } from \"react\";\n\n/**\n * Chaque enfant direct est un <li key={id} data-id={id}>.\n * Quand l'ordre change, chaque carte glisse de son ancienne place à la nouvelle.\n */\nexport default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {\n  const ref = useRef<HTMLUListElement>(null);\n  const before = useRef(new Map<string, { x: number; y: number }>());\n\n  useLayoutEffect(() => {\n    const ul = ref.current;\n    if (!ul) return;\n    const first = before.current.size === 0;\n    const still = matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n    const now = new Map<string, { x: number; y: number }>();\n\n    for (const el of Array.from(ul.children) as HTMLElement[]) {\n      const id = el.dataset.id;\n      if (!id) continue;\n      const to = { x: el.offsetLeft, y: el.offsetTop };\n      now.set(id, to);\n      if (first || still) continue;\n      const from = before.current.get(id);\n      if (!from) {\n        el.animate([{ opacity: 0, transform: \"scale(.96)\" }, { opacity: 1, transform: \"none\" }], { duration: 260, easing: \"ease-out\" });\n      } else if (from.x !== to.x || from.y !== to.y) {\n        el.animate(\n          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: \"none\" }],\n          { duration: 380, easing: \"cubic-bezier(.2, .8, .2, 1)\" },\n        );\n      }\n    }\n    before.current = now;\n  });\n\n  return <ul ref={ref} className={className} style={{ listStyle: \"none\", margin: 0, padding: 0 }}>{children}<\/ul>;\n}\n\n--- CategoryTabs.module.css ---\n.box { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }\n.box::-webkit-scrollbar { display: none; }\n\n.box > i {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: 0;\n  border-radius: 22px;\n  background: #15506b;\n  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n\n.box button {\n  position: relative;\n  flex: none;\n  min-height: 44px;\n  padding: 0 17px;\n  border: 1.5px solid #c3d5df;\n  border-radius: 22px;\n  background: none;\n  color: #445d6a;\n  font: inherit;\n  font-weight: 700;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: color 0.25s, border-color 0.25s;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.box button[aria-pressed=\"true\"] { border-color: transparent; color: #fff; }\n.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }\n\n@media (prefers-reduced-motion: reduce) {\n  .box > i, .box button { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

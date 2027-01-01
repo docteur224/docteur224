@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 22 — Donner une note</title>
+<meta name="claude:search" content="Fiche de l'animation « Donner une note » pour Docteur 224. Démo tactile : les étoiles se remplissent l’une après l’autre sous le doigt avec un mot qui change. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>22. Donner une note</h1><p class="sub">Touche une étoile, ou glisse le doigt.</p>
+<style>.box { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
+.box legend { width: 100%; padding: 0; font-weight: 700; }
+
+.stars { display: inline-flex; margin-top: 8px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.star { position: relative; display: block; padding: 6px; cursor: pointer; }
+.star input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.star svg { display: block; width: 40px; height: 40px; }
+
+.star path {
+  fill: #fff;
+  stroke: #9db4c0;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+/* --i décale chaque nouvelle étoile : elles s'allument l'une après l'autre */
+.on path { fill: #f0a530; stroke: #c47d12; transition-delay: calc(var(--i) * 60ms); }
+.on svg { animation: pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards; }
+
+.star input:focus-visible ~ svg { outline: 3px solid #6fc3e6; border-radius: 10px; }
+
+.word { min-height: 1.5em; margin: 6px 0 0; color: #516b79; font-weight: 700; }
+.word span { display: block; animation: word 0.22s ease-out; }
+
+@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
+@keyframes word { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .star path { transition: none; }
+  .on svg, .word span { animation: none; }
+}
+</style>
+<style>.demo{display:grid;place-content:center;min-height:200px}.stars{justify-content:center}</style><div class="demo"><fieldset class="box"><legend>Comment s’est passée votre visite ?</legend><div class="stars" id="ss"></div><p class="word" id="wd" aria-hidden="true"></p></fieldset></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Les étoiles se suivent.</b> De la première à celle qu’on touche, elles s’allument avec un petit rebond.</li><li><b>On peut glisser.</b> Le doigt passe d’une étoile à l’autre sans relâcher.</li><li><b>Un mot confirme.</b> « Bien », « Très bien », « Excellent » : pas d’erreur possible sur le sens de la note.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Écart entre étoiles</td><td><code>60ms</code> dans <code>.on</code></td></tr><tr><td>Jaune</td><td><code>#f0a530</code></td></tr><tr><td>Mots</td><td>la liste <code>WORDS</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la note donnée à un médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire d&#x27;avis et les règles actuelles : qui peut noter, quand, et comment l&#x27;avis est vérifié.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée StarRating.tsx et StarRating.module.css dans le dossier des composants.
+2. Remplace le choix de la note par &lt;StarRating value={note} onChange={setNote} /&gt;.
+3. Au départ, value vaut 0 : aucune étoile n&#x27;est choisie à l&#x27;avance, pour ne pas influencer le patient.
+4. N&#x27;active « Publier » qu&#x27;une fois une note choisie.
+5. Le commentaire reste facultatif. Rappelle au patient de ne pas y écrire de détails sur sa santé.
+6. Les notes affichées ailleurs (« ★ 5,0 ») ne changent pas.
+
+À NE PAS MODIFIER
+- Le calcul de la moyenne et la vérification des avis.
+- Les mots associés aux notes : ils doivent rester neutres.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste au toucher, en glissant et au clavier (flèches).
+- Vérifie que la bonne note est enregistrée.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>StarRating.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useState, type CSSProperties, type PointerEvent } from &quot;react&quot;;
+import s from &quot;./StarRating.module.css&quot;;
+
+const WORDS = [&quot;&quot;, &quot;Décevant&quot;, &quot;Moyen&quot;, &quot;Bien&quot;, &quot;Très bien&quot;, &quot;Excellent&quot;];
+
+type Props = { value: number; onChange: (note: number) =&gt; void; name?: string; legend?: string };
+
+export default function StarRating({ value, onChange, name = &quot;note&quot;, legend = &quot;Votre note&quot; }: Props) {
+  const [last, setLast] = useState({ value, from: value });
+  if (last.value !== value) setLast({ value, from: last.value });
+
+  // Le doigt peut glisser d&#x27;une étoile à l&#x27;autre
+  function slide(e: PointerEvent&lt;HTMLDivElement&gt;) {
+    if (e.type === &quot;pointermove&quot; &amp;&amp; !e.buttons) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const note = Math.min(5, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 5)));
+    if (note !== value) onChange(note);
+  }
+
+  return (
+    &lt;fieldset className={s.box}&gt;
+      &lt;legend&gt;{legend}&lt;/legend&gt;
+      &lt;div
+        className={s.stars}
+        onPointerDown={(e) =&gt; { e.currentTarget.setPointerCapture(e.pointerId); slide(e); }}
+        onPointerMove={slide}
+      &gt;
+        {[1, 2, 3, 4, 5].map((n) =&gt; (
+          &lt;label key={n} className={n &lt;= value ? `${s.star} ${s.on}` : s.star} style={{ &quot;--i&quot;: Math.max(0, n - last.from - 1) } as CSSProperties}&gt;
+            &lt;input type=&quot;radio&quot; name={name} value={n} checked={n === value} onChange={() =&gt; onChange(n)} aria-label={`${n} sur 5, ${WORDS[n]}`} /&gt;
+            &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m12 2.800 2.850 5.900 6.450.9-4.700 4.500 1.150 6.400L12 17.400l-5.750 3.100 1.150-6.400L2.700 9.600l6.450-.9z&quot; /&gt;&lt;/svg&gt;
+          &lt;/label&gt;
+        ))}
+      &lt;/div&gt;
+      &lt;p className={s.word} aria-hidden=&quot;true&quot;&gt;&lt;span key={value}&gt;{WORDS[value]}&lt;/span&gt;&lt;/p&gt;
+    &lt;/fieldset&gt;
+  );
+}
+</pre><div class="file"><span>StarRating.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
+.box legend { width: 100%; padding: 0; font-weight: 700; }
+
+.stars { display: inline-flex; margin-top: 8px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.star { position: relative; display: block; padding: 6px; cursor: pointer; }
+.star input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.star svg { display: block; width: 40px; height: 40px; }
+
+.star path {
+  fill: #fff;
+  stroke: #9db4c0;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+/* --i décale chaque nouvelle étoile : elles s&#x27;allument l&#x27;une après l&#x27;autre */
+.on path { fill: #f0a530; stroke: #c47d12; transition-delay: calc(var(--i) * 60ms); }
+.on svg { animation: pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards; }
+
+.star input:focus-visible ~ svg { outline: 3px solid #6fc3e6; border-radius: 10px; }
+
+.word { min-height: 1.5em; margin: 6px 0 0; color: #516b79; font-weight: 700; }
+.word span { display: block; animation: word 0.22s ease-out; }
+
+@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
+@keyframes word { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .star path { transition: none; }
+  .on svg, .word span { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const W=['','Décevant','Moyen','Bien','Très bien','Excellent'];let n=0;$('ss').innerHTML=[1,2,3,4,5].map(i=>`<label class="star"><input type="radio" name="note" value="${i}" id="r${i}" aria-label="${i} sur 5, ${W[i]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.800 2.850 5.900 6.450.9-4.700 4.500 1.150 6.400L12 17.400l-5.750 3.100 1.150-6.400L2.700 9.600l6.450-.9z"/></svg></label>`).join('');
+const set=v=>{if(v===n)return;const o=n;n=v;[...$('ss').children].forEach((l,i)=>{l.style.setProperty('--i',Math.max(0,i-o));l.classList.toggle('on',i<v)});if(v)$('r'+v).checked=true;$('wd').innerHTML=`<span>${W[v]}</span>`};
+const sl=e=>{if(e.type==='pointermove'&&!e.buttons)return;const r=$('ss').getBoundingClientRect();set(Math.min(5,Math.max(1,Math.ceil((e.clientX-r.left)/r.width*5))))};$('ss').onpointerdown=e=>{$('ss').setPointerCapture(e.pointerId);sl(e)};$('ss').onpointermove=sl;$('ss').onchange=e=>set(+e.target.value);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({n}));hot?.ready?hot.ready(d=>{if(d?.n)set(d.n)}):(d=>{if(d?.n)set(d.n)})(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime la note donnée à un médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve le formulaire d'avis et les règles actuelles : qui peut noter, quand, et comment l'avis est vérifié.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée StarRating.tsx et StarRating.module.css dans le dossier des composants.\n2. Remplace le choix de la note par <StarRating value={note} onChange={setNote} />.\n3. Au départ, value vaut 0 : aucune étoile n'est choisie à l'avance, pour ne pas influencer le patient.\n4. N'active « Publier » qu'une fois une note choisie.\n5. Le commentaire reste facultatif. Rappelle au patient de ne pas y écrire de détails sur sa santé.\n6. Les notes affichées ailleurs (« ★ 5,0 ») ne changent pas.\n\nÀ NE PAS MODIFIER\n- Le calcul de la moyenne et la vérification des avis.\n- Les mots associés aux notes : ils doivent rester neutres.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste au toucher, en glissant et au clavier (flèches).\n- Vérifie que la bonne note est enregistrée.\n- Termine par la liste des fichiers modifiés.\n\n--- StarRating.tsx ---\n\"use client\";\n\nimport { useState, type CSSProperties, type PointerEvent } from \"react\";\nimport s from \"./StarRating.module.css\";\n\nconst WORDS = [\"\", \"Décevant\", \"Moyen\", \"Bien\", \"Très bien\", \"Excellent\"];\n\ntype Props = { value: number; onChange: (note: number) => void; name?: string; legend?: string };\n\nexport default function StarRating({ value, onChange, name = \"note\", legend = \"Votre note\" }: Props) {\n  const [last, setLast] = useState({ value, from: value });\n  if (last.value !== value) setLast({ value, from: last.value });\n\n  // Le doigt peut glisser d'une étoile à l'autre\n  function slide(e: PointerEvent<HTMLDivElement>) {\n    if (e.type === \"pointermove\" && !e.buttons) return;\n    const r = e.currentTarget.getBoundingClientRect();\n    const note = Math.min(5, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 5)));\n    if (note !== value) onChange(note);\n  }\n\n  return (\n    <fieldset className={s.box}>\n      <legend>{legend}<\/legend>\n      <div\n        className={s.stars}\n        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); slide(e); }}\n        onPointerMove={slide}\n      >\n        {[1, 2, 3, 4, 5].map((n) => (\n          <label key={n} className={n <= value ? `${s.star} ${s.on}` : s.star} style={{ \"--i\": Math.max(0, n - last.from - 1) } as CSSProperties}>\n            <input type=\"radio\" name={name} value={n} checked={n === value} onChange={() => onChange(n)} aria-label={`${n} sur 5, ${WORDS[n]}`} />\n            <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 2.800 2.850 5.900 6.450.9-4.700 4.500 1.150 6.400L12 17.400l-5.750 3.100 1.150-6.400L2.700 9.600l6.450-.9z\" /><\/svg>\n          <\/label>\n        ))}\n      <\/div>\n      <p className={s.word} aria-hidden=\"true\"><span key={value}>{WORDS[value]}<\/span><\/p>\n    <\/fieldset>\n  );\n}\n\n--- StarRating.module.css ---\n.box { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }\n.box legend { width: 100%; padding: 0; font-weight: 700; }\n\n.stars { display: inline-flex; margin-top: 8px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }\n.star { position: relative; display: block; padding: 6px; cursor: pointer; }\n.star input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }\n.star svg { display: block; width: 40px; height: 40px; }\n\n.star path {\n  fill: #fff;\n  stroke: #9db4c0;\n  stroke-width: 1.6;\n  stroke-linejoin: round;\n  transition: fill 0.15s, stroke 0.15s;\n}\n\n/* --i décale chaque nouvelle étoile : elles s'allument l'une après l'autre */\n.on path { fill: #f0a530; stroke: #c47d12; transition-delay: calc(var(--i) * 60ms); }\n.on svg { animation: pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards; }\n\n.star input:focus-visible ~ svg { outline: 3px solid #6fc3e6; border-radius: 10px; }\n\n.word { min-height: 1.5em; margin: 6px 0 0; color: #516b79; font-weight: 700; }\n.word span { display: block; animation: word 0.22s ease-out; }\n\n@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }\n@keyframes word { from { opacity: 0; transform: translateY(6px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .star path { transition: none; }\n  .on svg, .word span { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

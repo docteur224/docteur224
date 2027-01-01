@@ -1,0 +1,12 @@
+Champ de recherche (animation 6)
+Donne des idées de recherche
+
+COMMENT ÇA MARCHE
+- L’exemple change. Toutes les 2,3 s, l’ancien monte en s’effaçant et le nouveau arrive par le bas.
+- Il laisse la place. Dès qu’on touche ou remplit le champ, l’exemple disparaît.
+- Il s’arrête au bon moment. Rien ne change quand l’onglet est caché, ou si le téléphone demande de réduire les animations.
+
+À RÉGLER SI BESOIN
+- Rythme : 2300 (millisecondes) dans le fichier .tsx
+- Exemples : la liste examples
+- Couleur : #667f8c dans .hint

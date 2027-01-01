@@ -1,0 +1,86 @@
+Sur docteur224.com (Next.js), remplace les pages vides par un écran animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve ce qui s'affiche quand il n'y a aucun rendez-vous dans Mes RDV, aucun message et aucun résultat de recherche.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée EmptyState.tsx et EmptyState.module.css dans le dossier des composants.
+2. Dans Mes RDV, affiche <EmptyState /> quand la liste est vide : titre « Aucun rendez-vous », texte « Vos prochains rendez-vous apparaîtront ici », bouton « Trouver un médecin » vers /resultats.
+3. Ne l'affiche qu'une fois le chargement terminé, jamais pendant l'attente ni en cas d'erreur.
+4. S'il y a des rendez-vous passés, garde-les visibles en dessous.
+5. Le dessin est un agenda : pour Messages et la recherche, garde l'affichage actuel et dis-moi ce que tu proposes.
+
+À NE PAS MODIFIER
+- Le chargement des rendez-vous et les messages d'erreur.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un compte neuf, puis avec un compte qui a des rendez-vous.
+- Teste sans réseau : le message d'erreur doit s'afficher, pas « Aucun rendez-vous ».
+- Termine par la liste des fichiers modifiés.
+
+--- EmptyState.tsx ---
+import type { CSSProperties, ReactNode } from "react";
+import s from "./EmptyState.module.css";
+
+type Props = {
+  title: string;
+  text: string;
+  /** Le bouton, ex. « Trouver un médecin » */
+  action: ReactNode;
+};
+
+const DAYS = [[38, 62], [60, 62], [82, 62], [38, 82], [60, 82]];
+
+export default function EmptyState({ title, text, action }: Props) {
+  return (
+    <div className={s.empty}>
+      <svg className={s.art} viewBox="0 0 120 120" aria-hidden="true">
+        <rect className={s.page} x="18" y="24" width="84" height="78" rx="14" />
+        <path className={s.head} d="M18 46V38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v8z" />
+        <path className={s.hook} d="M42 16v14M78 16v14" />
+        {DAYS.map(([x, y], i) => (
+          <circle key={i} className={s.day} style={{ "--i": i } as CSSProperties} cx={x} cy={y} r="5.500" />
+        ))}
+        <g className={s.add}>
+          <circle cx="86" cy="86" r="17" />
+          <path d="M86 78.500v15M78.500 86h15" />
+        </g>
+      </svg>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <div className={s.action}>{action}</div>
+    </div>
+  );
+}
+
+--- EmptyState.module.css ---
+.empty { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }
+.empty h2 { margin: 14px 0 4px; font-size: 1.2rem; }
+.empty p { max-width: 32ch; margin: 0 0 18px; color: #516b79; }
+
+.art { width: 132px; height: 132px; overflow: visible; }
+.page { fill: #fff; }
+.head { fill: #15506b; }
+.hook { fill: none; stroke: #2b94c4; stroke-width: 6; stroke-linecap: round; }
+.day { fill: #c7dbe6; }
+.add circle { fill: #2b94c4; stroke: #e9f0f6; stroke-width: 4; }
+.add path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+
+/* 1. l'agenda se pose, 2. les jours apparaissent, 3. le + arrive. Une seule fois. */
+.art { animation: land 0.5s cubic-bezier(0.34, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }
+.day { transform-box: fill-box; transform-origin: center; animation: dot 0.3s cubic-bezier(0.34, 1.6, 0.6, 1) calc(0.35s + var(--i) * 70ms) both; }
+.add { transform-box: fill-box; transform-origin: center; animation: add 0.5s cubic-bezier(0.34, 1.6, 0.6, 1) 0.8s both; }
+.action { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+
+@keyframes land { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }
+@keyframes dot { from { transform: scale(0); } }
+@keyframes add { from { transform: scale(0) rotate(-120deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .day, .add, .action { animation: none; }
+}

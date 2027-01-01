@@ -1,0 +1,114 @@
+Sur docteur224.com (Next.js), anime le parcours liste des médecins → fiche du médecin → créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis les trois pages : la liste (accueil et /resultats), la fiche /medecin/[id] (« Profil du médecin ») et /medecin/[id]/creneaux (« Choisir un créneau »).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SharedPhoto.tsx et FicheMedecin.module.css dans le dossier des composants.
+2. LISTE : entoure la photo de chaque carte avec <SharedPhoto id={medecin.id}>…</SharedPhoto>. Le toucher ouvre toujours la fiche, jamais les créneaux.
+3. FICHE : entoure la photo du haut avec <SharedPhoto id={medecin.id}>…</SharedPhoto>, avec exactement le même id.
+4. FICHE : ajoute la classe rise au bloc situé sous la photo (nom, spécialité, chiffres, informations). SharedPhoto ne doit pas être à l'intérieur d'un élément qui porte rise.
+5. FICHE : ajoute la classe button au contenu de la barre fixe « Prendre rendez-vous », pas à l'élément en position fixed lui-même. Le bouton ouvre toujours /medecin/[id]/creneaux.
+6. CRÉNEAUX : ajoute la classe next au bloc date et horaires. La barre fixe du bas doit rester en dehors de ce bloc, sinon elle ne sera plus fixée à l'écran.
+7. Donne aux deux photos un format carré et le même arrondi en pourcentage (ex. 28%), sinon elle se déforme. Le conteneur doit avoir la taille exacte de la photo.
+8. Fais la même chose pour les médecins sans photo, avec leurs initiales.
+9. Un médecin ne doit avoir qu'un seul SharedPhoto par page. Si une carte ou le carrousel de l'accueil a overflow: hidden, la photo sera coupée au retour : signale-le-moi au lieu de changer la mise en page.
+
+À NE PAS MODIFIER
+- L'ordre des pages, les liens et les URL.
+- Le contenu de la fiche, le bouton et la bulle d'aide.
+- Le chargement des données.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste /resultats → fiche → créneaux, puis deux fois le bouton retour du téléphone.
+- Teste aussi depuis l'accueil, et après avoir fait défiler la liste vers le bas.
+- Termine par la liste des fichiers modifiés.
+
+--- SharedPhoto.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+
+type Props = {
+  /** Même identifiant sur la carte et sur la fiche, ex. l'id du médecin */
+  id: string;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+};
+
+// Dernière position connue de chaque photo, gardée entre deux pages
+const seen = new Map<string, { rect: DOMRect; at: number }>();
+
+export default function SharedPhoto({ id, children, className, style }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const born = performance.now();
+
+    // On attend que Next.js ait replacé le défilement avant de mesurer
+    const raf = requestAnimationFrame(() => {
+      const from = seen.get(id);
+      seen.delete(id);
+      if (!from || performance.now() - from.at > 2000) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const to = el.getBoundingClientRect();
+      if (!to.width) return;
+      const dx = from.rect.left - to.left;
+      const dy = from.rect.top - to.top;
+      const k = from.rect.width / to.width;
+      el.animate(
+        [
+          { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        { duration: 400, easing: "cubic-bezier(.3, 1.15, .4, 1)" },
+      );
+    });
+
+    // En quittant la page, on retient où était la photo
+    return () => {
+      cancelAnimationFrame(raf);
+      const now = performance.now();
+      if (now - born < 100) return; // double montage de React en développement
+      const rect = el.getBoundingClientRect();
+      if (rect.width) seen.set(id, { rect, at: now });
+    };
+  }, [id]);
+
+  return (
+    <div ref={ref} className={className} style={{ position: "relative", zIndex: 1, ...style }}>
+      {children}
+    </div>
+  );
+}
+
+--- FicheMedecin.module.css ---
+/* Fiche : le contenu sous la photo apparaît pendant qu'elle voyage */
+.rise {
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;
+}
+
+/* Fiche : le bouton « Prendre rendez-vous » monte en dernier */
+.button {
+  animation: up 0.42s cubic-bezier(0.34, 1.3, 0.6, 1) 0.3s both;
+}
+
+/* Page des créneaux : le contenu arrive de la droite */
+.next {
+  animation: next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes next { from { opacity: 0; transform: translateX(36px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .button, .next { animation: none; }
+}

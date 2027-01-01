@@ -1,0 +1,13 @@
+Médecin favori (animation 33)
+Retrouver son médecin
+
+COMMENT ÇA MARCHE
+- Le cœur bat deux fois. Un grand battement, puis un petit, comme un vrai cœur.
+- Une onde s’étend. Un cercle discret qui disparaît aussitôt.
+- La réponse est immédiate. Le cœur se remplit sans attendre le serveur. Si l’enregistrement échoue, il revient en arrière.
+- Retirer reste sobre. Pas de battement quand on enlève un favori.
+
+À RÉGLER SI BESOIN
+- Force du battement : scale(1.28) dans beat
+- Rouge : #cf3a4c
+- Taille du cœur : 27px dans .fav svg

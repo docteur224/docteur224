@@ -1,0 +1,142 @@
+Sur docteur224.com (Next.js), ajoute un bouton « médecin favori » animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Cherche si une fonction de favoris existe déjà (base de données, page, API). ARRÊTE-TOI après cette recherche et présente-moi ce que tu as trouvé.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Si les favoris n'existent pas, propose-moi d'abord la table (patient, médecin, date), les règles d'accès et l'endroit où voir la liste. N'écris rien en base avant mon accord.
+2. Crée FavoriteButton.tsx et FavoriteButton.module.css dans le dossier des composants.
+3. Place <FavoriteButton name favorite onToggle /> sur la fiche médecin, à droite du nom, puis sur les cartes de /resultats.
+4. Sur une carte cliquable, le bouton doit être à côté du lien, pas à l'intérieur : toucher le cœur ne doit pas ouvrir la fiche.
+5. onToggle enregistre le choix et lance une erreur si le serveur refuse.
+6. Si le patient n'est pas connecté, envoie-le à la connexion, puis enregistre le favori à son retour.
+7. La liste des favoris peut révéler un suivi médical : elle ne doit être visible que par le patient, jamais par les médecins ni dans les statistiques nominatives.
+
+À NE PAS MODIFIER
+- La note et le classement des médecins : les favoris ne doivent pas les changer.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste connecté, déconnecté, sans réseau, et avec dix appuis rapides.
+- Vérifie qu'un patient ne peut pas lire les favoris d'un autre.
+- Termine par la liste des fichiers modifiés.
+
+--- FavoriteButton.tsx ---
+"use client";
+
+import { useState } from "react";
+import s from "./FavoriteButton.module.css";
+
+type Props = {
+  /** Nom du médecin, pour les lecteurs d'écran */
+  name: string;
+  favorite: boolean;
+  /** Enregistre le choix. Doit échouer (throw) si le serveur refuse. */
+  onToggle: (next: boolean) => Promise<void>;
+};
+
+export default function FavoriteButton({ name, favorite, onToggle }: Props) {
+  const [on, setOn] = useState(favorite);
+  const [known, setKnown] = useState(favorite);
+  const [beat, setBeat] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Suit la valeur du serveur si elle change
+  if (favorite !== known) {
+    setKnown(favorite);
+    setOn(favorite);
+  }
+
+  async function toggle() {
+    if (busy) return;
+    const next = !on;
+    setOn(next); // réponse immédiate, avant le serveur
+    setBeat(next);
+    setBusy(true);
+    try {
+      await onToggle(next);
+    } catch {
+      setOn(!next); // refusé : on revient en arrière
+      setBeat(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={`${s.fav} ${on ? s.on : ""} ${beat ? s.beat : ""}`}
+      aria-pressed={on}
+      aria-label={`${name} en favori`}
+      onClick={toggle}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20.500 4 12.600a5 5 0 0 1 7.100-7.100l.9.900.900-.900A5 5 0 0 1 20 12.600z" />
+      </svg>
+    </button>
+  );
+}
+
+--- FavoriteButton.module.css ---
+.fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #5c7583;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fav:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -2px; }
+
+.fav svg {
+  width: 27px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.fav:active svg { transform: scale(0.86); }
+.on { color: #cf3a4c; }
+.on svg { fill: currentColor; }
+
+/* Deux battements, comme un vrai cœur */
+.beat svg { animation: beat 0.62s ease-out; }
+
+/* Une onde discrète autour */
+.fav::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 3px solid #cf3a4c;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.beat::before { animation: wave 0.5s 0.05s ease-out; }
+
+@keyframes beat {
+  0% { transform: scale(0.7); }
+  28% { transform: scale(1.28); }
+  48% { transform: scale(0.98); }
+  66% { transform: scale(1.14); }
+}
+
+@keyframes wave { from { opacity: 0.7; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); border-width: 1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fav svg { transition: none; }
+  .beat svg, .beat::before { animation: none; }
+}

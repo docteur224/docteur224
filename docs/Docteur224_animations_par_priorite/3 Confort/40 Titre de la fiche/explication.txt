@@ -1,0 +1,12 @@
+Titre de la fiche (animation 10)
+Garde le nom visible
+
+COMMENT ÇA MARCHE
+- On surveille le nom. Tant que le nom du médecin est visible, l’en-tête affiche « Profil du médecin ».
+- Les titres se croisent. Quand le nom passe sous l’en-tête, l’ancien titre monte et la petite photo arrive avec le nom.
+- On sait toujours où l’on est. Même en bas de la fiche, le patient voit chez quel médecin il réserve.
+
+À RÉGLER SI BESOIN
+- Moment du changement : headerHeight : la hauteur de ton en-tête
+- Vitesse : 0.28s dans .title, .doctor
+- Taille de la photo : 32px, à passer dans photo

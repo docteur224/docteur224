@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 16 — Étapes de réservation</title>
+<meta name="claude:search" content="Fiche de l'animation « Étapes de réservation » pour Docteur 224. Démo tactile : une barre à trois étapes avance, avec une ligne qui se remplit et une coche. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>16. Étapes de réservation</h1><p class="sub">Touche « Continuer » pour avancer.</p>
+<style>.steps {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #516b79;
+  font-size: 13px;
+  text-align: center;
+}
+
+.steps li { position: relative; transition: color 0.3s; }
+
+/* La ligne entre deux étapes : grise, puis bleue par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 3px;
+  border-radius: 2px;
+  background: #c7d8e2;
+}
+
+.steps li:not(:last-child)::after {
+  background: #2b94c4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease-in-out;
+}
+
+.steps .done::after { transform: none !important; }
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #c7d8e2;
+  color: #2b4a59;
+  transition: background-color 0.3s, transform 0.4s cubic-bezier(0.34, 1.5, 0.6, 1);
+}
+
+.dot b, .dot svg { grid-area: 1 / 1; transition: opacity 0.2s; }
+
+.dot svg {
+  width: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s 0.1s, opacity 0s 0.1s; }
+
+/* L'étape en cours s'allume une fois la ligne arrivée */
+.now { color: #10242f; font-weight: 700; }
+.now .dot { background: #15506b; color: #fff; transform: scale(1.12); transition-delay: 0.3s; }
+
+.done .dot { background: #2b94c4; }
+.done .dot b { opacity: 0; }
+.done .dot path { stroke-dashoffset: 0; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps *, .steps li::after { transition: none !important; }
+}
+</style>
+<style>.demo{min-height:220px;padding-top:30px}.nv{display:flex;gap:10px;margin-top:34px}.nv button{flex:1;min-height:48px;border:0;border-radius:14px;background:#fff;color:#15506b;font-weight:700;cursor:pointer}.nv #go{background:#15506b;color:#fff}.nv button:disabled{opacity:.45}</style><div class="demo"><ol class="steps" id="st" style="--n:3"></ol><div class="nv"><button id="bk">Retour</button><button id="go">Continuer</button></div></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La ligne se remplit.</b> Elle part de l’étape terminée et va jusqu’à la suivante.</li><li><b>L’étape passée est cochée.</b> Le numéro laisse la place à une coche qui se dessine.</li><li><b>La suivante s’allume.</b> Elle grossit un peu, une fois la ligne arrivée. Le patient voit ce qu’il lui reste à faire.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Nombre d’étapes</td><td>la liste <code>steps</code></td></tr><tr><td>Vitesse de la ligne</td><td><code>0.4s</code> dans <code>::after</code></td></tr><tr><td>Bleu</td><td><code>#2b94c4</code> et <code>#15506b</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute une barre d&#x27;étapes animée au parcours de réservation. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis tout le parcours, de /medecin/[id]/creneaux à la confirmation. Liste les écrans et ceux que le patient peut sauter (par exemple la connexion).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée BookingSteps.tsx et BookingSteps.module.css dans le dossier des composants.
+2. Affiche &lt;BookingSteps steps={…} current={…} /&gt; en haut de chaque écran du parcours, avec 3 ou 4 étapes qui correspondent aux vrais écrans.
+3. Pour que la ligne s&#x27;anime d&#x27;une page à l&#x27;autre, place-la dans un layout commun au parcours et calcule current à partir de l&#x27;URL. Si les pages n&#x27;ont pas de layout commun, propose-moi une solution avant de déplacer des routes.
+4. Sur l&#x27;écran de confirmation, current vaut steps.length : tout est coché.
+5. Au retour en arrière, l&#x27;étape précédente redevient active.
+
+À NE PAS MODIFIER
+- L&#x27;ordre des écrans, les données transmises et les URL.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste le parcours complet, le retour en arrière et le rechargement à chaque étape.
+- Vérifie que les libellés tiennent en 360px.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>BookingSteps.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { CSSProperties } from &quot;react&quot;;
+import s from &quot;./BookingSteps.module.css&quot;;
+
+type Props = {
+  /** Ex. [&quot;Créneau&quot;, &quot;Informations&quot;, &quot;Confirmation&quot;] */
+  steps: string[];
+  /** Étape en cours, à partir de 0. steps.length = tout est terminé. */
+  current: number;
+};
+
+export default function BookingSteps({ steps, current }: Props) {
+  return (
+    &lt;ol className={s.steps} style={{ &quot;--n&quot;: steps.length } as CSSProperties} aria-label=&quot;Étapes de la réservation&quot;&gt;
+      {steps.map((label, i) =&gt; (
+        &lt;li
+          key={label}
+          className={i &lt; current ? s.done : i === current ? s.now : undefined}
+          aria-current={i === current ? &quot;step&quot; : undefined}
+        &gt;
+          &lt;span className={s.dot} aria-hidden=&quot;true&quot;&gt;
+            &lt;b&gt;{i + 1}&lt;/b&gt;
+            &lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;m6 12.500 4 4 8-9&quot; pathLength={1} /&gt;&lt;/svg&gt;
+          &lt;/span&gt;
+          {label}
+        &lt;/li&gt;
+      ))}
+    &lt;/ol&gt;
+  );
+}
+</pre><div class="file"><span>BookingSteps.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.steps {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #516b79;
+  font-size: 13px;
+  text-align: center;
+}
+
+.steps li { position: relative; transition: color 0.3s; }
+
+/* La ligne entre deux étapes : grise, puis bleue par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: &quot;&quot;;
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 3px;
+  border-radius: 2px;
+  background: #c7d8e2;
+}
+
+.steps li:not(:last-child)::after {
+  background: #2b94c4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease-in-out;
+}
+
+.steps .done::after { transform: none !important; }
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #c7d8e2;
+  color: #2b4a59;
+  transition: background-color 0.3s, transform 0.4s cubic-bezier(0.34, 1.5, 0.6, 1);
+}
+
+.dot b, .dot svg { grid-area: 1 / 1; transition: opacity 0.2s; }
+
+.dot svg {
+  width: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s 0.1s, opacity 0s 0.1s; }
+
+/* L&#x27;étape en cours s&#x27;allume une fois la ligne arrivée */
+.now { color: #10242f; font-weight: 700; }
+.now .dot { background: #15506b; color: #fff; transform: scale(1.12); transition-delay: 0.3s; }
+
+.done .dot { background: #2b94c4; }
+.done .dot b { opacity: 0; }
+.done .dot path { stroke-dashoffset: 0; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps *, .steps li::after { transition: none !important; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let c=0;$('st').innerHTML=['Créneau','Informations','Confirmation'].map((x,i)=>`<li><span class="dot" aria-hidden="true"><b>${i+1}</b><svg viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9" pathLength="1"/></svg></span>${x}</li>`).join('');const dr=()=>{[...$('st').children].forEach((l,i)=>{l.className=i<c?'done':i===c?'now':'';i===c?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});$('bk').disabled=!c;$('go').textContent=c===2?'Confirmer':c===3?'Recommencer':'Continuer'};$('go').onclick=()=>{c=c===3?0:c+1;dr()};$('bk').onclick=()=>{c--;dr()};dr();
+const FULL="Sur docteur224.com (Next.js), ajoute une barre d'étapes animée au parcours de réservation. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis tout le parcours, de /medecin/[id]/creneaux à la confirmation. Liste les écrans et ceux que le patient peut sauter (par exemple la connexion).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée BookingSteps.tsx et BookingSteps.module.css dans le dossier des composants.\n2. Affiche <BookingSteps steps={…} current={…} /> en haut de chaque écran du parcours, avec 3 ou 4 étapes qui correspondent aux vrais écrans.\n3. Pour que la ligne s'anime d'une page à l'autre, place-la dans un layout commun au parcours et calcule current à partir de l'URL. Si les pages n'ont pas de layout commun, propose-moi une solution avant de déplacer des routes.\n4. Sur l'écran de confirmation, current vaut steps.length : tout est coché.\n5. Au retour en arrière, l'étape précédente redevient active.\n\nÀ NE PAS MODIFIER\n- L'ordre des écrans, les données transmises et les URL.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste le parcours complet, le retour en arrière et le rechargement à chaque étape.\n- Vérifie que les libellés tiennent en 360px.\n- Termine par la liste des fichiers modifiés.\n\n--- BookingSteps.tsx ---\nimport type { CSSProperties } from \"react\";\nimport s from \"./BookingSteps.module.css\";\n\ntype Props = {\n  /** Ex. [\"Créneau\", \"Informations\", \"Confirmation\"] */\n  steps: string[];\n  /** Étape en cours, à partir de 0. steps.length = tout est terminé. */\n  current: number;\n};\n\nexport default function BookingSteps({ steps, current }: Props) {\n  return (\n    <ol className={s.steps} style={{ \"--n\": steps.length } as CSSProperties} aria-label=\"Étapes de la réservation\">\n      {steps.map((label, i) => (\n        <li\n          key={label}\n          className={i < current ? s.done : i === current ? s.now : undefined}\n          aria-current={i === current ? \"step\" : undefined}\n        >\n          <span className={s.dot} aria-hidden=\"true\">\n            <b>{i + 1}<\/b>\n            <svg viewBox=\"0 0 24 24\"><path d=\"m6 12.500 4 4 8-9\" pathLength={1} /><\/svg>\n          <\/span>\n          {label}\n        <\/li>\n      ))}\n    <\/ol>\n  );\n}\n\n--- BookingSteps.module.css ---\n.steps {\n  display: grid;\n  grid-template-columns: repeat(var(--n), 1fr);\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  color: #516b79;\n  font-size: 13px;\n  text-align: center;\n}\n\n.steps li { position: relative; transition: color 0.3s; }\n\n/* La ligne entre deux étapes : grise, puis bleue par-dessus */\n.steps li:not(:last-child)::before,\n.steps li:not(:last-child)::after {\n  content: \"\";\n  position: absolute;\n  top: 16px;\n  left: calc(50% + 22px);\n  width: calc(100% - 44px);\n  height: 3px;\n  border-radius: 2px;\n  background: #c7d8e2;\n}\n\n.steps li:not(:last-child)::after {\n  background: #2b94c4;\n  transform: scaleX(0);\n  transform-origin: left;\n  transition: transform 0.4s ease-in-out;\n}\n\n.steps .done::after { transform: none !important; }\n\n.dot {\n  position: relative;\n  display: grid;\n  place-items: center;\n  width: 34px;\n  height: 34px;\n  margin: 0 auto 6px;\n  border-radius: 50%;\n  background: #c7d8e2;\n  color: #2b4a59;\n  transition: background-color 0.3s, transform 0.4s cubic-bezier(0.34, 1.5, 0.6, 1);\n}\n\n.dot b, .dot svg { grid-area: 1 / 1; transition: opacity 0.2s; }\n\n.dot svg {\n  width: 22px;\n  fill: none;\n  stroke: #fff;\n  stroke-width: 3;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n\n.dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s 0.1s, opacity 0s 0.1s; }\n\n/* L'étape en cours s'allume une fois la ligne arrivée */\n.now { color: #10242f; font-weight: 700; }\n.now .dot { background: #15506b; color: #fff; transform: scale(1.12); transition-delay: 0.3s; }\n\n.done .dot { background: #2b94c4; }\n.done .dot b { opacity: 0; }\n.done .dot path { stroke-dashoffset: 0; opacity: 1; }\n\n@media (prefers-reduced-motion: reduce) {\n  .steps *, .steps li::after { transition: none !important; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

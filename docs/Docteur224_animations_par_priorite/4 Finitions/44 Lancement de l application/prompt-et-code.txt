@@ -1,0 +1,277 @@
+Sur docteur224.com (Next.js, app installable), ajoute un écran de lancement animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis le layout principal, le manifest, les balises theme-color, la page d'accueil et le logo SVG. Vérifie que background_color vaut bien #ffffff, comme l'écran blanc actuel. Dis-moi si le site a une politique CSP qui bloque les scripts en ligne.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SplashScreen.tsx et SplashScreen.module.css dans le dossier des composants.
+2. Dans le layout principal, place <SplashScreen /> en tout premier dans <body>. Ajoute suppressHydrationWarning sur <html> s'il n'y est pas : le script y pose un attribut avant React.
+3. Remplace le dessin de Mark par le vrai logo SVG de l'icône de l'app, avec exactement la même forme et le même cadrage. Garde la classe pin sur le repère et la classe glow sur le trait lumineux, recalé sur le tube.
+4. Dans .words, utilise la police et le texte du logo officiel.
+5. Sur l'accueil, ajoute data-splash-hero au bloc bleu du haut, data-splash-logo au logo de l'en-tête, et data-splash-rise au titre, à la recherche, aux spécialités et au menu du bas.
+6. Pour le menu du bas, mets data-splash-rise sur un élément à l'intérieur, pas sur celui qui est en position fixed.
+7. Ne change pas background_color dans le manifest : l'animation part du même blanc.
+8. S'il y a une CSP, passe le nonce au script. S'il existe déjà un écran de chargement, dis-le-moi avant de l'enlever.
+
+À NE PAS MODIFIER
+- RUN et START : ce sont des textes exécutés avant React, ne les transforme pas en code React.
+- Le chargement de l'accueil : l'animation se joue par-dessus et ne doit jamais le retarder.
+- Le manifest, l'icône et le service worker, sauf si je le demande.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Installe l'app sur un vrai Android, ferme-la complètement et rouvre-la 3 fois.
+- Filme le lancement au ralenti : le logo ne doit pas sauter entre l'écran blanc et l'animation. Sinon, ajuste --size, --x et --y.
+- Vérifie qu'elle ne se joue ni dans Chrome normal, ni en changeant de page, ni en rechargeant.
+- Teste une ouverture depuis une notification, sans réseau, et avec « Réduire les animations » activé.
+- Termine par la liste des fichiers modifiés.
+
+--- SplashScreen.tsx ---
+import s from "./SplashScreen.module.css";
+
+/*
+ * Écran de lancement. À placer en tout premier dans <body>, dans le layout principal.
+ * Il ne s'affiche que dans l'app installée, une fois par ouverture.
+ *
+ * Repères à poser dans la page d'accueil :
+ *   data-splash-hero  sur le bloc bleu du haut
+ *   data-splash-logo  sur le logo de l'en-tête
+ *   data-splash-rise  sur les blocs qui doivent monter (titre, recherche, spécialités…)
+ */
+
+// Texte brut volontairement : il s'exécute avant React, dès le premier affichage.
+const RUN = `function run(box, page, kind, end) {
+  var quick = kind === "short", left = false, tries = 0;
+  var ease = "cubic-bezier(.65,0,.2,1)", soft = "cubic-bezier(.2,.8,.2,1)";
+  var get = function (n) { return box.querySelector("[data-part=" + n + "]"); };
+  box.style.setProperty("--k", quick ? 0.5 : 1);
+
+  function out() {
+    if (left) return;
+    left = true;
+    clearTimeout(timer);
+    var hero = page.querySelector("[data-splash-hero]");
+    var logo = page.querySelector("[data-splash-logo]");
+    var all = { fill: "both", easing: ease };
+    get("white").style.visibility = "hidden";
+
+    if (!hero) {
+      box.animate({ opacity: [1, 0] }, { duration: 260, fill: "forwards" }).onfinish = end;
+      return;
+    }
+
+    // Le bleu remonte et prend la forme exacte du bloc bleu de l'accueil
+    var time = quick ? 420 : 560;
+    var b = box.getBoundingClientRect(), h = hero.getBoundingClientRect();
+    var round = getComputedStyle(hero).borderBottomLeftRadius || "0px";
+    var cut = Math.max(0, b.bottom - h.bottom);
+    get("blue").animate(
+      { clipPath: ["inset(0px 0px 0px 0px round 0px 0px 0px 0px)", "inset(0px 0px " + cut + "px 0px round 0px 0px " + round + " " + round + ")"] },
+      Object.assign({ duration: time }, all)
+    );
+
+    // Le logo rejoint sa place dans l'en-tête
+    if (logo) {
+      var a = get("lock").getBoundingClientRect(), c = logo.getBoundingClientRect(), z = c.height / a.height;
+      get("lock").animate(
+        { transform: ["none", "translate(" + (c.left - a.left) + "px," + (c.top - a.top) + "px) scale(" + z + ")"] },
+        Object.assign({ duration: time }, all)
+      );
+      logo.animate({ opacity: [0, 0] }, { duration: time + 60 });
+    }
+
+    // Le fond s'efface, le contenu monte
+    get("back").animate({ opacity: [1, 0] }, { duration: 160, delay: time * 0.72, fill: "both" });
+    page.querySelectorAll("[data-splash-rise]").forEach(function (el, i) {
+      el.animate(
+        [{ opacity: 0, transform: "translateY(36px)" }, { opacity: 1, transform: "none" }],
+        { duration: 480, delay: time * 0.62 + Math.min(i, 6) * 60, easing: soft, fill: "backwards" }
+      );
+    });
+    box.animate({ opacity: [1, 0] }, { duration: 120, delay: time + 60, fill: "both" }).onfinish = end;
+  }
+
+  function ready() {
+    // Laisse au plus 1,5 s de plus à une connexion lente
+    if (page.querySelector("[data-splash-hero]") || document.readyState !== "loading" || ++tries > 15) out();
+    else timer = setTimeout(ready, 100);
+  }
+
+  var timer = setTimeout(ready, quick ? 950 : 1850);
+  box.addEventListener("pointerdown", out, { once: true }); // un appui passe l'animation
+  return out;
+}`;
+
+const START = `(function () {
+  try {
+    var root = document.documentElement;
+    var app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!app || sessionStorage.getItem("splash") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    sessionStorage.setItem("splash", "1");
+
+    // Version complète une fois par jour, version courte ensuite
+    var today = new Date().toDateString(), kind = "full";
+    try { if (localStorage.getItem("splash-day") === today) kind = "short"; localStorage.setItem("splash-day", today); } catch (e) {}
+
+    // La barre d'état passe du blanc au bleu en même temps que l'écran
+    var metas = [].slice.call(document.querySelectorAll('meta[name="theme-color"]'));
+    var old = metas.map(function (m) { return m.content; });
+    var paint = function (c) { metas.forEach(function (m, i) { m.content = c || old[i]; }); };
+    paint("#ffffff");
+    setTimeout(paint, kind === "short" ? 380 : 760);
+
+    root.setAttribute("data-splash", kind);
+    var end = function () { root.removeAttribute("data-splash"); };
+    ${RUN}
+    var begin = function () { run(document.getElementById("splash"), document, kind, end); };
+    document.getElementById("splash") ? begin() : new MutationObserver(function (_, o) {
+      if (document.getElementById("splash")) { o.disconnect(); begin(); }
+    }).observe(root, { childList: true, subtree: true });
+  } catch (e) { document.documentElement.removeAttribute("data-splash"); }
+})();`;
+
+/** Remplace ce dessin par le vrai logo SVG : même forme et même cadrage que l'icône de l'app. */
+function Mark({ light = false }: { light?: boolean }) {
+  return (
+    <svg viewBox="0 0 860 1075" className={light ? s.markLight : s.markDark}>
+      <g fill="none" stroke="currentColor" strokeLinecap="round">
+        <path strokeWidth="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" />
+        <path strokeWidth="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" />
+        <circle strokeWidth="55" cx="760" cy="805" r="70" />
+      </g>
+      <g fill="currentColor">
+        <circle cx="210" cy="61" r="58" />
+        <circle cx="445" cy="76" r="57" />
+        <path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" />
+        <path className={s.pin} fillRule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" />
+      </g>
+      {!light && (
+        <path className={s.glow} pathLength={1} fill="none" strokeWidth="30" strokeLinecap="round" d="M690 805C690 880 640 1045 512 1045C390 1045 289 945 289 765V655" />
+      )}
+    </svg>
+  );
+}
+
+export default function SplashScreen() {
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: START }} />
+      <div id="splash" className={s.splash} aria-hidden="true">
+        <div data-part="white" className={s.white}><Mark /></div>
+        <div data-part="blue" className={s.blue}>
+          <div data-part="back" className={s.back} />
+          <div data-part="lock" className={s.lock}>
+            <Mark light />
+            <div className={s.words}>
+              <b>Docteur 224</b>
+              <span>La santé accessible en Guinée</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+--- SplashScreen.module.css ---
+/*
+ * --size, --x, --y : taille et décalage du logo sur l'écran blanc d'Android.
+ * Mesurés sur un Samsung (360px de large). À ajuster si le logo « saute » au départ.
+ */
+.splash {
+  --size: 179px;
+  --x: 18px;
+  --y: 7px;
+  --k: 1; /* 1 = version complète, 0.5 = version courte */
+  --lock: 236px; /* largeur du logo complet */
+  --small: 64px; /* hauteur de l'icône dans le logo complet */
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  animation: giveUp 0s 6s forwards; /* sécurité : ne reste jamais bloqué */
+}
+
+:global(html[data-splash]) .splash { display: block; }
+
+.white, .blue, .back { position: absolute; inset: 0; }
+.white { background: #fff; color: #30878f; }
+
+.markDark {
+  position: absolute;
+  top: calc(50% + var(--y));
+  left: calc(50% + var(--x));
+  height: var(--size);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+/* 1. Une pulsation remonte le tube du stéthoscope… */
+.glow {
+  stroke: #a5ecec;
+  stroke-dasharray: 0.16 1.2;
+  stroke-dashoffset: 0.17;
+  animation: travel calc(0.46s * var(--k)) calc(0.06s * var(--k)) cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+
+/* 2. …et le repère bat comme un cœur */
+.pin { transform-box: fill-box; transform-origin: 50% 60%; }
+.markDark .pin { animation: beat calc(0.34s * var(--k)) calc(0.46s * var(--k)) ease-out; }
+
+/* 3. Le bleu s'étend depuis le repère. Le logo devient blanc sur son passage. */
+.blue {
+  --px: calc(50% + var(--x) - var(--size) * 0.11);
+  --py: calc(50% + var(--y) - var(--size) * 0.2);
+  color: #fff;
+  animation: wave calc(0.62s * var(--k)) calc(0.58s * var(--k)) cubic-bezier(0.6, 0, 0.35, 1) both;
+}
+
+.back { background: linear-gradient(170deg, #1b617f, #15506b 45%, #0f3d52); }
+
+/* 4. L'icône se range à gauche et le nom apparaît */
+.lock {
+  position: absolute;
+  top: calc(50% - var(--small) / 2);
+  left: calc(50% - var(--lock) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--lock);
+  height: var(--small);
+  transform-origin: 0 0;
+}
+
+.markLight {
+  flex: none;
+  width: calc(var(--small) * 0.8);
+  height: var(--small);
+  overflow: visible;
+  animation: settle calc(0.54s * var(--k)) calc(1.02s * var(--k)) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.words { white-space: nowrap; }
+.words b, .words span { display: block; animation: reveal calc(0.5s * var(--k)) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.words b { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; animation-delay: calc(1.38s * var(--k)); }
+.words span { margin-top: 3px; font-size: 11.5px; font-weight: 500; opacity: 0.85; animation-delay: calc(1.46s * var(--k)); }
+
+@keyframes travel { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.02; } }
+@keyframes beat { 35% { transform: scale(1.2); } 65% { transform: scale(0.96); } }
+@keyframes wave { from { clip-path: circle(0px at var(--px) var(--py)); } to { clip-path: circle(70vmax at var(--px) var(--py)); } }
+@keyframes settle {
+  from {
+    transform: translate(calc(var(--lock) / 2 - var(--small) * 0.4 + var(--x)), var(--y)) scale(calc(var(--ratio)));
+  }
+}
+@keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }
+@keyframes giveUp { to { visibility: hidden; } }
+
+/* Rapport entre les deux tailles du logo : 179 / 64 */
+.splash { --ratio: 2.797; }
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-splash]) .splash { display: none; }
+}

@@ -1,0 +1,12 @@
+Étapes de réservation (animation 16)
+Le patient sait où il en est
+
+COMMENT ÇA MARCHE
+- La ligne se remplit. Elle part de l’étape terminée et va jusqu’à la suivante.
+- L’étape passée est cochée. Le numéro laisse la place à une coche qui se dessine.
+- La suivante s’allume. Elle grossit un peu, une fois la ligne arrivée. Le patient voit ce qu’il lui reste à faire.
+
+À RÉGLER SI BESOIN
+- Nombre d’étapes : la liste steps
+- Vitesse de la ligne : 0.4s dans ::after
+- Bleu : #2b94c4 et #15506b

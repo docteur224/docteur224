@@ -1,0 +1,132 @@
+Sur docteur224.com (Next.js), anime les carrousels « Médecins en vedette » et « Établissements en vedette » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis ces deux carrousels : la bibliothèque utilisée s'il y en a une, le défilement automatique éventuel et les points.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SnapCarousel.tsx et SnapCarousel.module.css dans le dossier des composants.
+2. Remplace d'abord celui des médecins par <SnapCarousel label="Médecins en vedette">, avec les cartes actuelles comme enfants. Montre-le-moi, puis fais celui des établissements.
+3. Garde le contenu complet des cartes : photo, note, horaires et liens.
+4. Supprime les anciens points. S'il y a un défilement automatique, retire-le : il gêne la lecture et les appuis.
+5. S'il ne reste qu'une carte, n'affiche pas les points.
+6. Sur ordinateur, garde l'affichage actuel si toutes les cartes tiennent à l'écran.
+
+À NE PAS MODIFIER
+- Le choix et l'ordre des médecins en vedette.
+- Les liens des horaires vers la réservation.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Glisse lentement, vite, puis de haut en bas sur une carte : la page doit défiler normalement.
+- Touche un horaire : la réservation s'ouvre avec le bon médecin et la bonne heure.
+- Si tu as installé la 7, vérifie que la photo n'est pas coupée au retour.
+- Termine par la liste des fichiers modifiés.
+
+--- SnapCarousel.tsx ---
+"use client";
+
+import { Children, useEffect, useRef, type ReactNode } from "react";
+import s from "./SnapCarousel.module.css";
+
+type Props = { label: string; children: ReactNode };
+
+export default function SnapCarousel({ label, children }: Props) {
+  const cards = Children.toArray(children);
+  const track = useRef<HTMLUListElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
+
+  // Le défilement reste celui du téléphone : on ne fait que suivre sa position
+  useEffect(() => {
+    const ul = track.current!;
+    const bar = dots.current!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0;
+
+    const draw = () => {
+      raf = 0;
+      const middle = ul.scrollLeft + ul.clientWidth / 2;
+      let best = 0;
+      let near = Infinity;
+      Array.from(ul.children as HTMLCollectionOf<HTMLElement>).forEach((li, i) => {
+        // 0 = au centre, 1 = une carte plus loin
+        const away = Math.min(1, Math.abs(li.offsetLeft + li.offsetWidth / 2 - middle) / li.offsetWidth);
+        if (away < near) { near = away; best = i; }
+        if (!still) (li.firstElementChild as HTMLElement).style.transform = `scale(${1 - 0.07 * away})`;
+        (bar.children[i] as HTMLElement).style.setProperty("--on", String(1 - away));
+      });
+      Array.from(bar.children).forEach((d, i) => d.setAttribute("aria-current", String(i === best)));
+    };
+    const ask = () => { raf ||= requestAnimationFrame(draw); };
+
+    draw();
+    ul.addEventListener("scroll", ask, { passive: true });
+    const ro = new ResizeObserver(ask);
+    ro.observe(ul);
+    return () => { cancelAnimationFrame(raf); ul.removeEventListener("scroll", ask); ro.disconnect(); };
+  }, [cards.length]);
+
+  function go(i: number) {
+    const ul = track.current!;
+    const li = ul.children[i] as HTMLElement;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ul.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - ul.clientWidth / 2, behavior: still ? "auto" : "smooth" });
+  }
+
+  return (
+    <div role="group" aria-label={label}>
+      <ul ref={track} className={s.track} tabIndex={0} aria-label={label}>
+        {cards.map((card, i) => <li key={i}><div className={s.card}>{card}</div></li>)}
+      </ul>
+      <div ref={dots} className={s.dots}>
+        {cards.map((_, i) => <button key={i} type="button" aria-label={`Carte ${i + 1} sur ${cards.length}`} onClick={() => go(i)} />)}
+      </div>
+    </div>
+  );
+}
+
+--- SnapCarousel.module.css ---
+.track {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8%;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; border-radius: 20px; }
+.track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+
+/* La taille est réglée par le script, selon la distance au centre */
+.card { height: 100%; will-change: transform; }
+
+.dots { display: flex; justify-content: center; margin-top: 4px; }
+
+.dots button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --on va de 0 à 1 : le point s'étire et bleuit sous le doigt */
+.dots button::before {
+  content: "";
+  width: calc(8px + var(--on, 0) * 18px);
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #2b94c4 calc(var(--on, 0) * 100%), #b4c9d5);
+}

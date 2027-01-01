@@ -1,0 +1,12 @@
+Connexion perdue (animation 23)
+Important avec un réseau instable
+
+COMMENT ÇA MARCHE
+- Le bandeau descend. Il prévient en haut de l’écran, sans bloquer la page.
+- Il reste discret. Seul un petit point clignote tant que le réseau est coupé.
+- Il passe au vert. « Connexion rétablie » s’affiche 2 secondes, puis tout disparaît.
+
+À RÉGLER SI BESOIN
+- Durée du vert : 2200 (millisecondes)
+- Hauteur : top dans .banner, si ton en-tête le gêne
+- Couleurs : #5b3a10 et #1c6b45

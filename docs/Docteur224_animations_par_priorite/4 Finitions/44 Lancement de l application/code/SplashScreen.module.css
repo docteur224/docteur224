@@ -1,0 +1,98 @@
+/*
+ * --size, --x, --y : taille et décalage du logo sur l'écran blanc d'Android.
+ * Mesurés sur un Samsung (360px de large). À ajuster si le logo « saute » au départ.
+ */
+.splash {
+  --size: 179px;
+  --x: 18px;
+  --y: 7px;
+  --k: 1; /* 1 = version complète, 0.5 = version courte */
+  --lock: 236px; /* largeur du logo complet */
+  --small: 64px; /* hauteur de l'icône dans le logo complet */
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  animation: giveUp 0s 6s forwards; /* sécurité : ne reste jamais bloqué */
+}
+
+:global(html[data-splash]) .splash { display: block; }
+
+.white, .blue, .back { position: absolute; inset: 0; }
+.white { background: #fff; color: #30878f; }
+
+.markDark {
+  position: absolute;
+  top: calc(50% + var(--y));
+  left: calc(50% + var(--x));
+  height: var(--size);
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+/* 1. Une pulsation remonte le tube du stéthoscope… */
+.glow {
+  stroke: #a5ecec;
+  stroke-dasharray: 0.16 1.2;
+  stroke-dashoffset: 0.17;
+  animation: travel calc(0.46s * var(--k)) calc(0.06s * var(--k)) cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+
+/* 2. …et le repère bat comme un cœur */
+.pin { transform-box: fill-box; transform-origin: 50% 60%; }
+.markDark .pin { animation: beat calc(0.34s * var(--k)) calc(0.46s * var(--k)) ease-out; }
+
+/* 3. Le bleu s'étend depuis le repère. Le logo devient blanc sur son passage. */
+.blue {
+  --px: calc(50% + var(--x) - var(--size) * 0.11);
+  --py: calc(50% + var(--y) - var(--size) * 0.2);
+  color: #fff;
+  animation: wave calc(0.62s * var(--k)) calc(0.58s * var(--k)) cubic-bezier(0.6, 0, 0.35, 1) both;
+}
+
+.back { background: linear-gradient(170deg, #1b617f, #15506b 45%, #0f3d52); }
+
+/* 4. L'icône se range à gauche et le nom apparaît */
+.lock {
+  position: absolute;
+  top: calc(50% - var(--small) / 2);
+  left: calc(50% - var(--lock) / 2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--lock);
+  height: var(--small);
+  transform-origin: 0 0;
+}
+
+.markLight {
+  flex: none;
+  width: calc(var(--small) * 0.8);
+  height: var(--small);
+  overflow: visible;
+  animation: settle calc(0.54s * var(--k)) calc(1.02s * var(--k)) cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.words { white-space: nowrap; }
+.words b, .words span { display: block; animation: reveal calc(0.5s * var(--k)) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.words b { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; animation-delay: calc(1.38s * var(--k)); }
+.words span { margin-top: 3px; font-size: 11.5px; font-weight: 500; opacity: 0.85; animation-delay: calc(1.46s * var(--k)); }
+
+@keyframes travel { from { stroke-dashoffset: 0.17; } to { stroke-dashoffset: -1.02; } }
+@keyframes beat { 35% { transform: scale(1.2); } 65% { transform: scale(0.96); } }
+@keyframes wave { from { clip-path: circle(0px at var(--px) var(--py)); } to { clip-path: circle(70vmax at var(--px) var(--py)); } }
+@keyframes settle {
+  from {
+    transform: translate(calc(var(--lock) / 2 - var(--small) * 0.4 + var(--x)), var(--y)) scale(calc(var(--ratio)));
+  }
+}
+@keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }
+@keyframes giveUp { to { visibility: hidden; } }
+
+/* Rapport entre les deux tailles du logo : 179 / 64 */
+.splash { --ratio: 2.797; }
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-splash]) .splash { display: none; }
+}

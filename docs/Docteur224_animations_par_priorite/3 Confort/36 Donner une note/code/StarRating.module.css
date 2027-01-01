@@ -1,0 +1,32 @@
+.box { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
+.box legend { width: 100%; padding: 0; font-weight: 700; }
+
+.stars { display: inline-flex; margin-top: 8px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.star { position: relative; display: block; padding: 6px; cursor: pointer; }
+.star input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.star svg { display: block; width: 40px; height: 40px; }
+
+.star path {
+  fill: #fff;
+  stroke: #9db4c0;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+/* --i décale chaque nouvelle étoile : elles s'allument l'une après l'autre */
+.on path { fill: #f0a530; stroke: #c47d12; transition-delay: calc(var(--i) * 60ms); }
+.on svg { animation: pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards; }
+
+.star input:focus-visible ~ svg { outline: 3px solid #6fc3e6; border-radius: 10px; }
+
+.word { min-height: 1.5em; margin: 6px 0 0; color: #516b79; font-weight: 700; }
+.word span { display: block; animation: word 0.22s ease-out; }
+
+@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
+@keyframes word { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .star path { transition: none; }
+  .on svg, .word span { animation: none; }
+}

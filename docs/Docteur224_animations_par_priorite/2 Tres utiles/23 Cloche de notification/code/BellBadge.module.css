@@ -1,0 +1,36 @@
+.wrap { position: relative; display: inline-block; line-height: 1; }
+
+/* La cloche pivote depuis son point d'accroche, en haut */
+.bell { display: inline-block; transform-origin: 50% 8%; }
+.ring { animation: ring 0.9s ease-in-out; }
+
+.count {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  min-width: 20px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pop { animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+/* Chaque balancement est plus petit que le précédent */
+@keyframes ring {
+  15% { transform: rotate(18deg); }
+  32% { transform: rotate(-15deg); }
+  49% { transform: rotate(11deg); }
+  66% { transform: rotate(-7deg); }
+  83% { transform: rotate(3deg); }
+}
+
+@keyframes pop { from { transform: scale(0.4); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .pop { animation: none; }
+}

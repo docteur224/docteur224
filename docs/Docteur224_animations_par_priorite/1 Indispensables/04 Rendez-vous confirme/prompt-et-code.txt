@@ -1,0 +1,93 @@
+Sur docteur224.com (Next.js), ajoute l'animation de rendez-vous confirmé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve l'écran affiché après une réservation réussie, et ce qui le déclenche.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SuccessCheck.tsx et SuccessCheck.module.css dans le dossier des composants.
+2. Sur cet écran, remplace l'icône ou le titre de succès actuel par <SuccessCheck>…</SuccessCheck>.
+3. Place à l'intérieur le contenu existant : « Rendez-vous confirmé », la date, l'heure, le médecin, l'adresse et les boutons.
+4. Affiche le composant uniquement quand le serveur a confirmé la réservation, jamais avant.
+5. En cas d'erreur, garde le message d'erreur actuel, sans animation.
+
+À NE PAS MODIFIER
+- La logique de réservation, les SMS et les e-mails.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Fais une réservation complète et une réservation qui échoue.
+- Vérifie que les boutons marchent dès qu'ils apparaissent.
+- Termine par la liste des fichiers modifiés.
+
+--- SuccessCheck.tsx ---
+import type { ReactNode } from "react";
+import s from "./SuccessCheck.module.css";
+
+/** L'animation se joue une fois, quand le composant apparaît. */
+export default function SuccessCheck({ children }: { children: ReactNode }) {
+  return (
+    <div className={s.wrap} role="status">
+      <svg className={s.tick} viewBox="0 0 120 120" aria-hidden="true">
+        <circle className={s.disc} cx="60" cy="60" r="54" />
+        <circle className={s.ring} cx="60" cy="60" r="54" pathLength={1} />
+        <path className={s.mark} d="M37 62l16 16 31-34" pathLength={1} />
+      </svg>
+      <div className={s.after}>{children}</div>
+    </div>
+  );
+}
+
+--- SuccessCheck.module.css ---
+.wrap {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.tick {
+  width: 124px;
+  height: 124px;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+
+.disc {
+  fill: #dff3e8;
+  transform-origin: 60px 60px;
+  animation: grow 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) 0.5s both;
+}
+
+.ring,
+.mark {
+  fill: none;
+  stroke: #23875a;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+/* 1. le cercle se trace */
+.ring {
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  animation: draw 0.5s ease-in-out 0.1s both;
+}
+
+/* 2. puis la coche */
+.mark { animation: draw 0.28s ease-out 0.68s both, show 0.01s 0.68s both; }
+
+/* 3. puis le texte */
+.after { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes show { from { opacity: 0; } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .disc, .ring, .mark, .after { animation: none; }
+}

@@ -1,0 +1,13 @@
+Prochain rendez-vous (accueil) (animation 54)
+Carte « Votre prochain rendez-vous » de l’accueil
+
+COMMENT ÇA MARCHE
+- L’anneau se remplit. Autour du rond blanc, il se trace selon le temps restant : presque vide à deux semaines, plein le jour même.
+- L’étiquette arrive. « Demain », « Dans 5 jours » ou « Aujourd’hui » apparaît à côté du titre. Le patient n’a pas à compter.
+- La flèche fait signe. Elle glisse deux fois vers la droite pour inviter à toucher. Le jour même, l’anneau passe au vert et un halo respire deux fois.
+
+À RÉGLER SI BESOIN
+- Début du remplissage : windowDays={14} : 14 jours avant
+- Couleur de l’anneau : #7fd3f5, et #8ee0b4 le jour même
+- Vitesse : 1.1s dans .ready .fill
+- Sans la flèche qui bouge : supprime la ligne .ready .arrow

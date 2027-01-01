@@ -1,0 +1,93 @@
+Sur docteur224.com (Next.js), anime le choix « Téléphone / E-mail » de la page de connexion. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /connexion : l'état du choix, les deux champs et ce qui se passe quand on change.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SegmentedChoice.tsx et SegmentedChoice.module.css dans le dossier des composants.
+2. Remplace les deux boutons par <SegmentedChoice label="Identifiant de connexion" options value onChange />.
+3. Garde ce que le patient a tapé dans chaque champ quand il change d'avis.
+4. Téléphone : inputMode="tel" et autoComplete="tel". E-mail : type="email" et autoComplete="email".
+5. Utilise aussi ce composant pour « Praticien / Établissement de santé » dans l'inscription pro, si les deux libellés tiennent en 360px. Sinon, laisse-le comme aujourd'hui et dis-le-moi.
+
+À NE PAS MODIFIER
+- La connexion et ses messages d'erreur.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un gestionnaire de mots de passe.
+- Change plusieurs fois, vite, puis connecte-toi.
+- Termine par la liste des fichiers modifiés.
+
+--- SegmentedChoice.tsx ---
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
+import s from "./SegmentedChoice.module.css";
+
+type Props<T extends string> = {
+  label: string;
+  options: { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+export default function SegmentedChoice<T extends string>({ label, options, value, onChange }: Props<T>) {
+  const at = Math.max(0, options.findIndex((o) => o.value === value));
+  return (
+    <div role="group" aria-label={label} className={s.box} style={{ "--n": options.length, "--i": at } as CSSProperties}>
+      <i aria-hidden="true" />
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+--- SegmentedChoice.module.css ---
+.box {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 5px;
+  border-radius: 17px;
+  background: #fff;
+}
+
+/* Un seul fond bleu, qui glisse derrière les boutons */
+.box > i {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / var(--n));
+  border-radius: 13px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.36s cubic-bezier(0.34, 1.25, 0.6, 1);
+}
+
+.box button {
+  position: relative;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i, .box button { transition: none; }
+}

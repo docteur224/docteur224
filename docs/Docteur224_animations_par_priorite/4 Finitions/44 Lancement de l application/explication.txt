@@ -1,0 +1,15 @@
+Lancement de l’application (animation 26)
+Effet premium au lancement
+
+COMMENT ÇA MARCHE
+- Aucune coupure au départ. L’animation commence avec le même logo, au même endroit que l’écran blanc d’Android.
+- Le logo prend vie. Une lumière remonte le tube du stéthoscope, puis le repère bat comme un cœur.
+- La vague bleue. Elle part du repère et remplit l’écran. Le logo devient blanc sur son passage.
+- Le nom se dévoile. « Docteur 224 » apparaît à côté du logo.
+- Tout se range. Le bleu remonte et devient le haut de l’accueil. Le logo rejoint l’en-tête, et le contenu monte.
+
+À RÉGLER SI BESOIN
+- Durée totale : 2,5 s la première fois du jour, 1,5 s ensuite
+- Pause sur le logo : 1850 et 950 dans RUN
+- Position de départ : --size, --x, --y dans .splash
+- Bleus : .back

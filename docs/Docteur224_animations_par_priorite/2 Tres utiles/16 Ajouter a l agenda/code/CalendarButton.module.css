@@ -1,0 +1,46 @@
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 15px;
+  background: #d9ebf4;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+.icon {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plus { transform-origin: 12px 15px; transition: transform 0.25s, opacity 0.2s; }
+.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .icon { animation: hop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1); }
+/* Le + tourne et disparaît, la coche se trace */
+.done .plus { opacity: 0; transform: rotate(90deg) scale(0.4); }
+.done .check { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s 0.15s, opacity 0s 0.15s; }
+
+@keyframes hop { 40% { transform: translateY(-5px) scale(1.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .plus, .done .check { transition: none; }
+  .done .icon { animation: none; }
+}

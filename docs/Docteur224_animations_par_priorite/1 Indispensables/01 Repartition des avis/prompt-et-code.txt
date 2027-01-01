@@ -1,0 +1,119 @@
+Sur docteur224.com (Next.js), affiche la répartition des avis sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la section des avis sur /medecin/[id], le calcul de la moyenne et les avis masqués ou en attente de modération.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée RatingBars.tsx et RatingBars.module.css dans le dossier des composants.
+2. Place <RatingBars counts={[n5, n4, n3, n2, n1]} /> au-dessus de la liste des avis.
+3. Calcule counts sur le serveur, en une seule requête groupée, avec exactement les mêmes avis que ceux de la moyenne. Les deux doivent toujours correspondre.
+4. Si les notes ont des demi-étoiles, dis-moi comment tu les ranges avant de coder.
+5. Partout où « ★ 0,0 (0) » s'affiche (résultats, accueil, fiche), écris « Pas encore d'avis ».
+6. N'invente aucun avis, même pour un test en ligne.
+
+À NE PAS MODIFIER
+- Le calcul de la moyenne, la modération et le classement des médecins.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Compare avec la base : 0 avis, 1 avis, et le médecin qui en a le plus.
+- Vérifie que l'animation ne se joue qu'une fois.
+- Termine par la liste des fichiers modifiés.
+
+--- RatingBars.tsx ---
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import s from "./RatingBars.module.css";
+
+type Props = {
+  /** Nombre d'avis pour 5, 4, 3, 2 et 1 étoile, dans cet ordre */
+  counts: [number, number, number, number, number];
+};
+
+export default function RatingBars({ counts }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const mean = total ? counts.reduce((sum, n, i) => sum + n * (5 - i), 0) / total : 0;
+
+  // Se remplit une fois, quand le bloc arrive à l'écran
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setSeen(true);
+      io.disconnect();
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [total]);
+
+  if (!total) return <p className={s.none}>Pas encore d&apos;avis. Seuls les patients venus en rendez-vous peuvent en laisser un.</p>;
+
+  return (
+    <div ref={ref} className={seen ? `${s.box} ${s.seen}` : s.box}>
+      <div className={s.mean}>
+        <b>{mean.toFixed(1).replace(".", ",")}</b>
+        <span className={s.stars} style={{ "--w": `${(mean / 5) * 100}%` } as CSSProperties} aria-hidden="true">★★★★★</span>
+        <small>{total} avis</small>
+      </div>
+      <ul>
+        {counts.map((n, i) => (
+          <li key={i} style={{ "--i": i, "--p": n / total } as CSSProperties}>
+            <span aria-hidden="true">{5 - i} ★</span>
+            <span className={s.bar} aria-hidden="true"><i /></span>
+            <span aria-hidden="true">{n}</span>
+            <span className={s.sr}>{5 - i} étoiles : {n} avis</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+--- RatingBars.module.css ---
+.box { display: flex; align-items: center; gap: 20px; padding: 20px 18px; border-radius: 22px; background: #fff; color: #10242f; }
+.none { margin: 0; padding: 20px 18px; border-radius: 22px; background: #fff; color: #516b79; line-height: 1.5; }
+
+.mean { flex: none; text-align: center; }
+.mean b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -0.04em; }
+.mean small { color: #516b79; }
+
+/* Les étoiles grises, et les dorées par-dessus, coupées à la bonne largeur */
+.stars { position: relative; display: block; margin: 6px 0 2px; color: #cbd8df; font-size: 17px; line-height: 1.2; white-space: nowrap; }
+.stars::after {
+  content: "★★★★★";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  overflow: hidden;
+  color: #d98a1c;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.seen .stars::after { width: var(--w); }
+
+.box ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.box li { position: relative; display: grid; grid-template-columns: 30px 1fr 22px; align-items: center; gap: 8px; height: 25px; color: #445d6a; font-size: 13px; font-weight: 600; }
+.box li > span:nth-child(3) { text-align: right; }
+
+.bar { height: 9px; overflow: hidden; border-radius: 5px; background: #e1eaef; }
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #d98a1c;
+  transform: translateX(-101%);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 80ms);
+}
+.seen .bar i { transform: translateX(calc((var(--p) - 1) * 100% - (1 - min(1, var(--p) * 1000)) * 1%)); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stars::after, .bar i { transition: none; }
+}

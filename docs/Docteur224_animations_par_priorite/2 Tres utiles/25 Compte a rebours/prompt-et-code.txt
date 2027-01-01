@@ -1,0 +1,102 @@
+Sur docteur224.com (Next.js), mets en avant le prochain rendez-vous dans « Mes RDV », avec un compte à rebours. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Mes RDV : la liste des rendez-vous, leurs statuts et le format des dates enregistrées.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée NextVisit.tsx et NextVisit.module.css dans le dossier des composants.
+2. En haut de la page, affiche <NextVisit date={…}> pour le premier rendez-vous à venir et confirmé, avec l'heure, le médecin et le lieu à l'intérieur.
+3. date : une date ISO avec son fuseau (par exemple 2026-12-30T08:30:00Z). La Guinée est à l'heure UTC toute l'année.
+4. Ne l'affiche pas s'il n'y a aucun rendez-vous à venir. Ignore les rendez-vous annulés ou en attente.
+5. Garde la liste complète en dessous, et rends la carte cliquable vers le même détail que dans la liste.
+
+À NE PAS MODIFIER
+- Les données et les statuts des rendez-vous.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un rendez-vous aujourd'hui, demain, dans 5 jours et dans un mois.
+- Teste avec le téléphone réglé sur l'heure de Paris.
+- Termine par la liste des fichiers modifiés.
+
+--- NextVisit.tsx ---
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import s from "./NextVisit.module.css";
+
+// Numéro du jour en Guinée, quel que soit le réglage du téléphone
+const dayNumber = (d: Date) =>
+  Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Conakry", year: "numeric", month: "2-digit", day: "2-digit" }).format(d)) / 86400000;
+
+type Props = {
+  /** Date du rendez-vous au format ISO */
+  date: string;
+  /** L'anneau commence à se remplir ce nombre de jours avant */
+  windowDays?: number;
+  children: ReactNode;
+};
+
+export default function NextVisit({ date, windowDays = 14, children }: Props) {
+  const [days, setDays] = useState<number | null>(null);
+
+  // Calculé dans le navigateur, et à chaque retour dans l'app
+  useEffect(() => {
+    const update = () => setDays(dayNumber(new Date(date)) - dayNumber(new Date()));
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, [date]);
+
+  const full = days === null ? 0 : Math.min(1, Math.max(0.06, 1 - days / windowDays));
+  const text = days === null ? "" : days < 0 ? "Passé" : days === 0 ? "Aujourd'hui" : days === 1 ? "Demain" : `Dans ${days} jours`;
+
+  return (
+    <div className={s.card}>
+      <span className={s.ring} style={{ "--full": full } as CSSProperties} aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="28" />
+          <circle className={s.fill} cx="32" cy="32" r="28" pathLength={1} />
+        </svg>
+        <b>{days === null || days < 0 ? "" : days === 0 ? "J" : `J-${days}`}</b>
+      </span>
+      <div>
+        <strong className={s.when}>{text}</strong>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+--- NextVisit.module.css ---
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  color: #10242f;
+}
+
+.ring { position: relative; display: grid; flex: none; place-items: center; width: 68px; height: 68px; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #dbe7ee; stroke-width: 6; }
+.ring b { font-size: 15px; }
+
+.ring .fill {
+  stroke: #2b94c4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--full));
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.when { display: block; min-height: 1.5em; font-size: 1.1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring .fill { transition: none; }
+}

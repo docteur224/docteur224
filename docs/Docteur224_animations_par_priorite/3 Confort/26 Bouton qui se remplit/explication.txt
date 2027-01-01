@@ -1,0 +1,13 @@
+Bouton qui se remplit (animation 35)
+Guide le remplissage
+
+COMMENT ÇA MARCHE
+- Le bouton se remplit. Il avance d’un cran à chaque champ valide.
+- Il dit ce qui manque. « Encore 3 champs » remplace un bouton pâle qui n’explique rien.
+- Il devient « Continuer ». Avec un petit rebond, quand tout est bon.
+- Il aide si on appuie trop tôt. Le curseur va dans le premier champ manquant.
+
+À RÉGLER SI BESOIN
+- Vitesse du remplissage : 0.4s dans .btn i
+- Couleurs : #8fcbe4, puis #15506b
+- Mots : text dans le fichier .tsx

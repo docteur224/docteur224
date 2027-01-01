@@ -1,0 +1,12 @@
+Tirer pour actualiser (animation 24)
+Geste d’application
+
+COMMENT ÇA MARCHE
+- Le stéthoscope se dessine. Le trait avance avec le doigt. Une fois complet, on peut relâcher.
+- Il bat comme un cœur. Pendant que les nouvelles données arrivent.
+- La liste remonte. Seule la liste est mise à jour : la page n’est pas rechargée en entier.
+
+À RÉGLER SI BESOIN
+- Distance à tirer : READY = 64
+- Résistance : 0.5 dans move : plus petit = plus dur
+- Rythme du cœur : 1s dans .busy .mark

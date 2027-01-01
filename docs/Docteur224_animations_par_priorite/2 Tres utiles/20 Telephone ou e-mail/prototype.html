@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 36 — Téléphone ou e-mail</title>
+<meta name="claude:search" content="Fiche de l'animation « Téléphone ou e-mail » pour Docteur 224. Démo tactile : le fond bleu glisse d’un choix à l’autre et le champ change. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>36. Téléphone ou e-mail</h1><p class="sub">Touche l’un, puis l’autre.</p>
+<style>.box {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 5px;
+  border-radius: 17px;
+  background: #fff;
+}
+
+/* Un seul fond bleu, qui glisse derrière les boutons */
+.box > i {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / var(--n));
+  border-radius: 13px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.36s cubic-bezier(0.34, 1.25, 0.6, 1);
+}
+
+.box button {
+  position: relative;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i, .box button { transition: none; }
+}
+</style>
+<style>.fd{display:block;margin-bottom:12px}.fd span{display:block;margin-bottom:5px;font-weight:700;font-size:14px}.demo input:not([type=checkbox]){width:100%;height:50px;padding:0 14px;border:2px solid #b9cdd8;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px;outline:0}.demo input:not([type=checkbox]):focus{border-color:#15506b}.demo{min-height:190px}.demo input{margin-top:14px}</style><div class="demo"><div role="group" aria-label="Identifiant" class="box" id="bx" style="--n:2;--i:0"><i aria-hidden="true"></i><button aria-pressed="true">Téléphone</button><button aria-pressed="false">E-mail</button></div><input id="v" autocomplete="off"></div><p class="sub fine">Démo : rien n’est envoyé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le fond glisse.</b> Un seul fond bleu se déplace, avec un léger rebond.</li><li><b>Le texte change de couleur.</b> Il passe au blanc au moment où le bleu arrive.</li><li><b>Le champ suit.</b> Il se met à jour tout de suite, avec le bon clavier.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>0.36s</code> dans <code>.box > i</code></td></tr><tr><td>Rebond</td><td><code>1.25</code> : 1 = aucun rebond</td></tr><tr><td>Bleu</td><td><code>#15506b</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le choix « Téléphone / E-mail » de la page de connexion. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /connexion : l&#x27;état du choix, les deux champs et ce qui se passe quand on change.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SegmentedChoice.tsx et SegmentedChoice.module.css dans le dossier des composants.
+2. Remplace les deux boutons par &lt;SegmentedChoice label=&quot;Identifiant de connexion&quot; options value onChange /&gt;.
+3. Garde ce que le patient a tapé dans chaque champ quand il change d&#x27;avis.
+4. Téléphone : inputMode=&quot;tel&quot; et autoComplete=&quot;tel&quot;. E-mail : type=&quot;email&quot; et autoComplete=&quot;email&quot;.
+5. Utilise aussi ce composant pour « Praticien / Établissement de santé » dans l&#x27;inscription pro, si les deux libellés tiennent en 360px. Sinon, laisse-le comme aujourd&#x27;hui et dis-le-moi.
+
+À NE PAS MODIFIER
+- La connexion et ses messages d&#x27;erreur.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un gestionnaire de mots de passe.
+- Change plusieurs fois, vite, puis connecte-toi.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SegmentedChoice.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import type { CSSProperties, ReactNode } from &quot;react&quot;;
+import s from &quot;./SegmentedChoice.module.css&quot;;
+
+type Props&lt;T extends string&gt; = {
+  label: string;
+  options: { value: T; label: ReactNode }[];
+  value: T;
+  onChange: (value: T) =&gt; void;
+};
+
+export default function SegmentedChoice&lt;T extends string&gt;({ label, options, value, onChange }: Props&lt;T&gt;) {
+  const at = Math.max(0, options.findIndex((o) =&gt; o.value === value));
+  return (
+    &lt;div role=&quot;group&quot; aria-label={label} className={s.box} style={{ &quot;--n&quot;: options.length, &quot;--i&quot;: at } as CSSProperties}&gt;
+      &lt;i aria-hidden=&quot;true&quot; /&gt;
+      {options.map((o) =&gt; (
+        &lt;button key={o.value} type=&quot;button&quot; aria-pressed={o.value === value} onClick={() =&gt; onChange(o.value)}&gt;
+          {o.label}
+        &lt;/button&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>SegmentedChoice.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 5px;
+  border-radius: 17px;
+  background: #fff;
+}
+
+/* Un seul fond bleu, qui glisse derrière les boutons */
+.box &gt; i {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / var(--n));
+  border-radius: 13px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.36s cubic-bezier(0.34, 1.25, 0.6, 1);
+}
+
+.box button {
+  position: relative;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed=&quot;true&quot;] { color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box &gt; i, .box button { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let i=0;const V=['',''],B=[...$('bx').querySelectorAll('button')];const go=(n,m)=>{i=n;$('bx').style.setProperty('--i',n);B.forEach((b,k)=>b.setAttribute('aria-pressed',k===n));const e=$('v');e.value=V[n];e.inputMode=n?'email':'tel';e.placeholder=n?'vous@exemple.com':'6XX XX XX XX';e.setAttribute('aria-label',n?'E-mail':'Téléphone');if(m&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})};B.forEach((b,k)=>b.onclick=()=>k!==i&&go(k,1));$('v').oninput=()=>V[i]=$('v').value;
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({i,V}));const bk=d=>{if(d){V[0]=d.V[0];V[1]=d.V[1]}go(d?.i||0)};hot?.ready?hot.ready(bk):bk(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime le choix « Téléphone / E-mail » de la page de connexion. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /connexion : l'état du choix, les deux champs et ce qui se passe quand on change.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SegmentedChoice.tsx et SegmentedChoice.module.css dans le dossier des composants.\n2. Remplace les deux boutons par <SegmentedChoice label=\"Identifiant de connexion\" options value onChange />.\n3. Garde ce que le patient a tapé dans chaque champ quand il change d'avis.\n4. Téléphone : inputMode=\"tel\" et autoComplete=\"tel\". E-mail : type=\"email\" et autoComplete=\"email\".\n5. Utilise aussi ce composant pour « Praticien / Établissement de santé » dans l'inscription pro, si les deux libellés tiennent en 360px. Sinon, laisse-le comme aujourd'hui et dis-le-moi.\n\nÀ NE PAS MODIFIER\n- La connexion et ses messages d'erreur.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec un gestionnaire de mots de passe.\n- Change plusieurs fois, vite, puis connecte-toi.\n- Termine par la liste des fichiers modifiés.\n\n--- SegmentedChoice.tsx ---\n\"use client\";\n\nimport type { CSSProperties, ReactNode } from \"react\";\nimport s from \"./SegmentedChoice.module.css\";\n\ntype Props<T extends string> = {\n  label: string;\n  options: { value: T; label: ReactNode }[];\n  value: T;\n  onChange: (value: T) => void;\n};\n\nexport default function SegmentedChoice<T extends string>({ label, options, value, onChange }: Props<T>) {\n  const at = Math.max(0, options.findIndex((o) => o.value === value));\n  return (\n    <div role=\"group\" aria-label={label} className={s.box} style={{ \"--n\": options.length, \"--i\": at } as CSSProperties}>\n      <i aria-hidden=\"true\" />\n      {options.map((o) => (\n        <button key={o.value} type=\"button\" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>\n          {o.label}\n        <\/button>\n      ))}\n    <\/div>\n  );\n}\n\n--- SegmentedChoice.module.css ---\n.box {\n  position: relative;\n  display: grid;\n  grid-template-columns: repeat(var(--n), 1fr);\n  padding: 5px;\n  border-radius: 17px;\n  background: #fff;\n}\n\n/* Un seul fond bleu, qui glisse derrière les boutons */\n.box > i {\n  position: absolute;\n  inset: 5px auto 5px 5px;\n  width: calc((100% - 10px) / var(--n));\n  border-radius: 13px;\n  background: #15506b;\n  transform: translateX(calc(var(--i) * 100%));\n  transition: transform 0.36s cubic-bezier(0.34, 1.25, 0.6, 1);\n}\n\n.box button {\n  position: relative;\n  min-height: 46px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 13px;\n  background: none;\n  color: #445d6a;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  transition: color 0.25s;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.box button[aria-pressed=\"true\"] { color: #fff; }\n.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 1px; }\n\n@media (prefers-reduced-motion: reduce) {\n  .box > i, .box button { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

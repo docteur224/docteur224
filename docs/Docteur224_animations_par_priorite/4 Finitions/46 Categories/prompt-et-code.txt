@@ -1,0 +1,147 @@
+Sur docteur224.com (Next.js), anime les catégories des conseils santé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /conseils-sante, puis les filtres du centre d'aide et du blog. Regarde comment les cartes sont filtrées et si elles restent invisibles avant le défilement.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CategoryTabs.tsx et CategoryTabs.module.css dans le dossier des composants. Si AnimatedList.tsx existe déjà (animation 9), réutilise-le.
+2. Dans /conseils-sante, remplace les boutons par <CategoryTabs label options value onChange />, et la liste par <AnimatedList> avec des <li key={id} data-id={id}>.
+3. Déclare la liste options en dehors du composant, ou avec useMemo.
+4. Garde la recherche : elle se combine avec la catégorie.
+5. Si des cartes attendent le défilement pour s'afficher, elles doivent rester visibles sans JavaScript et sur une connexion lente. Explique-moi comment c'est fait aujourd'hui avant de le changer.
+6. Utilise ensuite CategoryTabs pour les thèmes du centre d'aide.
+
+À NE PAS MODIFIER
+- Le texte des conseils et leurs avertissements médicaux.
+- L'encadré « Consulter sans attendre » : il reste toujours visible, quel que soit le filtre.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste chaque catégorie, puis une recherche sans résultat.
+- Teste en 360px : la catégorie choisie doit toujours être visible en entier.
+- Termine par la liste des fichiers modifiés.
+
+--- CategoryTabs.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import s from "./CategoryTabs.module.css";
+
+type Props = { label: string; options: string[]; value: string; onChange: (value: string) => void };
+
+export default function CategoryTabs({ label, options, value, onChange }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLElement>(null);
+
+  // La pastille prend la place et la largeur du bouton choisi
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const place = () => {
+      const on = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!on || !pill.current) return;
+      pill.current.style.width = `${on.offsetWidth}px`;
+      pill.current.style.transform = `translateX(${on.offsetLeft}px)`;
+    };
+    place();
+    const on = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (on) {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? "auto" : "smooth" });
+    }
+    const ro = new ResizeObserver(place); // police chargée, écran tourné…
+    for (const b of Array.from(el.children)) if (b !== pill.current) ro.observe(b);
+    return () => ro.disconnect();
+  }, [value, options]);
+
+  return (
+    <div ref={box} role="group" aria-label={label} className={s.box}>
+      <i ref={pill} aria-hidden="true" />
+      {options.map((o) => (
+        <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>{o}</button>
+      ))}
+    </div>
+  );
+}
+
+--- AnimatedList.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+/**
+ * Chaque enfant direct est un <li key={id} data-id={id}>.
+ * Quand l'ordre change, chaque carte glisse de son ancienne place à la nouvelle.
+ */
+export default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const before = useRef(new Map<string, { x: number; y: number }>());
+
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const first = before.current.size === 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = new Map<string, { x: number; y: number }>();
+
+    for (const el of Array.from(ul.children) as HTMLElement[]) {
+      const id = el.dataset.id;
+      if (!id) continue;
+      const to = { x: el.offsetLeft, y: el.offsetTop };
+      now.set(id, to);
+      if (first || still) continue;
+      const from = before.current.get(id);
+      if (!from) {
+        el.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+      } else if (from.x !== to.x || from.y !== to.y) {
+        el.animate(
+          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: "none" }],
+          { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" },
+        );
+      }
+    }
+    before.current = now;
+  });
+
+  return <ul ref={ref} className={className} style={{ listStyle: "none", margin: 0, padding: 0 }}>{children}</ul>;
+}
+
+--- CategoryTabs.module.css ---
+.box { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.box::-webkit-scrollbar { display: none; }
+
+.box > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22px;
+  background: #15506b;
+  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1), width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.box button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1.5px solid #c3d5df;
+  border-radius: 22px;
+  background: none;
+  color: #445d6a;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { border-color: transparent; color: #fff; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i, .box button { transition: none; }
+}

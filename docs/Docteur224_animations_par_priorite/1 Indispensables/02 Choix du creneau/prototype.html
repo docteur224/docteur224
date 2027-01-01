@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 1 — Choix du créneau</title>
+<meta name="claude:search" content="Fiche de l'animation « Choix du créneau » pour Docteur 224. Démo tactile : la case se remplit de bleu et le bouton du bas s’active avec la date et l’heure. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>1. Choix du créneau</h1><p class="sub">Touche un horaire, puis change d’avis.</p>
+<style>.title {
+  margin: 20px 0 10px;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #10242f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: #15506b;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed="true"] { color: #fff; }
+.slot[aria-pressed="true"]::before { transform: none; }
+.slot:disabled { opacity: 0.4; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #e9f0f6 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: #b9d9e8;
+  color: #2b5f78;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: #2b94c4;
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go > span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }
+}
+</style>
+<style>.demo{position:relative;height:470px;padding:0}.demo .bar{position:absolute}.in{height:100%;overflow:auto;padding:20px 18px 110px}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.days button{height:58px;border:0;border-radius:15px;background:#fff;color:#516b79;font-size:12.5px;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}.days b{display:block;font-size:17px;color:#10242f}.days [aria-pressed=true],.days [aria-pressed=true] b{background:#15506b;color:#fff}</style><div class="demo"><div class="in"><div class="days" id="days"></div><div id="slots"></div></div><div class="bar" id="bar"></div></div><p class="sub fine">Horaires d'exemple. Le bouton du bas remet la démo à zéro.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La case se remplit.</b> Un disque bleu grandit à partir de l’endroit touché, en 0,32 s.</li><li><b>Elle rebondit.</b> Elle rétrécit un peu, grossit un peu, puis revient à sa taille. On sent que l’appui est pris en compte.</li><li><b>Le bouton du bas s’active.</b> « Sélectionnez un horaire » passe du pâle au bleu et rappelle la date et l’heure choisies.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Couleur de la case</td><td><code>#15506b</code> dans <code>.slot::before</code></td></tr><tr><td>Vitesse du bleu</td><td><code>0.32s</code> dans <code>.slot::before</code></td></tr><tr><td>Rebond du bouton</td><td><code>1.45</code> dans <code>.ready</code> : 1 = aucun rebond</td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute l&#x27;animation de choix du créneau. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Ouvre la page /medecin/[id]/creneaux (« Choisir un créneau ») et lis comment l&#x27;horaire et le bouton « Sélectionnez un horaire » fonctionnent aujourd&#x27;hui.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SlotPicker.tsx et SlotPicker.module.css dans le dossier des composants.
+2. Remplace les listes « Matin » et « Après-midi » ET le bouton fixe du bas par un seul &lt;SlotPicker /&gt;. Il ne doit rester qu&#x27;un bouton en bas.
+3. groups : les vrais créneaux, par exemple [{ title: &quot;Matin&quot;, slots }, { title: &quot;Après-midi&quot;, slots }]. value : l&#x27;id choisi ou null.
+4. onConfirm : exactement l&#x27;action actuelle du bouton, avec les mêmes paramètres (medecin, date, heure).
+5. confirmLabel : « Continuer · mer. 30 déc. à 08:30 » avec la date et l&#x27;heure choisies.
+6. Remets value à null quand le patient change de jour, et ajoute key={date} sur SlotPicker pour rejouer l&#x27;arrivée des créneaux.
+7. Garde un espace d&#x27;environ 110px en bas de la page. Adapte les couleurs au mode sombre existant.
+
+À NE PAS MODIFIER
+- Le choix de la date, du mois et les flèches.
+- La logique de réservation, les appels au serveur et les URL.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste : choisir un horaire, en changer, changer de jour, confirmer.
+- Vérifie que la réservation arrive avec le bon médecin, la bonne date et la bonne heure.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SlotPicker.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import type { CSSProperties, MouseEvent } from &quot;react&quot;;
+import s from &quot;./SlotPicker.module.css&quot;;
+
+export type Slot = { id: string; label: string; disabled?: boolean };
+export type SlotGroup = { title: string; slots: Slot[] };
+
+type Props = {
+  /** Ex. [{ title: &quot;Matin&quot;, slots: [...] }, { title: &quot;Après-midi&quot;, slots: [...] }] */
+  groups: SlotGroup[];
+  value: string | null;
+  onChange: (id: string) =&gt; void;
+  onConfirm: () =&gt; void;
+  /** Texte du bouton une fois l&#x27;horaire choisi */
+  confirmLabel: string;
+  emptyLabel?: string;
+};
+
+export default function SlotPicker({
+  groups, value, onChange, onConfirm, confirmLabel, emptyLabel = &quot;Sélectionnez un horaire&quot;,
+}: Props) {
+  const ready = value !== null;
+
+  function pick(e: MouseEvent&lt;HTMLButtonElement&gt;, id: string) {
+    const b = e.currentTarget;
+    // Le bleu part du doigt (ou du centre au clavier : detail vaut 0)
+    if (e.detail &gt; 0) {
+      const r = b.getBoundingClientRect();
+      b.style.setProperty(&quot;--x&quot;, `${e.clientX - r.left}px`);
+      b.style.setProperty(&quot;--y&quot;, `${e.clientY - r.top}px`);
+    }
+    if (!matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) {
+      b.animate(
+        [{ transform: &quot;none&quot; }, { transform: &quot;scale(.93)&quot; }, { transform: &quot;scale(1.05)&quot; }, { transform: &quot;none&quot; }],
+        { duration: 300, easing: &quot;ease-out&quot; },
+      );
+    }
+    onChange(id);
+  }
+
+  return (
+    &lt;&gt;
+      {groups.map((group) =&gt; (
+        &lt;section key={group.title}&gt;
+          &lt;h3 className={s.title}&gt;{group.title}&lt;/h3&gt;
+          &lt;div className={s.grid}&gt;
+            {group.slots.map((slot, i) =&gt; (
+              &lt;button
+                key={slot.id}
+                type=&quot;button&quot;
+                className={s.slot}
+                style={{ &quot;--i&quot;: i } as CSSProperties}
+                disabled={slot.disabled}
+                aria-pressed={slot.id === value}
+                onClick={(e) =&gt; pick(e, slot.id)}
+              &gt;
+                &lt;span&gt;{slot.label}&lt;/span&gt;
+              &lt;/button&gt;
+            ))}
+          &lt;/div&gt;
+        &lt;/section&gt;
+      ))}
+      &lt;div className={s.bar}&gt;
+        &lt;button
+          type=&quot;button&quot;
+          className={ready ? `${s.go} ${s.ready}` : s.go}
+          disabled={!ready}
+          onClick={onConfirm}
+        &gt;
+          {/* La clé relance l&#x27;animation du texte à chaque choix */}
+          &lt;span key={value ?? &quot;vide&quot;}&gt;{ready ? confirmLabel : emptyLabel}&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+</pre><div class="file"><span>SlotPicker.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.title {
+  margin: 20px 0 10px;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #10242f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: &quot;&quot;;
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: #15506b;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed=&quot;true&quot;] { color: #fff; }
+.slot[aria-pressed=&quot;true&quot;]::before { transform: none; }
+.slot:disabled { opacity: 0.4; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #e9f0f6 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: #b9d9e8;
+  color: #2b5f78;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: #2b94c4;
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go &gt; span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go &gt; span { animation: none; transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const DAYS=[1,2,3,4].map(n=>{const d=new Date();d.setDate(d.getDate()+n);return d});
+const T=[[['08:00','08:30','09:00','09:30','10:00','10:30'],['13:00','13:30','14:00']],[['09:00','09:30','11:30'],['14:30','15:00']],[['08:30','10:00'],['13:00','14:30','15:00','16:00']],[['08:00','11:00','12:00'],['15:30']]];
+function drawDays(){$('days').innerHTML=DAYS.map((d,i)=>`<button aria-pressed="${i===day}" data-d="${i}">${d.toLocaleDateString('fr-FR',{weekday:'short'})}<b>${d.getDate()}</b></button>`).join('')}
+const slotsHTML=()=>T[day].map((g,k)=>`<h3 class="title">${['Matin','Après-midi'][k]}</h3><div class="grid">${g.map((t,i)=>`<button class="slot" style="--i:${i}" aria-pressed="false"><span>${t}</span></button>`).join('')}</div>`).join('');
+function label(t,fn){let b=$('bar').firstChild;if(!b||!t){$('bar').innerHTML='<button class="go"></button>';b=$('bar').firstChild}b.disabled=!t;b.classList.toggle('ready',!!t);b.innerHTML=`<span>${t||'Sélectionnez un horaire'}</span>`;b.onclick=fn}
+function pick(b,e,fn){if(e.detail){const r=b.getBoundingClientRect();b.style.setProperty('--x',e.clientX-r.left+'px');b.style.setProperty('--y',e.clientY-r.top+'px')}
+document.querySelectorAll('.slot').forEach(s=>s.setAttribute('aria-pressed',s===b));
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)b.animate([{transform:'none'},{transform:'scale(.93)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:300,easing:'ease-out'});
+label('Continuer · '+DAYS[day].toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+b.textContent,fn)}
+let day=0;draw();$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b){day=+b.dataset.d;draw()}};function draw(){drawDays();$('slots').innerHTML=slotsHTML();label('',draw)}$('slots').onclick=e=>{const b=e.target.closest('.slot');if(b)pick(b,e,draw)};
+const FULL="Sur docteur224.com (Next.js), ajoute l'animation de choix du créneau. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Ouvre la page /medecin/[id]/creneaux (« Choisir un créneau ») et lis comment l'horaire et le bouton « Sélectionnez un horaire » fonctionnent aujourd'hui.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SlotPicker.tsx et SlotPicker.module.css dans le dossier des composants.\n2. Remplace les listes « Matin » et « Après-midi » ET le bouton fixe du bas par un seul <SlotPicker />. Il ne doit rester qu'un bouton en bas.\n3. groups : les vrais créneaux, par exemple [{ title: \"Matin\", slots }, { title: \"Après-midi\", slots }]. value : l'id choisi ou null.\n4. onConfirm : exactement l'action actuelle du bouton, avec les mêmes paramètres (medecin, date, heure).\n5. confirmLabel : « Continuer · mer. 30 déc. à 08:30 » avec la date et l'heure choisies.\n6. Remets value à null quand le patient change de jour, et ajoute key={date} sur SlotPicker pour rejouer l'arrivée des créneaux.\n7. Garde un espace d'environ 110px en bas de la page. Adapte les couleurs au mode sombre existant.\n\nÀ NE PAS MODIFIER\n- Le choix de la date, du mois et les flèches.\n- La logique de réservation, les appels au serveur et les URL.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste : choisir un horaire, en changer, changer de jour, confirmer.\n- Vérifie que la réservation arrive avec le bon médecin, la bonne date et la bonne heure.\n- Termine par la liste des fichiers modifiés.\n\n--- SlotPicker.tsx ---\n\"use client\";\n\nimport type { CSSProperties, MouseEvent } from \"react\";\nimport s from \"./SlotPicker.module.css\";\n\nexport type Slot = { id: string; label: string; disabled?: boolean };\nexport type SlotGroup = { title: string; slots: Slot[] };\n\ntype Props = {\n  /** Ex. [{ title: \"Matin\", slots: [...] }, { title: \"Après-midi\", slots: [...] }] */\n  groups: SlotGroup[];\n  value: string | null;\n  onChange: (id: string) => void;\n  onConfirm: () => void;\n  /** Texte du bouton une fois l'horaire choisi */\n  confirmLabel: string;\n  emptyLabel?: string;\n};\n\nexport default function SlotPicker({\n  groups, value, onChange, onConfirm, confirmLabel, emptyLabel = \"Sélectionnez un horaire\",\n}: Props) {\n  const ready = value !== null;\n\n  function pick(e: MouseEvent<HTMLButtonElement>, id: string) {\n    const b = e.currentTarget;\n    // Le bleu part du doigt (ou du centre au clavier : detail vaut 0)\n    if (e.detail > 0) {\n      const r = b.getBoundingClientRect();\n      b.style.setProperty(\"--x\", `${e.clientX - r.left}px`);\n      b.style.setProperty(\"--y\", `${e.clientY - r.top}px`);\n    }\n    if (!matchMedia(\"(prefers-reduced-motion: reduce)\").matches) {\n      b.animate(\n        [{ transform: \"none\" }, { transform: \"scale(.93)\" }, { transform: \"scale(1.05)\" }, { transform: \"none\" }],\n        { duration: 300, easing: \"ease-out\" },\n      );\n    }\n    onChange(id);\n  }\n\n  return (\n    <>\n      {groups.map((group) => (\n        <section key={group.title}>\n          <h3 className={s.title}>{group.title}<\/h3>\n          <div className={s.grid}>\n            {group.slots.map((slot, i) => (\n              <button\n                key={slot.id}\n                type=\"button\"\n                className={s.slot}\n                style={{ \"--i\": i } as CSSProperties}\n                disabled={slot.disabled}\n                aria-pressed={slot.id === value}\n                onClick={(e) => pick(e, slot.id)}\n              >\n                <span>{slot.label}<\/span>\n              <\/button>\n            ))}\n          <\/div>\n        <\/section>\n      ))}\n      <div className={s.bar}>\n        <button\n          type=\"button\"\n          className={ready ? `${s.go} ${s.ready}` : s.go}\n          disabled={!ready}\n          onClick={onConfirm}\n        >\n          {/* La clé relance l'animation du texte à chaque choix */}\n          <span key={value ?? \"vide\"}>{ready ? confirmLabel : emptyLabel}<\/span>\n        <\/button>\n      <\/div>\n    <\/>\n  );\n}\n\n--- SlotPicker.module.css ---\n.title {\n  margin: 20px 0 10px;\n  font-size: 0.95rem;\n}\n\n.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 9px;\n}\n\n.slot {\n  position: relative;\n  overflow: hidden;\n  height: 50px;\n  border: 0;\n  border-radius: 15px;\n  background: #fff;\n  color: #10242f;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  transition: color 0.15s;\n  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;\n  animation-delay: calc(var(--i) * 30ms);\n  -webkit-tap-highlight-color: transparent;\n}\n\n/* Le disque bleu qui grandit */\n.slot::before {\n  content: \"\";\n  position: absolute;\n  left: var(--x, 50%);\n  top: var(--y, 50%);\n  width: 280px;\n  height: 280px;\n  margin: -140px;\n  border-radius: 50%;\n  background: #15506b;\n  transform: scale(0);\n  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n\n.slot span { position: relative; }\n.slot[aria-pressed=\"true\"] { color: #fff; }\n.slot[aria-pressed=\"true\"]::before { transform: none; }\n.slot:disabled { opacity: 0.4; cursor: not-allowed; }\n.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n\n/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */\n.bar {\n  position: fixed;\n  z-index: 40;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));\n  background: linear-gradient(transparent, #e9f0f6 24px);\n}\n\n.go {\n  display: block;\n  width: 100%;\n  max-width: 560px;\n  min-height: 52px;\n  margin: 0 auto;\n  border: 0;\n  border-radius: 15px;\n  background: #b9d9e8;\n  color: #2b5f78;\n  font: inherit;\n  font-weight: 700;\n  transition: background-color 0.25s, color 0.25s;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.ready {\n  background: #2b94c4;\n  color: #fff;\n  cursor: pointer;\n  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);\n}\n\n.go > span { display: block; animation: label 0.25s ease-out; }\n.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n\n@keyframes ready { from { transform: translateY(14px) scale(0.97); } }\n@keyframes label { from { opacity: 0; transform: translateY(8px); } }\n@keyframes slotIn {\n  from { opacity: 0; transform: translateY(12px); }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

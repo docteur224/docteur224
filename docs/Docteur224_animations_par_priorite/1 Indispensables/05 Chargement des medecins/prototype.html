@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 3 — Chargement des médecins</title>
+<meta name="claude:search" content="Fiche de l'animation « Chargement des médecins » pour Docteur 224. Démo tactile : des cartes grises traversées par un reflet, remplacées par les fiches médecins. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>3. Chargement des médecins</h1><p class="sub">Touche le bouton pour relancer le chargement.</p>
+<style>.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.photo {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 30%;
+  background: #dde8ef;
+}
+
+.lines { flex: 1; }
+
+.lines > span {
+  display: block;
+  height: 11px;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: #dde8ef;
+}
+
+/* Le reflet : seul « transform » bouge, donc fluide sur petit téléphone */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 1.2s infinite;
+}
+
+@keyframes sweep { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after { animation: none; }
+}
+</style>
+<style>.demo{min-height:370px}.real{animation:none}.real::after{content:none}.real .photo{background:#2f7f86}.real b,.real small{display:block}.real small{color:#516b79}.real{animation:appear .3s both}@keyframes appear{from{opacity:0;transform:translateY(8px)}}</style><div class="demo" id="box"></div><button class="copy s again" id="again">Recharger</button><p class="sub fine">Attente simulée de 2 secondes, noms d'exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La forme arrive d’abord.</b> Des cartes grises prennent la place des futures fiches : la page ne saute pas.</li><li><b>Un reflet passe.</b> Il traverse chaque carte en 1,2 s et montre que ça travaille.</li><li><b>Les fiches remplacent le gris.</b> L’attente paraît plus courte qu’avec un écran vide, surtout sur une connexion lente.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Nombre de cartes</td><td><code>count={4}</code></td></tr><tr><td>Gris</td><td><code>#dde8ef</code></td></tr><tr><td>Vitesse du reflet</td><td><code>1.2s</code> dans <code>.card::after</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute des cartes de chargement pour les médecins. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve la page /resultats et regarde comment les médecins sont chargés : côté serveur ou dans le navigateur.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée DoctorSkeleton.tsx et DoctorSkeleton.module.css dans le dossier des composants.
+2. Si les données viennent du serveur, affiche &lt;DoctorSkeleton /&gt; dans un loading.tsx ou en fallback d&#x27;un &lt;Suspense&gt; autour de la liste.
+3. Si elles sont chargées dans le navigateur, affiche-le tant que la requête est en cours.
+4. Ajuste la hauteur, les marges et la taille de la photo pour correspondre aux vraies fiches, afin que rien ne bouge au remplacement.
+5. Garde les messages « aucun résultat » et « erreur » existants.
+
+À NE PAS MODIFIER
+- Les requêtes et les filtres de recherche.
+- N&#x27;ajoute aucun délai artificiel : si la réponse est rapide, tant mieux.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le réseau limité en « 3G lente » dans les outils de Chrome.
+- Vérifie que la page ne saute pas quand les fiches arrivent.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>DoctorSkeleton.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import s from &quot;./DoctorSkeleton.module.css&quot;;
+
+export default function DoctorSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    &lt;div role=&quot;status&quot; aria-label=&quot;Chargement des médecins&quot;&gt;
+      {Array.from({ length: count }, (_, i) =&gt; (
+        &lt;div key={i} className={s.card} aria-hidden=&quot;true&quot;&gt;
+          &lt;span className={s.photo} /&gt;
+          &lt;span className={s.lines}&gt;
+            &lt;span style={{ width: &quot;70%&quot; }} /&gt;
+            &lt;span style={{ width: &quot;45%&quot; }} /&gt;
+            &lt;span style={{ width: &quot;30%&quot; }} /&gt;
+          &lt;/span&gt;
+        &lt;/div&gt;
+      ))}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>DoctorSkeleton.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.photo {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 30%;
+  background: #dde8ef;
+}
+
+.lines { flex: 1; }
+
+.lines &gt; span {
+  display: block;
+  height: 11px;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: #dde8ef;
+}
+
+/* Le reflet : seul « transform » bouge, donc fluide sur petit téléphone */
+.card::after {
+  content: &quot;&quot;;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 1.2s infinite;
+}
+
+@keyframes sweep { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let r=0;$('again').onclick=async()=>{const m=++r;$('box').innerHTML='<div class="card"><span class="photo"></span><span class="lines"><span style="width:70%"></span><span style="width:45%"></span><span style="width:30%"></span></span></div>'.repeat(3);await new Promise(f=>setTimeout(f,2000));if(m!==r)return;$('box').innerHTML=[['Dr Aminata Exemple','Pédiatrie'],['Dr Sékou Modèle','Cardiologie'],['Dr Fanta Démo','Médecine générale']].map(([a,b])=>`<div class="card real"><span class="photo"></span><div><b>${a}</b><small>${b}</small><small>Conakry</small></div></div>`).join('')};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), ajoute des cartes de chargement pour les médecins. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve la page /resultats et regarde comment les médecins sont chargés : côté serveur ou dans le navigateur.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée DoctorSkeleton.tsx et DoctorSkeleton.module.css dans le dossier des composants.\n2. Si les données viennent du serveur, affiche <DoctorSkeleton /> dans un loading.tsx ou en fallback d'un <Suspense> autour de la liste.\n3. Si elles sont chargées dans le navigateur, affiche-le tant que la requête est en cours.\n4. Ajuste la hauteur, les marges et la taille de la photo pour correspondre aux vraies fiches, afin que rien ne bouge au remplacement.\n5. Garde les messages « aucun résultat » et « erreur » existants.\n\nÀ NE PAS MODIFIER\n- Les requêtes et les filtres de recherche.\n- N'ajoute aucun délai artificiel : si la réponse est rapide, tant mieux.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec le réseau limité en « 3G lente » dans les outils de Chrome.\n- Vérifie que la page ne saute pas quand les fiches arrivent.\n- Termine par la liste des fichiers modifiés.\n\n--- DoctorSkeleton.tsx ---\nimport s from \"./DoctorSkeleton.module.css\";\n\nexport default function DoctorSkeleton({ count = 4 }: { count?: number }) {\n  return (\n    <div role=\"status\" aria-label=\"Chargement des médecins\">\n      {Array.from({ length: count }, (_, i) => (\n        <div key={i} className={s.card} aria-hidden=\"true\">\n          <span className={s.photo} />\n          <span className={s.lines}>\n            <span style={{ width: \"70%\" }} />\n            <span style={{ width: \"45%\" }} />\n            <span style={{ width: \"30%\" }} />\n          <\/span>\n        <\/div>\n      ))}\n    <\/div>\n  );\n}\n\n--- DoctorSkeleton.module.css ---\n.card {\n  position: relative;\n  overflow: hidden;\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  margin-bottom: 10px;\n  padding: 14px;\n  border-radius: 20px;\n  background: #fff;\n}\n\n.photo {\n  flex: none;\n  width: 58px;\n  height: 58px;\n  border-radius: 30%;\n  background: #dde8ef;\n}\n\n.lines { flex: 1; }\n\n.lines > span {\n  display: block;\n  height: 11px;\n  margin: 8px 0;\n  border-radius: 6px;\n  background: #dde8ef;\n}\n\n/* Le reflet : seul « transform » bouge, donc fluide sur petit téléphone */\n.card::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);\n  transform: translateX(-100%);\n  animation: sweep 1.2s infinite;\n}\n\n@keyframes sweep { to { transform: translateX(100%); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .card::after { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

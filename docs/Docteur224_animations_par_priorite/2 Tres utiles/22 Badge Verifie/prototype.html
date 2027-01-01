@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 40 — Badge « Vérifié »</title>
+<meta name="claude:search" content="Fiche de l'animation « Badge « Vérifié » » pour Docteur 224. Démo tactile : un sceau vert tourne en place, sa coche se dessine et un reflet passe. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>40. Badge « Vérifié »</h1><p class="sub">Regarde le sceau se poser, puis rejoue.</p>
+<style>.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #dff3e8;
+  color: #1c6b45;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badge svg { width: 21px; height: 21px; overflow: visible; }
+.seal { fill: #23875a; transform-box: fill-box; transform-origin: center; }
+.tick { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+
+/* Le sceau tourne en place, la coche se dessine, un reflet passe */
+.seen .seal { animation: seal 0.55s cubic-bezier(0.34, 1.5, 0.6, 1); }
+.seen .tick { animation: tick 0.3s 0.4s ease-out backwards; }
+.seen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%); transform: translateX(-110%); animation: shine 0.7s 0.7s ease-in-out; }
+
+@keyframes seal { from { transform: scale(0.3) rotate(-90deg); } }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+@keyframes shine { to { transform: translateX(110%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .seen .seal, .seen .tick, .seen::after { animation: none; }
+}
+</style>
+<style>.demo{display:grid;place-items:center;min-height:200px}.et{width:100%;padding:20px;border-radius:22px;background:#fff}.et h3{margin:0 0 10px;font-size:20px}</style><div class="demo"><div class="et"><h3>Clinique Exemple</h3><div id="bx"></div></div></div><button class="copy s again" id="again">Rejouer</button><p class="sub fine">Établissement d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le sceau se pose.</b> Il grandit en tournant, comme un tampon.</li><li><b>La coche se dessine.</b> Un trait rapide, juste après.</li><li><b>Un reflet passe.</b> Une seule fois, quand le badge arrive à l’écran.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse du sceau</td><td><code>0.55s</code> dans <code>.seal</code></td></tr><tr><td>Reflet</td><td>supprime <code>.seen::after</code> pour l’enlever</td></tr><tr><td>Texte</td><td><code>label</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le badge « Vérifié » des établissements et des médecins. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve tous les endroits où « Vérifié » s&#x27;affiche et la règle exacte qui l&#x27;active.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée VerifiedBadge.tsx et VerifiedBadge.module.css dans le dossier des composants.
+2. Remplace le badge par &lt;VerifiedBadge /&gt; sur la fiche de l&#x27;établissement et sur la fiche médecin.
+3. Dans les listes (/resultats, carrousels), garde un badge immobile : vingt badges animés en même temps fatiguent l&#x27;œil.
+4. N&#x27;affiche le badge que si le dossier a vraiment été contrôlé par l&#x27;équipe. Si la règle actuelle est différente, dis-le-moi.
+5. Au toucher, affiche une courte explication de ce qui a été vérifié, avec un texte que je validerai.
+
+À NE PAS MODIFIER
+- La procédure de vérification des dossiers.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Compare une fiche vérifiée et une fiche non vérifiée.
+- Vérifie que l&#x27;animation ne se rejoue pas en défilant.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>VerifiedBadge.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, useState } from &quot;react&quot;;
+import s from &quot;./VerifiedBadge.module.css&quot;;
+
+export default function VerifiedBadge({ label = &quot;Vérifié&quot; }: { label?: string }) {
+  const ref = useRef&lt;HTMLSpanElement&gt;(null);
+  const [seen, setSeen] = useState(false);
+
+  // Se dessine une fois, quand le badge arrive à l&#x27;écran
+  useEffect(() =&gt; {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) =&gt; {
+      if (!e.isIntersecting) return;
+      setSeen(true);
+      io.disconnect();
+    }, { threshold: 1 });
+    io.observe(el);
+    return () =&gt; io.disconnect();
+  }, []);
+
+  return (
+    &lt;span ref={ref} className={seen ? `${s.badge} ${s.seen}` : s.badge}&gt;
+      &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;path className={s.seal} d=&quot;m12 1.800 2.900 2.300 3.700-.300.900 3.600 3 2.200-1.400 3.400 1.400 3.400-3 2.200-.900 3.600-3.700-.300L12 24.200l-2.900-2.300-3.700.300-.900-3.600-3-2.200L2.900 13 1.500 9.600l3-2.200.900-3.600 3.700.300z&quot; transform=&quot;translate(0 -1)&quot; /&gt;
+        &lt;path className={s.tick} pathLength={1} d=&quot;m7.500 12.300 3.200 3.200 5.900-6.500&quot; /&gt;
+      &lt;/svg&gt;
+      {label}
+    &lt;/span&gt;
+  );
+}
+</pre><div class="file"><span>VerifiedBadge.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #dff3e8;
+  color: #1c6b45;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badge svg { width: 21px; height: 21px; overflow: visible; }
+.seal { fill: #23875a; transform-box: fill-box; transform-origin: center; }
+.tick { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+
+/* Le sceau tourne en place, la coche se dessine, un reflet passe */
+.seen .seal { animation: seal 0.55s cubic-bezier(0.34, 1.5, 0.6, 1); }
+.seen .tick { animation: tick 0.3s 0.4s ease-out backwards; }
+.seen::after { content: &quot;&quot;; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%); transform: translateX(-110%); animation: shine 0.7s 0.7s ease-in-out; }
+
+@keyframes seal { from { transform: scale(0.3) rotate(-90deg); } }
+@keyframes tick { from { stroke-dashoffset: 1; } }
+@keyframes shine { to { transform: translateX(110%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .seen .seal, .seen .tick, .seen::after { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('again').onclick=()=>{$('bx').innerHTML='<span class="badge seen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="m12 1.800 2.900 2.300 3.700-.300.900 3.600 3 2.200-1.400 3.400 1.400 3.400-3 2.200-.900 3.600-3.700-.300L12 24.200l-2.900-2.300-3.700.300-.900-3.600-3-2.200L2.900 13 1.500 9.600l3-2.200.900-3.600 3.700.300z" transform="translate(0 -1)"/><path class="tick" pathLength="1" d="m7.500 12.300 3.200 3.200 5.900-6.500"/></svg>Vérifié</span>'};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), anime le badge « Vérifié » des établissements et des médecins. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve tous les endroits où « Vérifié » s'affiche et la règle exacte qui l'active.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée VerifiedBadge.tsx et VerifiedBadge.module.css dans le dossier des composants.\n2. Remplace le badge par <VerifiedBadge /> sur la fiche de l'établissement et sur la fiche médecin.\n3. Dans les listes (/resultats, carrousels), garde un badge immobile : vingt badges animés en même temps fatiguent l'œil.\n4. N'affiche le badge que si le dossier a vraiment été contrôlé par l'équipe. Si la règle actuelle est différente, dis-le-moi.\n5. Au toucher, affiche une courte explication de ce qui a été vérifié, avec un texte que je validerai.\n\nÀ NE PAS MODIFIER\n- La procédure de vérification des dossiers.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Compare une fiche vérifiée et une fiche non vérifiée.\n- Vérifie que l'animation ne se rejoue pas en défilant.\n- Termine par la liste des fichiers modifiés.\n\n--- VerifiedBadge.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, useState } from \"react\";\nimport s from \"./VerifiedBadge.module.css\";\n\nexport default function VerifiedBadge({ label = \"Vérifié\" }: { label?: string }) {\n  const ref = useRef<HTMLSpanElement>(null);\n  const [seen, setSeen] = useState(false);\n\n  // Se dessine une fois, quand le badge arrive à l'écran\n  useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    const io = new IntersectionObserver(([e]) => {\n      if (!e.isIntersecting) return;\n      setSeen(true);\n      io.disconnect();\n    }, { threshold: 1 });\n    io.observe(el);\n    return () => io.disconnect();\n  }, []);\n\n  return (\n    <span ref={ref} className={seen ? `${s.badge} ${s.seen}` : s.badge}>\n      <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <path className={s.seal} d=\"m12 1.800 2.900 2.300 3.700-.300.900 3.600 3 2.200-1.400 3.400 1.400 3.400-3 2.200-.900 3.600-3.700-.300L12 24.200l-2.900-2.300-3.700.300-.900-3.600-3-2.200L2.900 13 1.500 9.600l3-2.200.900-3.600 3.700.300z\" transform=\"translate(0 -1)\" />\n        <path className={s.tick} pathLength={1} d=\"m7.500 12.300 3.200 3.200 5.900-6.500\" />\n      <\/svg>\n      {label}\n    <\/span>\n  );\n}\n\n--- VerifiedBadge.module.css ---\n.badge {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  padding: 5px 12px 5px 7px;\n  overflow: hidden;\n  border-radius: 20px;\n  background: #dff3e8;\n  color: #1c6b45;\n  font-size: 0.85rem;\n  font-weight: 700;\n}\n\n.badge svg { width: 21px; height: 21px; overflow: visible; }\n.seal { fill: #23875a; transform-box: fill-box; transform-origin: center; }\n.tick { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }\n\n/* Le sceau tourne en place, la coche se dessine, un reflet passe */\n.seen .seal { animation: seal 0.55s cubic-bezier(0.34, 1.5, 0.6, 1); }\n.seen .tick { animation: tick 0.3s 0.4s ease-out backwards; }\n.seen::after { content: \"\"; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%); transform: translateX(-110%); animation: shine 0.7s 0.7s ease-in-out; }\n\n@keyframes seal { from { transform: scale(0.3) rotate(-90deg); } }\n@keyframes tick { from { stroke-dashoffset: 1; } }\n@keyframes shine { to { transform: translateX(110%); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .seen .seal, .seen .tick, .seen::after { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,22 @@
+/* Fiche : le contenu sous la photo apparaît pendant qu'elle voyage */
+.rise {
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;
+}
+
+/* Fiche : le bouton « Prendre rendez-vous » monte en dernier */
+.button {
+  animation: up 0.42s cubic-bezier(0.34, 1.3, 0.6, 1) 0.3s both;
+}
+
+/* Page des créneaux : le contenu arrive de la droite */
+.next {
+  animation: next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes next { from { opacity: 0; transform: translateX(36px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .button, .next { animation: none; }
+}

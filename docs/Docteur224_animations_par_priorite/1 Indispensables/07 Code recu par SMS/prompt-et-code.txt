@@ -1,0 +1,138 @@
+Sur docteur224.com (Next.js), anime la saisie du code reçu par SMS. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve l'écran où le patient tape un code (connexion, inscription ou réservation). Si le site n'utilise aucun code, ARRÊTE-TOI et dis-le-moi.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CodeInput.tsx et CodeInput.module.css dans le dossier des composants.
+2. Remplace le champ du code par <CodeInput />, avec le bon nombre de cases dans length.
+3. onComplete : lance la vérification existante. status passe à « checking », puis « ok » ou « error » selon la réponse du serveur.
+4. Quand le patient corrige, remets status à « idle ».
+5. Affiche le message d'erreur du serveur sous les cases, dans un élément role="alert".
+6. Après « ok », attends 600 ms avant de changer de page, pour laisser voir la vague verte.
+7. Garde « Renvoyer le code » et son délai.
+
+À NE PAS MODIFIER
+- La vérification côté serveur, la durée du code et la limite d'essais.
+- N'affiche jamais le code attendu et ne l'enregistre pas dans la console.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste sur un vrai téléphone : code proposé par le clavier, code collé, code faux, code expiré.
+- Vérifie qu'un seul envoi part par code complet.
+- Termine par la liste des fichiers modifiés.
+
+--- CodeInput.tsx ---
+"use client";
+
+import type { CSSProperties } from "react";
+import s from "./CodeInput.module.css";
+
+type Props = {
+  value: string;
+  onChange: (code: string) => void;
+  /** Appelé quand toutes les cases sont remplies */
+  onComplete: (code: string) => void;
+  status?: "idle" | "checking" | "ok" | "error";
+  length?: number;
+  name?: string;
+  autoFocus?: boolean;
+};
+
+export default function CodeInput({ value, onChange, onComplete, status = "idle", length = 6, name, autoFocus }: Props) {
+  return (
+    <div className={`${s.box} ${s[status]}`} style={{ "--n": length } as CSSProperties}>
+      {/* Un seul vrai champ, invisible : le code du SMS se remplit et se colle d'un coup */}
+      <input
+        className={s.input}
+        name={name}
+        value={value}
+        autoFocus={autoFocus}
+        readOnly={status === "checking" || status === "ok"}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        aria-label={`Code à ${length} chiffres`}
+        aria-invalid={status === "error"}
+        onChange={(e) => {
+          const code = e.target.value.replace(/\D/g, "").slice(0, length);
+          if (code === value) return;
+          onChange(code);
+          if (code.length === length) onComplete(code);
+        }}
+      />
+      <div className={s.cells} aria-hidden="true">
+        {Array.from({ length }, (_, i) => (
+          <span
+            key={i}
+            className={`${s.cell} ${value[i] ? s.full : ""} ${i === Math.min(value.length, length - 1) ? s.here : ""}`}
+            style={{ "--i": i } as CSSProperties}
+          >
+            {value[i] && <b>{value[i]}</b>}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+--- CodeInput.module.css ---
+.box { position: relative; max-width: 380px; }
+
+.input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* sous 16px, l'iPhone zoome */
+  cursor: text;
+}
+
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border: 2px solid #b9cdd8;
+  border-radius: 14px;
+  background: #fff;
+  color: #10242f;
+  font-size: 22px;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.full { border-color: #2b94c4; }
+.input:focus ~ .cells .here { border-color: #15506b; box-shadow: 0 0 0 3px #bfe1f0; }
+
+/* Chaque chiffre arrive avec un petit rebond */
+.cell b { animation: digit 0.25s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+.checking .cell { animation: wait 1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+
+/* Bon code : la vague verte */
+.ok .cell {
+  border-color: #23875a;
+  background: #dff3e8;
+  color: #1c6b45;
+  transition-delay: calc(var(--i) * 60ms);
+  animation: hop 0.4s calc(var(--i) * 60ms);
+}
+
+/* Mauvais code : non de la tête */
+.error .cells { animation: shake 0.4s; }
+.error .cell { border-color: #c0392b; background: #fdf0ee; }
+
+@keyframes digit { from { opacity: 0; transform: scale(0.4); } }
+@keyframes wait { 50% { opacity: 0.45; } }
+@keyframes hop { 40% { transform: translateY(-7px); } }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell, .cell b, .error .cells { animation: none !important; transition: none; }
+}

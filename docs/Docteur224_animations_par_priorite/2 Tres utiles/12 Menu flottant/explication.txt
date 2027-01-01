@@ -1,0 +1,13 @@
+Menu flottant
+La navigation principale sur téléphone
+
+COMMENT ÇA MARCHE
+- La bulle glisse. Un ressort l’emmène vers l’onglet choisi. Elle s’aplatit en vitesse, puis rebondit.
+- La barre se creuse. Son contour est redessiné à chaque image pour suivre la bulle.
+- Le point rouge suit. Il reste visible sur « Mon espace », même quand l’icône est dans la bulle.
+- La page change au relâchement. On peut glisser le doigt d’un onglet à l’autre sans ouvrir chaque page.
+
+À RÉGLER SI BESOIN
+- Couleurs : le bloc C en haut du fichier
+- Rebond : 27 dans tick : plus bas = plus élastique
+- Point rouge : dot, et badge sur l’onglet

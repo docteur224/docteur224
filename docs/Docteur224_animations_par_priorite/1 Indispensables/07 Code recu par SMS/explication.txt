@@ -1,0 +1,13 @@
+Code reçu par SMS (animation 19)
+Étape où beaucoup abandonnent
+
+COMMENT ÇA MARCHE
+- Chaque chiffre rebondit. La case suivante s’allume : on sait où l’on en est.
+- Bon code : une vague verte. Les cases sautent l’une après l’autre.
+- Mauvais code : elles tremblent. Comme un « non » de la tête. On corrige sans tout retaper.
+- Le SMS se remplit tout seul. Le téléphone propose le code reçu, et le coller fonctionne aussi.
+
+À RÉGLER SI BESOIN
+- Nombre de cases : length={6}
+- Force du tremblement : -7px dans shake
+- Vague : 60ms dans .ok .cell

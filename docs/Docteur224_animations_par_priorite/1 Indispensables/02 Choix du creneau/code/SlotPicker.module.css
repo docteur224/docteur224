@@ -1,0 +1,95 @@
+.title {
+  margin: 20px 0 10px;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #10242f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: #15506b;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed="true"] { color: #fff; }
+.slot[aria-pressed="true"]::before { transform: none; }
+.slot:disabled { opacity: 0.4; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #e9f0f6 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: #b9d9e8;
+  color: #2b5f78;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: #2b94c4;
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go > span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }
+}

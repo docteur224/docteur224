@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 34 — Inscription par étapes</title>
+<meta name="claude:search" content="Fiche de l'animation « Inscription par étapes » pour Docteur 224. Démo tactile : une barre avance et chaque étape du formulaire glisse vers la suivante. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>34. Inscription par étapes</h1><p class="sub">Touche « Continuer » pour avancer.</p>
+<style>.wrap { overflow-x: clip; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.count { margin: 0; color: #516b79; font-size: 0.8rem; font-weight: 600; }
+.count b { display: block; color: #10242f; font-size: 1.2rem; line-height: 1.3; animation: name 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.next { color: #516b79; font-size: 0.8rem; text-align: right; }
+
+.bar { height: 8px; margin: 10px 0 20px; overflow: hidden; border-radius: 4px; background: #cfdfe8; }
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #15506b, #2b94c4);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.3, 1.1, 0.4, 1);
+}
+
+@keyframes name { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i { transition: none; }
+  .count b { animation: none; }
+}
+</style>
+<style>.fd{display:block;margin-bottom:12px}.fd span{display:block;margin-bottom:5px;font-weight:700;font-size:14px}.demo input:not([type=checkbox]){width:100%;height:50px;padding:0 14px;border:2px solid #b9cdd8;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px;outline:0}.demo input:not([type=checkbox]):focus{border-color:#15506b}.demo{min-height:390px}.nv{display:flex;gap:10px;margin-top:6px}.nv button{flex:1;min-height:50px;border:0;border-radius:15px;background:#fff;color:#15506b;font-weight:700;cursor:pointer}.nv #go{background:#15506b;color:#fff}.nv button:disabled{opacity:.45}.big{display:grid;place-items:center;height:158px;border:2px dashed #b9cdd8;border-radius:18px;color:#516b79;font-weight:600;text-align:center;padding:0 20px;margin-bottom:12px}</style><div class="demo"><div class="wrap"><div class="head"><p class="count" id="ct" aria-live="polite"></p><span class="next" id="nx"></span></div><div class="bar" aria-hidden="true"><i id="br"></i></div><div id="pn"></div></div><div class="nv"><button id="bk">Retour</button><button id="go">Continuer</button></div></div><p class="sub fine">Démo : rien n’est envoyé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La barre avance.</b> Elle remplace les 9 numéros : le médecin voit où il en est, sans compter.</li><li><b>Le formulaire glisse.</b> Vers la gauche quand on avance, vers la droite quand on revient.</li><li><b>On sait ce qui suit.</b> « Ensuite : Profil médical ». Pas de mauvaise surprise.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse du glissement</td><td><code>duration: 320</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Distance</td><td><code>44</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Vitesse de la barre</td><td><code>0.5s</code> dans <code>.bar i</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), remplace les 9 numéros de l&#x27;inscription professionnelle par une barre d&#x27;étapes animée. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /inscription/professionnel pour un praticien et pour un établissement : la liste des étapes, leur ordre, la façon dont les saisies sont gardées et la reprise d&#x27;une inscription commencée.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée WizardSteps.tsx et WizardSteps.module.css dans le dossier des composants.
+2. Entoure le formulaire avec &lt;WizardSteps steps={…} current={…}&gt;, avec les vrais noms : Compte, Profil médical, Lieu d&#x27;exercice, Photo &amp; Galerie, Documents, Horaires, Abonnement, Récap, Confirmation.
+3. Retire l&#x27;ancienne ligne de numéros. Si elle permettait de revenir à une étape terminée, garde un bouton « Retour » clair.
+4. À chaque étape, remonte en haut du formulaire et place le focus sur son titre.
+5. Fais la même chose pour l&#x27;inscription patient si elle a plusieurs étapes.
+6. Dis-moi si certaines étapes (Galerie, Abonnement) pourraient être faites après l&#x27;inscription. Ne change rien sans mon accord.
+
+À NE PAS MODIFIER
+- La validation, l&#x27;envoi des documents et l&#x27;abonnement.
+- Les données déjà saisies : revenir en arrière ne doit rien effacer.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Avance et reviens sur 3 étapes : tout doit être conservé.
+- Recharge la page au milieu et vérifie que rien n&#x27;est pire qu&#x27;avant.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>WizardSteps.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, type ReactNode } from &quot;react&quot;;
+import s from &quot;./WizardSteps.module.css&quot;;
+
+type Props = {
+  /** Ex. [&quot;Compte&quot;, &quot;Profil médical&quot;, &quot;Lieu d&#x27;exercice&quot;, …] */
+  steps: string[];
+  /** Étape en cours, à partir de 0 */
+  current: number;
+  /** Le formulaire de l&#x27;étape */
+  children: ReactNode;
+};
+
+export default function WizardSteps({ steps, current, children }: Props) {
+  const panel = useRef&lt;HTMLDivElement&gt;(null);
+  const before = useRef(current);
+  const next = steps[current + 1];
+
+  // Anime le contenu sans le recréer : aucune saisie n&#x27;est perdue
+  useLayoutEffect(() =&gt; {
+    const from = before.current;
+    before.current = current;
+    if (from === current || matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+    panel.current?.animate(
+      [{ opacity: 0, transform: `translateX(${current &gt; from ? 44 : -44}px)` }, { opacity: 1, transform: &quot;none&quot; }],
+      { duration: 320, easing: &quot;cubic-bezier(.2, .8, .2, 1)&quot; },
+    );
+  }, [current]);
+
+  return (
+    &lt;div className={s.wrap}&gt;
+      &lt;div className={s.head}&gt;
+        &lt;p className={s.count} aria-live=&quot;polite&quot;&gt;
+          Étape {current + 1} sur {steps.length}
+          &lt;b key={current}&gt;{steps[current]}&lt;/b&gt;
+        &lt;/p&gt;
+        &lt;span className={s.next}&gt;{next ? `Ensuite : ${next}` : &quot;Dernière étape&quot;}&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;div className={s.bar} aria-hidden=&quot;true&quot;&gt;
+        &lt;i style={{ transform: `scaleX(${(current + 1) / steps.length})` }} /&gt;
+      &lt;/div&gt;
+      &lt;div ref={panel}&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>WizardSteps.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.wrap { overflow-x: clip; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.count { margin: 0; color: #516b79; font-size: 0.8rem; font-weight: 600; }
+.count b { display: block; color: #10242f; font-size: 1.2rem; line-height: 1.3; animation: name 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.next { color: #516b79; font-size: 0.8rem; text-align: right; }
+
+.bar { height: 8px; margin: 10px 0 20px; overflow: hidden; border-radius: 4px; background: #cfdfe8; }
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #15506b, #2b94c4);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.3, 1.1, 0.4, 1);
+}
+
+@keyframes name { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar i { transition: none; }
+  .count b { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const S=['Compte','Profil médical','Lieu d’exercice','Photo & Galerie','Documents','Horaires','Abonnement','Récap','Confirmation'],F=[['Nom','Prénom'],['Spécialité','Numéro d’ordre'],['Commune','Ville']],V={};let c=0;
+const dr=(m)=>{$('ct').innerHTML=`Étape ${c+1} sur 9<b>${S[c]}</b>`;$('nx').textContent=c<8?'Ensuite : '+S[c+1]:'Dernière étape';$('br').style.transform=`scaleX(${(c+1)/9})`;$('bk').disabled=!c;$('go').textContent=c===8?'Recommencer':'Continuer';$('pn').innerHTML=F[c]?F[c].map((l,i)=>`<label class="fd"><span>${l}</span><input data-k="${c}-${i}" autocomplete="off"></label>`).join(''):`<div class="big">Contenu de l’étape « ${S[c]} »</div>`;$('pn').querySelectorAll('input').forEach(i=>{i.value=V[i.dataset.k]||'';i.oninput=()=>V[i.dataset.k]=i.value});if(m&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('pn').animate([{opacity:0,transform:`translateX(${m*44}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})};
+$('go').onclick=()=>{const b=c===8;c=b?0:c+1;dr(b?-1:1)};$('bk').onclick=()=>{c--;dr(-1)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({c,V}));const bk=d=>{if(d){c=d.c||0;Object.assign(V,d.V)}dr()};hot?.ready?hot.ready(bk):bk(hot?.data);
+const FULL="Sur docteur224.com (Next.js), remplace les 9 numéros de l'inscription professionnelle par une barre d'étapes animée. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /inscription/professionnel pour un praticien et pour un établissement : la liste des étapes, leur ordre, la façon dont les saisies sont gardées et la reprise d'une inscription commencée.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée WizardSteps.tsx et WizardSteps.module.css dans le dossier des composants.\n2. Entoure le formulaire avec <WizardSteps steps={…} current={…}>, avec les vrais noms : Compte, Profil médical, Lieu d'exercice, Photo & Galerie, Documents, Horaires, Abonnement, Récap, Confirmation.\n3. Retire l'ancienne ligne de numéros. Si elle permettait de revenir à une étape terminée, garde un bouton « Retour » clair.\n4. À chaque étape, remonte en haut du formulaire et place le focus sur son titre.\n5. Fais la même chose pour l'inscription patient si elle a plusieurs étapes.\n6. Dis-moi si certaines étapes (Galerie, Abonnement) pourraient être faites après l'inscription. Ne change rien sans mon accord.\n\nÀ NE PAS MODIFIER\n- La validation, l'envoi des documents et l'abonnement.\n- Les données déjà saisies : revenir en arrière ne doit rien effacer.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Avance et reviens sur 3 étapes : tout doit être conservé.\n- Recharge la page au milieu et vérifie que rien n'est pire qu'avant.\n- Termine par la liste des fichiers modifiés.\n\n--- WizardSteps.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, type ReactNode } from \"react\";\nimport s from \"./WizardSteps.module.css\";\n\ntype Props = {\n  /** Ex. [\"Compte\", \"Profil médical\", \"Lieu d'exercice\", …] */\n  steps: string[];\n  /** Étape en cours, à partir de 0 */\n  current: number;\n  /** Le formulaire de l'étape */\n  children: ReactNode;\n};\n\nexport default function WizardSteps({ steps, current, children }: Props) {\n  const panel = useRef<HTMLDivElement>(null);\n  const before = useRef(current);\n  const next = steps[current + 1];\n\n  // Anime le contenu sans le recréer : aucune saisie n'est perdue\n  useLayoutEffect(() => {\n    const from = before.current;\n    before.current = current;\n    if (from === current || matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n    panel.current?.animate(\n      [{ opacity: 0, transform: `translateX(${current > from ? 44 : -44}px)` }, { opacity: 1, transform: \"none\" }],\n      { duration: 320, easing: \"cubic-bezier(.2, .8, .2, 1)\" },\n    );\n  }, [current]);\n\n  return (\n    <div className={s.wrap}>\n      <div className={s.head}>\n        <p className={s.count} aria-live=\"polite\">\n          Étape {current + 1} sur {steps.length}\n          <b key={current}>{steps[current]}<\/b>\n        <\/p>\n        <span className={s.next}>{next ? `Ensuite : ${next}` : \"Dernière étape\"}<\/span>\n      <\/div>\n      <div className={s.bar} aria-hidden=\"true\">\n        <i style={{ transform: `scaleX(${(current + 1) / steps.length})` }} />\n      <\/div>\n      <div ref={panel}>{children}<\/div>\n    <\/div>\n  );\n}\n\n--- WizardSteps.module.css ---\n.wrap { overflow-x: clip; }\n.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }\n.count { margin: 0; color: #516b79; font-size: 0.8rem; font-weight: 600; }\n.count b { display: block; color: #10242f; font-size: 1.2rem; line-height: 1.3; animation: name 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }\n.next { color: #516b79; font-size: 0.8rem; text-align: right; }\n\n.bar { height: 8px; margin: 10px 0 20px; overflow: hidden; border-radius: 4px; background: #cfdfe8; }\n\n.bar i {\n  display: block;\n  height: 100%;\n  border-radius: 4px;\n  background: linear-gradient(90deg, #15506b, #2b94c4);\n  transform-origin: left;\n  transition: transform 0.5s cubic-bezier(0.3, 1.1, 0.4, 1);\n}\n\n@keyframes name { from { opacity: 0; transform: translateY(10px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .bar i { transition: none; }\n  .count b { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,12 @@
+Catégories (animation 43)
+Pour le blog ou les listes par catégorie
+
+COMMENT ÇA MARCHE
+- La pastille s’adapte. Elle glisse et change de largeur selon le mot choisi.
+- La rangée se recentre. La catégorie choisie vient au milieu : on voit celles d’à côté.
+- Les cartes bougent. Celles qui restent glissent à leur place, les nouvelles apparaissent en fondu.
+
+À RÉGLER SI BESOIN
+- Vitesse de la pastille : 0.36s dans .box > i
+- Vitesse des cartes : 380 dans AnimatedList.tsx
+- Bleu : #15506b

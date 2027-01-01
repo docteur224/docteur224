@@ -1,0 +1,12 @@
+Page vide (animation 25)
+Aucun résultat : dire quoi faire
+
+COMMENT ÇA MARCHE
+- L’agenda se pose. Il tombe avec un petit rebond, puis ses jours apparaissent.
+- Le + arrive. Il tourne et montre quoi faire : ajouter un premier rendez-vous.
+- Le bouton suit. L’animation se joue une seule fois, en 1,3 s, et mène à « Trouver un médecin ».
+
+À RÉGLER SI BESOIN
+- Textes : title et text
+- Taille du dessin : 132px dans .art
+- Bleus : #15506b et #2b94c4

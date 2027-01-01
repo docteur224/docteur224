@@ -1,0 +1,12 @@
+Répartition des avis (animation 52)
+Corrige le « 0,0 (0) » visible sur les fiches
+
+COMMENT ÇA MARCHE
+- Les barres se remplissent. De 5 à 1 étoile, l’une après l’autre, quand le bloc arrive à l’écran.
+- Les étoiles se colorent. Jusqu’à la note exacte : 4,3 ne s’affiche pas comme 4 ou 5.
+- Sans avis, pas de zéro. « Pas encore d’avis » remplace « ★ 0,0 (0) », qui ressemble à une très mauvaise note.
+
+À RÉGLER SI BESOIN
+- Vitesse des barres : 0.7s dans .bar i
+- Écart entre elles : 80ms dans .bar i
+- Doré : #d98a1c

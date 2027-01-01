@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 31 — Installer l’application</title>
+<meta name="claude:search" content="Fiche de l'animation « Installer l’application » pour Docteur 224. Démo tactile : l’icône de l’app tombe et se pose parmi les autres sur un petit écran de téléphone. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>31. Installer l’application</h1><p class="sub">Regarde l’icône se poser, puis rejoue.</p>
+<style>.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  color: #10242f;
+  box-shadow: 0 14px 40px rgba(15, 61, 82, 0.22);
+  animation: enter 0.45s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+
+/* Le petit téléphone : une grille de 3 colonnes, avec l'app au milieu */
+.phone {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 20px);
+  gap: 7px;
+  align-content: center;
+  justify-content: center;
+  width: 92px;
+  height: 142px;
+  border: 4px solid #0f3d52;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #2b94c4, #15506b);
+}
+
+.phone i { height: 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.26); animation: seat 0.3s calc(0.25s + var(--d, 0s)) backwards; }
+.phone i:nth-of-type(3n) { --d: 0.08s; }
+.phone i:nth-of-type(3n + 1) { --d: 0.04s; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #fff;
+  /* Elle arrive en grand, puis se pose à sa place */
+  animation: land 0.7s 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.app > * { display: block; max-width: 78%; max-height: 78%; }
+
+/* Une onde quand elle touche l'écran */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: inherit;
+  opacity: 0;
+  animation: ripple 0.5s 1.18s ease-out;
+}
+
+.body { min-width: 0; }
+.body b { font-size: 1.05rem; }
+.body p { margin: 3px 0 12px; color: #516b79; font-size: 0.875rem; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.yes { background: #15506b; color: #fff; }
+.no { background: none; color: #15506b; }
+
+@keyframes enter { from { opacity: 0; transform: translateY(60px); } }
+@keyframes seat { from { opacity: 0; transform: scale(0.4); } }
+@keyframes land {
+  0% { opacity: 0; transform: translateY(-46px) scale(2.8) rotate(-10deg); }
+  30% { opacity: 1; transform: translateY(-30px) scale(2.8); }
+  80% { transform: scale(0.86); }
+}
+@keyframes ripple { from { opacity: 0.9; } to { opacity: 0; transform: scale(2.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .phone i, .app, .app::after { animation: none; }
+}
+</style>
+<style>.demo{display:grid;align-items:center;min-height:240px;padding:22px 12px}.demo .phone{color:#30878f}.app svg{height:78%}</style><div class="demo" id="bx"></div><button class="copy s again" id="again">Rejouer</button><p class="sub fine">Démo : rien ne s’installe. Le logo est redessiné d’après ta vidéo.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le petit téléphone s’affiche.</b> Ses icônes apparaissent l’une après l’autre.</li><li><b>Ton app se pose.</b> Elle arrive en grand, rejoint sa place et s’enfonce légèrement.</li><li><b>Une onde confirme.</b> En une seconde, le patient comprend ce que veut dire « installer », sans rien lire.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Moment où l’icône se pose</td><td><code>0.55s</code> dans <code>.app</code></td></tr><tr><td>Taille au départ</td><td><code>scale(2.8)</code> dans <code>land</code></td></tr><tr><td>Fond du téléphone</td><td><code>.phone</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime la fenêtre « Installer Docteur 224 ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la fenêtre actuelle : quand elle s&#x27;affiche, combien de temps « Plus tard » la cache, l&#x27;événement beforeinstallprompt et la version iPhone (« Partager », puis « Sur l&#x27;écran d&#x27;accueil »).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée InstallCard.tsx et InstallCard.module.css dans le dossier des composants.
+2. Remplace le contenu de la fenêtre Android par &lt;InstallCard /&gt;. Garde ses textes, onInstall (l&#x27;action actuelle) et onLater.
+3. icon : la vraie icône de l&#x27;app, en &lt;img alt=&quot;&quot;&gt;.
+4. Sur iPhone, l&#x27;installation ne peut pas se lancer depuis un bouton : garde les instructions actuelles et reprends seulement le petit téléphone animé.
+5. Ne l&#x27;affiche pas dès l&#x27;arrivée. Le meilleur moment est après un rendez-vous confirmé, ou à la deuxième visite. Propose-moi la règle avant de la changer.
+6. Après « Plus tard », attends au moins 7 jours, sauf si la règle actuelle est plus longue.
+
+À NE PAS MODIFIER
+- L&#x27;événement d&#x27;installation et le manifest.
+- Ne l&#x27;affiche jamais dans l&#x27;app déjà installée.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste sur un Android sans l&#x27;app, puis avec l&#x27;app installée.
+- Teste sur un iPhone.
+- Vérifie qu&#x27;elle ne cache ni le menu ni un bouton de réservation.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>InstallCard.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { ReactNode } from &quot;react&quot;;
+import s from &quot;./InstallCard.module.css&quot;;
+
+type Props = {
+  /** L&#x27;icône de l&#x27;app, ex. &lt;img src=&quot;/icon-192.png&quot; alt=&quot;&quot; /&gt; */
+  icon: ReactNode;
+  title: string;
+  text: string;
+  onInstall: () =&gt; void;
+  onLater: () =&gt; void;
+};
+
+export default function InstallCard({ icon, title, text, onInstall, onLater }: Props) {
+  return (
+    &lt;div className={s.card}&gt;
+      &lt;div className={s.phone} aria-hidden=&quot;true&quot;&gt;
+        &lt;i /&gt;&lt;i /&gt;&lt;i /&gt;&lt;i /&gt;
+        &lt;span className={s.app}&gt;{icon}&lt;/span&gt;
+        &lt;i /&gt;&lt;i /&gt;&lt;i /&gt;&lt;i /&gt;
+      &lt;/div&gt;
+      &lt;div className={s.body}&gt;
+        &lt;b&gt;{title}&lt;/b&gt;
+        &lt;p&gt;{text}&lt;/p&gt;
+        &lt;div className={s.actions}&gt;
+          &lt;button type=&quot;button&quot; className={s.yes} onClick={onInstall}&gt;Installer&lt;/button&gt;
+          &lt;button type=&quot;button&quot; className={s.no} onClick={onLater}&gt;Plus tard&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>InstallCard.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  color: #10242f;
+  box-shadow: 0 14px 40px rgba(15, 61, 82, 0.22);
+  animation: enter 0.45s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+}
+
+/* Le petit téléphone : une grille de 3 colonnes, avec l&#x27;app au milieu */
+.phone {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 20px);
+  gap: 7px;
+  align-content: center;
+  justify-content: center;
+  width: 92px;
+  height: 142px;
+  border: 4px solid #0f3d52;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #2b94c4, #15506b);
+}
+
+.phone i { height: 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.26); animation: seat 0.3s calc(0.25s + var(--d, 0s)) backwards; }
+.phone i:nth-of-type(3n) { --d: 0.08s; }
+.phone i:nth-of-type(3n + 1) { --d: 0.04s; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #fff;
+  /* Elle arrive en grand, puis se pose à sa place */
+  animation: land 0.7s 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.app &gt; * { display: block; max-width: 78%; max-height: 78%; }
+
+/* Une onde quand elle touche l&#x27;écran */
+.app::after {
+  content: &quot;&quot;;
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: inherit;
+  opacity: 0;
+  animation: ripple 0.5s 1.18s ease-out;
+}
+
+.body { min-width: 0; }
+.body b { font-size: 1.05rem; }
+.body p { margin: 3px 0 12px; color: #516b79; font-size: 0.875rem; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+.yes { background: #15506b; color: #fff; }
+.no { background: none; color: #15506b; }
+
+@keyframes enter { from { opacity: 0; transform: translateY(60px); } }
+@keyframes seat { from { opacity: 0; transform: scale(0.4); } }
+@keyframes land {
+  0% { opacity: 0; transform: translateY(-46px) scale(2.8) rotate(-10deg); }
+  30% { opacity: 1; transform: translateY(-30px) scale(2.8); }
+  80% { transform: scale(0.86); }
+}
+@keyframes ripple { from { opacity: 0.9; } to { opacity: 0; transform: scale(2.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .phone i, .app, .app::after { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('again').onclick=()=>{$('bx').innerHTML=`<div class="card"><div class="phone" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="app"><svg viewBox="0 0 860 1075" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="53" d="M170 64C70 84 28 130 28 225C29 300 42 365 60 430M485 84C580 108 609 160 609 225C607 300 585 370 555 440" /><path stroke-width="57" d="M289 765C289 945 390 1045 512 1045C620 1045 705 965 733 885" /><circle stroke-width="55" cx="760" cy="805" r="70" /></g><g fill="currentColor"><circle cx="210" cy="61" r="58" /><circle cx="445" cy="76" r="57" /><path d="M36 435C28 450 32 465 36 480C70 575 140 655 230 692C245 701 245 720 246 741C247 757 254 765 262 773H319C330 765 337 750 338 732C340 715 342 703 360 696C450 668 535 585 575 505C581 490 581 475 577 459L532 430C515 433 504 443 498 457C455 550 380 623 302 623C220 623 145 545 113 435C108 423 100 415 85 412Z" /><path fill-rule="evenodd" d="M303 547C240 478 183 390 183 323A128 127 0 0 1 439 323C439 390 372 478 303 547ZM311 266A55 55 0 1 0 311 376A55 55 0 1 0 311 266Z" /></g></svg></span><i></i><i></i><i></i><i></i></div><div class="body"><b>Installer Docteur 224</b><p>Prenez rendez-vous plus vite, même avec une connexion lente.</p><div class="actions"><button class="yes">Installer</button><button class="no">Plus tard</button></div></div></div>`;$('bx').querySelectorAll('button').forEach(b=>b.onclick=$('again').onclick)};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), anime la fenêtre « Installer Docteur 224 ». Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la fenêtre actuelle : quand elle s'affiche, combien de temps « Plus tard » la cache, l'événement beforeinstallprompt et la version iPhone (« Partager », puis « Sur l'écran d'accueil »).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée InstallCard.tsx et InstallCard.module.css dans le dossier des composants.\n2. Remplace le contenu de la fenêtre Android par <InstallCard />. Garde ses textes, onInstall (l'action actuelle) et onLater.\n3. icon : la vraie icône de l'app, en <img alt=\"\">.\n4. Sur iPhone, l'installation ne peut pas se lancer depuis un bouton : garde les instructions actuelles et reprends seulement le petit téléphone animé.\n5. Ne l'affiche pas dès l'arrivée. Le meilleur moment est après un rendez-vous confirmé, ou à la deuxième visite. Propose-moi la règle avant de la changer.\n6. Après « Plus tard », attends au moins 7 jours, sauf si la règle actuelle est plus longue.\n\nÀ NE PAS MODIFIER\n- L'événement d'installation et le manifest.\n- Ne l'affiche jamais dans l'app déjà installée.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste sur un Android sans l'app, puis avec l'app installée.\n- Teste sur un iPhone.\n- Vérifie qu'elle ne cache ni le menu ni un bouton de réservation.\n- Termine par la liste des fichiers modifiés.\n\n--- InstallCard.tsx ---\nimport type { ReactNode } from \"react\";\nimport s from \"./InstallCard.module.css\";\n\ntype Props = {\n  /** L'icône de l'app, ex. <img src=\"/icon-192.png\" alt=\"\" /> */\n  icon: ReactNode;\n  title: string;\n  text: string;\n  onInstall: () => void;\n  onLater: () => void;\n};\n\nexport default function InstallCard({ icon, title, text, onInstall, onLater }: Props) {\n  return (\n    <div className={s.card}>\n      <div className={s.phone} aria-hidden=\"true\">\n        <i /><i /><i /><i />\n        <span className={s.app}>{icon}<\/span>\n        <i /><i /><i /><i />\n      <\/div>\n      <div className={s.body}>\n        <b>{title}<\/b>\n        <p>{text}<\/p>\n        <div className={s.actions}>\n          <button type=\"button\" className={s.yes} onClick={onInstall}>Installer<\/button>\n          <button type=\"button\" className={s.no} onClick={onLater}>Plus tard<\/button>\n        <\/div>\n      <\/div>\n    <\/div>\n  );\n}\n\n--- InstallCard.module.css ---\n.card {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  padding: 16px;\n  overflow: hidden;\n  border-radius: 24px;\n  background: #fff;\n  color: #10242f;\n  box-shadow: 0 14px 40px rgba(15, 61, 82, 0.22);\n  animation: enter 0.45s cubic-bezier(0.3, 1.2, 0.4, 1) both;\n}\n\n/* Le petit téléphone : une grille de 3 colonnes, avec l'app au milieu */\n.phone {\n  position: relative;\n  display: grid;\n  flex: none;\n  grid-template-columns: repeat(3, 20px);\n  gap: 7px;\n  align-content: center;\n  justify-content: center;\n  width: 92px;\n  height: 142px;\n  border: 4px solid #0f3d52;\n  border-radius: 20px;\n  background: linear-gradient(165deg, #2b94c4, #15506b);\n}\n\n.phone i { height: 20px; border-radius: 6px; background: rgba(255, 255, 255, 0.26); animation: seat 0.3s calc(0.25s + var(--d, 0s)) backwards; }\n.phone i:nth-of-type(3n) { --d: 0.08s; }\n.phone i:nth-of-type(3n + 1) { --d: 0.04s; }\n\n.app {\n  position: relative;\n  z-index: 1;\n  display: grid;\n  place-items: center;\n  width: 20px;\n  height: 20px;\n  border-radius: 6px;\n  background: #fff;\n  /* Elle arrive en grand, puis se pose à sa place */\n  animation: land 0.7s 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;\n}\n\n.app > * { display: block; max-width: 78%; max-height: 78%; }\n\n/* Une onde quand elle touche l'écran */\n.app::after {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  border: 2px solid #fff;\n  border-radius: inherit;\n  opacity: 0;\n  animation: ripple 0.5s 1.18s ease-out;\n}\n\n.body { min-width: 0; }\n.body b { font-size: 1.05rem; }\n.body p { margin: 3px 0 12px; color: #516b79; font-size: 0.875rem; line-height: 1.45; }\n.actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.actions button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }\n.yes { background: #15506b; color: #fff; }\n.no { background: none; color: #15506b; }\n\n@keyframes enter { from { opacity: 0; transform: translateY(60px); } }\n@keyframes seat { from { opacity: 0; transform: scale(0.4); } }\n@keyframes land {\n  0% { opacity: 0; transform: translateY(-46px) scale(2.8) rotate(-10deg); }\n  30% { opacity: 1; transform: translateY(-30px) scale(2.8); }\n  80% { transform: scale(0.86); }\n}\n@keyframes ripple { from { opacity: 0.9; } to { opacity: 0; transform: scale(2.6); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .card, .phone i, .app, .app::after { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,106 @@
+Sur docteur224.com (Next.js), anime l'exemple dans le champ « Spécialité » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire de recherche de l'accueil et regarde comment le champ Spécialité est géré (état, suggestions, envoi).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée RotatingInput.tsx et RotatingInput.module.css dans le dossier des composants.
+2. Remplace uniquement le champ Spécialité par <RotatingInput />, en gardant name, value, onChange et les autres propriétés existantes.
+3. Ajoute aria-label="Spécialité".
+4. Déclare la liste en dehors du composant : const EXEMPLES = ["Pédiatrie", "Cardiologie", "Dentaire", "Gynécologie", "Ophtalmologie"].
+5. Garde l'icône à gauche du champ. Si le champ utilise une ref, ajoute sa prise en charge au composant.
+
+À NE PAS MODIFIER
+- Les champs Ville et Médecin : un seul champ animé suffit.
+- L'envoi du formulaire et les suggestions.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Vérifie que l'exemple disparaît au toucher et revient si le champ reste vide.
+- Vérifie que l'exemple affiché n'est jamais envoyé comme valeur.
+- Termine par la liste des fichiers modifiés.
+
+--- RotatingInput.tsx ---
+"use client";
+
+import { useEffect, useState, type InputHTMLAttributes } from "react";
+import s from "./RotatingInput.module.css";
+
+type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "placeholder"> & {
+  /** Garde ce tableau hors du composant parent (constante) */
+  examples: string[];
+  /** Obligatoire : l'exemple animé n'est pas lu par les lecteurs d'écran */
+  "aria-label": string;
+};
+
+export default function RotatingInput({ examples, className = "", ...rest }: Props) {
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    if (examples.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      if (!document.hidden) setN((v) => v + 1);
+    }, 2300);
+    return () => clearInterval(t);
+  }, [examples.length]);
+
+  const at = (i: number) => examples[i % examples.length];
+
+  return (
+    <span className={s.wrap}>
+      {/* L'espace dans placeholder permet au CSS de savoir si le champ est vide */}
+      <input {...rest} placeholder=" " className={`${s.input} ${className}`} />
+      <span className={s.hint} aria-hidden="true">
+        {n > 0 && <span key={n - 1} className={s.out}>{at(n - 1)}</span>}
+        <span key={n} className={n > 0 ? s.in : undefined}>{at(n)}</span>
+      </span>
+    </span>
+  );
+}
+
+--- RotatingInput.module.css ---
+.wrap {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+}
+
+.input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* sous 16px, l'iPhone zoome au toucher */
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #667f8c;
+  font-size: 16px;
+  line-height: 46px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint > span { position: absolute; inset: 0; }
+
+/* Disparaît dès qu'on touche ou remplit le champ */
+.input:focus ~ .hint,
+.input:not(:placeholder-shown) ~ .hint { visibility: hidden; }
+
+.out { animation: hintOut 0.3s ease-in both; }
+.in { animation: hintIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; }
+
+@keyframes hintOut { to { opacity: 0; transform: translateY(-60%); } }
+@keyframes hintIn { from { opacity: 0; transform: translateY(60%); } }

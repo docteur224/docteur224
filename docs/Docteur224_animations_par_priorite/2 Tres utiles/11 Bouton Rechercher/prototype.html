@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 4 — Bouton Rechercher</title>
+<meta name="claude:search" content="Fiche de l'animation « Bouton Rechercher » pour Docteur 224. Démo tactile : le bouton se resserre en rond avec un indicateur de chargement, puis reprend sa forme. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>4. Bouton Rechercher</h1><p class="sub">Touche « Rechercher ».</p>
+<style>.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #1d7fab;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.label { transition: opacity 0.15s; }
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* Le bouton se resserre en rond */
+.busy { width: 52px; border-radius: 26px; cursor: progress; }
+.busy .label { opacity: 0; }
+.busy .spinner { opacity: 1; animation: spin 0.7s linear infinite; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .label, .spinner { transition: none; }
+  .busy .spinner { animation-duration: 2s; }
+}
+</style>
+<style>.demo{display:grid;align-items:center;min-height:180px}</style><div class="demo"><div><button class="btn" id="go"><span class="label">Rechercher</span><span class="spinner" aria-hidden="true"></span></button></div></div><p class="sub fine">Attente simulée de 1,8 seconde.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le bouton se resserre.</b> Dès l’appui, sa largeur passe à 52 px et ses coins s’arrondissent.</li><li><b>Un rond tourne.</b> Le texte s’efface et l’indicateur prend sa place.</li><li><b>Le double appui est bloqué.</b> Pendant l’attente, retoucher le bouton ne relance rien.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Couleur</td><td><code>#1d7fab</code> dans <code>.btn</code></td></tr><tr><td>Vitesse</td><td><code>0.28s</code> dans <code>.btn</code></td></tr><tr><td>Rotation</td><td><code>0.7s</code> dans <code>.busy .spinner</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le bouton Rechercher de l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire de recherche de l&#x27;accueil et ce qui se passe à l&#x27;envoi.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée LoadingButton.tsx et LoadingButton.module.css dans le dossier des composants.
+2. Remplace le bouton « Rechercher » par &lt;LoadingButton type=&quot;submit&quot; loading={…}&gt;Rechercher&lt;/LoadingButton&gt;.
+3. Pour loading, utilise useTransition autour du router.push vers /resultats, afin que le bouton suive la vraie navigation.
+4. Si le formulaire peut aussi être envoyé avec la touche Entrée, bloque également ce double envoi pendant le chargement.
+5. Réutilise ce composant pour « Confirmer le rendez-vous », avec l&#x27;état de la vraie requête.
+
+À NE PAS MODIFIER
+- Les champs, les paramètres de recherche et les URL.
+- N&#x27;ajoute aucun délai artificiel.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le réseau limité en « 3G lente ».
+- Vérifie que le bouton revient à la normale après une erreur ou un retour en arrière.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>LoadingButton.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import type { ButtonHTMLAttributes } from &quot;react&quot;;
+import s from &quot;./LoadingButton.module.css&quot;;
+
+type Props = ButtonHTMLAttributes&lt;HTMLButtonElement&gt; &amp; { loading?: boolean };
+
+export default function LoadingButton({ loading = false, className = &quot;&quot;, children, onClick, ...rest }: Props) {
+  return (
+    &lt;button
+      {...rest}
+      className={`${s.btn} ${loading ? s.busy : &quot;&quot;} ${className}`}
+      aria-busy={loading}
+      aria-disabled={loading || undefined}
+      // Bloque le double envoi sans perdre le focus clavier
+      onClick={(e) =&gt; (loading ? e.preventDefault() : onClick?.(e))}
+    &gt;
+      &lt;span className={s.label}&gt;{children}&lt;/span&gt;
+      &lt;span className={s.spinner} aria-hidden=&quot;true&quot; /&gt;
+    &lt;/button&gt;
+  );
+}
+</pre><div class="file"><span>LoadingButton.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #1d7fab;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.label { transition: opacity 0.15s; }
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* Le bouton se resserre en rond */
+.busy { width: 52px; border-radius: 26px; cursor: progress; }
+.busy .label { opacity: 0; }
+.busy .spinner { opacity: 1; animation: spin 0.7s linear infinite; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .label, .spinner { transition: none; }
+  .busy .spinner { animation-duration: 2s; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('go').onclick=()=>{const b=$('go');if(b.classList.contains('busy'))return;b.classList.add('busy');b.setAttribute('aria-busy','true');setTimeout(()=>{b.classList.remove('busy');b.removeAttribute('aria-busy')},1800)};
+const FULL="Sur docteur224.com (Next.js), anime le bouton Rechercher de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve le formulaire de recherche de l'accueil et ce qui se passe à l'envoi.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée LoadingButton.tsx et LoadingButton.module.css dans le dossier des composants.\n2. Remplace le bouton « Rechercher » par <LoadingButton type=\"submit\" loading={…}>Rechercher<\/LoadingButton>.\n3. Pour loading, utilise useTransition autour du router.push vers /resultats, afin que le bouton suive la vraie navigation.\n4. Si le formulaire peut aussi être envoyé avec la touche Entrée, bloque également ce double envoi pendant le chargement.\n5. Réutilise ce composant pour « Confirmer le rendez-vous », avec l'état de la vraie requête.\n\nÀ NE PAS MODIFIER\n- Les champs, les paramètres de recherche et les URL.\n- N'ajoute aucun délai artificiel.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec le réseau limité en « 3G lente ».\n- Vérifie que le bouton revient à la normale après une erreur ou un retour en arrière.\n- Termine par la liste des fichiers modifiés.\n\n--- LoadingButton.tsx ---\n\"use client\";\n\nimport type { ButtonHTMLAttributes } from \"react\";\nimport s from \"./LoadingButton.module.css\";\n\ntype Props = ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean };\n\nexport default function LoadingButton({ loading = false, className = \"\", children, onClick, ...rest }: Props) {\n  return (\n    <button\n      {...rest}\n      className={`${s.btn} ${loading ? s.busy : \"\"} ${className}`}\n      aria-busy={loading}\n      aria-disabled={loading || undefined}\n      // Bloque le double envoi sans perdre le focus clavier\n      onClick={(e) => (loading ? e.preventDefault() : onClick?.(e))}\n    >\n      <span className={s.label}>{children}<\/span>\n      <span className={s.spinner} aria-hidden=\"true\" />\n    <\/button>\n  );\n}\n\n--- LoadingButton.module.css ---\n.btn {\n  position: relative;\n  display: block;\n  width: 100%;\n  height: 52px;\n  margin: 0 auto;\n  padding: 0;\n  border: 0;\n  border-radius: 15px;\n  background: #1d7fab;\n  color: #fff;\n  font: inherit;\n  font-weight: 700;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);\n  -webkit-tap-highlight-color: transparent;\n}\n\n.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n.label { transition: opacity 0.15s; }\n\n.spinner {\n  position: absolute;\n  inset: 0;\n  width: 22px;\n  height: 22px;\n  margin: auto;\n  border: 3px solid rgba(255, 255, 255, 0.35);\n  border-top-color: #fff;\n  border-radius: 50%;\n  opacity: 0;\n  transition: opacity 0.15s;\n}\n\n/* Le bouton se resserre en rond */\n.busy { width: 52px; border-radius: 26px; cursor: progress; }\n.busy .label { opacity: 0; }\n.busy .spinner { opacity: 1; animation: spin 0.7s linear infinite; }\n\n@keyframes spin { to { transform: rotate(1turn); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .btn, .label, .spinner { transition: none; }\n  .busy .spinner { animation-duration: 2s; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

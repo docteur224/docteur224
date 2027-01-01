@@ -1,0 +1,96 @@
+Sur docteur224.com (Next.js), anime la cloche de l'en-tête à l'arrivée d'une notification. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve la cloche de l'en-tête et la façon dont le nombre de notifications est mis à jour (temps réel, actualisation régulière ou chargement de la page).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée BellBadge.tsx et BellBadge.module.css dans le dossier des composants.
+2. Remplace le contenu du bouton cloche par <BellBadge count={nombreReel}>…</BellBadge>, avec l'icône actuelle à l'intérieur.
+3. count doit être le vrai nombre (12, 13…), pas le texte « 9+ » : sinon la cloche ne sonne plus au-dessus de 9.
+4. Attends que le nombre soit chargé avant d'afficher BellBadge, pour éviter qu'elle sonne en passant de 0 au vrai nombre.
+5. Garde le lien ou l'action du bouton, et son texte pour lecteur d'écran avec le nombre.
+6. Si le nombre ne change qu'au chargement de la page, dis-le-moi et propose une solution légère, sans l'ajouter.
+
+À NE PAS MODIFIER
+- Le système de notifications et ce qui les marque comme lues.
+- N'ajoute ni son ni vibration.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Vérifie qu'elle ne sonne pas en changeant de page ni en rechargeant.
+- Vérifie le passage de 9 à 10, puis de 10 à 11.
+- Termine par la liste des fichiers modifiés.
+
+--- BellBadge.tsx ---
+"use client";
+
+import { useState, type ReactNode } from "react";
+import s from "./BellBadge.module.css";
+
+type Props = {
+  /** Le vrai nombre, même au-dessus de 9 */
+  count: number;
+  /** L'icône de cloche actuelle */
+  children: ReactNode;
+};
+
+export default function BellBadge({ count, children }: Props) {
+  const [last, setLast] = useState(count);
+  const [rings, setRings] = useState(0);
+
+  // Sonne seulement si le nombre augmente, jamais au chargement de la page
+  if (count !== last) {
+    setLast(count);
+    if (count > last) setRings(rings + 1);
+  }
+
+  return (
+    <span className={s.wrap}>
+      <span key={rings} className={rings ? `${s.bell} ${s.ring}` : s.bell}>{children}</span>
+      {count > 0 && (
+        <span key={`n${rings}`} className={rings ? `${s.count} ${s.pop}` : s.count}>{count > 9 ? "9+" : count}</span>
+      )}
+    </span>
+  );
+}
+
+--- BellBadge.module.css ---
+.wrap { position: relative; display: inline-block; line-height: 1; }
+
+/* La cloche pivote depuis son point d'accroche, en haut */
+.bell { display: inline-block; transform-origin: 50% 8%; }
+.ring { animation: ring 0.9s ease-in-out; }
+
+.count {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  min-width: 20px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pop { animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.6, 1); }
+
+/* Chaque balancement est plus petit que le précédent */
+@keyframes ring {
+  15% { transform: rotate(18deg); }
+  32% { transform: rotate(-15deg); }
+  49% { transform: rotate(11deg); }
+  66% { transform: rotate(-7deg); }
+  83% { transform: rotate(3deg); }
+}
+
+@keyframes pop { from { transform: scale(0.4); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .pop { animation: none; }
+}

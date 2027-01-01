@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Docteur 224 — Menu flottant (prototype)</title>
+<meta name="claude:search" content="Fiche de l'animation « Menu flottant » pour Docteur 224. Démo tactile : une bulle bleue glisse entre Accueil, Mes RDV, Messages, Recherche et Mon espace, et la barre se creuse sous elle. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>Menu flottant</h1><p class="sub">Touche un onglet, ou glisse le doigt sur la barre.</p>
+<style></style>
+<style>  .fnav{--top:#003a33;--bot:#002321;--edge-top:#7fc9b5;--edge-bot:#2b5a52;--b1:#40dcbb;--b2:#1fae92;--b3:#12866f;--rim:#8df0d8;--glow:rgba(31,190,158,.5);
+    position:relative;width:100%;max-width:356px;height:61px;margin:0 auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .fnav>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .fnav button{position:absolute;top:0;height:61px;padding:0;border:0;background:none;color:#eefaf7;font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .fnav button:focus-visible{outline:2px solid var(--rim);outline-offset:-4px;border-radius:14px}
+  .fnav button svg,.fnav .ico svg{display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .fnav button svg{position:absolute;left:50%;top:14px;margin-left:-9px;width:18px;height:18px}
+  .fnav button span{position:absolute;left:0;right:0;top:38px;text-align:center;white-space:nowrap}
+  .fnav .bubble{position:absolute;left:-24.5px;top:-23px;width:49px;height:49px;border-radius:50%;pointer-events:none;color:#f2fffb;
+    background:radial-gradient(circle at 50% 22%,var(--b1),var(--b2) 62%,var(--b3));border:1px solid var(--rim);box-shadow:0 0 15px 1px var(--glow),0 5px 14px var(--glow)}
+  .fnav .ico{position:absolute;inset:0;display:grid;place-items:center}
+  .fnav .ico svg{width:19px;height:19px}
+
+.fnav{--top:#1b617f;--bot:#0f4058;--edge-top:#8cc6de;--edge-bot:#3a7590;--b1:#6fd0f2;--b2:#2b94bf;--b3:#1b6f94;--rim:#b5e8fb;--glow:rgba(43,148,191,.5)}.fnav button,.fnav button span{font-family:inherit;font-size:clamp(9.5px,3.05vw,11px)}.fnav i{position:absolute;width:8px;height:8px;border-radius:50%;background:#ff5a4f;box-shadow:0 0 0 2px #15506b}.fnav button i{left:50%;top:11px;margin-left:5px}.fnav .ico i{left:50%;top:12px;margin-left:5px}.demo{position:relative;height:420px;margin:0 -14px;padding:22px 0;border:1px solid #cfdfe8}.demo h3{margin:0 18px 14px;font-size:21px}.ln{height:74px;margin:0 18px 10px;border-radius:18px;background:#fff}.dk{position:absolute;left:4px;right:4px;bottom:16px}.help{position:absolute;right:16px;bottom:108px;width:52px;height:52px;border-radius:50%;background:#15506b;color:#fff;display:grid;place-items:center}</style><div class="demo"><h3 id="vw" aria-live="polite">Accueil</h3><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="help" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v12H8l-4 4z"/></svg></div><div class="dk"><nav class="fnav" id="nv" aria-label="Menu"></nav></div></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La bulle glisse.</b> Un ressort l’emmène vers l’onglet choisi. Elle s’aplatit en vitesse, puis rebondit.</li><li><b>La barre se creuse.</b> Son contour est redessiné à chaque image pour suivre la bulle.</li><li><b>Le point rouge suit.</b> Il reste visible sur « Mon espace », même quand l’icône est dans la bulle.</li><li><b>La page change au relâchement.</b> On peut glisser le doigt d’un onglet à l’autre sans ouvrir chaque page.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Couleurs</td><td>le bloc <code>C</code> en haut du fichier</td></tr><tr><td>Rebond</td><td><code>27</code> dans <code>tick</code> : plus bas = plus élastique</td></tr><tr><td>Point rouge</td><td><code>dot</code>, et <code>badge</code> sur l’onglet</td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), remplace le menu mobile du bas par FloatingNavBar. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le menu mobile actuel (Accueil, Mes RDV, Messages, Recherche, et le bouton rond « Mon espace »). Relève ses liens, ses icônes, la condition du point rouge, les pages où il s&#x27;affiche et ce qui change selon le compte connecté (patient, médecin, établissement).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée FloatingNavBar.tsx dans le dossier des composants.
+2. Déclare les 5 onglets dans cet ordre : Accueil, Mes RDV, Messages, Recherche, Mon espace. Reprends les liens actuels, sans en inventer.
+3. Passe-les avec items={…}, chacun au format { label, href, Icon, badge }. Les icônes étant des composants, déclare la liste dans un fichier « use client ».
+4. badge : la même condition que le point rouge actuel de « Mon espace », et que celle de Messages s&#x27;il y en a une.
+5. Affiche le nouveau menu exactement là où l&#x27;ancien s&#x27;affichait : mêmes pages, mêmes comptes, même largeur d&#x27;écran. Il reste absent de la fiche médecin et de la page des créneaux, qui ont leur propre bouton en bas.
+6. Si un onglet ouvre un panneau au lieu d&#x27;une page, ou demande d&#x27;être connecté, garde ce comportement et explique-moi comment.
+7. Retire l&#x27;ancien menu une fois le nouveau en place. Il ne doit jamais y en avoir deux.
+8. Garde la bulle d&#x27;aide au-dessus du menu, sans chevauchement, et environ 110px d&#x27;espace en bas des pages.
+
+À NE PAS MODIFIER
+- barPath, draw, tick et la gestion du toucher.
+- WebkitTapHighlightColor: &quot;transparent&quot;, qui évite le rectangle bleu sur Android.
+- Le menu sur ordinateur.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste en 360px et 390px, connecté et déconnecté, en mode clair et sombre.
+- Vérifie les 5 liens, le point rouge, le bouton retour et le glissement du doigt.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>FloatingNavBar.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+/**
+ * Barre de navigation à bulle flottante. Aucune dépendance d&#x27;animation.
+ * Icônes : lucide-react (Home, Calendar, MessageSquare, Search, User) ou celles du projet.
+ */
+
+import { useEffect, useRef, type ComponentType, type CSSProperties } from &quot;react&quot;;
+import { usePathname, useRouter } from &quot;next/navigation&quot;;
+
+export type NavItem = {
+  label: string;
+  href: string;
+  Icon: ComponentType&lt;{ size?: number; strokeWidth?: number; style?: CSSProperties }&gt;;
+  /** Affiche le point rouge */
+  badge?: boolean;
+};
+
+// Palette Docteur 224. Pour le vert de la vidéo :
+// top #003a33, bottom #002321, edgeTop #7fc9b5, edgeBottom #2b5a52,
+// bubble #40dcbb / #1fae92 / #12866f, rim #8df0d8, glow rgba(31,190,158,.5)
+const C = {
+  top: &quot;#1b617f&quot;,
+  bottom: &quot;#0f4058&quot;,
+  edgeTop: &quot;#8cc6de&quot;,
+  edgeBottom: &quot;#3a7590&quot;,
+  bubble: &quot;radial-gradient(circle at 50% 22%, #6fd0f2, #2b94bf 62%, #1b6f94)&quot;,
+  rim: &quot;#b5e8fb&quot;,
+  glow: &quot;rgba(43,148,191,.5)&quot;,
+};
+
+const H = 61; // hauteur de la barre
+const R = 30.5; // rayon des coins
+const DEPTH = 27.5; // profondeur du creux
+const HALF = 46; // demi-largeur du creux
+const PAD = 39; // centre du premier onglet
+
+const clamp = (v: number, a: number, b: number) =&gt; Math.min(b, Math.max(a, v));
+
+/** Bord supérieur = coin arrondi et creux, fondus l&#x27;un dans l&#x27;autre. */
+function barPath(w: number, cx: number) {
+  const edge = (x: number) =&gt; {
+    const d = Math.min(x, w - x);
+    const corner = d &lt; R ? R - Math.sqrt(R * R - (R - d) ** 2) : 0;
+    const o = Math.abs(x - cx);
+    const dip = o &lt; HALF ? (DEPTH * (1 + Math.cos((Math.PI * o) / HALF))) / 2 : 0;
+    const k = 14 * Math.min(1, corner / 7, dip / 7);
+    const diff = Math.abs(corner - dip);
+    const blend = k &gt; 0 &amp;&amp; diff &lt; k ? (k - diff) ** 2 / (4 * k) : 0;
+    return Math.min(R, Math.max(corner, dip) + blend);
+  };
+  const xs: number[] = [];
+  const arc = (a: number) =&gt; R * (1 - Math.cos(((a / 20) * Math.PI) / 2));
+  for (let a = 0; a &lt;= 20; a++) xs.push(arc(a));
+  for (let x = R + 1.5; x &lt; w - R; x += 1.5) xs.push(x);
+  for (let a = 20; a &gt;= 0; a--) xs.push(w - arc(a));
+  return (
+    &quot;M&quot; +
+    xs.map((x) =&gt; `${x.toFixed(2)} ${edge(x).toFixed(2)}`).join(&quot;L&quot;) +
+    `A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 0 ${R}Z`
+  );
+}
+
+function indexFor(items: NavItem[], pathname: string) {
+  let best = 0;
+  items.forEach((it, i) =&gt; {
+    const match = pathname === it.href || (it.href !== &quot;/&quot; &amp;&amp; pathname.startsWith(it.href + &quot;/&quot;));
+    if (match &amp;&amp; it.href.length &gt;= items[best].href.length) best = i;
+  });
+  return best;
+}
+
+const dot: CSSProperties = {
+  position: &quot;absolute&quot;, top: -3, right: -4, width: 8, height: 8, borderRadius: &quot;50%&quot;,
+  background: &quot;#ff5a4f&quot;, boxShadow: &quot;0 0 0 2px #15506b&quot;,
+};
+
+export default function FloatingNavBar({ items }: { items: NavItem[] }) {
+  const router = useRouter();
+  const active = indexFor(items, usePathname() ?? &quot;/&quot;);
+
+  const navRef = useRef&lt;HTMLElement&gt;(null);
+  const pathRef = useRef&lt;SVGPathElement&gt;(null);
+  const bubbleRef = useRef&lt;HTMLDivElement&gt;(null);
+  const activeRef = useRef(active);
+  const showRef = useRef&lt;(i: number) =&gt; void&gt;(() =&gt; {});
+  const goRef = useRef&lt;(i: number) =&gt; void&gt;(() =&gt; {});
+
+  goRef.current = (i) =&gt; {
+    showRef.current(i);
+    if (i !== activeRef.current) router.push(items[i].href);
+  };
+
+  // Le menu suit la route (lien, bouton retour…)
+  useEffect(() =&gt; {
+    activeRef.current = active;
+    showRef.current(active);
+  }, [active]);
+
+  // L&#x27;animation écrit directement dans le DOM : aucun re-render par image
+  useEffect(() =&gt; {
+    const nav = navRef.current!;
+    const path = pathRef.current!;
+    const bubble = bubbleRef.current!;
+    const btns = Array.from(nav.querySelectorAll&lt;HTMLButtonElement&gt;(&quot;button&quot;));
+    const icos = Array.from(bubble.children) as HTMLElement[];
+    const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;);
+    const n = items.length;
+
+    let w = 356, step = 69.5, shown = activeRef.current;
+    let x = 0, v = 0, squash = 0, lift = 0, tilt = 0, raf = 0, last = 0;
+    const center = (i: number) =&gt; PAD + i * step;
+
+    const draw = () =&gt; {
+      path.setAttribute(&quot;d&quot;, barPath(w, clamp(x, center(0), center(n - 1))));
+      bubble.style.transform = `translate(${x}px,${-5 * lift}px) scale(${1 + 0.12 * squash},${1 - 0.13 * squash})`;
+      btns.forEach((b, i) =&gt; {
+        const d = Math.abs(x - center(i)) / step; // 0 = sous la bulle
+        (b.children[0] as HTMLElement).style.opacity = String(clamp((d - 0.3) / 0.4, 0, 1));
+        (b.children[1] as HTMLElement).style.transform = `translateY(${3 * clamp(1 - d, 0, 1)}px)`;
+        icos[i].style.opacity = String(clamp(1 - d / 0.5, 0, 1));
+        icos[i].style.transform = `rotate(${tilt}deg)`;
+      });
+    };
+
+    const tick = (now: number) =&gt; {
+      let t = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      const goal = center(shown);
+      for (; t &gt; 0; t -= 0.004) {
+        const dt = Math.min(t, 0.004);
+        v += (-420 * (x - goal) - 27 * v) * dt; // ressort : raideur 420, amorti 27
+        x += v * dt;
+        const s = clamp(Math.abs(v) / 260, 0, 1);
+        squash += (s - squash) * dt * 28;
+        lift += (s - lift) * dt * 13;
+        tilt += (clamp(v / 22, -22, 22) - tilt) * dt * 16;
+      }
+      const done = Math.abs(x - goal) &lt; 0.05 &amp;&amp; Math.abs(v) &lt; 1 &amp;&amp; lift &lt; 0.01 &amp;&amp; Math.abs(tilt) &lt; 0.1;
+      if (done) {
+        x = goal;
+        v = squash = lift = tilt = 0;
+      }
+      draw();
+      raf = done ? 0 : requestAnimationFrame(tick);
+    };
+
+    const show = (i: number) =&gt; {
+      shown = i;
+      if (still.matches) {
+        x = center(i);
+        draw();
+      } else if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    showRef.current = show;
+
+    // Toucher un onglet, ou glisser le doigt : la page change au relâchement
+    let down = false;
+    const at = (e: PointerEvent) =&gt;
+      clamp(Math.round((e.clientX - nav.getBoundingClientRect().left - PAD) / step), 0, n - 1);
+    const onDown = (e: PointerEvent) =&gt; {
+      if (e.button) return;
+      down = true;
+      nav.setPointerCapture(e.pointerId);
+      show(at(e));
+    };
+    const onMove = (e: PointerEvent) =&gt; { if (down) show(at(e)); };
+    const onUp = (e: PointerEvent) =&gt; {
+      if (!down) return;
+      down = false;
+      goRef.current(at(e));
+    };
+    const onCancel = () =&gt; { down = false; show(activeRef.current); };
+    nav.addEventListener(&quot;pointerdown&quot;, onDown);
+    nav.addEventListener(&quot;pointermove&quot;, onMove);
+    nav.addEventListener(&quot;pointerup&quot;, onUp);
+    nav.addEventListener(&quot;pointercancel&quot;, onCancel);
+
+    const ro = new ResizeObserver(() =&gt; {
+      w = nav.clientWidth;
+      step = (w - 2 * PAD) / (n - 1);
+      btns.forEach((b, i) =&gt; {
+        b.style.left = `${center(i) - step / 2}px`;
+        b.style.width = `${step}px`;
+      });
+      x = center(shown);
+      v = 0;
+      draw();
+    });
+    ro.observe(nav);
+
+    return () =&gt; {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      nav.removeEventListener(&quot;pointerdown&quot;, onDown);
+      nav.removeEventListener(&quot;pointermove&quot;, onMove);
+      nav.removeEventListener(&quot;pointerup&quot;, onUp);
+      nav.removeEventListener(&quot;pointercancel&quot;, onCancel);
+    };
+  }, [items.length]);
+
+  return (
+    &lt;div
+      style={{
+        position: &quot;fixed&quot;, left: 12, right: 12, zIndex: 50, pointerEvents: &quot;none&quot;,
+        bottom: &quot;calc(16px + env(safe-area-inset-bottom))&quot;,
+      }}
+    &gt;
+      &lt;nav
+        ref={navRef}
+        aria-label=&quot;Navigation principale&quot;
+        style={{
+          position: &quot;relative&quot;, maxWidth: 356, height: H, margin: &quot;0 auto&quot;, pointerEvents: &quot;auto&quot;,
+          touchAction: &quot;pan-y&quot;, userSelect: &quot;none&quot;, WebkitUserSelect: &quot;none&quot;, cursor: &quot;pointer&quot;,
+          WebkitTapHighlightColor: &quot;transparent&quot;, // pas de rectangle au toucher sur Android
+        }}
+      &gt;
+        &lt;svg aria-hidden style={{ position: &quot;absolute&quot;, inset: 0, width: &quot;100%&quot;, height: &quot;100%&quot;, overflow: &quot;visible&quot; }}&gt;
+          &lt;defs&gt;
+            &lt;linearGradient id=&quot;fnavFill&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+              &lt;stop stopColor={C.top} /&gt;
+              &lt;stop offset=&quot;1&quot; stopColor={C.bottom} /&gt;
+            &lt;/linearGradient&gt;
+            &lt;linearGradient id=&quot;fnavEdge&quot; x1=&quot;0&quot; y1=&quot;0&quot; x2=&quot;0&quot; y2=&quot;1&quot;&gt;
+              &lt;stop stopColor={C.edgeTop} /&gt;
+              &lt;stop offset=&quot;1&quot; stopColor={C.edgeBottom} /&gt;
+            &lt;/linearGradient&gt;
+          &lt;/defs&gt;
+          &lt;path ref={pathRef} fill=&quot;url(#fnavFill)&quot; stroke=&quot;url(#fnavEdge)&quot; /&gt;
+        &lt;/svg&gt;
+
+        {items.map(({ label, Icon, badge }, i) =&gt; (
+          &lt;button
+            key={label}
+            type=&quot;button&quot;
+            aria-label={badge ? `${label}, du nouveau` : label}
+            aria-current={i === active ? &quot;page&quot; : undefined}
+            onClick={(e) =&gt; { if (e.detail === 0) goRef.current(i); }} // clavier
+            style={{
+              position: &quot;absolute&quot;, top: 0, height: H, padding: 0, border: 0, background: &quot;none&quot;,
+              color: &quot;#eefaf7&quot;, cursor: &quot;pointer&quot;, WebkitTapHighlightColor: &quot;transparent&quot;,
+            }}
+          &gt;
+            &lt;span style={{ position: &quot;absolute&quot;, top: 14, left: &quot;50%&quot;, marginLeft: -9 }}&gt;
+              &lt;Icon size={18} strokeWidth={2.1} style={{ display: &quot;block&quot; }} /&gt;
+              {badge &amp;&amp; &lt;span style={dot} /&gt;}
+            &lt;/span&gt;
+            &lt;span
+              style={{
+                position: &quot;absolute&quot;, top: 38, left: 0, right: 0, textAlign: &quot;center&quot;,
+                whiteSpace: &quot;nowrap&quot;, fontSize: &quot;clamp(9.5px, 3.05vw, 11px)&quot;, lineHeight: 1, fontWeight: 600,
+              }}
+            &gt;
+              {label}
+            &lt;/span&gt;
+          &lt;/button&gt;
+        ))}
+
+        &lt;div
+          ref={bubbleRef}
+          aria-hidden
+          style={{
+            position: &quot;absolute&quot;, left: -24.5, top: -23, width: 49, height: 49, boxSizing: &quot;border-box&quot;,
+            borderRadius: &quot;50%&quot;, pointerEvents: &quot;none&quot;, color: &quot;#f2fffb&quot;, background: C.bubble,
+            border: `1px solid ${C.rim}`, boxShadow: `0 0 15px 1px ${C.glow}, 0 5px 14px ${C.glow}`,
+          }}
+        &gt;
+          {items.map(({ label, Icon, badge }) =&gt; (
+            &lt;div key={label} style={{ position: &quot;absolute&quot;, inset: 0, display: &quot;grid&quot;, placeItems: &quot;center&quot;, opacity: 0 }}&gt;
+              &lt;span style={{ position: &quot;relative&quot;, display: &quot;block&quot; }}&gt;
+                &lt;Icon size={19} strokeWidth={2.1} style={{ display: &quot;block&quot; }} /&gt;
+                {badge &amp;&amp; &lt;span style={dot} /&gt;}
+              &lt;/span&gt;
+            &lt;/div&gt;
+          ))}
+        &lt;/div&gt;
+      &lt;/nav&gt;
+    &lt;/div&gt;
+  );
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const ICON = {
+  home:'<path d="M2.8 11.2 12 3l9.2 8.2"/><path d="M5.2 9.5V21h13.6V9.5"/>',
+  heart:'<path d="M12 20.8 3.9 12.6a5.2 5.2 0 0 1 7.4-7.3l.7.7.7-.7a5.2 5.2 0 0 1 7.4 7.3z"/>',
+  plus:'<circle cx="12" cy="12" r="9.8"/><path d="M12 7.8v8.4M7.8 12h8.4"/>',
+  user:'<circle cx="12" cy="7.2" r="4.6"/><path d="M4 21.5c0-4.6 3.4-7 8-7s8 2.4 8 7"/>',
+  bell:'<path d="M12 2.2v1.2M5.6 10a6.4 6.4 0 0 1 12.8 0c0 4.6 1.2 6 2.4 7.6H3.2C4.4 16 5.6 14.600 5.600 10z"/><path d="M9.800 21.400h4.400"/>',
+  steth:'<path d="M5 3H3.500v6a5.500 5.500 0 0 0 11 0V3H13"/><path d="M9 14.500a6 6 0 0 0 11.500 1.500v-3"/><circle cx="20.500" cy="10.500" r="2"/>',
+  cal:'<rect x="3" y="4.500" width="18" height="16.500" rx="2.500"/><path d="M8 2.500v4M16 2.500v4M3 10h18M9 15.500l2 2 4-4"/>'
+};
+
+// Mesures relevées sur la vidéo
+const H = 61, R = 30.5, DEPTH = 27.5, HALF = 46, PAD = 39;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Bord supérieur = coin arrondi et creux, fondus l'un dans l'autre
+function barPath(w, cx) {
+  const edge = x => {
+    const d = Math.min(x, w - x);
+    const corner = d < R ? R - Math.sqrt(R * R - (R - d) ** 2) : 0;
+    const o = Math.abs(x - cx);
+    const dip = o < HALF ? DEPTH * (1 + Math.cos(Math.PI * o / HALF)) / 2 : 0;
+    const k = 14 * Math.min(1, corner / 7, dip / 7), diff = Math.abs(corner - dip);
+    return Math.min(R, Math.max(corner, dip) + (k > 0 && diff < k ? (k - diff) ** 2 / (4 * k) : 0));
+  };
+  const xs = [];
+  for (let a = 0; a <= 20; a++) xs.push(R * (1 - Math.cos(a / 20 * Math.PI / 2)));
+  for (let x = R + 1.5; x < w - R; x += 1.5) xs.push(x);
+  for (let a = 20; a >= 0; a--) xs.push(w - R * (1 - Math.cos(a / 20 * Math.PI / 2)));
+  return 'M' + xs.map(x => x.toFixed(2) + ' ' + edge(x).toFixed(2)).join('L') +
+    `A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 0 ${R}Z`;
+}
+
+function floatingNav(nav, items, start, onChange) {
+  const id = nav.id, svg = i => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>`;
+  nav.innerHTML = `<svg aria-hidden="true"><defs>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--top)"/><stop offset="1" stop-color="var(--bot)"/></linearGradient>
+      <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--edge-top)"/><stop offset="1" stop-color="var(--edge-bot)"/></linearGradient>
+    </defs><path fill="url(#${id}f)" stroke="url(#${id}s)"/></svg>` +
+    items.map(([l, i]) => `<button type="button">${svg(i)}<span>${l}</span></button>`).join('') +
+    `<div class="bubble">${items.map(([, i]) => `<div class="ico">${svg(i)}</div>`).join('')}</div>`;
+  const path = nav.querySelector('path'), bubble = nav.querySelector('.bubble');
+  const btns = [...nav.querySelectorAll('button')], icos = [...nav.querySelectorAll('.ico')];
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  let w = 356, step = 69.5, active = start, shown = start;
+  let x = 0, v = 0, squash = 0, lift = 0, tilt = 0, raf = 0, last = 0;
+  const center = i => PAD + i * step;
+
+  function draw() {
+    path.setAttribute('d', barPath(w, clamp(x, center(0), center(items.length - 1))));
+    bubble.style.transform = `translate(${x}px,${-5 * lift}px) scale(${1 + .12 * squash},${1 - .13 * squash})`;
+    btns.forEach((b, i) => {
+      const d = Math.abs(x - center(i)) / step;           // 0 = sous la bulle, 1 = un onglet plus loin
+      b.children[0].style.opacity = clamp((d - .3) / .4, 0, 1);
+      b.children[1].style.transform = `translateY(${3 * clamp(1 - d, 0, 1)}px)`;
+      icos[i].style.opacity = clamp(1 - d / .5, 0, 1);
+      icos[i].style.transform = `rotate(${tilt}deg)`;
+    });
+  }
+  function tick(now) {
+    let t = Math.min(.05, (now - last) / 1000 || .016); last = now;
+    const goal = center(shown);
+    for (; t > 0; t -= .004) {
+      const dt = Math.min(t, .004);
+      v += (-420 * (x - goal) - 27 * v) * dt; x += v * dt;   // ressort
+      const s = clamp(Math.abs(v) / 260, 0, 1);
+      squash += (s - squash) * dt * 28; lift += (s - lift) * dt * 13;
+      tilt += (clamp(v / 22, -22, 22) - tilt) * dt * 16;
+    }
+    const done = Math.abs(x - goal) < .05 && Math.abs(v) < 1 && lift < .01 && Math.abs(tilt) < .1;
+    if (done) { x = goal; v = squash = lift = tilt = 0; }
+    draw();
+    raf = done ? 0 : requestAnimationFrame(tick);
+  }
+  function show(i) {
+    shown = i;
+    if (still.matches) { x = center(i); draw(); }
+    else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  function commit(i) {
+    show(i); active = i;
+    btns.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    onChange?.(i);
+  }
+  const at = e => clamp(Math.round((e.clientX - nav.getBoundingClientRect().left - PAD) / step), 0, items.length - 1);
+  let down = false;
+  nav.addEventListener('pointerdown', e => { if (e.button) return; down = true; nav.setPointerCapture(e.pointerId); show(at(e)); });
+  nav.addEventListener('pointermove', e => { if (down) show(at(e)); });
+  nav.addEventListener('pointerup', e => { if (down) { down = false; commit(at(e)); } });
+  nav.addEventListener('pointercancel', () => { down = false; show(active); });
+  btns.forEach((b, i) => b.addEventListener('click', e => { if (e.detail === 0) commit(i); }));  // clavier
+
+  new ResizeObserver(() => {
+    w = nav.clientWidth; step = (w - 2 * PAD) / (items.length - 1);
+    btns.forEach((b, i) => { b.style.left = center(i) - step / 2 + 'px'; b.style.width = step + 'px'; });
+    x = center(shown); v = 0; draw();
+  }).observe(nav);
+  commit(start);
+}
+
+ICON.msg='<path d="M3.500 4.500h17v12H8l-4.500 4z"/>';ICON.find='<circle cx="11" cy="11" r="7.500"/><path d="m20.500 20.500-4-4"/>';
+const TB=[['Accueil','home'],['Mes RDV','cal'],['Messages','msg'],['Recherche','find'],['Mon espace','user']];floatingNav($('nv'),TB,0,i=>$('vw').textContent=TB[i][0]);
+const bs=$('nv').querySelectorAll('button'),ic=$('nv').querySelectorAll('.ico');[bs[4],ic[4]].forEach(x=>x.append(document.createElement('i')));
+new MutationObserver(()=>bs[4].querySelector('i').style.opacity=bs[4].children[0].style.opacity).observe(bs[4].children[0],{attributes:true});bs[4].querySelector('i').style.opacity=1;
+const FULL="Sur docteur224.com (Next.js), remplace le menu mobile du bas par FloatingNavBar. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve le menu mobile actuel (Accueil, Mes RDV, Messages, Recherche, et le bouton rond « Mon espace »). Relève ses liens, ses icônes, la condition du point rouge, les pages où il s'affiche et ce qui change selon le compte connecté (patient, médecin, établissement).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée FloatingNavBar.tsx dans le dossier des composants.\n2. Déclare les 5 onglets dans cet ordre : Accueil, Mes RDV, Messages, Recherche, Mon espace. Reprends les liens actuels, sans en inventer.\n3. Passe-les avec items={…}, chacun au format { label, href, Icon, badge }. Les icônes étant des composants, déclare la liste dans un fichier « use client ».\n4. badge : la même condition que le point rouge actuel de « Mon espace », et que celle de Messages s'il y en a une.\n5. Affiche le nouveau menu exactement là où l'ancien s'affichait : mêmes pages, mêmes comptes, même largeur d'écran. Il reste absent de la fiche médecin et de la page des créneaux, qui ont leur propre bouton en bas.\n6. Si un onglet ouvre un panneau au lieu d'une page, ou demande d'être connecté, garde ce comportement et explique-moi comment.\n7. Retire l'ancien menu une fois le nouveau en place. Il ne doit jamais y en avoir deux.\n8. Garde la bulle d'aide au-dessus du menu, sans chevauchement, et environ 110px d'espace en bas des pages.\n\nÀ NE PAS MODIFIER\n- barPath, draw, tick et la gestion du toucher.\n- WebkitTapHighlightColor: \"transparent\", qui évite le rectangle bleu sur Android.\n- Le menu sur ordinateur.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste en 360px et 390px, connecté et déconnecté, en mode clair et sombre.\n- Vérifie les 5 liens, le point rouge, le bouton retour et le glissement du doigt.\n- Termine par la liste des fichiers modifiés.\n\n--- FloatingNavBar.tsx ---\n\"use client\";\n\n/**\n * Barre de navigation à bulle flottante. Aucune dépendance d'animation.\n * Icônes : lucide-react (Home, Calendar, MessageSquare, Search, User) ou celles du projet.\n */\n\nimport { useEffect, useRef, type ComponentType, type CSSProperties } from \"react\";\nimport { usePathname, useRouter } from \"next/navigation\";\n\nexport type NavItem = {\n  label: string;\n  href: string;\n  Icon: ComponentType<{ size?: number; strokeWidth?: number; style?: CSSProperties }>;\n  /** Affiche le point rouge */\n  badge?: boolean;\n};\n\n// Palette Docteur 224. Pour le vert de la vidéo :\n// top #003a33, bottom #002321, edgeTop #7fc9b5, edgeBottom #2b5a52,\n// bubble #40dcbb / #1fae92 / #12866f, rim #8df0d8, glow rgba(31,190,158,.5)\nconst C = {\n  top: \"#1b617f\",\n  bottom: \"#0f4058\",\n  edgeTop: \"#8cc6de\",\n  edgeBottom: \"#3a7590\",\n  bubble: \"radial-gradient(circle at 50% 22%, #6fd0f2, #2b94bf 62%, #1b6f94)\",\n  rim: \"#b5e8fb\",\n  glow: \"rgba(43,148,191,.5)\",\n};\n\nconst H = 61; // hauteur de la barre\nconst R = 30.5; // rayon des coins\nconst DEPTH = 27.5; // profondeur du creux\nconst HALF = 46; // demi-largeur du creux\nconst PAD = 39; // centre du premier onglet\n\nconst clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));\n\n/** Bord supérieur = coin arrondi et creux, fondus l'un dans l'autre. */\nfunction barPath(w: number, cx: number) {\n  const edge = (x: number) => {\n    const d = Math.min(x, w - x);\n    const corner = d < R ? R - Math.sqrt(R * R - (R - d) ** 2) : 0;\n    const o = Math.abs(x - cx);\n    const dip = o < HALF ? (DEPTH * (1 + Math.cos((Math.PI * o) / HALF))) / 2 : 0;\n    const k = 14 * Math.min(1, corner / 7, dip / 7);\n    const diff = Math.abs(corner - dip);\n    const blend = k > 0 && diff < k ? (k - diff) ** 2 / (4 * k) : 0;\n    return Math.min(R, Math.max(corner, dip) + blend);\n  };\n  const xs: number[] = [];\n  const arc = (a: number) => R * (1 - Math.cos(((a / 20) * Math.PI) / 2));\n  for (let a = 0; a <= 20; a++) xs.push(arc(a));\n  for (let x = R + 1.5; x < w - R; x += 1.5) xs.push(x);\n  for (let a = 20; a >= 0; a--) xs.push(w - arc(a));\n  return (\n    \"M\" +\n    xs.map((x) => `${x.toFixed(2)} ${edge(x).toFixed(2)}`).join(\"L\") +\n    `A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 0 ${R}Z`\n  );\n}\n\nfunction indexFor(items: NavItem[], pathname: string) {\n  let best = 0;\n  items.forEach((it, i) => {\n    const match = pathname === it.href || (it.href !== \"/\" && pathname.startsWith(it.href + \"/\"));\n    if (match && it.href.length >= items[best].href.length) best = i;\n  });\n  return best;\n}\n\nconst dot: CSSProperties = {\n  position: \"absolute\", top: -3, right: -4, width: 8, height: 8, borderRadius: \"50%\",\n  background: \"#ff5a4f\", boxShadow: \"0 0 0 2px #15506b\",\n};\n\nexport default function FloatingNavBar({ items }: { items: NavItem[] }) {\n  const router = useRouter();\n  const active = indexFor(items, usePathname() ?? \"/\");\n\n  const navRef = useRef<HTMLElement>(null);\n  const pathRef = useRef<SVGPathElement>(null);\n  const bubbleRef = useRef<HTMLDivElement>(null);\n  const activeRef = useRef(active);\n  const showRef = useRef<(i: number) => void>(() => {});\n  const goRef = useRef<(i: number) => void>(() => {});\n\n  goRef.current = (i) => {\n    showRef.current(i);\n    if (i !== activeRef.current) router.push(items[i].href);\n  };\n\n  // Le menu suit la route (lien, bouton retour…)\n  useEffect(() => {\n    activeRef.current = active;\n    showRef.current(active);\n  }, [active]);\n\n  // L'animation écrit directement dans le DOM : aucun re-render par image\n  useEffect(() => {\n    const nav = navRef.current!;\n    const path = pathRef.current!;\n    const bubble = bubbleRef.current!;\n    const btns = Array.from(nav.querySelectorAll<HTMLButtonElement>(\"button\"));\n    const icos = Array.from(bubble.children) as HTMLElement[];\n    const still = matchMedia(\"(prefers-reduced-motion: reduce)\");\n    const n = items.length;\n\n    let w = 356, step = 69.5, shown = activeRef.current;\n    let x = 0, v = 0, squash = 0, lift = 0, tilt = 0, raf = 0, last = 0;\n    const center = (i: number) => PAD + i * step;\n\n    const draw = () => {\n      path.setAttribute(\"d\", barPath(w, clamp(x, center(0), center(n - 1))));\n      bubble.style.transform = `translate(${x}px,${-5 * lift}px) scale(${1 + 0.12 * squash},${1 - 0.13 * squash})`;\n      btns.forEach((b, i) => {\n        const d = Math.abs(x - center(i)) / step; // 0 = sous la bulle\n        (b.children[0] as HTMLElement).style.opacity = String(clamp((d - 0.3) / 0.4, 0, 1));\n        (b.children[1] as HTMLElement).style.transform = `translateY(${3 * clamp(1 - d, 0, 1)}px)`;\n        icos[i].style.opacity = String(clamp(1 - d / 0.5, 0, 1));\n        icos[i].style.transform = `rotate(${tilt}deg)`;\n      });\n    };\n\n    const tick = (now: number) => {\n      let t = Math.min(0.05, (now - last) / 1000 || 0.016);\n      last = now;\n      const goal = center(shown);\n      for (; t > 0; t -= 0.004) {\n        const dt = Math.min(t, 0.004);\n        v += (-420 * (x - goal) - 27 * v) * dt; // ressort : raideur 420, amorti 27\n        x += v * dt;\n        const s = clamp(Math.abs(v) / 260, 0, 1);\n        squash += (s - squash) * dt * 28;\n        lift += (s - lift) * dt * 13;\n        tilt += (clamp(v / 22, -22, 22) - tilt) * dt * 16;\n      }\n      const done = Math.abs(x - goal) < 0.05 && Math.abs(v) < 1 && lift < 0.01 && Math.abs(tilt) < 0.1;\n      if (done) {\n        x = goal;\n        v = squash = lift = tilt = 0;\n      }\n      draw();\n      raf = done ? 0 : requestAnimationFrame(tick);\n    };\n\n    const show = (i: number) => {\n      shown = i;\n      if (still.matches) {\n        x = center(i);\n        draw();\n      } else if (!raf) {\n        last = performance.now();\n        raf = requestAnimationFrame(tick);\n      }\n    };\n    showRef.current = show;\n\n    // Toucher un onglet, ou glisser le doigt : la page change au relâchement\n    let down = false;\n    const at = (e: PointerEvent) =>\n      clamp(Math.round((e.clientX - nav.getBoundingClientRect().left - PAD) / step), 0, n - 1);\n    const onDown = (e: PointerEvent) => {\n      if (e.button) return;\n      down = true;\n      nav.setPointerCapture(e.pointerId);\n      show(at(e));\n    };\n    const onMove = (e: PointerEvent) => { if (down) show(at(e)); };\n    const onUp = (e: PointerEvent) => {\n      if (!down) return;\n      down = false;\n      goRef.current(at(e));\n    };\n    const onCancel = () => { down = false; show(activeRef.current); };\n    nav.addEventListener(\"pointerdown\", onDown);\n    nav.addEventListener(\"pointermove\", onMove);\n    nav.addEventListener(\"pointerup\", onUp);\n    nav.addEventListener(\"pointercancel\", onCancel);\n\n    const ro = new ResizeObserver(() => {\n      w = nav.clientWidth;\n      step = (w - 2 * PAD) / (n - 1);\n      btns.forEach((b, i) => {\n        b.style.left = `${center(i) - step / 2}px`;\n        b.style.width = `${step}px`;\n      });\n      x = center(shown);\n      v = 0;\n      draw();\n    });\n    ro.observe(nav);\n\n    return () => {\n      cancelAnimationFrame(raf);\n      ro.disconnect();\n      nav.removeEventListener(\"pointerdown\", onDown);\n      nav.removeEventListener(\"pointermove\", onMove);\n      nav.removeEventListener(\"pointerup\", onUp);\n      nav.removeEventListener(\"pointercancel\", onCancel);\n    };\n  }, [items.length]);\n\n  return (\n    <div\n      style={{\n        position: \"fixed\", left: 12, right: 12, zIndex: 50, pointerEvents: \"none\",\n        bottom: \"calc(16px + env(safe-area-inset-bottom))\",\n      }}\n    >\n      <nav\n        ref={navRef}\n        aria-label=\"Navigation principale\"\n        style={{\n          position: \"relative\", maxWidth: 356, height: H, margin: \"0 auto\", pointerEvents: \"auto\",\n          touchAction: \"pan-y\", userSelect: \"none\", WebkitUserSelect: \"none\", cursor: \"pointer\",\n          WebkitTapHighlightColor: \"transparent\", // pas de rectangle au toucher sur Android\n        }}\n      >\n        <svg aria-hidden style={{ position: \"absolute\", inset: 0, width: \"100%\", height: \"100%\", overflow: \"visible\" }}>\n          <defs>\n            <linearGradient id=\"fnavFill\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n              <stop stopColor={C.top} />\n              <stop offset=\"1\" stopColor={C.bottom} />\n            <\/linearGradient>\n            <linearGradient id=\"fnavEdge\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n              <stop stopColor={C.edgeTop} />\n              <stop offset=\"1\" stopColor={C.edgeBottom} />\n            <\/linearGradient>\n          <\/defs>\n          <path ref={pathRef} fill=\"url(#fnavFill)\" stroke=\"url(#fnavEdge)\" />\n        <\/svg>\n\n        {items.map(({ label, Icon, badge }, i) => (\n          <button\n            key={label}\n            type=\"button\"\n            aria-label={badge ? `${label}, du nouveau` : label}\n            aria-current={i === active ? \"page\" : undefined}\n            onClick={(e) => { if (e.detail === 0) goRef.current(i); }} // clavier\n            style={{\n              position: \"absolute\", top: 0, height: H, padding: 0, border: 0, background: \"none\",\n              color: \"#eefaf7\", cursor: \"pointer\", WebkitTapHighlightColor: \"transparent\",\n            }}\n          >\n            <span style={{ position: \"absolute\", top: 14, left: \"50%\", marginLeft: -9 }}>\n              <Icon size={18} strokeWidth={2.1} style={{ display: \"block\" }} />\n              {badge && <span style={dot} />}\n            <\/span>\n            <span\n              style={{\n                position: \"absolute\", top: 38, left: 0, right: 0, textAlign: \"center\",\n                whiteSpace: \"nowrap\", fontSize: \"clamp(9.5px, 3.05vw, 11px)\", lineHeight: 1, fontWeight: 600,\n              }}\n            >\n              {label}\n            <\/span>\n          <\/button>\n        ))}\n\n        <div\n          ref={bubbleRef}\n          aria-hidden\n          style={{\n            position: \"absolute\", left: -24.5, top: -23, width: 49, height: 49, boxSizing: \"border-box\",\n            borderRadius: \"50%\", pointerEvents: \"none\", color: \"#f2fffb\", background: C.bubble,\n            border: `1px solid ${C.rim}`, boxShadow: `0 0 15px 1px ${C.glow}, 0 5px 14px ${C.glow}`,\n          }}\n        >\n          {items.map(({ label, Icon, badge }) => (\n            <div key={label} style={{ position: \"absolute\", inset: 0, display: \"grid\", placeItems: \"center\", opacity: 0 }}>\n              <span style={{ position: \"relative\", display: \"block\" }}>\n                <Icon size={19} strokeWidth={2.1} style={{ display: \"block\" }} />\n                {badge && <span style={dot} />}\n              <\/span>\n            <\/div>\n          ))}\n        <\/div>\n      <\/nav>\n    <\/div>\n  );\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

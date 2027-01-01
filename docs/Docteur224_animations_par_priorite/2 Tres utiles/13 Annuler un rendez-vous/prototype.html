@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 12 — Annuler un rendez-vous</title>
+<meta name="claude:search" content="Fiche de l'animation « Annuler un rendez-vous » pour Docteur 224. Démo tactile : la carte du rendez-vous se replie et laisse six secondes pour changer d’avis. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>12. Annuler un rendez-vous</h1><p class="sub">Touche « Annuler », puis change d’avis ou attends.</p>
+<style>/* Passer de 1fr à 0fr replie le contenu sans connaître sa hauteur */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+
+.fold > div { min-height: 0; overflow: hidden; }
+.shut { grid-template-rows: 0fr; opacity: 0; }
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  margin-bottom: 10px;
+  padding: 0 8px 0 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #15506b;
+  color: #fff;
+}
+
+.row button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #bfe6f7;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.row button:disabled { opacity: 0.5; }
+
+/* La barre qui se vide montre le temps restant */
+.time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #6fd0f2;
+  transform-origin: left;
+  animation: drain var(--t) linear forwards;
+}
+
+.error { margin: 0 0 10px; color: #a32a1c; font-size: 0.875rem; }
+
+@keyframes drain { to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold { transition: none; }
+}
+</style>
+<style>.demo{min-height:330px}.rv{margin-bottom:10px;padding:16px;border-radius:18px;background:#fff}.rv b,.rv small{display:block}.rv small{color:#516b79}.rv button{min-height:44px;margin-top:8px;padding:0;border:0;background:none;color:#a32a1c;font-weight:700;cursor:pointer}</style><div class="demo" id="box"></div><button class="copy s again" id="again">Remettre à zéro</button><p class="sub fine">Rendez-vous d’exemple : rien n’est annulé pour de vrai.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La carte se replie.</b> Elle laisse la place à une ligne courte : « Annulation… ».</li><li><b>On peut changer d’avis.</b> « Garder le rendez-vous » reste 6 secondes. La barre bleue montre le temps restant.</li><li><b>L’annulation part ensuite.</b> Le serveur n’est prévenu qu’à la fin du délai. S’il refuse, la carte revient avec un message.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Temps pour changer d’avis</td><td><code>delay={6000}</code> (millisecondes)</td></tr><tr><td>Vitesse du repli</td><td><code>0.32s</code> dans <code>.fold</code></td></tr><tr><td>Couleur de la ligne</td><td><code>#15506b</code> dans <code>.row</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime l&#x27;annulation d&#x27;un rendez-vous dans « Mes RDV ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Mes RDV : la carte d&#x27;un rendez-vous, le bouton d&#x27;annulation, la confirmation demandée aujourd&#x27;hui, les règles (délai minimum, motif) et ce qui part au médecin (SMS, e-mail).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CancelCard.tsx et CancelCard.module.css dans le dossier des composants.
+2. Entoure chaque carte annulable avec &lt;CancelCard onCancel={…}&gt;{(ask) =&gt; &lt;CarteActuelle … /&gt;}&lt;/CancelCard&gt;, avec key={rendezVous.id}.
+3. Garde la confirmation et le motif demandés aujourd&#x27;hui. Appelle ask() seulement après cette étape.
+4. onCancel : l&#x27;appel actuel d&#x27;annulation. Il doit lancer une erreur si le serveur refuse.
+5. Les SMS et e-mails d&#x27;annulation partent uniquement quand le serveur a annulé, jamais au moment de ask().
+6. Si le patient quitte la page pendant le délai, l&#x27;annulation doit partir quand même : utilise fetch avec keepalive: true, ou navigator.sendBeacon. Si c&#x27;est une Server Action, propose-moi une solution avant de coder.
+7. Ne recharge la liste qu&#x27;après la réponse du serveur.
+8. Le code utilise inert, prévu pour React 19. Si le projet est en React 18, écris-le de façon compatible et dis-le-moi.
+
+À NE PAS MODIFIER
+- Les règles d&#x27;annulation et les messages envoyés au médecin.
+- L&#x27;historique des rendez-vous passés.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste : annuler et attendre, annuler et garder, annuler puis changer de page, annuler sans réseau.
+- Vérifie dans la base que le statut est juste dans les quatre cas, et que le créneau n&#x27;est libéré qu&#x27;après l&#x27;annulation.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CancelCard.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from &quot;react&quot;;
+import s from &quot;./CancelCard.module.css&quot;;
+
+type Props = {
+  /** Envoie l&#x27;annulation au serveur. Doit échouer (throw) en cas d&#x27;erreur. */
+  onCancel: () =&gt; Promise&lt;void&gt;;
+  /** Temps pour changer d&#x27;avis, en ms */
+  delay?: number;
+  /** La carte : appelle ask() quand le patient confirme l&#x27;annulation */
+  children: (ask: () =&gt; void) =&gt; ReactNode;
+};
+
+type State = &quot;idle&quot; | &quot;waiting&quot; | &quot;sending&quot; | &quot;gone&quot; | &quot;error&quot;;
+
+export default function CancelCard({ onCancel, delay = 6000, children }: Props) {
+  const [state, setState] = useState&lt;State&gt;(&quot;idle&quot;);
+  const timer = useRef&lt;ReturnType&lt;typeof setTimeout&gt; | null&gt;(null);
+  const send = useRef(onCancel);
+  useEffect(() =&gt; { send.current = onCancel; });
+
+  const commit = useCallback(async () =&gt; {
+    if (!timer.current) return; // déjà envoyé, ou le patient a changé d&#x27;avis
+    clearTimeout(timer.current);
+    timer.current = null;
+    setState(&quot;sending&quot;);
+    try {
+      await send.current();
+      setState(&quot;gone&quot;);
+    } catch {
+      setState(&quot;error&quot;); // la carte revient : le rendez-vous existe toujours
+    }
+  }, []);
+
+  // Si le patient quitte la page pendant le délai, l&#x27;annulation part quand même
+  useEffect(() =&gt; {
+    const leave = () =&gt; void commit();
+    addEventListener(&quot;pagehide&quot;, leave);
+    return () =&gt; { removeEventListener(&quot;pagehide&quot;, leave); leave(); };
+  }, [commit]);
+
+  function ask() {
+    if (timer.current) return;
+    setState(&quot;waiting&quot;);
+    timer.current = setTimeout(() =&gt; void commit(), delay);
+  }
+
+  function keep() {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    setState(&quot;idle&quot;);
+  }
+
+  const card = state === &quot;idle&quot; || state === &quot;error&quot;;
+  const row = state === &quot;waiting&quot; || state === &quot;sending&quot;;
+
+  return (
+    &lt;div&gt;
+      &lt;div className={card ? s.fold : `${s.fold} ${s.shut}`} inert={!card}&gt;
+        &lt;div&gt;
+          {children(ask)}
+          {state === &quot;error&quot; &amp;&amp; &lt;p className={s.error} role=&quot;alert&quot;&gt;L&#x27;annulation n&#x27;a pas marché. Votre rendez-vous est toujours prévu.&lt;/p&gt;}
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div className={row ? s.fold : `${s.fold} ${s.shut}`} inert={!row}&gt;
+        &lt;div&gt;
+          &lt;div className={s.row} role=&quot;status&quot;&gt;
+            &lt;span&gt;{row ? &quot;Annulation…&quot; : &quot;&quot;}&lt;/span&gt;
+            &lt;button type=&quot;button&quot; onClick={keep} disabled={state !== &quot;waiting&quot;}&gt;Garder le rendez-vous&lt;/button&gt;
+            {state === &quot;waiting&quot; &amp;&amp; &lt;i className={s.time} style={{ &quot;--t&quot;: `${delay}ms` } as CSSProperties} /&gt;}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>CancelCard.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* Passer de 1fr à 0fr replie le contenu sans connaître sa hauteur */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+}
+
+.fold &gt; div { min-height: 0; overflow: hidden; }
+.shut { grid-template-rows: 0fr; opacity: 0; }
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  margin-bottom: 10px;
+  padding: 0 8px 0 16px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #15506b;
+  color: #fff;
+}
+
+.row button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #bfe6f7;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.row button:disabled { opacity: 0.5; }
+
+/* La barre qui se vide montre le temps restant */
+.time {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #6fd0f2;
+  transform-origin: left;
+  animation: drain var(--t) linear forwards;
+}
+
+.error { margin: 0 0 10px; color: #a32a1c; font-size: 0.875rem; }
+
+@keyframes drain { to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('again').onclick=()=>{$('box').innerHTML=[['Demain à 08:30','Dr Aminata Exemple · Pédiatrie'],['Vendredi à 14:00','Dr Sékou Modèle · Cardiologie']].map(([a,b])=>`<div class="it"><div class="fold"><div><div class="rv"><b>${a}</b><small>${b}</small><button data-x>Annuler</button></div></div></div><div class="fold shut" inert><div><div class="row"><span>Annulation…</span><button data-k>Garder le rendez-vous</button></div></div></div></div>`).join('')};$('again').onclick();
+$('box').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const [a,b]=it.children,sh=(x,v)=>{x.classList.toggle('shut',!v);x.inert=!v};
+if(e.target.closest('[data-x]')){sh(a,false);sh(b,true);const i=document.createElement('i');i.className='time';i.style.setProperty('--t','6000ms');b.querySelector('.row').append(i);it.tm=setTimeout(()=>sh(b,false),6000)}
+else if(e.target.closest('[data-k]')){clearTimeout(it.tm);b.querySelector('.time')?.remove();sh(b,false);sh(a,true)}};
+const FULL="Sur docteur224.com (Next.js), anime l'annulation d'un rendez-vous dans « Mes RDV ». Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page Mes RDV : la carte d'un rendez-vous, le bouton d'annulation, la confirmation demandée aujourd'hui, les règles (délai minimum, motif) et ce qui part au médecin (SMS, e-mail).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CancelCard.tsx et CancelCard.module.css dans le dossier des composants.\n2. Entoure chaque carte annulable avec <CancelCard onCancel={…}>{(ask) => <CarteActuelle … />}<\/CancelCard>, avec key={rendezVous.id}.\n3. Garde la confirmation et le motif demandés aujourd'hui. Appelle ask() seulement après cette étape.\n4. onCancel : l'appel actuel d'annulation. Il doit lancer une erreur si le serveur refuse.\n5. Les SMS et e-mails d'annulation partent uniquement quand le serveur a annulé, jamais au moment de ask().\n6. Si le patient quitte la page pendant le délai, l'annulation doit partir quand même : utilise fetch avec keepalive: true, ou navigator.sendBeacon. Si c'est une Server Action, propose-moi une solution avant de coder.\n7. Ne recharge la liste qu'après la réponse du serveur.\n8. Le code utilise inert, prévu pour React 19. Si le projet est en React 18, écris-le de façon compatible et dis-le-moi.\n\nÀ NE PAS MODIFIER\n- Les règles d'annulation et les messages envoyés au médecin.\n- L'historique des rendez-vous passés.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste : annuler et attendre, annuler et garder, annuler puis changer de page, annuler sans réseau.\n- Vérifie dans la base que le statut est juste dans les quatre cas, et que le créneau n'est libéré qu'après l'annulation.\n- Termine par la liste des fichiers modifiés.\n\n--- CancelCard.tsx ---\n\"use client\";\n\nimport { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from \"react\";\nimport s from \"./CancelCard.module.css\";\n\ntype Props = {\n  /** Envoie l'annulation au serveur. Doit échouer (throw) en cas d'erreur. */\n  onCancel: () => Promise<void>;\n  /** Temps pour changer d'avis, en ms */\n  delay?: number;\n  /** La carte : appelle ask() quand le patient confirme l'annulation */\n  children: (ask: () => void) => ReactNode;\n};\n\ntype State = \"idle\" | \"waiting\" | \"sending\" | \"gone\" | \"error\";\n\nexport default function CancelCard({ onCancel, delay = 6000, children }: Props) {\n  const [state, setState] = useState<State>(\"idle\");\n  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);\n  const send = useRef(onCancel);\n  useEffect(() => { send.current = onCancel; });\n\n  const commit = useCallback(async () => {\n    if (!timer.current) return; // déjà envoyé, ou le patient a changé d'avis\n    clearTimeout(timer.current);\n    timer.current = null;\n    setState(\"sending\");\n    try {\n      await send.current();\n      setState(\"gone\");\n    } catch {\n      setState(\"error\"); // la carte revient : le rendez-vous existe toujours\n    }\n  }, []);\n\n  // Si le patient quitte la page pendant le délai, l'annulation part quand même\n  useEffect(() => {\n    const leave = () => void commit();\n    addEventListener(\"pagehide\", leave);\n    return () => { removeEventListener(\"pagehide\", leave); leave(); };\n  }, [commit]);\n\n  function ask() {\n    if (timer.current) return;\n    setState(\"waiting\");\n    timer.current = setTimeout(() => void commit(), delay);\n  }\n\n  function keep() {\n    if (!timer.current) return;\n    clearTimeout(timer.current);\n    timer.current = null;\n    setState(\"idle\");\n  }\n\n  const card = state === \"idle\" || state === \"error\";\n  const row = state === \"waiting\" || state === \"sending\";\n\n  return (\n    <div>\n      <div className={card ? s.fold : `${s.fold} ${s.shut}`} inert={!card}>\n        <div>\n          {children(ask)}\n          {state === \"error\" && <p className={s.error} role=\"alert\">L'annulation n'a pas marché. Votre rendez-vous est toujours prévu.<\/p>}\n        <\/div>\n      <\/div>\n      <div className={row ? s.fold : `${s.fold} ${s.shut}`} inert={!row}>\n        <div>\n          <div className={s.row} role=\"status\">\n            <span>{row ? \"Annulation…\" : \"\"}<\/span>\n            <button type=\"button\" onClick={keep} disabled={state !== \"waiting\"}>Garder le rendez-vous<\/button>\n            {state === \"waiting\" && <i className={s.time} style={{ \"--t\": `${delay}ms` } as CSSProperties} />}\n          <\/div>\n        <\/div>\n      <\/div>\n    <\/div>\n  );\n}\n\n--- CancelCard.module.css ---\n/* Passer de 1fr à 0fr replie le contenu sans connaître sa hauteur */\n.fold {\n  display: grid;\n  grid-template-rows: 1fr;\n  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;\n}\n\n.fold > div { min-height: 0; overflow: hidden; }\n.shut { grid-template-rows: 0fr; opacity: 0; }\n\n.row {\n  position: relative;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-height: 60px;\n  margin-bottom: 10px;\n  padding: 0 8px 0 16px;\n  overflow: hidden;\n  border-radius: 18px;\n  background: #15506b;\n  color: #fff;\n}\n\n.row button {\n  min-height: 44px;\n  padding: 0 12px;\n  border: 0;\n  background: none;\n  color: #bfe6f7;\n  font: inherit;\n  font-weight: 700;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n.row button:disabled { opacity: 0.5; }\n\n/* La barre qui se vide montre le temps restant */\n.time {\n  position: absolute;\n  inset: auto 0 0;\n  height: 3px;\n  background: #6fd0f2;\n  transform-origin: left;\n  animation: drain var(--t) linear forwards;\n}\n\n.error { margin: 0 0 10px; color: #a32a1c; font-size: 0.875rem; }\n\n@keyframes drain { to { transform: scaleX(0); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .fold { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

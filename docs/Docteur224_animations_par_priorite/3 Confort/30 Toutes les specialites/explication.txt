@@ -1,0 +1,12 @@
+Toutes les spécialités (animation 28)
+Explorer les spécialités
+
+COMMENT ÇA MARCHE
+- Les cartes voyagent. Chacune part de sa place dans la rangée et rejoint sa case dans la grille.
+- La page s’ouvre en douceur. La suite descend en même temps, sans saut.
+- On ne quitte pas l’accueil. Le patient voit toutes les spécialités d’un coup, sans attendre une nouvelle page.
+
+À RÉGLER SI BESOIN
+- Vitesse : 380 dans le fichier .tsx
+- Nombre de colonnes : repeat(3, …) dans .open
+- Texte du bouton : « Voir tout » et « Réduire »

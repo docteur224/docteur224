@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 33 — Médecin favori</title>
+<meta name="claude:search" content="Fiche de l'animation « Médecin favori » pour Docteur 224. Démo tactile : un cœur se remplit de rouge et bat deux fois quand on ajoute un médecin en favori. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>33. Médecin favori</h1><p class="sub">Touche le cœur.</p>
+<style>.fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #5c7583;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fav:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -2px; }
+
+.fav svg {
+  width: 27px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.fav:active svg { transform: scale(0.86); }
+.on { color: #cf3a4c; }
+.on svg { fill: currentColor; }
+
+/* Deux battements, comme un vrai cœur */
+.beat svg { animation: beat 0.62s ease-out; }
+
+/* Une onde discrète autour */
+.fav::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 3px solid #cf3a4c;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.beat::before { animation: wave 0.5s 0.05s ease-out; }
+
+@keyframes beat {
+  0% { transform: scale(0.7); }
+  28% { transform: scale(1.28); }
+  48% { transform: scale(0.98); }
+  66% { transform: scale(1.14); }
+}
+
+@keyframes wave { from { opacity: 0.7; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); border-width: 1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fav svg { transition: none; }
+  .beat svg, .beat::before { animation: none; }
+}
+</style>
+<style>.demo{min-height:270px}.cd{display:flex;gap:12px;align-items:center;margin-bottom:10px;padding:13px 8px 13px 13px;border-radius:18px;background:#fff}.cd b,.cd small{display:block}.cd small{color:#516b79}.av{flex:none;width:50px;height:50px;border-radius:28%;display:grid;place-items:center;color:#fff;font-weight:700}.cd .fav{margin-left:auto;flex:none}</style><div class="demo" id="bx"></div><p class="sub fine">Médecins d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le cœur bat deux fois.</b> Un grand battement, puis un petit, comme un vrai cœur.</li><li><b>Une onde s’étend.</b> Un cercle discret qui disparaît aussitôt.</li><li><b>La réponse est immédiate.</b> Le cœur se remplit sans attendre le serveur. Si l’enregistrement échoue, il revient en arrière.</li><li><b>Retirer reste sobre.</b> Pas de battement quand on enlève un favori.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Force du battement</td><td><code>scale(1.28)</code> dans <code>beat</code></td></tr><tr><td>Rouge</td><td><code>#cf3a4c</code></td></tr><tr><td>Taille du cœur</td><td><code>27px</code> dans <code>.fav svg</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute un bouton « médecin favori » animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Cherche si une fonction de favoris existe déjà (base de données, page, API). ARRÊTE-TOI après cette recherche et présente-moi ce que tu as trouvé.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Si les favoris n&#x27;existent pas, propose-moi d&#x27;abord la table (patient, médecin, date), les règles d&#x27;accès et l&#x27;endroit où voir la liste. N&#x27;écris rien en base avant mon accord.
+2. Crée FavoriteButton.tsx et FavoriteButton.module.css dans le dossier des composants.
+3. Place &lt;FavoriteButton name favorite onToggle /&gt; sur la fiche médecin, à droite du nom, puis sur les cartes de /resultats.
+4. Sur une carte cliquable, le bouton doit être à côté du lien, pas à l&#x27;intérieur : toucher le cœur ne doit pas ouvrir la fiche.
+5. onToggle enregistre le choix et lance une erreur si le serveur refuse.
+6. Si le patient n&#x27;est pas connecté, envoie-le à la connexion, puis enregistre le favori à son retour.
+7. La liste des favoris peut révéler un suivi médical : elle ne doit être visible que par le patient, jamais par les médecins ni dans les statistiques nominatives.
+
+À NE PAS MODIFIER
+- La note et le classement des médecins : les favoris ne doivent pas les changer.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste connecté, déconnecté, sans réseau, et avec dix appuis rapides.
+- Vérifie qu&#x27;un patient ne peut pas lire les favoris d&#x27;un autre.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>FavoriteButton.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useState } from &quot;react&quot;;
+import s from &quot;./FavoriteButton.module.css&quot;;
+
+type Props = {
+  /** Nom du médecin, pour les lecteurs d&#x27;écran */
+  name: string;
+  favorite: boolean;
+  /** Enregistre le choix. Doit échouer (throw) si le serveur refuse. */
+  onToggle: (next: boolean) =&gt; Promise&lt;void&gt;;
+};
+
+export default function FavoriteButton({ name, favorite, onToggle }: Props) {
+  const [on, setOn] = useState(favorite);
+  const [known, setKnown] = useState(favorite);
+  const [beat, setBeat] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // Suit la valeur du serveur si elle change
+  if (favorite !== known) {
+    setKnown(favorite);
+    setOn(favorite);
+  }
+
+  async function toggle() {
+    if (busy) return;
+    const next = !on;
+    setOn(next); // réponse immédiate, avant le serveur
+    setBeat(next);
+    setBusy(true);
+    try {
+      await onToggle(next);
+    } catch {
+      setOn(!next); // refusé : on revient en arrière
+      setBeat(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    &lt;button
+      type=&quot;button&quot;
+      className={`${s.fav} ${on ? s.on : &quot;&quot;} ${beat ? s.beat : &quot;&quot;}`}
+      aria-pressed={on}
+      aria-label={`${name} en favori`}
+      onClick={toggle}
+    &gt;
+      &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;path d=&quot;M12 20.500 4 12.600a5 5 0 0 1 7.100-7.100l.9.900.900-.900A5 5 0 0 1 20 12.600z&quot; /&gt;
+      &lt;/svg&gt;
+    &lt;/button&gt;
+  );
+}
+</pre><div class="file"><span>FavoriteButton.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #5c7583;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fav:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -2px; }
+
+.fav svg {
+  width: 27px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.fav:active svg { transform: scale(0.86); }
+.on { color: #cf3a4c; }
+.on svg { fill: currentColor; }
+
+/* Deux battements, comme un vrai cœur */
+.beat svg { animation: beat 0.62s ease-out; }
+
+/* Une onde discrète autour */
+.fav::before {
+  content: &quot;&quot;;
+  position: absolute;
+  inset: 6px;
+  border: 3px solid #cf3a4c;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.beat::before { animation: wave 0.5s 0.05s ease-out; }
+
+@keyframes beat {
+  0% { transform: scale(0.7); }
+  28% { transform: scale(1.28); }
+  48% { transform: scale(0.98); }
+  66% { transform: scale(1.14); }
+}
+
+@keyframes wave { from { opacity: 0.7; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); border-width: 1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fav svg { transition: none; }
+  .beat svg, .beat::before { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('bx').innerHTML=[['Dr Aminata Exemple','Pédiatrie · Conakry','AE','#a9573a'],['Dr Sékou Modèle','Cardiologie · Conakry','SM','#2f7f86'],['Dr Fanta Démo','Dentaire · Kindia','FD','#5a6cae']].map(d=>`<div class="cd"><span class="av" style="background:${d[3]}">${d[2]}</span><span><b>${d[0]}</b><small>${d[1]}</small></span><button class="fav" aria-pressed="false" aria-label="${d[0]} en favori"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500 4 12.600a5 5 0 0 1 7.100-7.100l.9.900.900-.900A5 5 0 0 1 20 12.600z"/></svg></button></div>`).join('');
+$('bx').onclick=e=>{const b=e.target.closest('.fav');if(!b)return;const v=!b.classList.contains('on');b.classList.toggle('on',v);b.classList.toggle('beat',v);b.setAttribute('aria-pressed',v)};
+const FULL="Sur docteur224.com (Next.js), ajoute un bouton « médecin favori » animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Cherche si une fonction de favoris existe déjà (base de données, page, API). ARRÊTE-TOI après cette recherche et présente-moi ce que tu as trouvé.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Si les favoris n'existent pas, propose-moi d'abord la table (patient, médecin, date), les règles d'accès et l'endroit où voir la liste. N'écris rien en base avant mon accord.\n2. Crée FavoriteButton.tsx et FavoriteButton.module.css dans le dossier des composants.\n3. Place <FavoriteButton name favorite onToggle /> sur la fiche médecin, à droite du nom, puis sur les cartes de /resultats.\n4. Sur une carte cliquable, le bouton doit être à côté du lien, pas à l'intérieur : toucher le cœur ne doit pas ouvrir la fiche.\n5. onToggle enregistre le choix et lance une erreur si le serveur refuse.\n6. Si le patient n'est pas connecté, envoie-le à la connexion, puis enregistre le favori à son retour.\n7. La liste des favoris peut révéler un suivi médical : elle ne doit être visible que par le patient, jamais par les médecins ni dans les statistiques nominatives.\n\nÀ NE PAS MODIFIER\n- La note et le classement des médecins : les favoris ne doivent pas les changer.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste connecté, déconnecté, sans réseau, et avec dix appuis rapides.\n- Vérifie qu'un patient ne peut pas lire les favoris d'un autre.\n- Termine par la liste des fichiers modifiés.\n\n--- FavoriteButton.tsx ---\n\"use client\";\n\nimport { useState } from \"react\";\nimport s from \"./FavoriteButton.module.css\";\n\ntype Props = {\n  /** Nom du médecin, pour les lecteurs d'écran */\n  name: string;\n  favorite: boolean;\n  /** Enregistre le choix. Doit échouer (throw) si le serveur refuse. */\n  onToggle: (next: boolean) => Promise<void>;\n};\n\nexport default function FavoriteButton({ name, favorite, onToggle }: Props) {\n  const [on, setOn] = useState(favorite);\n  const [known, setKnown] = useState(favorite);\n  const [beat, setBeat] = useState(false);\n  const [busy, setBusy] = useState(false);\n\n  // Suit la valeur du serveur si elle change\n  if (favorite !== known) {\n    setKnown(favorite);\n    setOn(favorite);\n  }\n\n  async function toggle() {\n    if (busy) return;\n    const next = !on;\n    setOn(next); // réponse immédiate, avant le serveur\n    setBeat(next);\n    setBusy(true);\n    try {\n      await onToggle(next);\n    } catch {\n      setOn(!next); // refusé : on revient en arrière\n      setBeat(false);\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  return (\n    <button\n      type=\"button\"\n      className={`${s.fav} ${on ? s.on : \"\"} ${beat ? s.beat : \"\"}`}\n      aria-pressed={on}\n      aria-label={`${name} en favori`}\n      onClick={toggle}\n    >\n      <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <path d=\"M12 20.500 4 12.600a5 5 0 0 1 7.100-7.100l.9.900.900-.900A5 5 0 0 1 20 12.600z\" />\n      <\/svg>\n    <\/button>\n  );\n}\n\n--- FavoriteButton.module.css ---\n.fav {\n  position: relative;\n  display: grid;\n  place-items: center;\n  width: 48px;\n  height: 48px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: none;\n  color: #5c7583;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.fav:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -2px; }\n\n.fav svg {\n  width: 27px;\n  fill: transparent;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linejoin: round;\n  transition: fill 0.15s, stroke 0.15s;\n}\n\n.fav:active svg { transform: scale(0.86); }\n.on { color: #cf3a4c; }\n.on svg { fill: currentColor; }\n\n/* Deux battements, comme un vrai cœur */\n.beat svg { animation: beat 0.62s ease-out; }\n\n/* Une onde discrète autour */\n.fav::before {\n  content: \"\";\n  position: absolute;\n  inset: 6px;\n  border: 3px solid #cf3a4c;\n  border-radius: 50%;\n  opacity: 0;\n}\n\n.beat::before { animation: wave 0.5s 0.05s ease-out; }\n\n@keyframes beat {\n  0% { transform: scale(0.7); }\n  28% { transform: scale(1.28); }\n  48% { transform: scale(0.98); }\n  66% { transform: scale(1.14); }\n}\n\n@keyframes wave { from { opacity: 0.7; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); border-width: 1px; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .fav svg { transition: none; }\n  .beat svg, .beat::before { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

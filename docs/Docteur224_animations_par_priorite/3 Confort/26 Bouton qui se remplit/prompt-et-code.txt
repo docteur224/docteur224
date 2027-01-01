@@ -1,0 +1,106 @@
+Sur docteur224.com (Next.js), anime le bouton « Continuer » de l'inscription professionnelle. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la première étape de /inscription/professionnel : les champs obligatoires, leur validation, la case des conditions et le contrôle anti-robot.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée ProgressButton.tsx et ProgressButton.module.css dans le dossier des composants.
+2. Remplace « Continuer » par <ProgressButton total={…} done={…} onMissing={…}>Continuer</ProgressButton>.
+3. total : tous les champs obligatoires, y compris les conditions et le contrôle anti-robot. Ne compte pas les champs facultatifs.
+4. done : seulement les champs valides, pas ceux qui sont juste commencés. Les champs déjà choisis par défaut (Civilité, Ville) comptent comme remplis.
+5. onMissing : place le curseur dans le premier champ manquant et affiche son erreur. Pour la case ou le contrôle anti-robot, fais défiler jusqu'à lui.
+6. Retire le petit texte sous le bouton : il n'est plus utile.
+7. Utilise aussi ce bouton pour l'inscription patient.
+
+À NE PAS MODIFIER
+- Les règles de validation et la vérification côté serveur.
+- Le contrôle anti-robot.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Remplis les champs dans le désordre, puis efface-en un : le bouton doit reculer.
+- Vérifie que le remplissage automatique du téléphone est bien compté.
+- Termine par la liste des fichiers modifiés.
+
+--- ProgressButton.tsx ---
+"use client";
+
+import type { ButtonHTMLAttributes, CSSProperties } from "react";
+import s from "./ProgressButton.module.css";
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Nombre de champs obligatoires, cases à cocher comprises */
+  total: number;
+  /** Nombre de champs déjà valides */
+  done: number;
+  /** Appelé si l'on touche le bouton trop tôt : place le curseur dans le premier champ manquant */
+  onMissing?: () => void;
+};
+
+export default function ProgressButton({ total, done, onMissing, onClick, children, className = "", ...rest }: Props) {
+  const left = Math.max(0, total - done);
+  const ready = left === 0;
+  const text = ready ? children : left === 1 ? "Encore 1 champ" : `Encore ${left} champs`;
+
+  return (
+    <button
+      {...rest}
+      className={`${s.btn} ${ready ? s.ready : ""} ${className}`}
+      style={{ "--p": total ? Math.min(1, done / total) : 1 } as CSSProperties}
+      aria-disabled={!ready}
+      onClick={(e) => {
+        if (ready) return onClick?.(e);
+        e.preventDefault();
+        onMissing?.();
+      }}
+    >
+      <i aria-hidden="true" />
+      <span key={ready ? "pret" : left}>{text}</span>
+    </button>
+  );
+}
+
+--- ProgressButton.module.css ---
+.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #c3d9e4;
+  color: #10384c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le remplissage : clair tant qu'il manque un champ, pour que le texte reste lisible */
+.btn i {
+  position: absolute;
+  inset: 0;
+  background: #8fcbe4;
+  transform: scaleX(var(--p));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+}
+
+.btn span { position: relative; display: block; animation: count 0.22s ease-out; }
+
+.ready { color: #fff; animation: ready 0.42s cubic-bezier(0.34, 1.5, 0.6, 1); }
+.ready i { background: #15506b; }
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes count { from { opacity: 0; transform: translateY(9px); } }
+@keyframes ready { from { transform: scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn i { transition: none; }
+  .btn span, .ready { animation: none; }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 10 — Titre de la fiche</title>
+<meta name="claude:search" content="Fiche de l'animation « Titre de la fiche » pour Docteur 224. Démo tactile : le titre Profil du médecin est remplacé par la petite photo et le nom quand on fait défiler. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>10. Titre de la fiche</h1><p class="sub">Fais défiler la fiche dans le cadre.</p>
+<style>/* Les deux titres occupent la même case */
+.swap {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+}
+
+.title, .doctor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.doctor { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); }
+.doctor b { overflow: hidden; text-overflow: ellipsis; }
+.doctor > :first-child { flex: none; }
+
+.passed .title { opacity: 0; transform: translateY(-20px); }
+.passed .doctor { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .doctor { transition: none; }
+}
+</style>
+<style>.demo{height:440px;padding:0;border:1px solid #cfdfe8}.sc{height:100%;overflow:auto}.hd{position:sticky;z-index:2;top:0;display:flex;align-items:center;gap:12px;height:66px;padding:0 16px;background:#fff;border-bottom:1px solid #dce7ee;font-size:16px}.mini{width:32px;height:32px;border-radius:28%;background:#2f7f86;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}.big{width:96px;height:96px;margin:18px auto 12px;border-radius:28%;background:#2f7f86;color:#fff;display:grid;place-items:center;font-size:32px;font-weight:700}.sc h3{margin:0;text-align:center;font-size:21px}.sc .sub{text-align:center;margin:2px 0 18px}.nf{margin:0 18px;padding:14px 0;border-top:1px solid #d3e0e8}.nf b,.nf small{display:block}.nf small{color:#516b79}</style><div class="demo"><div class="sc" id="sc" tabindex="0"><div class="hd"><div class="swap" id="sw"><span class="title">Profil du médecin</span><span class="doctor"><span class="mini">SM</span><b>Dr Sékou Modèle</b></span></div></div><div class="big">SM</div><h3 id="nm">Dr Sékou Modèle</h3><p class="sub">Cardiologie</p><div id="nfs"></div></div></div><p class="sub fine">Médecin d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>On surveille le nom.</b> Tant que le nom du médecin est visible, l’en-tête affiche « Profil du médecin ».</li><li><b>Les titres se croisent.</b> Quand le nom passe sous l’en-tête, l’ancien titre monte et la petite photo arrive avec le nom.</li><li><b>On sait toujours où l’on est.</b> Même en bas de la fiche, le patient voit chez quel médecin il réserve.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Moment du changement</td><td><code>headerHeight</code> : la hauteur de ton en-tête</td></tr><tr><td>Vitesse</td><td><code>0.28s</code> dans <code>.title, .doctor</code></td></tr><tr><td>Taille de la photo</td><td>32px, à passer dans <code>photo</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le titre de l&#x27;en-tête sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /medecin/[id] et l&#x27;en-tête qui affiche « Profil du médecin ». Regarde si cet en-tête est partagé avec d&#x27;autres pages.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CollapsingTitle.tsx et CollapsingTitle.module.css dans le dossier des composants.
+2. Ajoute id=&quot;nom-medecin&quot; au nom du médecin dans la fiche.
+3. Dans l&#x27;en-tête de cette page seulement, remplace le titre par &lt;CollapsingTitle title=&quot;Profil du médecin&quot; name={…} photo={…} watchId=&quot;nom-medecin&quot; headerHeight={…} /&gt;.
+4. photo : la photo du médecin en 32px, avec un arrondi de 28%, ou ses initiales. Réutilise l&#x27;image déjà chargée.
+5. headerHeight : la vraie hauteur de l&#x27;en-tête sur mobile.
+6. Le titre est coupé sur mobile (« Profil du méde… »). Réduis sa taille ou écris « Profil » pour qu&#x27;il tienne en entier.
+
+À NE PAS MODIFIER
+- Les boutons retour, cloche, compte et menu de l&#x27;en-tête.
+- L&#x27;en-tête des autres pages.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste en 360px et 390px, avec un nom de médecin long.
+- Vérifie que le bon nom s&#x27;affiche en passant d&#x27;un médecin à un autre.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CollapsingTitle.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./CollapsingTitle.module.css&quot;;
+
+type Props = {
+  /** Titre de départ, ex. « Profil du médecin » */
+  title: string;
+  name: string;
+  /** Petite photo ou initiales, 32px */
+  photo: ReactNode;
+  /** id du nom du médecin dans la page */
+  watchId: string;
+  /** Hauteur de l&#x27;en-tête fixe, en pixels */
+  headerHeight?: number;
+};
+
+export default function CollapsingTitle({ title, name, photo, watchId, headerHeight = 66 }: Props) {
+  const [passed, setPassed] = useState(false);
+
+  useEffect(() =&gt; {
+    const el = document.getElementById(watchId);
+    if (!el) return;
+    const io = new IntersectionObserver(
+      // Le nom est-il passé sous l&#x27;en-tête ?
+      ([e]) =&gt; setPassed(!e.isIntersecting &amp;&amp; e.boundingClientRect.top &lt; headerHeight),
+      { rootMargin: `-${headerHeight}px 0px 0px 0px` },
+    );
+    io.observe(el);
+    return () =&gt; io.disconnect();
+  }, [watchId, headerHeight]);
+
+  return (
+    &lt;div className={passed ? `${s.swap} ${s.passed}` : s.swap}&gt;
+      &lt;span className={s.title} aria-hidden={passed}&gt;{title}&lt;/span&gt;
+      &lt;span className={s.doctor} aria-hidden={!passed}&gt;{photo}&lt;b&gt;{name}&lt;/b&gt;&lt;/span&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>CollapsingTitle.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* Les deux titres occupent la même case */
+.swap {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+}
+
+.title, .doctor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.doctor { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); }
+.doctor b { overflow: hidden; text-overflow: ellipsis; }
+.doctor &gt; :first-child { flex: none; }
+
+.passed .title { opacity: 0; transform: translateY(-20px); }
+.passed .doctor { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .doctor { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('nfs').innerHTML=[['Cabinet du praticien','Conakry'],['Lundi au samedi','08:00 à 17:00'],['Consultation','Tarif affiché ici'],['Langues parlées','Français, anglais'],['Itinéraire','Voir sur la carte'],['Avis des patients','1 avis vérifié']].map(([a,b])=>`<div class="nf"><b>${a}</b><small>${b}</small></div>`).join('');
+new IntersectionObserver(([e])=>$('sw').classList.toggle('passed',!e.isIntersecting&&e.boundingClientRect.top<$('sc').getBoundingClientRect().top+66),{root:$('sc'),rootMargin:'-66px 0px 0px 0px'}).observe($('nm'));
+const FULL="Sur docteur224.com (Next.js), anime le titre de l'en-tête sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page /medecin/[id] et l'en-tête qui affiche « Profil du médecin ». Regarde si cet en-tête est partagé avec d'autres pages.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CollapsingTitle.tsx et CollapsingTitle.module.css dans le dossier des composants.\n2. Ajoute id=\"nom-medecin\" au nom du médecin dans la fiche.\n3. Dans l'en-tête de cette page seulement, remplace le titre par <CollapsingTitle title=\"Profil du médecin\" name={…} photo={…} watchId=\"nom-medecin\" headerHeight={…} />.\n4. photo : la photo du médecin en 32px, avec un arrondi de 28%, ou ses initiales. Réutilise l'image déjà chargée.\n5. headerHeight : la vraie hauteur de l'en-tête sur mobile.\n6. Le titre est coupé sur mobile (« Profil du méde… »). Réduis sa taille ou écris « Profil » pour qu'il tienne en entier.\n\nÀ NE PAS MODIFIER\n- Les boutons retour, cloche, compte et menu de l'en-tête.\n- L'en-tête des autres pages.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste en 360px et 390px, avec un nom de médecin long.\n- Vérifie que le bon nom s'affiche en passant d'un médecin à un autre.\n- Termine par la liste des fichiers modifiés.\n\n--- CollapsingTitle.tsx ---\n\"use client\";\n\nimport { useEffect, useState, type ReactNode } from \"react\";\nimport s from \"./CollapsingTitle.module.css\";\n\ntype Props = {\n  /** Titre de départ, ex. « Profil du médecin » */\n  title: string;\n  name: string;\n  /** Petite photo ou initiales, 32px */\n  photo: ReactNode;\n  /** id du nom du médecin dans la page */\n  watchId: string;\n  /** Hauteur de l'en-tête fixe, en pixels */\n  headerHeight?: number;\n};\n\nexport default function CollapsingTitle({ title, name, photo, watchId, headerHeight = 66 }: Props) {\n  const [passed, setPassed] = useState(false);\n\n  useEffect(() => {\n    const el = document.getElementById(watchId);\n    if (!el) return;\n    const io = new IntersectionObserver(\n      // Le nom est-il passé sous l'en-tête ?\n      ([e]) => setPassed(!e.isIntersecting && e.boundingClientRect.top < headerHeight),\n      { rootMargin: `-${headerHeight}px 0px 0px 0px` },\n    );\n    io.observe(el);\n    return () => io.disconnect();\n  }, [watchId, headerHeight]);\n\n  return (\n    <div className={passed ? `${s.swap} ${s.passed}` : s.swap}>\n      <span className={s.title} aria-hidden={passed}>{title}<\/span>\n      <span className={s.doctor} aria-hidden={!passed}>{photo}<b>{name}<\/b><\/span>\n    <\/div>\n  );\n}\n\n--- CollapsingTitle.module.css ---\n/* Les deux titres occupent la même case */\n.swap {\n  display: grid;\n  flex: 1;\n  align-items: center;\n  min-width: 0;\n  height: 44px;\n  overflow: hidden;\n}\n\n.title, .doctor {\n  grid-area: 1 / 1;\n  min-width: 0;\n  overflow: hidden;\n  font-weight: 700;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n\n.doctor { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); }\n.doctor b { overflow: hidden; text-overflow: ellipsis; }\n.doctor > :first-child { flex: none; }\n\n.passed .title { opacity: 0; transform: translateY(-20px); }\n.passed .doctor { opacity: 1; transform: none; }\n\n@media (prefers-reduced-motion: reduce) {\n  .title, .doctor { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

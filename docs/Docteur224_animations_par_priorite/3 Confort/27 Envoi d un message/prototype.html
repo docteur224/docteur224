@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 21 — Envoi d’un message</title>
+<meta name="claude:search" content="Fiche de l'animation « Envoi d’un message » pour Docteur 224. Démo tactile : la bulle part du champ de texte et monte dans la conversation, puis affiche Envoyé. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>21. Envoi d’un message</h1><p class="sub">Écris un message et envoie-le.</p>
+<style>.line { display: grid; grid-template-rows: 1fr; }
+.line > div { display: flex; flex-direction: column; min-height: 0; padding-bottom: 10px; }
+.mine > div { align-items: flex-end; }
+.theirs > div { align-items: flex-start; }
+
+.bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.mine .bubble { border-bottom-right-radius: 5px; background: #15506b; color: #fff; }
+.theirs .bubble { border-bottom-left-radius: 5px; background: #fff; color: #10242f; }
+
+/* La place s'ouvre, et la bulle monte depuis le champ de texte */
+.fresh { animation: room 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fresh .bubble { animation: fly 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.mine .bubble { transform-origin: 100% 100%; }
+.theirs .bubble { transform-origin: 0 100%; }
+
+.status { min-height: 18px; padding: 2px 4px 0; color: #516b79; font-size: 12px; }
+.status span { display: block; animation: soft 0.25s; }
+
+.retry { min-height: 44px; padding: 0; border: 0; background: none; color: #a32a1c; font: inherit; font-weight: 700; cursor: pointer; }
+
+@keyframes room { from { grid-template-rows: 0fr; } }
+@keyframes fly { from { opacity: 0; transform: translateY(46px) scale(0.86); } }
+@keyframes soft { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh, .fresh .bubble, .status span { animation: none; }
+}
+</style>
+<style>.demo{display:flex;flex-direction:column;height:400px;padding:0;border:1px solid #cfdfe8}.cv{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column-reverse;padding:16px 14px 4px}.fm{display:flex;gap:8px;padding:10px;background:#fff}.fm input{flex:1;min-width:0;height:48px;padding:0 14px;border:2px solid #dbe7ee;border-radius:24px;font:inherit;font-size:16px;outline:0;color:inherit;background:#fff}.fm input:focus{border-color:#15506b}.fm button{padding:0 16px;border:0;border-radius:24px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}</style><div class="demo"><div class="cv" id="cv" tabindex="0"><div id="ml"></div></div><form class="fm" id="fm"><input id="msg" aria-label="Votre message" placeholder="Votre message" autocomplete="off"><button>Envoyer</button></form></div><p class="sub fine">Conversation d’exemple. Un envoi sur trois échoue, pour montrer « Réessayer ».</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La bulle monte.</b> Elle part du champ de texte et rejoint la conversation.</li><li><b>Les autres s’écartent.</b> La place s’ouvre en douceur, sans saut.</li><li><b>L’état est toujours clair.</b> « Envoi… », puis « Envoyé ». En cas d’échec : « Non envoyé. Réessayer », et le texte n’est pas perdu.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>0.38s</code> dans <code>.fresh .bubble</code></td></tr><tr><td>Distance de départ</td><td><code>46px</code> dans <code>fly</code></td></tr><tr><td>Couleur de mes messages</td><td><code>#15506b</code> dans <code>.mine .bubble</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime l&#x27;arrivée des messages dans la messagerie. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Messages : la liste, l&#x27;envoi, la réception (temps réel ou actualisation) et l&#x27;enregistrement.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée MessageBubble.tsx et MessageBubble.module.css dans le dossier des composants.
+2. Remplace l&#x27;affichage de chaque message par &lt;MessageBubble mine isNew status&gt;…&lt;/MessageBubble&gt;, en gardant l&#x27;heure et les pièces jointes.
+3. isNew : seulement pour un message envoyé ou reçu pendant que la conversation est ouverte. L&#x27;historique s&#x27;affiche sans animation.
+4. À l&#x27;envoi, affiche le message tout de suite avec status=&quot;sending&quot;, puis « sent » ou « error » selon la réponse du serveur. Garde la même key avant et après la réponse, sinon l&#x27;animation se rejoue.
+5. onRetry : renvoie le même texte, sans créer de doublon.
+6. Pour rester en bas de la conversation, utilise un conteneur avec flex-direction: column-reverse. Si le patient relit d&#x27;anciens messages, ne le ramène pas en bas.
+
+À NE PAS MODIFIER
+- Le contenu, l&#x27;ordre et l&#x27;enregistrement des messages.
+- N&#x27;écris aucun message dans la console : ce sont des données de santé.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste trois envois rapides, un message très long, une réception et un envoi sans réseau.
+- Vérifie qu&#x27;aucun message n&#x27;apparaît deux fois après actualisation.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>MessageBubble.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { ReactNode } from &quot;react&quot;;
+import s from &quot;./MessageBubble.module.css&quot;;
+
+type Props = {
+  mine: boolean;
+  /** true seulement pour un message qui vient d&#x27;arriver, pas pour l&#x27;historique */
+  isNew?: boolean;
+  /** Pour mes messages */
+  status?: &quot;sending&quot; | &quot;sent&quot; | &quot;error&quot;;
+  onRetry?: () =&gt; void;
+  children: ReactNode;
+};
+
+export default function MessageBubble({ mine, isNew, status, onRetry, children }: Props) {
+  return (
+    &lt;div className={`${s.line} ${mine ? s.mine : s.theirs} ${isNew ? s.fresh : &quot;&quot;}`}&gt;
+      &lt;div&gt;
+        &lt;div className={s.bubble}&gt;{children}&lt;/div&gt;
+        {mine &amp;&amp; status &amp;&amp; (
+          &lt;div className={s.status} role=&quot;status&quot;&gt;
+            {status === &quot;error&quot; ? (
+              &lt;button type=&quot;button&quot; className={s.retry} onClick={onRetry}&gt;Non envoyé. Réessayer&lt;/button&gt;
+            ) : (
+              &lt;span key={status}&gt;{status === &quot;sending&quot; ? &quot;Envoi…&quot; : &quot;Envoyé ✓&quot;}&lt;/span&gt;
+            )}
+          &lt;/div&gt;
+        )}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>MessageBubble.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.line { display: grid; grid-template-rows: 1fr; }
+.line &gt; div { display: flex; flex-direction: column; min-height: 0; padding-bottom: 10px; }
+.mine &gt; div { align-items: flex-end; }
+.theirs &gt; div { align-items: flex-start; }
+
+.bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.mine .bubble { border-bottom-right-radius: 5px; background: #15506b; color: #fff; }
+.theirs .bubble { border-bottom-left-radius: 5px; background: #fff; color: #10242f; }
+
+/* La place s&#x27;ouvre, et la bulle monte depuis le champ de texte */
+.fresh { animation: room 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fresh .bubble { animation: fly 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.mine .bubble { transform-origin: 100% 100%; }
+.theirs .bubble { transform-origin: 0 100%; }
+
+.status { min-height: 18px; padding: 2px 4px 0; color: #516b79; font-size: 12px; }
+.status span { display: block; animation: soft 0.25s; }
+
+.retry { min-height: 44px; padding: 0; border: 0; background: none; color: #a32a1c; font: inherit; font-weight: 700; cursor: pointer; }
+
+@keyframes room { from { grid-template-rows: 0fr; } }
+@keyframes fly { from { opacity: 0; transform: translateY(46px) scale(0.86); } }
+@keyframes soft { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh, .fresh .bubble, .status span { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let k=0;const add=(tx,mine,fresh)=>{const l=document.createElement('div');l.className=`line ${mine?'mine':'theirs'} ${fresh?'fresh':''}`;l.innerHTML='<div><div class="bubble"></div>'+(mine?'<div class="status" role="status"></div>':'')+'</div>';l.querySelector('.bubble').textContent=tx;$('ml').append(l);return l.querySelector('.status')};
+add('Bonjour, votre rendez-vous est bien noté.',false);add('Merci ! Dois-je apporter mon carnet ?',true).innerHTML='<span>Envoyé ✓</span>';add('Oui, et vos derniers résultats.',false);
+const send=(s,ko)=>{s.innerHTML='<span>Envoi…</span>';setTimeout(()=>{if(ko){s.innerHTML='<button class="retry" type="button">Non envoyé. Réessayer</button>';s.firstChild.onclick=()=>send(s,false)}else s.innerHTML='<span>Envoyé ✓</span>'},900)};
+$('fm').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();if(!t)return;$('msg').value='';k++;send(add(t,true,true),k%3===0);$('cv').scrollTop=0;$('msg').focus()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({m:$('msg').value}));hot?.ready?hot.ready(d=>{if(d)$('msg').value=d.m||''}):(d=>{if(d)$('msg').value=d.m||''})(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime l'arrivée des messages dans la messagerie. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page Messages : la liste, l'envoi, la réception (temps réel ou actualisation) et l'enregistrement.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée MessageBubble.tsx et MessageBubble.module.css dans le dossier des composants.\n2. Remplace l'affichage de chaque message par <MessageBubble mine isNew status>…<\/MessageBubble>, en gardant l'heure et les pièces jointes.\n3. isNew : seulement pour un message envoyé ou reçu pendant que la conversation est ouverte. L'historique s'affiche sans animation.\n4. À l'envoi, affiche le message tout de suite avec status=\"sending\", puis « sent » ou « error » selon la réponse du serveur. Garde la même key avant et après la réponse, sinon l'animation se rejoue.\n5. onRetry : renvoie le même texte, sans créer de doublon.\n6. Pour rester en bas de la conversation, utilise un conteneur avec flex-direction: column-reverse. Si le patient relit d'anciens messages, ne le ramène pas en bas.\n\nÀ NE PAS MODIFIER\n- Le contenu, l'ordre et l'enregistrement des messages.\n- N'écris aucun message dans la console : ce sont des données de santé.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste trois envois rapides, un message très long, une réception et un envoi sans réseau.\n- Vérifie qu'aucun message n'apparaît deux fois après actualisation.\n- Termine par la liste des fichiers modifiés.\n\n--- MessageBubble.tsx ---\nimport type { ReactNode } from \"react\";\nimport s from \"./MessageBubble.module.css\";\n\ntype Props = {\n  mine: boolean;\n  /** true seulement pour un message qui vient d'arriver, pas pour l'historique */\n  isNew?: boolean;\n  /** Pour mes messages */\n  status?: \"sending\" | \"sent\" | \"error\";\n  onRetry?: () => void;\n  children: ReactNode;\n};\n\nexport default function MessageBubble({ mine, isNew, status, onRetry, children }: Props) {\n  return (\n    <div className={`${s.line} ${mine ? s.mine : s.theirs} ${isNew ? s.fresh : \"\"}`}>\n      <div>\n        <div className={s.bubble}>{children}<\/div>\n        {mine && status && (\n          <div className={s.status} role=\"status\">\n            {status === \"error\" ? (\n              <button type=\"button\" className={s.retry} onClick={onRetry}>Non envoyé. Réessayer<\/button>\n            ) : (\n              <span key={status}>{status === \"sending\" ? \"Envoi…\" : \"Envoyé ✓\"}<\/span>\n            )}\n          <\/div>\n        )}\n      <\/div>\n    <\/div>\n  );\n}\n\n--- MessageBubble.module.css ---\n.line { display: grid; grid-template-rows: 1fr; }\n.line > div { display: flex; flex-direction: column; min-height: 0; padding-bottom: 10px; }\n.mine > div { align-items: flex-end; }\n.theirs > div { align-items: flex-start; }\n\n.bubble {\n  max-width: 82%;\n  padding: 10px 14px;\n  border-radius: 18px;\n  overflow-wrap: anywhere;\n  line-height: 1.45;\n}\n\n.mine .bubble { border-bottom-right-radius: 5px; background: #15506b; color: #fff; }\n.theirs .bubble { border-bottom-left-radius: 5px; background: #fff; color: #10242f; }\n\n/* La place s'ouvre, et la bulle monte depuis le champ de texte */\n.fresh { animation: room 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }\n.fresh .bubble { animation: fly 0.38s cubic-bezier(0.3, 1.25, 0.5, 1); }\n.mine .bubble { transform-origin: 100% 100%; }\n.theirs .bubble { transform-origin: 0 100%; }\n\n.status { min-height: 18px; padding: 2px 4px 0; color: #516b79; font-size: 12px; }\n.status span { display: block; animation: soft 0.25s; }\n\n.retry { min-height: 44px; padding: 0; border: 0; background: none; color: #a32a1c; font: inherit; font-weight: 700; cursor: pointer; }\n\n@keyframes room { from { grid-template-rows: 0fr; } }\n@keyframes fly { from { opacity: 0; transform: translateY(46px) scale(0.86); } }\n@keyframes soft { from { opacity: 0; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .fresh, .fresh .bubble, .status span { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

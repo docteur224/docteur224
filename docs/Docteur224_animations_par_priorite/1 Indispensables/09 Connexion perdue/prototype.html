@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 23 — Connexion perdue</title>
+<meta name="claude:search" content="Fiche de l'animation « Connexion perdue » pour Docteur 224. Démo tactile : un bandeau descend quand la connexion est coupée puis passe au vert au retour. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>23. Connexion perdue</h1><p class="sub">Coupe le réseau, puis remets-le.</p>
+<style>.banner {
+  position: fixed;
+  z-index: 90;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  background: #5b3a10;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15, 61, 82, 0.25);
+  transform: translate(-50%, -90px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s ease-in, background-color 0.3s, visibility 0s 0.28s;
+}
+
+.shown {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), background-color 0.3s;
+}
+
+.online { background: #1c6b45; }
+
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ffc266; animation: beat 1.4s ease-in-out infinite; }
+.online .dot { background: #8ff0bd; animation: none; }
+
+@keyframes beat { 50% { opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner, .shown { transition: none; }
+  .dot { animation: none; }
+}
+</style>
+<style>.demo{position:relative;height:300px;border:1px solid #cfdfe8;padding-top:76px}.demo .banner{position:absolute;top:14px}.ln{height:58px;margin-bottom:10px;border-radius:16px;background:#fff}</style><div class="demo"><div class="banner" id="bn" role="status"><i class="dot" aria-hidden="true"></i><span id="tx"></span></div><div class="ln"></div><div class="ln"></div><div class="ln"></div></div><button class="copy s again" id="nt">Couper le réseau</button><p class="sub fine">Coupure simulée dans la démo.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le bandeau descend.</b> Il prévient en haut de l’écran, sans bloquer la page.</li><li><b>Il reste discret.</b> Seul un petit point clignote tant que le réseau est coupé.</li><li><b>Il passe au vert.</b> « Connexion rétablie » s’affiche 2 secondes, puis tout disparaît.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Durée du vert</td><td><code>2200</code> (millisecondes)</td></tr><tr><td>Hauteur</td><td><code>top</code> dans <code>.banner</code>, si ton en-tête le gêne</td></tr><tr><td>Couleurs</td><td><code>#5b3a10</code> et <code>#1c6b45</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute un bandeau quand la connexion est perdue. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Regarde le layout principal, le service worker (le site propose déjà une installation) et ce qui s&#x27;affiche aujourd&#x27;hui sans réseau.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée OfflineBanner.tsx et OfflineBanner.module.css dans le dossier des composants.
+2. Ajoute &lt;OfflineBanner /&gt; une seule fois, dans le layout principal, hors de tout élément animé.
+3. Place-le sous l&#x27;en-tête s&#x27;il cache le bouton retour.
+4. Hors ligne, un envoi de formulaire doit garder les données saisies et afficher une erreur claire.
+5. Le navigateur sait dire « aucun réseau », pas « réseau très lent ». Si une réservation dépasse 15 secondes, affiche un message pour vérifier Mes RDV avant de recommencer, afin d&#x27;éviter une double réservation.
+
+À NE PAS MODIFIER
+- Le service worker et le cache.
+- N&#x27;enregistre pas de réservation hors ligne pour l&#x27;envoyer plus tard : le créneau pourrait être pris.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le mode avion, sur l&#x27;accueil, une fiche et pendant une réservation.
+- Vérifie que rien ne s&#x27;affiche au chargement normal.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>OfflineBanner.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState, useSyncExternalStore } from &quot;react&quot;;
+import s from &quot;./OfflineBanner.module.css&quot;;
+
+function subscribe(update: () =&gt; void) {
+  addEventListener(&quot;online&quot;, update);
+  addEventListener(&quot;offline&quot;, update);
+  return () =&gt; {
+    removeEventListener(&quot;online&quot;, update);
+    removeEventListener(&quot;offline&quot;, update);
+  };
+}
+
+export default function OfflineBanner() {
+  const online = useSyncExternalStore(subscribe, () =&gt; navigator.onLine, () =&gt; true);
+  const [was, setWas] = useState(true);
+  const [back, setBack] = useState(false);
+
+  if (online !== was) {
+    setWas(online);
+    setBack(online); // vert seulement si l&#x27;on revient d&#x27;une coupure
+  }
+
+  useEffect(() =&gt; {
+    if (!back) return;
+    const t = setTimeout(() =&gt; setBack(false), 2200);
+    return () =&gt; clearTimeout(t);
+  }, [back]);
+
+  const shown = !online || back;
+  return (
+    &lt;div className={`${s.banner} ${shown ? s.shown : &quot;&quot;} ${online ? s.online : &quot;&quot;}`} role=&quot;status&quot;&gt;
+      &lt;i className={s.dot} aria-hidden=&quot;true&quot; /&gt;
+      &lt;span&gt;{!shown ? &quot;&quot; : online ? &quot;Connexion rétablie&quot; : &quot;Hors ligne. Vérifiez votre connexion.&quot;}&lt;/span&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>OfflineBanner.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.banner {
+  position: fixed;
+  z-index: 90;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  background: #5b3a10;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15, 61, 82, 0.25);
+  transform: translate(-50%, -90px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s ease-in, background-color 0.3s, visibility 0s 0.28s;
+}
+
+.shown {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), background-color 0.3s;
+}
+
+.online { background: #1c6b45; }
+
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ffc266; animation: beat 1.4s ease-in-out infinite; }
+.online .dot { background: #8ff0bd; animation: none; }
+
+@keyframes beat { 50% { opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner, .shown { transition: none; }
+  .dot { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let on=true,t;$('nt').onclick=()=>{on=!on;clearTimeout(t);$('bn').classList.add('shown');$('bn').classList.toggle('online',on);$('tx').textContent=on?'Connexion rétablie':'Hors ligne. Vérifiez votre connexion.';$('nt').textContent=on?'Couper le réseau':'Remettre le réseau';if(on)t=setTimeout(()=>$('bn').classList.remove('shown'),2200)};
+const FULL="Sur docteur224.com (Next.js), ajoute un bandeau quand la connexion est perdue. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Regarde le layout principal, le service worker (le site propose déjà une installation) et ce qui s'affiche aujourd'hui sans réseau.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée OfflineBanner.tsx et OfflineBanner.module.css dans le dossier des composants.\n2. Ajoute <OfflineBanner /> une seule fois, dans le layout principal, hors de tout élément animé.\n3. Place-le sous l'en-tête s'il cache le bouton retour.\n4. Hors ligne, un envoi de formulaire doit garder les données saisies et afficher une erreur claire.\n5. Le navigateur sait dire « aucun réseau », pas « réseau très lent ». Si une réservation dépasse 15 secondes, affiche un message pour vérifier Mes RDV avant de recommencer, afin d'éviter une double réservation.\n\nÀ NE PAS MODIFIER\n- Le service worker et le cache.\n- N'enregistre pas de réservation hors ligne pour l'envoyer plus tard : le créneau pourrait être pris.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec le mode avion, sur l'accueil, une fiche et pendant une réservation.\n- Vérifie que rien ne s'affiche au chargement normal.\n- Termine par la liste des fichiers modifiés.\n\n--- OfflineBanner.tsx ---\n\"use client\";\n\nimport { useEffect, useState, useSyncExternalStore } from \"react\";\nimport s from \"./OfflineBanner.module.css\";\n\nfunction subscribe(update: () => void) {\n  addEventListener(\"online\", update);\n  addEventListener(\"offline\", update);\n  return () => {\n    removeEventListener(\"online\", update);\n    removeEventListener(\"offline\", update);\n  };\n}\n\nexport default function OfflineBanner() {\n  const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);\n  const [was, setWas] = useState(true);\n  const [back, setBack] = useState(false);\n\n  if (online !== was) {\n    setWas(online);\n    setBack(online); // vert seulement si l'on revient d'une coupure\n  }\n\n  useEffect(() => {\n    if (!back) return;\n    const t = setTimeout(() => setBack(false), 2200);\n    return () => clearTimeout(t);\n  }, [back]);\n\n  const shown = !online || back;\n  return (\n    <div className={`${s.banner} ${shown ? s.shown : \"\"} ${online ? s.online : \"\"}`} role=\"status\">\n      <i className={s.dot} aria-hidden=\"true\" />\n      <span>{!shown ? \"\" : online ? \"Connexion rétablie\" : \"Hors ligne. Vérifiez votre connexion.\"}<\/span>\n    <\/div>\n  );\n}\n\n--- OfflineBanner.module.css ---\n.banner {\n  position: fixed;\n  z-index: 90;\n  top: calc(10px + env(safe-area-inset-top));\n  left: 50%;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  width: max-content;\n  max-width: calc(100vw - 24px);\n  min-height: 44px;\n  padding: 8px 18px;\n  border-radius: 22px;\n  background: #5b3a10;\n  color: #fff;\n  font-size: 14px;\n  font-weight: 700;\n  box-shadow: 0 8px 24px rgba(15, 61, 82, 0.25);\n  transform: translate(-50%, -90px);\n  visibility: hidden;\n  pointer-events: none;\n  transition: transform 0.28s ease-in, background-color 0.3s, visibility 0s 0.28s;\n}\n\n.shown {\n  transform: translate(-50%, 0);\n  visibility: visible;\n  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), background-color 0.3s;\n}\n\n.online { background: #1c6b45; }\n\n.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ffc266; animation: beat 1.4s ease-in-out infinite; }\n.online .dot { background: #8ff0bd; animation: none; }\n\n@keyframes beat { 50% { opacity: 0.3; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .banner, .shown { transition: none; }\n  .dot { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

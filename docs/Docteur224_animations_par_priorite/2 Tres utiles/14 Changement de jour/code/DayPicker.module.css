@@ -1,0 +1,78 @@
+.row { display: flex; align-items: center; gap: 8px; }
+
+.arrow {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: #15506b;
+  font-size: 20px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow:disabled { opacity: 0.4; cursor: default; }
+
+.view { flex: 1; min-width: 0; overflow: hidden; border-radius: 15px; }
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+}
+
+/* Le fond bleu : une seule pastille qui glisse derrière les jours */
+.pill {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: calc((100% - (var(--n) - 1) * 6px) / var(--n));
+  border-radius: 15px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * (100% + 6px)));
+  transition: transform 0.36s cubic-bezier(0.34, 1.3, 0.6, 1);
+}
+
+.day {
+  position: relative;
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #516b79;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day b { display: block; color: #10242f; font-size: 17px; }
+
+/* Le jour choisi devient transparent pour laisser voir la pastille */
+.day[aria-pressed="true"],
+.day[aria-pressed="true"] b {
+  z-index: 2;
+  background: none;
+  color: #fff;
+  transition: color 0.2s;
+}
+
+.day:disabled { opacity: 0.4; }
+.day:focus-visible, .arrow:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+/* On anime les <section>, jamais le conteneur : la barre fixe du bas reste en place */
+.strip.right, .content.right > section { animation: fromRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.strip.left, .content.left > section { animation: fromLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .strip, .content > section { animation: none !important; }
+}

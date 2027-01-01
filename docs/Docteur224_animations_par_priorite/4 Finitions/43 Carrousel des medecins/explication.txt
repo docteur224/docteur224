@@ -1,0 +1,12 @@
+Carrousel des médecins (animation 29)
+Présentation des médecins
+
+COMMENT ÇA MARCHE
+- La carte du centre ressort. Les voisines sont un peu plus petites. La taille suit le doigt, sans attendre la fin du geste.
+- Le point s’étire. Il s’allonge et bleuit peu à peu, pendant que le précédent rétrécit.
+- Le geste reste naturel. C’est le défilement du téléphone, avec son élan habituel. Le script ne fait que le suivre.
+
+À RÉGLER SI BESOIN
+- Taille des voisines : 0.07 : 0.12 pour un effet plus marqué
+- Voisines visibles : 8% dans .track
+- Longueur du point : 18px dans .dots

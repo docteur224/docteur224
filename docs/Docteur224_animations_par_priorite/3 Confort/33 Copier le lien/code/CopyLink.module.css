@@ -1,0 +1,37 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 23px;
+  background: #fff;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.link { transform-origin: center; transition: opacity 0.15s, transform 0.25s; }
+.tick { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* Largeur fixe : le bouton ne bouge pas quand le texte change */
+.words { min-width: 7.2em; text-align: left; }
+.words > span { display: block; animation: word 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .link { opacity: 0; transform: scale(0.4) rotate(45deg); }
+.done .tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.28s 0.1s ease-out, opacity 0s 0.1s; }
+.error { background: #fdf0ee; color: #a32a1c; }
+
+@keyframes word { from { opacity: 0; transform: translateY(9px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .link, .done .tick { transition: none; }
+  .words > span { animation: none; }
+}

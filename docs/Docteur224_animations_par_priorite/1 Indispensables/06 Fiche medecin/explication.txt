@@ -1,0 +1,14 @@
+Fiche médecin (animation 7)
+De la liste à la fiche, puis aux créneaux
+
+COMMENT ÇA MARCHE
+- Liste vers fiche. La photo part de la carte et rejoint sa place en haut de la fiche, en 0,4 s.
+- La fiche se dévoile. Le nom et les informations apparaissent, puis « Prendre rendez-vous » monte du bas.
+- Fiche vers créneaux. La page des créneaux arrive de la droite : on comprend qu’on avance d’une étape.
+- Le retour marche aussi. On revient à la fiche, puis à la liste, où la photo reprend sa place dans la carte.
+
+À RÉGLER SI BESOIN
+- Vitesse de la photo : duration: 400
+- Rebond de la photo : 1.15 dans easing : 1 = aucun rebond
+- Page lente : 2000 : au-delà de 2 s, la photo s’affiche sans mouvement
+- Montée du bouton : 0.42s dans .button

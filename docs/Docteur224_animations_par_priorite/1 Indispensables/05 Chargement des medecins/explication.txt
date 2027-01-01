@@ -1,0 +1,12 @@
+Chargement des médecins (animation 3)
+Évite la page vide sur connexion lente
+
+COMMENT ÇA MARCHE
+- La forme arrive d’abord. Des cartes grises prennent la place des futures fiches : la page ne saute pas.
+- Un reflet passe. Il traverse chaque carte en 1,2 s et montre que ça travaille.
+- Les fiches remplacent le gris. L’attente paraît plus courte qu’avec un écran vide, surtout sur une connexion lente.
+
+À RÉGLER SI BESOIN
+- Nombre de cartes : count={4}
+- Gris : #dde8ef
+- Vitesse du reflet : 1.2s dans .card::after

@@ -1,0 +1,98 @@
+Sur docteur224.com (Next.js), anime le titre de l'en-tête sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /medecin/[id] et l'en-tête qui affiche « Profil du médecin ». Regarde si cet en-tête est partagé avec d'autres pages.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CollapsingTitle.tsx et CollapsingTitle.module.css dans le dossier des composants.
+2. Ajoute id="nom-medecin" au nom du médecin dans la fiche.
+3. Dans l'en-tête de cette page seulement, remplace le titre par <CollapsingTitle title="Profil du médecin" name={…} photo={…} watchId="nom-medecin" headerHeight={…} />.
+4. photo : la photo du médecin en 32px, avec un arrondi de 28%, ou ses initiales. Réutilise l'image déjà chargée.
+5. headerHeight : la vraie hauteur de l'en-tête sur mobile.
+6. Le titre est coupé sur mobile (« Profil du méde… »). Réduis sa taille ou écris « Profil » pour qu'il tienne en entier.
+
+À NE PAS MODIFIER
+- Les boutons retour, cloche, compte et menu de l'en-tête.
+- L'en-tête des autres pages.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste en 360px et 390px, avec un nom de médecin long.
+- Vérifie que le bon nom s'affiche en passant d'un médecin à un autre.
+- Termine par la liste des fichiers modifiés.
+
+--- CollapsingTitle.tsx ---
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import s from "./CollapsingTitle.module.css";
+
+type Props = {
+  /** Titre de départ, ex. « Profil du médecin » */
+  title: string;
+  name: string;
+  /** Petite photo ou initiales, 32px */
+  photo: ReactNode;
+  /** id du nom du médecin dans la page */
+  watchId: string;
+  /** Hauteur de l'en-tête fixe, en pixels */
+  headerHeight?: number;
+};
+
+export default function CollapsingTitle({ title, name, photo, watchId, headerHeight = 66 }: Props) {
+  const [passed, setPassed] = useState(false);
+
+  useEffect(() => {
+    const el = document.getElementById(watchId);
+    if (!el) return;
+    const io = new IntersectionObserver(
+      // Le nom est-il passé sous l'en-tête ?
+      ([e]) => setPassed(!e.isIntersecting && e.boundingClientRect.top < headerHeight),
+      { rootMargin: `-${headerHeight}px 0px 0px 0px` },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [watchId, headerHeight]);
+
+  return (
+    <div className={passed ? `${s.swap} ${s.passed}` : s.swap}>
+      <span className={s.title} aria-hidden={passed}>{title}</span>
+      <span className={s.doctor} aria-hidden={!passed}>{photo}<b>{name}</b></span>
+    </div>
+  );
+}
+
+--- CollapsingTitle.module.css ---
+/* Les deux titres occupent la même case */
+.swap {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+}
+
+.title, .doctor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.doctor { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); }
+.doctor b { overflow: hidden; text-overflow: ellipsis; }
+.doctor > :first-child { flex: none; }
+
+.passed .title { opacity: 0; transform: translateY(-20px); }
+.passed .doctor { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .doctor { transition: none; }
+}

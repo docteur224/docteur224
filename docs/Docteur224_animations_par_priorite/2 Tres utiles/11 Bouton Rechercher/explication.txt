@@ -1,0 +1,12 @@
+Bouton Rechercher (animation 4)
+Évite le double appui
+
+COMMENT ÇA MARCHE
+- Le bouton se resserre. Dès l’appui, sa largeur passe à 52 px et ses coins s’arrondissent.
+- Un rond tourne. Le texte s’efface et l’indicateur prend sa place.
+- Le double appui est bloqué. Pendant l’attente, retoucher le bouton ne relance rien.
+
+À RÉGLER SI BESOIN
+- Couleur : #1d7fab dans .btn
+- Vitesse : 0.28s dans .btn
+- Rotation : 0.7s dans .busy .spinner

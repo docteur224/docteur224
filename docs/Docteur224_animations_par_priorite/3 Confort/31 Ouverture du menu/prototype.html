@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 27 — Ouverture du menu</title>
+<meta name="claude:search" content="Fiche de l'animation « Ouverture du menu » pour Docteur 224. Démo tactile : les trois barres deviennent une croix et les liens du menu arrivent l’un après l’autre. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>27. Ouverture du menu</h1><p class="sub">Touche les trois barres.</p>
+<style>.icon { position: relative; display: block; width: 22px; height: 16px; }
+
+.icon i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.15s;
+}
+
+.icon i:nth-child(1) { top: 0; }
+.icon i:nth-child(2) { top: 6.75px; }
+.icon i:nth-child(3) { top: 13.5px; }
+
+/* Les barres du haut et du bas se croisent, celle du milieu s'efface */
+.cross i:nth-child(1) { transform: translateY(6.75px) rotate(45deg); }
+.cross i:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.cross i:nth-child(3) { transform: translateY(-6.75px) rotate(-45deg); }
+
+.items { margin: 0; padding: 0; list-style: none; }
+
+.items li { opacity: 0; transform: translateX(24px); }
+
+.shown li {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.25s, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(0.08s + var(--i) * 35ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon i, .shown li { transition: none; }
+}
+</style>
+<style>.demo{position:relative;height:420px;padding:0;border:1px solid #cfdfe8}.hd{display:flex;align-items:center;justify-content:space-between;height:66px;padding:0 14px 0 18px;background:#15506b;color:#fff;font-size:18px;font-weight:800}.mb{position:absolute;z-index:3;top:9px;right:12px;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}.ln{height:78px;margin:14px 18px 0;border-radius:18px;background:#fff}.sh{position:absolute;inset:0;z-index:1;background:rgba(10,36,49,.45);opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}.pn{position:absolute;z-index:2;inset:0 0 0 22%;padding:78px 22px 18px;background:#0f3d52;color:#fff;transform:translateX(100%);visibility:hidden;transition:transform .24s ease-in,visibility 0s .24s}.go .sh{opacity:1;visibility:visible;transition:opacity .22s}.go .pn{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}.pn button{width:100%;min-height:48px;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.14);background:none;color:#fff;font-weight:600;text-align:left;cursor:pointer}</style><div class="demo" id="dm"><div class="hd">Docteur 224</div><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="sh" id="sh"></div><div class="pn"><ul class="items" id="it"></ul></div><button class="mb" id="mb" aria-label="Menu" aria-expanded="false"><span class="icon" id="ic" aria-hidden="true"><i></i><i></i><i></i></span></button></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Les barres se croisent.</b> Celle du milieu s’efface, les deux autres pivotent pour former une croix.</li><li><b>Les liens arrivent en cascade.</b> Chacun glisse juste après le précédent, avec 35 millièmes de seconde d’écart.</li><li><b>La fermeture est immédiate.</b> Pas de cascade au retour : quand on ferme, on veut continuer tout de suite.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Écart entre les liens</td><td><code>35ms</code> dans <code>.shown li</code></td></tr><tr><td>Distance</td><td><code>24px</code> dans <code>.items li</code></td></tr><tr><td>Rebond de la croix</td><td><code>1.2</code> dans <code>.icon i</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime l&#x27;ouverture du menu ☰. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis le bouton « Menu du site » et le panneau qu&#x27;il ouvre : son contenu, sa fermeture, et comment le focus est géré.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée MenuMotion.tsx et MenuMotion.module.css dans le dossier des composants.
+2. Dans le bouton, remplace l&#x27;icône par &lt;MenuIcon open={…} /&gt;, avec l&#x27;état actuel du menu.
+3. Dans le panneau, entoure les liens avec &lt;MenuItems open={…}&gt;. Chaque lien est un enfant direct.
+4. Si le menu a des groupes, utilise un seul MenuItems par groupe et garde les titres en dehors.
+5. Le panneau garde son animation actuelle. S&#x27;il n&#x27;en a pas, fais-le glisser depuis la droite en 0,28 s avec transform.
+6. Si le panneau recouvre le bouton, montre la croix à l&#x27;intérieur du panneau, au même endroit.
+
+À NE PAS MODIFIER
+- Les liens, leur ordre et ce qui dépend du compte connecté.
+- La fermeture avec Échap, avec retour et en touchant à côté.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Ouvre et ferme dix fois, vite.
+- Vérifie que le focus reste dans le menu ouvert, puis revient au bouton.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>MenuMotion.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import { Children, type CSSProperties, type ReactNode } from &quot;react&quot;;
+import s from &quot;./MenuMotion.module.css&quot;;
+
+/** Les trois barres qui deviennent une croix. À mettre dans le bouton du menu. */
+export function MenuIcon({ open }: { open: boolean }) {
+  return (
+    &lt;span className={open ? `${s.icon} ${s.cross}` : s.icon} aria-hidden=&quot;true&quot;&gt;
+      &lt;i /&gt;&lt;i /&gt;&lt;i /&gt;
+    &lt;/span&gt;
+  );
+}
+
+/** Les liens du menu : chaque enfant arrive juste après le précédent. */
+export function MenuItems({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    &lt;ul className={open ? `${s.items} ${s.shown}` : s.items}&gt;
+      {Children.toArray(children).map((child, i) =&gt; (
+        &lt;li key={i} style={{ &quot;--i&quot;: Math.min(i, 8) } as CSSProperties}&gt;{child}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}
+</pre><div class="file"><span>MenuMotion.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.icon { position: relative; display: block; width: 22px; height: 16px; }
+
+.icon i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.15s;
+}
+
+.icon i:nth-child(1) { top: 0; }
+.icon i:nth-child(2) { top: 6.75px; }
+.icon i:nth-child(3) { top: 13.5px; }
+
+/* Les barres du haut et du bas se croisent, celle du milieu s&#x27;efface */
+.cross i:nth-child(1) { transform: translateY(6.75px) rotate(45deg); }
+.cross i:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.cross i:nth-child(3) { transform: translateY(-6.75px) rotate(-45deg); }
+
+.items { margin: 0; padding: 0; list-style: none; }
+
+.items li { opacity: 0; transform: translateX(24px); }
+
+.shown li {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.25s, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(0.08s + var(--i) * 35ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon i, .shown li { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('it').innerHTML=['Trouver un médecin','Urgences','Conseils santé','FAQ','Centre d’aide','Vous êtes médecin ?'].map((x,i)=>`<li style="--i:${i}"><button>${x}</button></li>`).join('');let o=false;const tg=v=>{o=v;$('dm').classList.toggle('go',o);$('ic').classList.toggle('cross',o);$('it').classList.toggle('shown',o);$('mb').setAttribute('aria-expanded',o)};$('mb').onclick=()=>tg(!o);$('sh').onclick=()=>tg(false);$('it').onclick=()=>tg(false);addEventListener('keydown',e=>{if(e.key==='Escape')tg(false)});
+const FULL="Sur docteur224.com (Next.js), anime l'ouverture du menu ☰. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis le bouton « Menu du site » et le panneau qu'il ouvre : son contenu, sa fermeture, et comment le focus est géré.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée MenuMotion.tsx et MenuMotion.module.css dans le dossier des composants.\n2. Dans le bouton, remplace l'icône par <MenuIcon open={…} />, avec l'état actuel du menu.\n3. Dans le panneau, entoure les liens avec <MenuItems open={…}>. Chaque lien est un enfant direct.\n4. Si le menu a des groupes, utilise un seul MenuItems par groupe et garde les titres en dehors.\n5. Le panneau garde son animation actuelle. S'il n'en a pas, fais-le glisser depuis la droite en 0,28 s avec transform.\n6. Si le panneau recouvre le bouton, montre la croix à l'intérieur du panneau, au même endroit.\n\nÀ NE PAS MODIFIER\n- Les liens, leur ordre et ce qui dépend du compte connecté.\n- La fermeture avec Échap, avec retour et en touchant à côté.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Ouvre et ferme dix fois, vite.\n- Vérifie que le focus reste dans le menu ouvert, puis revient au bouton.\n- Termine par la liste des fichiers modifiés.\n\n--- MenuMotion.tsx ---\nimport { Children, type CSSProperties, type ReactNode } from \"react\";\nimport s from \"./MenuMotion.module.css\";\n\n/** Les trois barres qui deviennent une croix. À mettre dans le bouton du menu. */\nexport function MenuIcon({ open }: { open: boolean }) {\n  return (\n    <span className={open ? `${s.icon} ${s.cross}` : s.icon} aria-hidden=\"true\">\n      <i /><i /><i />\n    <\/span>\n  );\n}\n\n/** Les liens du menu : chaque enfant arrive juste après le précédent. */\nexport function MenuItems({ open, children }: { open: boolean; children: ReactNode }) {\n  return (\n    <ul className={open ? `${s.items} ${s.shown}` : s.items}>\n      {Children.toArray(children).map((child, i) => (\n        <li key={i} style={{ \"--i\": Math.min(i, 8) } as CSSProperties}>{child}<\/li>\n      ))}\n    <\/ul>\n  );\n}\n\n--- MenuMotion.module.css ---\n.icon { position: relative; display: block; width: 22px; height: 16px; }\n\n.icon i {\n  position: absolute;\n  left: 0;\n  width: 100%;\n  height: 2.5px;\n  border-radius: 2px;\n  background: currentColor;\n  transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.15s;\n}\n\n.icon i:nth-child(1) { top: 0; }\n.icon i:nth-child(2) { top: 6.75px; }\n.icon i:nth-child(3) { top: 13.5px; }\n\n/* Les barres du haut et du bas se croisent, celle du milieu s'efface */\n.cross i:nth-child(1) { transform: translateY(6.75px) rotate(45deg); }\n.cross i:nth-child(2) { opacity: 0; transform: scaleX(0.2); }\n.cross i:nth-child(3) { transform: translateY(-6.75px) rotate(-45deg); }\n\n.items { margin: 0; padding: 0; list-style: none; }\n\n.items li { opacity: 0; transform: translateX(24px); }\n\n.shown li {\n  opacity: 1;\n  transform: none;\n  transition: opacity 0.25s, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);\n  transition-delay: calc(0.08s + var(--i) * 35ms);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .icon i, .shown li { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

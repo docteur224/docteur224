@@ -1,0 +1,11 @@
+Mode sombre (animation 15)
+Le plus long à vérifier : toutes les pages
+
+COMMENT ÇA MARCHE
+- Le cercle part du bouton. La version sombre apparaît dans un rond qui grandit, en 0,45 s.
+- Le navigateur fait le travail. Il photographie l’ancien écran et révèle le nouveau par-dessus. Ton site reste léger.
+- Il y a un plan B. Sur un ancien téléphone, le mode change d’un coup, sans animation.
+
+À RÉGLER SI BESOIN
+- Vitesse : duration: 450
+- Départ du cercle : les valeurs x et y

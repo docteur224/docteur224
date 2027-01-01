@@ -1,0 +1,12 @@
+Envoi d’un message (animation 21)
+Si la messagerie est utilisée
+
+COMMENT ÇA MARCHE
+- La bulle monte. Elle part du champ de texte et rejoint la conversation.
+- Les autres s’écartent. La place s’ouvre en douceur, sans saut.
+- L’état est toujours clair. « Envoi… », puis « Envoyé ». En cas d’échec : « Non envoyé. Réessayer », et le texte n’est pas perdu.
+
+À RÉGLER SI BESOIN
+- Vitesse : 0.38s dans .fresh .bubble
+- Distance de départ : 46px dans fly
+- Couleur de mes messages : #15506b dans .mine .bubble

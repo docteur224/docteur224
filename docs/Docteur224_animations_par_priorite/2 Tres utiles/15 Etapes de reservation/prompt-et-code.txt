@@ -1,0 +1,128 @@
+Sur docteur224.com (Next.js), ajoute une barre d'étapes animée au parcours de réservation. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis tout le parcours, de /medecin/[id]/creneaux à la confirmation. Liste les écrans et ceux que le patient peut sauter (par exemple la connexion).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée BookingSteps.tsx et BookingSteps.module.css dans le dossier des composants.
+2. Affiche <BookingSteps steps={…} current={…} /> en haut de chaque écran du parcours, avec 3 ou 4 étapes qui correspondent aux vrais écrans.
+3. Pour que la ligne s'anime d'une page à l'autre, place-la dans un layout commun au parcours et calcule current à partir de l'URL. Si les pages n'ont pas de layout commun, propose-moi une solution avant de déplacer des routes.
+4. Sur l'écran de confirmation, current vaut steps.length : tout est coché.
+5. Au retour en arrière, l'étape précédente redevient active.
+
+À NE PAS MODIFIER
+- L'ordre des écrans, les données transmises et les URL.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste le parcours complet, le retour en arrière et le rechargement à chaque étape.
+- Vérifie que les libellés tiennent en 360px.
+- Termine par la liste des fichiers modifiés.
+
+--- BookingSteps.tsx ---
+import type { CSSProperties } from "react";
+import s from "./BookingSteps.module.css";
+
+type Props = {
+  /** Ex. ["Créneau", "Informations", "Confirmation"] */
+  steps: string[];
+  /** Étape en cours, à partir de 0. steps.length = tout est terminé. */
+  current: number;
+};
+
+export default function BookingSteps({ steps, current }: Props) {
+  return (
+    <ol className={s.steps} style={{ "--n": steps.length } as CSSProperties} aria-label="Étapes de la réservation">
+      {steps.map((label, i) => (
+        <li
+          key={label}
+          className={i < current ? s.done : i === current ? s.now : undefined}
+          aria-current={i === current ? "step" : undefined}
+        >
+          <span className={s.dot} aria-hidden="true">
+            <b>{i + 1}</b>
+            <svg viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9" pathLength={1} /></svg>
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+--- BookingSteps.module.css ---
+.steps {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #516b79;
+  font-size: 13px;
+  text-align: center;
+}
+
+.steps li { position: relative; transition: color 0.3s; }
+
+/* La ligne entre deux étapes : grise, puis bleue par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 3px;
+  border-radius: 2px;
+  background: #c7d8e2;
+}
+
+.steps li:not(:last-child)::after {
+  background: #2b94c4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease-in-out;
+}
+
+.steps .done::after { transform: none !important; }
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #c7d8e2;
+  color: #2b4a59;
+  transition: background-color 0.3s, transform 0.4s cubic-bezier(0.34, 1.5, 0.6, 1);
+}
+
+.dot b, .dot svg { grid-area: 1 / 1; transition: opacity 0.2s; }
+
+.dot svg {
+  width: 22px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s 0.1s, opacity 0s 0.1s; }
+
+/* L'étape en cours s'allume une fois la ligne arrivée */
+.now { color: #10242f; font-weight: 700; }
+.now .dot { background: #15506b; color: #fff; transform: scale(1.12); transition-delay: 0.3s; }
+
+.done .dot { background: #2b94c4; }
+.done .dot b { opacity: 0; }
+.done .dot path { stroke-dashoffset: 0; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .steps *, .steps li::after { transition: none !important; }
+}

@@ -1,0 +1,202 @@
+Sur docteur224.com (Next.js), ajoute l'animation de choix du créneau. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Ouvre la page /medecin/[id]/creneaux (« Choisir un créneau ») et lis comment l'horaire et le bouton « Sélectionnez un horaire » fonctionnent aujourd'hui.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SlotPicker.tsx et SlotPicker.module.css dans le dossier des composants.
+2. Remplace les listes « Matin » et « Après-midi » ET le bouton fixe du bas par un seul <SlotPicker />. Il ne doit rester qu'un bouton en bas.
+3. groups : les vrais créneaux, par exemple [{ title: "Matin", slots }, { title: "Après-midi", slots }]. value : l'id choisi ou null.
+4. onConfirm : exactement l'action actuelle du bouton, avec les mêmes paramètres (medecin, date, heure).
+5. confirmLabel : « Continuer · mer. 30 déc. à 08:30 » avec la date et l'heure choisies.
+6. Remets value à null quand le patient change de jour, et ajoute key={date} sur SlotPicker pour rejouer l'arrivée des créneaux.
+7. Garde un espace d'environ 110px en bas de la page. Adapte les couleurs au mode sombre existant.
+
+À NE PAS MODIFIER
+- Le choix de la date, du mois et les flèches.
+- La logique de réservation, les appels au serveur et les URL.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste : choisir un horaire, en changer, changer de jour, confirmer.
+- Vérifie que la réservation arrive avec le bon médecin, la bonne date et la bonne heure.
+- Termine par la liste des fichiers modifiés.
+
+--- SlotPicker.tsx ---
+"use client";
+
+import type { CSSProperties, MouseEvent } from "react";
+import s from "./SlotPicker.module.css";
+
+export type Slot = { id: string; label: string; disabled?: boolean };
+export type SlotGroup = { title: string; slots: Slot[] };
+
+type Props = {
+  /** Ex. [{ title: "Matin", slots: [...] }, { title: "Après-midi", slots: [...] }] */
+  groups: SlotGroup[];
+  value: string | null;
+  onChange: (id: string) => void;
+  onConfirm: () => void;
+  /** Texte du bouton une fois l'horaire choisi */
+  confirmLabel: string;
+  emptyLabel?: string;
+};
+
+export default function SlotPicker({
+  groups, value, onChange, onConfirm, confirmLabel, emptyLabel = "Sélectionnez un horaire",
+}: Props) {
+  const ready = value !== null;
+
+  function pick(e: MouseEvent<HTMLButtonElement>, id: string) {
+    const b = e.currentTarget;
+    // Le bleu part du doigt (ou du centre au clavier : detail vaut 0)
+    if (e.detail > 0) {
+      const r = b.getBoundingClientRect();
+      b.style.setProperty("--x", `${e.clientX - r.left}px`);
+      b.style.setProperty("--y", `${e.clientY - r.top}px`);
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      b.animate(
+        [{ transform: "none" }, { transform: "scale(.93)" }, { transform: "scale(1.05)" }, { transform: "none" }],
+        { duration: 300, easing: "ease-out" },
+      );
+    }
+    onChange(id);
+  }
+
+  return (
+    <>
+      {groups.map((group) => (
+        <section key={group.title}>
+          <h3 className={s.title}>{group.title}</h3>
+          <div className={s.grid}>
+            {group.slots.map((slot, i) => (
+              <button
+                key={slot.id}
+                type="button"
+                className={s.slot}
+                style={{ "--i": i } as CSSProperties}
+                disabled={slot.disabled}
+                aria-pressed={slot.id === value}
+                onClick={(e) => pick(e, slot.id)}
+              >
+                <span>{slot.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      <div className={s.bar}>
+        <button
+          type="button"
+          className={ready ? `${s.go} ${s.ready}` : s.go}
+          disabled={!ready}
+          onClick={onConfirm}
+        >
+          {/* La clé relance l'animation du texte à chaque choix */}
+          <span key={value ?? "vide"}>{ready ? confirmLabel : emptyLabel}</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+--- SlotPicker.module.css ---
+.title {
+  margin: 20px 0 10px;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #10242f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: #15506b;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed="true"] { color: #fff; }
+.slot[aria-pressed="true"]::before { transform: none; }
+.slot:disabled { opacity: 0.4; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #e9f0f6 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: #b9d9e8;
+  color: #2b5f78;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: #2b94c4;
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go > span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }
+}

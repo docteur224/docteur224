@@ -1,0 +1,12 @@
+Barre de lecture (animation 42)
+Pour le blog
+
+COMMENT ÇA MARCHE
+- La barre suit le doigt. Elle avance exactement avec le défilement, sans retard.
+- Elle verdit à la fin. Un éclat discret quand l’article est lu.
+- Elle sait se cacher. Sur un article qui tient presque sur un écran, elle ne s’affiche pas.
+
+À RÉGLER SI BESOIN
+- Épaisseur : 4px dans .bar
+- Position : top : la hauteur de ton en-tête
+- Longueur minimale : 200 (pixels) dans le fichier .tsx

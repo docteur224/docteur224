@@ -1,0 +1,24 @@
+/* flow-root empêche la marge de la liste de pousser aussi la carte */
+.wrap { position: relative; display: flow-root; }
+
+.map {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Le fond de la liste cache la carte pendant le mouvement : même couleur que la page */
+.list { position: relative; z-index: 1; background: #e9f0f6; }
+
+/* À poser sur le contenu de chaque repère, avec --i = 0, 1, 2… */
+.pin {
+  animation: drop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1) both;
+  animation-delay: calc(0.2s + var(--i, 0) * 80ms);
+}
+
+@keyframes drop { from { opacity: 0; transform: translateY(-34px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pin { animation: none; }
+}

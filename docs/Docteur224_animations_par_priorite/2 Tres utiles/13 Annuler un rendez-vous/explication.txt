@@ -1,0 +1,12 @@
+Annuler un rendez-vous (animation 12)
+Évite les annulations par erreur
+
+COMMENT ÇA MARCHE
+- La carte se replie. Elle laisse la place à une ligne courte : « Annulation… ».
+- On peut changer d’avis. « Garder le rendez-vous » reste 6 secondes. La barre bleue montre le temps restant.
+- L’annulation part ensuite. Le serveur n’est prévenu qu’à la fin du délai. S’il refuse, la carte revient avec un message.
+
+À RÉGLER SI BESOIN
+- Temps pour changer d’avis : delay={6000} (millisecondes)
+- Vitesse du repli : 0.32s dans .fold
+- Couleur de la ligne : #15506b dans .row

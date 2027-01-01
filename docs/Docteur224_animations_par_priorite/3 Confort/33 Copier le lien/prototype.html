@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 41 — Copier le lien</title>
+<meta name="claude:search" content="Fiche de l'animation « Copier le lien » pour Docteur 224. Démo tactile : la chaîne devient une coche verte et le texte passe à « Lien copié ». Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>41. Copier le lien</h1><p class="sub">Touche le bouton.</p>
+<style>.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 23px;
+  background: #fff;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.link { transform-origin: center; transition: opacity 0.15s, transform 0.25s; }
+.tick { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* Largeur fixe : le bouton ne bouge pas quand le texte change */
+.words { min-width: 7.2em; text-align: left; }
+.words > span { display: block; animation: word 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .link { opacity: 0; transform: scale(0.4) rotate(45deg); }
+.done .tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.28s 0.1s ease-out, opacity 0s 0.1s; }
+.error { background: #fdf0ee; color: #a32a1c; }
+
+@keyframes word { from { opacity: 0; transform: translateY(9px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .link, .done .tick { transition: none; }
+  .words > span { animation: none; }
+}
+</style>
+<style>.demo{display:grid;place-items:center;min-height:170px}</style><div class="demo"><button class="btn" id="b"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="link"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1"/><path d="M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1"/></g><path class="tick" pathLength="1" d="m5 12.500 4.500 4.500L19 7"/></svg><span class="words" id="tx" role="status"><span>Copier le lien</span></span></button></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La chaîne devient une coche.</b> Elle rétrécit en tournant, puis la coche se dessine.</li><li><b>Le texte confirme.</b> « Lien copié », pendant 2 secondes.</li><li><b>Le bouton ne bouge pas.</b> Sa largeur est fixe : les icônes voisines restent en place.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Durée du message</td><td><code>2200</code> (millisecondes)</td></tr><tr><td>Vert</td><td><code>#dff3e8</code> et <code>#1c6b45</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le bouton « Copier le lien ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve tous les boutons de partage (établissements, conseils santé, blog, fiches médecins) et le lien copié par chacun.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée CopyLink.tsx et CopyLink.module.css dans le dossier des composants.
+2. Remplace chaque « Copier le lien » par &lt;CopyLink url={…} /&gt;, avec l&#x27;adresse complète en https.
+3. url doit être l&#x27;adresse publique et propre de la page, sans paramètre personnel ni identifiant de session.
+4. Garde les boutons WhatsApp, Facebook, X et LinkedIn tels quels.
+
+À NE PAS MODIFIER
+- Les liens de partage et leur suivi éventuel.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Colle le lien dans WhatsApp et ouvre-le sur un autre téléphone, déconnecté.
+- Teste dans l&#x27;app installée.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>CopyLink.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, useState } from &quot;react&quot;;
+import s from &quot;./CopyLink.module.css&quot;;
+
+export default function CopyLink({ url }: { url: string }) {
+  const [state, setState] = useState&lt;&quot;idle&quot; | &quot;done&quot; | &quot;error&quot;&gt;(&quot;idle&quot;);
+  const timer = useRef&lt;ReturnType&lt;typeof setTimeout&gt; | null&gt;(null);
+  useEffect(() =&gt; () =&gt; { if (timer.current) clearTimeout(timer.current); }, []);
+
+  async function copy() {
+    let next: &quot;done&quot; | &quot;error&quot; = &quot;done&quot;;
+    try { await navigator.clipboard.writeText(url); } catch { next = &quot;error&quot;; }
+    setState(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() =&gt; setState(&quot;idle&quot;), 2200);
+  }
+
+  return (
+    &lt;button type=&quot;button&quot; className={`${s.btn} ${s[state]}`} onClick={copy}&gt;
+      &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;g className={s.link}&gt;&lt;path d=&quot;M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1&quot; /&gt;&lt;path d=&quot;M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1&quot; /&gt;&lt;/g&gt;
+        &lt;path className={s.tick} pathLength={1} d=&quot;m5 12.500 4.500 4.500L19 7&quot; /&gt;
+      &lt;/svg&gt;
+      &lt;span className={s.words} role=&quot;status&quot;&gt;
+        &lt;span key={state}&gt;{state === &quot;done&quot; ? &quot;Lien copié&quot; : state === &quot;error&quot; ? &quot;Copie refusée&quot; : &quot;Copier le lien&quot;}&lt;/span&gt;
+      &lt;/span&gt;
+    &lt;/button&gt;
+  );
+}
+</pre><div class="file"><span>CopyLink.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 23px;
+  background: #fff;
+  color: #15506b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.link { transform-origin: center; transition: opacity 0.15s, transform 0.25s; }
+.tick { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+/* Largeur fixe : le bouton ne bouge pas quand le texte change */
+.words { min-width: 7.2em; text-align: left; }
+.words &gt; span { display: block; animation: word 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.done { background: #dff3e8; color: #1c6b45; }
+.done .link { opacity: 0; transform: scale(0.4) rotate(45deg); }
+.done .tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.28s 0.1s ease-out, opacity 0s 0.1s; }
+.error { background: #fdf0ee; color: #a32a1c; }
+
+@keyframes word { from { opacity: 0; transform: translateY(9px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .link, .done .tick { transition: none; }
+  .words &gt; span { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let tm;const say=(c,t)=>{$('b').className='btn '+c;$('tx').innerHTML=`<span>${t}</span>`};$('b').onclick=async()=>{try{await navigator.clipboard.writeText('https://docteur224.com');say('done','Lien copié')}catch{say('error','Copie refusée')}clearTimeout(tm);tm=setTimeout(()=>say('','Copier le lien'),2200)};
+const FULL="Sur docteur224.com (Next.js), anime le bouton « Copier le lien ». Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve tous les boutons de partage (établissements, conseils santé, blog, fiches médecins) et le lien copié par chacun.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée CopyLink.tsx et CopyLink.module.css dans le dossier des composants.\n2. Remplace chaque « Copier le lien » par <CopyLink url={…} />, avec l'adresse complète en https.\n3. url doit être l'adresse publique et propre de la page, sans paramètre personnel ni identifiant de session.\n4. Garde les boutons WhatsApp, Facebook, X et LinkedIn tels quels.\n\nÀ NE PAS MODIFIER\n- Les liens de partage et leur suivi éventuel.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Colle le lien dans WhatsApp et ouvre-le sur un autre téléphone, déconnecté.\n- Teste dans l'app installée.\n- Termine par la liste des fichiers modifiés.\n\n--- CopyLink.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, useState } from \"react\";\nimport s from \"./CopyLink.module.css\";\n\nexport default function CopyLink({ url }: { url: string }) {\n  const [state, setState] = useState<\"idle\" | \"done\" | \"error\">(\"idle\");\n  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);\n  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);\n\n  async function copy() {\n    let next: \"done\" | \"error\" = \"done\";\n    try { await navigator.clipboard.writeText(url); } catch { next = \"error\"; }\n    setState(next);\n    if (timer.current) clearTimeout(timer.current);\n    timer.current = setTimeout(() => setState(\"idle\"), 2200);\n  }\n\n  return (\n    <button type=\"button\" className={`${s.btn} ${s[state]}`} onClick={copy}>\n      <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <g className={s.link}><path d=\"M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1 1\" /><path d=\"M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1\" /><\/g>\n        <path className={s.tick} pathLength={1} d=\"m5 12.500 4.500 4.500L19 7\" />\n      <\/svg>\n      <span className={s.words} role=\"status\">\n        <span key={state}>{state === \"done\" ? \"Lien copié\" : state === \"error\" ? \"Copie refusée\" : \"Copier le lien\"}<\/span>\n      <\/span>\n    <\/button>\n  );\n}\n\n--- CopyLink.module.css ---\n.btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 9px;\n  min-height: 46px;\n  padding: 0 18px 0 14px;\n  border: 0;\n  border-radius: 23px;\n  background: #fff;\n  color: #15506b;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  transition: background-color 0.25s, color 0.25s;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n.btn svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }\n.link { transform-origin: center; transition: opacity 0.15s, transform 0.25s; }\n.tick { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }\n\n/* Largeur fixe : le bouton ne bouge pas quand le texte change */\n.words { min-width: 7.2em; text-align: left; }\n.words > span { display: block; animation: word 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }\n\n.done { background: #dff3e8; color: #1c6b45; }\n.done .link { opacity: 0; transform: scale(0.4) rotate(45deg); }\n.done .tick { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.28s 0.1s ease-out, opacity 0s 0.1s; }\n.error { background: #fdf0ee; color: #a32a1c; }\n\n@keyframes word { from { opacity: 0; transform: translateY(9px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .btn, .link, .done .tick { transition: none; }\n  .words > span { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

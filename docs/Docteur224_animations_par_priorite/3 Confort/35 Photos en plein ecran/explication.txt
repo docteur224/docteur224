@@ -1,0 +1,12 @@
+Photos en plein écran (animation 39)
+Si les fiches ont des photos
+
+COMMENT ÇA MARCHE
+- La photo grandit sur place. Elle part de sa miniature et s’ouvre en entier, sans être coupée.
+- On la jette vers le bas. Elle suit le doigt, le fond s’éclaircit, puis elle retourne à sa place.
+- On hésite ? Elle revient. Un petit geste ne ferme rien : elle rebondit au centre.
+
+À RÉGLER SI BESOIN
+- Vitesse d’ouverture : duration: 360
+- Distance pour fermer : 90 (pixels) dans up
+- Fond : #07161e dans .shade

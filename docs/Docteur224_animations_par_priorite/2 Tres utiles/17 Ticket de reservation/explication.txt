@@ -1,0 +1,12 @@
+Ticket de réservation (animation 38)
+Récapitulatif clair avant et après
+
+COMMENT ÇA MARCHE
+- Le ticket se déplie. Le haut arrive, puis le bas s’ouvre sous la ligne de découpe.
+- L’heure est en grand. C’est l’information que le patient vérifie en premier.
+- Le cadenas s’ouvre. Après la connexion, l’anse se soulève, il passe au vert et « Confirmer » apparaît.
+
+À RÉGLER SI BESOIN
+- Taille des encoches : --r: 11px
+- Vitesse du cadenas : 0.42s dans .shackle
+- Vert : #23875a

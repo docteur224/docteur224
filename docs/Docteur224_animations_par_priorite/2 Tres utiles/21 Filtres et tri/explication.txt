@@ -1,0 +1,12 @@
+Filtres et tri (animation 9)
+Trouver le bon médecin
+
+COMMENT ÇA MARCHE
+- Le panneau monte. « Filtres » ouvre une feuille depuis le bas. On la ferme en touchant à côté.
+- Les cartes glissent. Quand l’ordre change, chaque carte va de son ancienne place à la nouvelle.
+- Les nouvelles apparaissent. Une carte qui revient dans la liste s’affiche en fondu.
+
+À RÉGLER SI BESOIN
+- Vitesse du panneau : 0.32s dans .sheet[open]
+- Vitesse des cartes : duration: 380 dans AnimatedList.tsx
+- Fond sombre : rgba(10, 36, 49, 0.5) dans ::backdrop

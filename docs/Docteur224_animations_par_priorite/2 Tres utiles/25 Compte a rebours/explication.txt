@@ -1,0 +1,12 @@
+Compte à rebours (animation 17)
+Même idée pour la page Mes RDV
+
+COMMENT ÇA MARCHE
+- L’anneau se remplit. Vide deux semaines avant, il est complet le jour du rendez-vous.
+- Le texte reste simple. « Dans 2 jours », « Demain », puis « Aujourd’hui ».
+- Le calcul suit l’heure de Guinée. Même si le téléphone est réglé sur un autre pays, le bon jour s’affiche.
+
+À RÉGLER SI BESOIN
+- Début du remplissage : windowDays={14}
+- Vitesse : 0.9s dans .fill
+- Fuseau horaire : Africa/Conakry dans le fichier .tsx

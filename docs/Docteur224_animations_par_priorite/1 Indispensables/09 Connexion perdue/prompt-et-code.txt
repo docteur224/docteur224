@@ -1,0 +1,107 @@
+Sur docteur224.com (Next.js), ajoute un bandeau quand la connexion est perdue. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Regarde le layout principal, le service worker (le site propose déjà une installation) et ce qui s'affiche aujourd'hui sans réseau.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée OfflineBanner.tsx et OfflineBanner.module.css dans le dossier des composants.
+2. Ajoute <OfflineBanner /> une seule fois, dans le layout principal, hors de tout élément animé.
+3. Place-le sous l'en-tête s'il cache le bouton retour.
+4. Hors ligne, un envoi de formulaire doit garder les données saisies et afficher une erreur claire.
+5. Le navigateur sait dire « aucun réseau », pas « réseau très lent ». Si une réservation dépasse 15 secondes, affiche un message pour vérifier Mes RDV avant de recommencer, afin d'éviter une double réservation.
+
+À NE PAS MODIFIER
+- Le service worker et le cache.
+- N'enregistre pas de réservation hors ligne pour l'envoyer plus tard : le créneau pourrait être pris.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le mode avion, sur l'accueil, une fiche et pendant une réservation.
+- Vérifie que rien ne s'affiche au chargement normal.
+- Termine par la liste des fichiers modifiés.
+
+--- OfflineBanner.tsx ---
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import s from "./OfflineBanner.module.css";
+
+function subscribe(update: () => void) {
+  addEventListener("online", update);
+  addEventListener("offline", update);
+  return () => {
+    removeEventListener("online", update);
+    removeEventListener("offline", update);
+  };
+}
+
+export default function OfflineBanner() {
+  const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+  const [was, setWas] = useState(true);
+  const [back, setBack] = useState(false);
+
+  if (online !== was) {
+    setWas(online);
+    setBack(online); // vert seulement si l'on revient d'une coupure
+  }
+
+  useEffect(() => {
+    if (!back) return;
+    const t = setTimeout(() => setBack(false), 2200);
+    return () => clearTimeout(t);
+  }, [back]);
+
+  const shown = !online || back;
+  return (
+    <div className={`${s.banner} ${shown ? s.shown : ""} ${online ? s.online : ""}`} role="status">
+      <i className={s.dot} aria-hidden="true" />
+      <span>{!shown ? "" : online ? "Connexion rétablie" : "Hors ligne. Vérifiez votre connexion."}</span>
+    </div>
+  );
+}
+
+--- OfflineBanner.module.css ---
+.banner {
+  position: fixed;
+  z-index: 90;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 22px;
+  background: #5b3a10;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(15, 61, 82, 0.25);
+  transform: translate(-50%, -90px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.28s ease-in, background-color 0.3s, visibility 0s 0.28s;
+}
+
+.shown {
+  transform: translate(-50%, 0);
+  visibility: visible;
+  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), background-color 0.3s;
+}
+
+.online { background: #1c6b45; }
+
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ffc266; animation: beat 1.4s ease-in-out infinite; }
+.online .dot { background: #8ff0bd; animation: none; }
+
+@keyframes beat { 50% { opacity: 0.3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner, .shown { transition: none; }
+  .dot { animation: none; }
+}

@@ -1,0 +1,58 @@
+.fav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #5c7583;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fav:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -2px; }
+
+.fav svg {
+  width: 27px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.fav:active svg { transform: scale(0.86); }
+.on { color: #cf3a4c; }
+.on svg { fill: currentColor; }
+
+/* Deux battements, comme un vrai cœur */
+.beat svg { animation: beat 0.62s ease-out; }
+
+/* Une onde discrète autour */
+.fav::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 3px solid #cf3a4c;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.beat::before { animation: wave 0.5s 0.05s ease-out; }
+
+@keyframes beat {
+  0% { transform: scale(0.7); }
+  28% { transform: scale(1.28); }
+  48% { transform: scale(0.98); }
+  66% { transform: scale(1.14); }
+}
+
+@keyframes wave { from { opacity: 0.7; transform: scale(0.5); } to { opacity: 0; transform: scale(1.35); border-width: 1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fav svg { transition: none; }
+  .beat svg, .beat::before { animation: none; }
+}

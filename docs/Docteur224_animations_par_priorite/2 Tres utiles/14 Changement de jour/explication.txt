@@ -1,0 +1,12 @@
+Changement de jour (animation 8)
+Choisir la date plus vite
+
+COMMENT ÇA MARCHE
+- La pastille glisse. Un seul fond bleu se déplace derrière les jours, avec un petit rebond.
+- Les horaires suivent le sens. Vers un jour plus loin, ils arrivent de la droite. Vers un jour plus proche, de la gauche.
+- Les flèches font pareil. Les quatre jours suivants entrent du côté de la flèche touchée.
+
+À RÉGLER SI BESOIN
+- Vitesse de la pastille : 0.36s dans .pill
+- Rebond : 1.3 dans .pill : 1 = aucun rebond
+- Distance des horaires : 40px dans fromRight et fromLeft

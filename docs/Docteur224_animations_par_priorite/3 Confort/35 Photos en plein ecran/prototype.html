@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 39 — Photos en plein écran</title>
+<meta name="claude:search" content="Fiche de l'animation « Photos en plein écran » pour Docteur 224. Démo tactile : la miniature s’agrandit jusqu’au plein écran et se referme en glissant vers le bas. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>39. Photos en plein écran</h1><p class="sub">Touche une image, puis glisse-la vers le bas.</p>
+<style>.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid button { aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: #cfdfe8; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.grid button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.view { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; overflow: hidden; border: 0; background: none; }
+.view[open] { display: grid; place-items: center; }
+.view::backdrop { background: none; }
+
+.shade { position: absolute; inset: 0; background: #07161e; opacity: var(--dim, 1); animation: shade 0.25s; }
+.view > img { position: relative; max-width: 100vw; max-height: calc(100dvh - 130px); touch-action: none; user-select: none; -webkit-user-drag: none; }
+
+.tools { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; opacity: var(--dim, 1); animation: shade 0.3s 0.12s backwards; }
+.tools button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 20px; cursor: pointer; }
+.tools button:last-child { margin-left: 12px; }
+
+.leaving .shade, .leaving .tools { opacity: 0; transition: opacity 0.25s; animation: none; }
+
+@keyframes shade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shade, .tools { animation: none; }
+}
+</style>
+<div class="demo"><div class="grid" id="gr"></div></div><p class="sub fine">Illustrations d’exemple, pas de vraies photos.</p><dialog class="view" id="dg" aria-label="Photo"><div class="shade" id="sh"></div><img id="im" alt="" draggable="false"><div class="tools"><button id="pv" aria-label="Photo précédente">‹</button><span id="nb"></span><button id="nx" aria-label="Photo suivante">›</button><button id="cl" aria-label="Fermer">✕</button></div></dialog>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La photo grandit sur place.</b> Elle part de sa miniature et s’ouvre en entier, sans être coupée.</li><li><b>On la jette vers le bas.</b> Elle suit le doigt, le fond s’éclaircit, puis elle retourne à sa place.</li><li><b>On hésite ? Elle revient.</b> Un petit geste ne ferme rien : elle rebondit au centre.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse d’ouverture</td><td><code>duration: 360</code></td></tr><tr><td>Distance pour fermer</td><td><code>90</code> (pixels) dans <code>up</code></td></tr><tr><td>Fond</td><td><code>#07161e</code> dans <code>.shade</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les photos des établissements en plein écran. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la section Photos de /etablissement/[id] et sa visionneuse actuelle. Regarde si les fiches médecins ont aussi une galerie.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée PhotoGallery.tsx et PhotoGallery.module.css dans le dossier des composants.
+2. Remplace la section par &lt;PhotoGallery photos={[{ src, alt }]} /&gt;, avec une description utile pour chaque photo (« Salle d&#x27;attente », pas « Photo 1 »).
+3. Si le site utilise next/image, garde-le pour les miniatures et charge la grande version seulement à l&#x27;ouverture, avec la miniature affichée en attendant.
+4. Garde la légende (« Chambre 1 ») dans la vue plein écran.
+5. Fais fermer la visionneuse avec le bouton retour d&#x27;Android, sans quitter la page.
+6. Sans photo, n&#x27;affiche pas la section.
+
+À NE PAS MODIFIER
+- L&#x27;envoi et la validation des photos.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste une photo en hauteur, une en largeur et une très lourde sur « 3G lente ».
+- Teste le glissement, le bouton Fermer, le bouton retour et la touche Échap.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>PhotoGallery.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, useState, type PointerEvent } from &quot;react&quot;;
+import s from &quot;./PhotoGallery.module.css&quot;;
+
+type Photo = { src: string; alt: string };
+
+const calm = () =&gt; matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+
+/** Images clés pour passer de la miniature (recadrée) à la photo entière */
+function frames(thumb: DOMRect, full: DOMRect): Keyframe[] {
+  const k = Math.max(thumb.width / full.width, thumb.height / full.height);
+  const x = thumb.left + thumb.width / 2 - (full.left + full.width / 2);
+  const y = thumb.top + thumb.height / 2 - (full.top + full.height / 2);
+  const cx = Math.max(0, (full.width - thumb.width / k) / 2);
+  const cy = Math.max(0, (full.height - thumb.height / k) / 2);
+  return [
+    { transform: `translate(${x}px, ${y}px) scale(${k})`, clipPath: `inset(${cy}px ${cx}px round ${14 / k}px)` },
+    { transform: &quot;none&quot;, clipPath: &quot;inset(0px 0px round 0px)&quot; },
+  ];
+}
+
+export default function PhotoGallery({ photos }: { photos: Photo[] }) {
+  const [at, setAt] = useState&lt;number | null&gt;(null);
+  const thumbs = useRef&lt;(HTMLButtonElement | null)[]&gt;([]);
+  const dialog = useRef&lt;HTMLDialogElement&gt;(null);
+  const image = useRef&lt;HTMLImageElement&gt;(null);
+  const opening = useRef(false);
+  const drag = useRef&lt;number | null&gt;(null);
+
+  useLayoutEffect(() =&gt; {
+    const d = dialog.current;
+    if (at === null || !d) return;
+    if (!d.open) d.showModal();
+    if (!opening.current) return;
+    opening.current = false;
+    const img = image.current!;
+    const run = () =&gt; {
+      const t = thumbs.current[at];
+      if (t &amp;&amp; !calm()) img.animate(frames(t.getBoundingClientRect(), img.getBoundingClientRect()), { duration: 360, easing: &quot;cubic-bezier(.2, .85, .25, 1)&quot; });
+    };
+    if (img.complete) run(); else img.addEventListener(&quot;load&quot;, run, { once: true });
+  }, [at]);
+
+  async function close() {
+    const d = dialog.current, img = image.current;
+    if (at === null || !d || !img) return;
+    const t = thumbs.current[at];
+    if (t &amp;&amp; !calm()) {
+      const now = getComputedStyle(img).transform;
+      const [small] = frames(t.getBoundingClientRect(), (img.style.transform = &quot;&quot;, img.getBoundingClientRect()));
+      d.classList.add(s.leaving);
+      await img.animate([{ transform: now, clipPath: &quot;inset(0px 0px round 0px)&quot; }, small], { duration: 280, easing: &quot;cubic-bezier(.4, 0, .2, 1)&quot;, fill: &quot;forwards&quot; }).finished;
+      d.classList.remove(s.leaving);
+    }
+    d.style.removeProperty(&quot;--dim&quot;);
+    d.close();
+    setAt(null);
+    t?.focus({ preventScroll: true });
+  }
+
+  const step = (n: number) =&gt; setAt((i) =&gt; (i === null ? i : (i + n + photos.length) % photos.length));
+
+  function down(e: PointerEvent&lt;HTMLImageElement&gt;) {
+    drag.current = e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e: PointerEvent&lt;HTMLImageElement&gt;) {
+    if (drag.current === null) return;
+    const y = Math.max(0, e.clientY - drag.current);
+    e.currentTarget.style.transform = `translateY(${y}px) scale(${1 - Math.min(0.25, y / 1400)})`;
+    dialog.current?.style.setProperty(&quot;--dim&quot;, String(1 - Math.min(0.8, y / 420)));
+  }
+  function up(e: PointerEvent&lt;HTMLImageElement&gt;) {
+    if (drag.current === null) return;
+    const y = e.clientY - drag.current;
+    drag.current = null;
+    if (y &gt; 90) return void close();
+    const img = e.currentTarget;
+    const from = getComputedStyle(img).transform;
+    img.style.transform = &quot;&quot;;
+    dialog.current?.style.removeProperty(&quot;--dim&quot;);
+    if (!calm()) img.animate([{ transform: from }, { transform: &quot;none&quot; }], { duration: 260, easing: &quot;cubic-bezier(.3, 1.3, .4, 1)&quot; });
+  }
+
+  return (
+    &lt;&gt;
+      &lt;div className={s.grid}&gt;
+        {photos.map((p, i) =&gt; (
+          &lt;button key={p.src} ref={(el) =&gt; { thumbs.current[i] = el; }} type=&quot;button&quot; aria-label={`Agrandir : ${p.alt}`} onClick={() =&gt; { opening.current = true; setAt(i); }}&gt;
+            &lt;img src={p.src} alt=&quot;&quot; loading=&quot;lazy&quot; /&gt;
+          &lt;/button&gt;
+        ))}
+      &lt;/div&gt;
+      &lt;dialog
+        ref={dialog}
+        className={s.view}
+        aria-label=&quot;Photo&quot;
+        onCancel={(e) =&gt; { e.preventDefault(); void close(); }}
+        onKeyDown={(e) =&gt; { if (e.key === &quot;ArrowRight&quot;) step(1); if (e.key === &quot;ArrowLeft&quot;) step(-1); }}
+      &gt;
+        &lt;div className={s.shade} onClick={() =&gt; void close()} /&gt;
+        {at !== null &amp;&amp; (
+          &lt;&gt;
+            &lt;img ref={image} src={photos[at].src} alt={photos[at].alt} draggable={false} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} /&gt;
+            &lt;div className={s.tools}&gt;
+              &lt;button type=&quot;button&quot; onClick={() =&gt; step(-1)} aria-label=&quot;Photo précédente&quot; hidden={photos.length &lt; 2}&gt;‹&lt;/button&gt;
+              &lt;span&gt;{at + 1} / {photos.length}&lt;/span&gt;
+              &lt;button type=&quot;button&quot; onClick={() =&gt; step(1)} aria-label=&quot;Photo suivante&quot; hidden={photos.length &lt; 2}&gt;›&lt;/button&gt;
+              &lt;button type=&quot;button&quot; onClick={() =&gt; void close()} aria-label=&quot;Fermer&quot;&gt;✕&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/&gt;
+        )}
+      &lt;/dialog&gt;
+    &lt;/&gt;
+  );
+}
+</pre><div class="file"><span>PhotoGallery.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid button { aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: #cfdfe8; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.grid button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.view { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; overflow: hidden; border: 0; background: none; }
+.view[open] { display: grid; place-items: center; }
+.view::backdrop { background: none; }
+
+.shade { position: absolute; inset: 0; background: #07161e; opacity: var(--dim, 1); animation: shade 0.25s; }
+.view &gt; img { position: relative; max-width: 100vw; max-height: calc(100dvh - 130px); touch-action: none; user-select: none; -webkit-user-drag: none; }
+
+.tools { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; opacity: var(--dim, 1); animation: shade 0.3s 0.12s backwards; }
+.tools button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 20px; cursor: pointer; }
+.tools button:last-child { margin-left: 12px; }
+
+.leaving .shade, .leaving .tools { opacity: 0; transition: opacity 0.25s; animation: none; }
+
+@keyframes shade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shade, .tools { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const svg=(w,h,b)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w*3}" height="${h*3}">${b}</svg>`);
+const PH=[[svg(400,300,'<path fill="#cfe4ec" d="M0 0h400v300H0z"/><path fill="#a8c6d4" d="M0 220h400v80H0z"/><path fill="#fff" d="M40 40h110v90H40z"/><path fill="#8cc6de" d="M48 48h43v74H48zM99 48h43v74H99z"/><g fill="#15506b"><rect x="60" y="180" width="80" height="16" rx="6"/><rect x="60" y="140" width="80" height="34" rx="8"/><rect x="160" y="180" width="80" height="16" rx="6"/><rect x="160" y="140" width="80" height="34" rx="8"/><path d="M68 196h8v34h-8zM124 196h8v34h-8zM168 196h8v34h-8zM224 196h8v34h-8z"/></g><path fill="#c98b5b" d="M318 200h40l-6 40h-28z"/><path fill="#2f8f6b" d="M338 200c-40-20-30-70-6-60 2-40 40-30 28 4 26 0 14 50-22 56z"/>'),'Salle d’attente'],[svg(300,400,'<path fill="#dfeef3" d="M0 0h300v400H0z"/><path fill="#b4d0dc" d="M0 300h300v100H0z"/><path fill="#fff" d="M180 50h80v110h-80z"/><path fill="#8cc6de" d="M188 58h64v94h-64z"/><rect x="40" y="250" width="200" height="40" rx="10" fill="#fff"/><rect x="40" y="272" width="200" height="22" rx="6" fill="#2b94c4"/><rect x="48" y="232" width="56" height="26" rx="10" fill="#fff" stroke="#c3d9e4" stroke-width="3"/><path stroke="#15506b" stroke-width="8" stroke-linecap="round" d="M40 210v120M240 250v80"/>'),'Chambre'],[svg(400,300,'<path fill="#a9d6ea" d="M0 0h400v300H0z"/><path fill="#8bb98f" d="M0 230h400v70H0z"/><path fill="#fff" d="M80 80h240v170H80z"/><path fill="#15506b" d="M70 66h260v20H70z"/><g fill="#8cc6de"><path d="M104 108h36v36h-36zM260 108h36v36h-36zM104 168h36v36h-36zM260 168h36v36h-36z"/></g><path fill="#c0392b" d="M192 104h16v16h16v16h-16v16h-16v-16h-16v-16h16z"/><path fill="#0f3d52" d="M176 180h48v70h-48z"/>'),'Entrée'],[svg(400,300,'<path fill="#e3eef3" d="M0 0h400v300H0z"/><path fill="#b9cdd8" d="M0 230h400v70H0z"/><rect x="50" y="160" width="190" height="24" rx="8" fill="#2b94c4"/><path stroke="#15506b" stroke-width="10" d="M80 184v66M210 184v66"/><path stroke="#516b79" stroke-width="6" fill="none" d="M310 250V80h-70"/><circle cx="236" cy="92" r="26" fill="#f2c868"/><path fill="#fff" d="M320 130h60v60h-60z"/><path stroke="#23875a" stroke-width="5" fill="none" d="M326 162h12l8-18 10 30 8-12h12"/>'),'Salle de soins']];
+$('gr').innerHTML=PH.map((p,i)=>`<button data-i="${i}" aria-label="Agrandir : ${p[1]}"><img src="${p[0]}" alt=""></button>`).join('');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,I=$('im'),D=$('dg');let at=0,y0=null,busy=false;const th=()=>$('gr').children[at];
+const fr=(t,f)=>{const k=Math.max(t.width/f.width,t.height/f.height);return[{transform:`translate(${t.left+t.width/2-f.left-f.width/2}px,${t.top+t.height/2-f.top-f.height/2}px) scale(${k})`,clipPath:`inset(${Math.max(0,(f.height-t.height/k)/2)}px ${Math.max(0,(f.width-t.width/k)/2)}px round ${14/k}px)`},{transform:'none',clipPath:'inset(0px 0px round 0px)'}]};
+const show=async()=>{I.src=PH[at][0];I.alt=PH[at][1];$('nb').textContent=`${at+1} / ${PH.length}`;await I.decode().catch(()=>{})};
+$('gr').onclick=async e=>{const b=e.target.closest('button');if(!b)return;at=+b.dataset.i;await show();D.showModal();if(!calm)I.animate(fr(b.getBoundingClientRect(),I.getBoundingClientRect()),{duration:360,easing:'cubic-bezier(.2,.85,.25,1)'})};
+const shut=async()=>{if(busy)return;busy=true;if(!calm){const n=getComputedStyle(I).transform;I.style.transform='';D.classList.add('leaving');const a=I.animate([{transform:n,clipPath:'inset(0px 0px round 0px)'},fr(th().getBoundingClientRect(),I.getBoundingClientRect())[0]],{duration:280,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});await a.finished;D.close();a.cancel();D.classList.remove('leaving')}else D.close();I.style.transform='';D.style.removeProperty('--dim');busy=false};
+const st=n=>{at=(at+n+PH.length)%PH.length;show()};$('pv').onclick=()=>st(-1);$('nx').onclick=()=>st(1);$('cl').onclick=$('sh').onclick=shut;D.oncancel=e=>{e.preventDefault();shut()};D.onkeydown=e=>{if(e.key==='ArrowRight')st(1);if(e.key==='ArrowLeft')st(-1)};
+I.onpointerdown=e=>{y0=e.clientY;I.setPointerCapture(e.pointerId)};I.onpointermove=e=>{if(y0===null)return;const y=Math.max(0,e.clientY-y0);I.style.transform=`translateY(${y}px) scale(${1-Math.min(.25,y/1400)})`;D.style.setProperty('--dim',1-Math.min(.8,y/420))};I.onpointerup=I.onpointercancel=e=>{if(y0===null)return;const y=e.clientY-y0;y0=null;if(y>90)return shut();const n=getComputedStyle(I).transform;I.style.transform='';D.style.removeProperty('--dim');if(!calm)I.animate([{transform:n},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,1.3,.4,1)'})};
+const FULL="Sur docteur224.com (Next.js), anime les photos des établissements en plein écran. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la section Photos de /etablissement/[id] et sa visionneuse actuelle. Regarde si les fiches médecins ont aussi une galerie.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée PhotoGallery.tsx et PhotoGallery.module.css dans le dossier des composants.\n2. Remplace la section par <PhotoGallery photos={[{ src, alt }]} />, avec une description utile pour chaque photo (« Salle d'attente », pas « Photo 1 »).\n3. Si le site utilise next/image, garde-le pour les miniatures et charge la grande version seulement à l'ouverture, avec la miniature affichée en attendant.\n4. Garde la légende (« Chambre 1 ») dans la vue plein écran.\n5. Fais fermer la visionneuse avec le bouton retour d'Android, sans quitter la page.\n6. Sans photo, n'affiche pas la section.\n\nÀ NE PAS MODIFIER\n- L'envoi et la validation des photos.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste une photo en hauteur, une en largeur et une très lourde sur « 3G lente ».\n- Teste le glissement, le bouton Fermer, le bouton retour et la touche Échap.\n- Termine par la liste des fichiers modifiés.\n\n--- PhotoGallery.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, useState, type PointerEvent } from \"react\";\nimport s from \"./PhotoGallery.module.css\";\n\ntype Photo = { src: string; alt: string };\n\nconst calm = () => matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n\n/** Images clés pour passer de la miniature (recadrée) à la photo entière */\nfunction frames(thumb: DOMRect, full: DOMRect): Keyframe[] {\n  const k = Math.max(thumb.width / full.width, thumb.height / full.height);\n  const x = thumb.left + thumb.width / 2 - (full.left + full.width / 2);\n  const y = thumb.top + thumb.height / 2 - (full.top + full.height / 2);\n  const cx = Math.max(0, (full.width - thumb.width / k) / 2);\n  const cy = Math.max(0, (full.height - thumb.height / k) / 2);\n  return [\n    { transform: `translate(${x}px, ${y}px) scale(${k})`, clipPath: `inset(${cy}px ${cx}px round ${14 / k}px)` },\n    { transform: \"none\", clipPath: \"inset(0px 0px round 0px)\" },\n  ];\n}\n\nexport default function PhotoGallery({ photos }: { photos: Photo[] }) {\n  const [at, setAt] = useState<number | null>(null);\n  const thumbs = useRef<(HTMLButtonElement | null)[]>([]);\n  const dialog = useRef<HTMLDialogElement>(null);\n  const image = useRef<HTMLImageElement>(null);\n  const opening = useRef(false);\n  const drag = useRef<number | null>(null);\n\n  useLayoutEffect(() => {\n    const d = dialog.current;\n    if (at === null || !d) return;\n    if (!d.open) d.showModal();\n    if (!opening.current) return;\n    opening.current = false;\n    const img = image.current!;\n    const run = () => {\n      const t = thumbs.current[at];\n      if (t && !calm()) img.animate(frames(t.getBoundingClientRect(), img.getBoundingClientRect()), { duration: 360, easing: \"cubic-bezier(.2, .85, .25, 1)\" });\n    };\n    if (img.complete) run(); else img.addEventListener(\"load\", run, { once: true });\n  }, [at]);\n\n  async function close() {\n    const d = dialog.current, img = image.current;\n    if (at === null || !d || !img) return;\n    const t = thumbs.current[at];\n    if (t && !calm()) {\n      const now = getComputedStyle(img).transform;\n      const [small] = frames(t.getBoundingClientRect(), (img.style.transform = \"\", img.getBoundingClientRect()));\n      d.classList.add(s.leaving);\n      await img.animate([{ transform: now, clipPath: \"inset(0px 0px round 0px)\" }, small], { duration: 280, easing: \"cubic-bezier(.4, 0, .2, 1)\", fill: \"forwards\" }).finished;\n      d.classList.remove(s.leaving);\n    }\n    d.style.removeProperty(\"--dim\");\n    d.close();\n    setAt(null);\n    t?.focus({ preventScroll: true });\n  }\n\n  const step = (n: number) => setAt((i) => (i === null ? i : (i + n + photos.length) % photos.length));\n\n  function down(e: PointerEvent<HTMLImageElement>) {\n    drag.current = e.clientY;\n    e.currentTarget.setPointerCapture(e.pointerId);\n  }\n  function move(e: PointerEvent<HTMLImageElement>) {\n    if (drag.current === null) return;\n    const y = Math.max(0, e.clientY - drag.current);\n    e.currentTarget.style.transform = `translateY(${y}px) scale(${1 - Math.min(0.25, y / 1400)})`;\n    dialog.current?.style.setProperty(\"--dim\", String(1 - Math.min(0.8, y / 420)));\n  }\n  function up(e: PointerEvent<HTMLImageElement>) {\n    if (drag.current === null) return;\n    const y = e.clientY - drag.current;\n    drag.current = null;\n    if (y > 90) return void close();\n    const img = e.currentTarget;\n    const from = getComputedStyle(img).transform;\n    img.style.transform = \"\";\n    dialog.current?.style.removeProperty(\"--dim\");\n    if (!calm()) img.animate([{ transform: from }, { transform: \"none\" }], { duration: 260, easing: \"cubic-bezier(.3, 1.3, .4, 1)\" });\n  }\n\n  return (\n    <>\n      <div className={s.grid}>\n        {photos.map((p, i) => (\n          <button key={p.src} ref={(el) => { thumbs.current[i] = el; }} type=\"button\" aria-label={`Agrandir : ${p.alt}`} onClick={() => { opening.current = true; setAt(i); }}>\n            <img src={p.src} alt=\"\" loading=\"lazy\" />\n          <\/button>\n        ))}\n      <\/div>\n      <dialog\n        ref={dialog}\n        className={s.view}\n        aria-label=\"Photo\"\n        onCancel={(e) => { e.preventDefault(); void close(); }}\n        onKeyDown={(e) => { if (e.key === \"ArrowRight\") step(1); if (e.key === \"ArrowLeft\") step(-1); }}\n      >\n        <div className={s.shade} onClick={() => void close()} />\n        {at !== null && (\n          <>\n            <img ref={image} src={photos[at].src} alt={photos[at].alt} draggable={false} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />\n            <div className={s.tools}>\n              <button type=\"button\" onClick={() => step(-1)} aria-label=\"Photo précédente\" hidden={photos.length < 2}>‹<\/button>\n              <span>{at + 1} / {photos.length}<\/span>\n              <button type=\"button\" onClick={() => step(1)} aria-label=\"Photo suivante\" hidden={photos.length < 2}>›<\/button>\n              <button type=\"button\" onClick={() => void close()} aria-label=\"Fermer\">✕<\/button>\n            <\/div>\n          <\/>\n        )}\n      <\/dialog>\n    <\/>\n  );\n}\n\n--- PhotoGallery.module.css ---\n.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }\n.grid button { aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: #cfdfe8; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }\n.grid button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n.grid img { display: block; width: 100%; height: 100%; object-fit: cover; }\n\n.view { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; overflow: hidden; border: 0; background: none; }\n.view[open] { display: grid; place-items: center; }\n.view::backdrop { background: none; }\n\n.shade { position: absolute; inset: 0; background: #07161e; opacity: var(--dim, 1); animation: shade 0.25s; }\n.view > img { position: relative; max-width: 100vw; max-height: calc(100dvh - 130px); touch-action: none; user-select: none; -webkit-user-drag: none; }\n\n.tools { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; opacity: var(--dim, 1); animation: shade 0.3s 0.12s backwards; }\n.tools button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 20px; cursor: pointer; }\n.tools button:last-child { margin-left: 12px; }\n\n.leaving .shade, .leaving .tools { opacity: 0; transition: opacity 0.25s; animation: none; }\n\n@keyframes shade { from { opacity: 0; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .shade, .tools { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 50 — Créneau déjà pris</title>
+<meta name="claude:search" content="Fiche de l'animation « Créneau déjà pris » pour Docteur 224. Démo tactile : l’heure perdue se barre et trois horaires libres proches s’avancent. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>50. Créneau déjà pris</h1><p class="sub">Touche « Confirmer » : le créneau vient d’être pris.</p>
+<style>.box { padding: 24px 18px 14px; border-radius: 24px; background: #fff; color: #10242f; text-align: center; }
+.box h2 { margin: 16px 0 6px; font-size: 1.2rem; line-height: 1.3; outline: 0; }
+.box p { margin: 0 0 18px; color: #516b79; font-size: 0.92rem; line-height: 1.5; }
+
+/* 1. L'heure perdue pâlit et se barre */
+.lost span {
+  position: relative;
+  display: inline-block;
+  padding: 11px 26px;
+  border-radius: 16px;
+  background: #e6edf1;
+  color: #5a707c;
+  font-size: 1.5rem;
+  font-weight: 800;
+  animation: lost 0.5s 0.15s both;
+}
+
+.lost i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  right: 14px;
+  left: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b3372a;
+  transform: rotate(-7deg);
+  animation: strike 0.32s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+/* 2. Les trois horaires libres s'avancent */
+.box ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.box li { animation: come 0.46s calc(0.6s + var(--i) * 0.09s) cubic-bezier(0.3, 1.35, 0.4, 1) both; }
+
+.box li button {
+  width: 100%;
+  min-height: 68px;
+  padding: 0 4px;
+  border: 2px solid #2b94c4;
+  border-radius: 17px;
+  background: #e6f3f9;
+  color: #10384c;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box li button:active { transform: scale(0.95); }
+.box li small, .box li b { display: block; }
+.box li small { font-size: 0.78rem; font-weight: 600; }
+.box li b { font-size: 1.15rem; }
+
+.all { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; background: none; color: #17719b; font: inherit; font-weight: 700; cursor: pointer; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes lost { from { background: #15506b; color: #fff; } }
+@keyframes strike { from { transform: rotate(-7deg) scaleX(0); } }
+@keyframes come { from { opacity: 0; transform: translateY(26px) scale(0.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lost span, .lost i, .box li { animation: none; }
+}
+</style>
+<style>.demo{min-height:400px;display:grid;align-content:center}.rc{padding:24px 18px;border-radius:24px;background:#fff;text-align:center}.rc h3{margin:0 0 4px;font-size:19px}.rc p{margin:0 0 18px;color:#516b79}.rc b{display:inline-block;margin-bottom:14px;padding:11px 26px;border-radius:16px;background:#15506b;color:#fff;font-size:24px;font-weight:800}.rc button{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}</style><div class="demo" id="bx"></div><button class="copy s again" id="again">Rejouer</button><p class="sub fine">Médecin et horaires d’exemple : rien n’est réservé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’heure se barre.</b> Elle passe du bleu au gris, puis un trait rouge la raye. On comprend sans lire.</li><li><b>Le message rassure.</b> Il dit clairement que rien n’est réservé, sans parler d’erreur.</li><li><b>Trois horaires s’avancent.</b> Les plus proches de l’heure perdue. Un seul appui suffit pour repartir.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Moment où les horaires arrivent</td><td><code>0.6s</code> dans <code>.box li</code></td></tr><tr><td>Nombre d’horaires</td><td><code>slice(0, 3)</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Rebond</td><td><code>1.35</code> : 1 = aucun rebond</td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), propose d&#x27;autres horaires quand un créneau est pris pendant la réservation. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /reservation et l&#x27;appel qui enregistre le rendez-vous. Explique-moi ce qui empêche aujourd&#x27;hui deux patients de prendre le même créneau, et ce que le patient voit dans ce cas.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Si rien n&#x27;empêche une double réservation côté serveur (contrainte d&#x27;unicité ou transaction), ARRÊTE-TOI et propose-moi une solution : l&#x27;animation ne suffit pas.
+2. Crée SlotTaken.tsx et SlotTaken.module.css dans le dossier des composants.
+3. Quand le serveur répond que le créneau n&#x27;est plus libre, affiche &lt;SlotTaken /&gt; à la place du récapitulatif.
+4. slots : relis les disponibilités sur le serveur à ce moment-là. Prends les 3 horaires libres les plus proches de l&#x27;heure demandée, le même jour, puis les jours suivants, chez le même médecin.
+5. onPick : remplace l&#x27;heure dans la réservation et reviens au récapitulatif. Le patient doit encore confirmer.
+6. Garde le motif et les informations déjà saisis.
+7. onSeeAll : ouvre /medecin/[id]/creneaux.
+8. Pour toute autre erreur (réseau, serveur), garde le message actuel : ne dis jamais « créneau pris » si ce n&#x27;est pas sûr.
+
+À NE PAS MODIFIER
+- Les règles de disponibilité et l&#x27;envoi des SMS.
+- Ne réserve jamais un autre horaire à la place du patient.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Ouvre le même créneau sur deux téléphones et confirme en même temps : un seul rendez-vous doit exister.
+- Teste quand il ne reste aucun horaire ce jour-là.
+- Teste une coupure réseau pendant la confirmation.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SlotTaken.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, type CSSProperties } from &quot;react&quot;;
+import s from &quot;./SlotTaken.module.css&quot;;
+
+export type FreeSlot = { id: string; day: string; time: string };
+
+type Props = {
+  /** L&#x27;heure perdue, ex. « 08:30 » */
+  time: string;
+  /** Les créneaux libres les plus proches, relus sur le serveur (3 au plus) */
+  slots: FreeSlot[];
+  onPick: (slot: FreeSlot) =&gt; void;
+  onSeeAll: () =&gt; void;
+};
+
+export default function SlotTaken({ time, slots, onPick, onSeeAll }: Props) {
+  const title = useRef&lt;HTMLHeadingElement&gt;(null);
+  // Le lecteur d&#x27;écran et le clavier arrivent directement sur le message
+  useEffect(() =&gt; title.current?.focus(), []);
+
+  return (
+    &lt;section className={s.box}&gt;
+      &lt;div className={s.lost} aria-hidden=&quot;true&quot;&gt;
+        &lt;span&gt;{time}&lt;i /&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;h2 ref={title} tabIndex={-1}&gt;Le créneau de {time} vient d&#x27;être pris&lt;/h2&gt;
+      &lt;p&gt;{slots.length ? &quot;Votre rendez-vous n&#x27;est pas encore réservé. Voici les horaires libres les plus proches :&quot; : &quot;Votre rendez-vous n&#x27;est pas encore réservé. Il n&#x27;y a plus d&#x27;horaire proche ce jour-là.&quot;}&lt;/p&gt;
+      {slots.length &gt; 0 &amp;&amp; (
+        &lt;ul&gt;
+          {slots.slice(0, 3).map((slot, i) =&gt; (
+            &lt;li key={slot.id} style={{ &quot;--i&quot;: i } as CSSProperties}&gt;
+              &lt;button type=&quot;button&quot; onClick={() =&gt; onPick(slot)}&gt;
+                &lt;small&gt;{slot.day}&lt;/small&gt;
+                &lt;b&gt;{slot.time}&lt;/b&gt;
+              &lt;/button&gt;
+            &lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+      )}
+      &lt;button type=&quot;button&quot; className={s.all} onClick={onSeeAll}&gt;Voir tous les créneaux&lt;/button&gt;
+    &lt;/section&gt;
+  );
+}
+</pre><div class="file"><span>SlotTaken.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { padding: 24px 18px 14px; border-radius: 24px; background: #fff; color: #10242f; text-align: center; }
+.box h2 { margin: 16px 0 6px; font-size: 1.2rem; line-height: 1.3; outline: 0; }
+.box p { margin: 0 0 18px; color: #516b79; font-size: 0.92rem; line-height: 1.5; }
+
+/* 1. L&#x27;heure perdue pâlit et se barre */
+.lost span {
+  position: relative;
+  display: inline-block;
+  padding: 11px 26px;
+  border-radius: 16px;
+  background: #e6edf1;
+  color: #5a707c;
+  font-size: 1.5rem;
+  font-weight: 800;
+  animation: lost 0.5s 0.15s both;
+}
+
+.lost i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  right: 14px;
+  left: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b3372a;
+  transform: rotate(-7deg);
+  animation: strike 0.32s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+/* 2. Les trois horaires libres s&#x27;avancent */
+.box ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.box li { animation: come 0.46s calc(0.6s + var(--i) * 0.09s) cubic-bezier(0.3, 1.35, 0.4, 1) both; }
+
+.box li button {
+  width: 100%;
+  min-height: 68px;
+  padding: 0 4px;
+  border: 2px solid #2b94c4;
+  border-radius: 17px;
+  background: #e6f3f9;
+  color: #10384c;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box li button:active { transform: scale(0.95); }
+.box li small, .box li b { display: block; }
+.box li small { font-size: 0.78rem; font-weight: 600; }
+.box li b { font-size: 1.15rem; }
+
+.all { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; background: none; color: #17719b; font: inherit; font-weight: 700; cursor: pointer; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes lost { from { background: #15506b; color: #fff; } }
+@keyframes strike { from { transform: rotate(-7deg) scaleX(0); } }
+@keyframes come { from { opacity: 0; transform: translateY(26px) scale(0.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lost span, .lost i, .box li { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const rc=(h,d)=>{$('bx').innerHTML=`<div class="rc"><b>${h}</b><h3>Dr Aminata Exemple</h3><p>Pédiatrie · ${d}</p><button>Confirmer le rendez-vous</button></div>`;return $('bx').querySelector('button')};
+const start=()=>{rc('08:30','demain').onclick=()=>{$('bx').innerHTML=`<section class="box"><div class="lost" aria-hidden="true"><span>08:30<i></i></span></div><h2 tabindex="-1">Le créneau de 08:30 vient d’être pris</h2><p>Votre rendez-vous n’est pas encore réservé. Voici les horaires libres les plus proches :</p><ul>${[['Demain','09:00'],['Demain','09:30'],['Demain','10:30']].map(([d,h],i)=>`<li style="--i:${i}"><button data-h="${h}"><small>${d}</small><b>${h}</b></button></li>`).join('')}</ul><button class="all">Voir tous les créneaux</button></section>`;$('bx').querySelector('h2').focus({preventScroll:true})}};
+$('bx').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)rc(b.dataset.h,'demain').onclick=start;else if(e.target.closest('.all'))start()});$('again').onclick=start;start();
+const FULL="Sur docteur224.com (Next.js), propose d'autres horaires quand un créneau est pris pendant la réservation. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /reservation et l'appel qui enregistre le rendez-vous. Explique-moi ce qui empêche aujourd'hui deux patients de prendre le même créneau, et ce que le patient voit dans ce cas.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Si rien n'empêche une double réservation côté serveur (contrainte d'unicité ou transaction), ARRÊTE-TOI et propose-moi une solution : l'animation ne suffit pas.\n2. Crée SlotTaken.tsx et SlotTaken.module.css dans le dossier des composants.\n3. Quand le serveur répond que le créneau n'est plus libre, affiche <SlotTaken /> à la place du récapitulatif.\n4. slots : relis les disponibilités sur le serveur à ce moment-là. Prends les 3 horaires libres les plus proches de l'heure demandée, le même jour, puis les jours suivants, chez le même médecin.\n5. onPick : remplace l'heure dans la réservation et reviens au récapitulatif. Le patient doit encore confirmer.\n6. Garde le motif et les informations déjà saisis.\n7. onSeeAll : ouvre /medecin/[id]/creneaux.\n8. Pour toute autre erreur (réseau, serveur), garde le message actuel : ne dis jamais « créneau pris » si ce n'est pas sûr.\n\nÀ NE PAS MODIFIER\n- Les règles de disponibilité et l'envoi des SMS.\n- Ne réserve jamais un autre horaire à la place du patient.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Ouvre le même créneau sur deux téléphones et confirme en même temps : un seul rendez-vous doit exister.\n- Teste quand il ne reste aucun horaire ce jour-là.\n- Teste une coupure réseau pendant la confirmation.\n- Termine par la liste des fichiers modifiés.\n\n--- SlotTaken.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, type CSSProperties } from \"react\";\nimport s from \"./SlotTaken.module.css\";\n\nexport type FreeSlot = { id: string; day: string; time: string };\n\ntype Props = {\n  /** L'heure perdue, ex. « 08:30 » */\n  time: string;\n  /** Les créneaux libres les plus proches, relus sur le serveur (3 au plus) */\n  slots: FreeSlot[];\n  onPick: (slot: FreeSlot) => void;\n  onSeeAll: () => void;\n};\n\nexport default function SlotTaken({ time, slots, onPick, onSeeAll }: Props) {\n  const title = useRef<HTMLHeadingElement>(null);\n  // Le lecteur d'écran et le clavier arrivent directement sur le message\n  useEffect(() => title.current?.focus(), []);\n\n  return (\n    <section className={s.box}>\n      <div className={s.lost} aria-hidden=\"true\">\n        <span>{time}<i /><\/span>\n      <\/div>\n      <h2 ref={title} tabIndex={-1}>Le créneau de {time} vient d'être pris<\/h2>\n      <p>{slots.length ? \"Votre rendez-vous n'est pas encore réservé. Voici les horaires libres les plus proches :\" : \"Votre rendez-vous n'est pas encore réservé. Il n'y a plus d'horaire proche ce jour-là.\"}<\/p>\n      {slots.length > 0 && (\n        <ul>\n          {slots.slice(0, 3).map((slot, i) => (\n            <li key={slot.id} style={{ \"--i\": i } as CSSProperties}>\n              <button type=\"button\" onClick={() => onPick(slot)}>\n                <small>{slot.day}<\/small>\n                <b>{slot.time}<\/b>\n              <\/button>\n            <\/li>\n          ))}\n        <\/ul>\n      )}\n      <button type=\"button\" className={s.all} onClick={onSeeAll}>Voir tous les créneaux<\/button>\n    <\/section>\n  );\n}\n\n--- SlotTaken.module.css ---\n.box { padding: 24px 18px 14px; border-radius: 24px; background: #fff; color: #10242f; text-align: center; }\n.box h2 { margin: 16px 0 6px; font-size: 1.2rem; line-height: 1.3; outline: 0; }\n.box p { margin: 0 0 18px; color: #516b79; font-size: 0.92rem; line-height: 1.5; }\n\n/* 1. L'heure perdue pâlit et se barre */\n.lost span {\n  position: relative;\n  display: inline-block;\n  padding: 11px 26px;\n  border-radius: 16px;\n  background: #e6edf1;\n  color: #5a707c;\n  font-size: 1.5rem;\n  font-weight: 800;\n  animation: lost 0.5s 0.15s both;\n}\n\n.lost i {\n  position: absolute;\n  top: calc(50% - 1.5px);\n  right: 14px;\n  left: 14px;\n  height: 3px;\n  border-radius: 2px;\n  background: #b3372a;\n  transform: rotate(-7deg);\n  animation: strike 0.32s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both;\n}\n\n/* 2. Les trois horaires libres s'avancent */\n.box ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }\n.box li { animation: come 0.46s calc(0.6s + var(--i) * 0.09s) cubic-bezier(0.3, 1.35, 0.4, 1) both; }\n\n.box li button {\n  width: 100%;\n  min-height: 68px;\n  padding: 0 4px;\n  border: 2px solid #2b94c4;\n  border-radius: 17px;\n  background: #e6f3f9;\n  color: #10384c;\n  font: inherit;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.box li button:active { transform: scale(0.95); }\n.box li small, .box li b { display: block; }\n.box li small { font-size: 0.78rem; font-weight: 600; }\n.box li b { font-size: 1.15rem; }\n\n.all { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; background: none; color: #17719b; font: inherit; font-weight: 700; cursor: pointer; }\n.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n\n@keyframes lost { from { background: #15506b; color: #fff; } }\n@keyframes strike { from { transform: rotate(-7deg) scaleX(0); } }\n@keyframes come { from { opacity: 0; transform: translateY(26px) scale(0.9); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .lost span, .lost i, .box li { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

@@ -1,0 +1,12 @@
+Cloche de notification (animation 13)
+Signale les nouveautés
+
+COMMENT ÇA MARCHE
+- La cloche se balance. Une seule fois, de moins en moins fort, comme une vraie cloche.
+- Le compteur rebondit. La pastille rouge grossit d’un coup pour attirer l’œil.
+- Elle sait se taire. Rien au chargement de la page, ni quand le nombre baisse. Une cloche qui bouge sans arrêt finit ignorée.
+
+À RÉGLER SI BESOIN
+- Force du balancement : 18deg dans ring
+- Durée : 0.9s dans .ring
+- Rouge : #c0392b dans .count

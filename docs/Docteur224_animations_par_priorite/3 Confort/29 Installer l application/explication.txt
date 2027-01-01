@@ -1,0 +1,12 @@
+Installer l’application (animation 31)
+Pour fidéliser
+
+COMMENT ÇA MARCHE
+- Le petit téléphone s’affiche. Ses icônes apparaissent l’une après l’autre.
+- Ton app se pose. Elle arrive en grand, rejoint sa place et s’enfonce légèrement.
+- Une onde confirme. En une seconde, le patient comprend ce que veut dire « installer », sans rien lire.
+
+À RÉGLER SI BESOIN
+- Moment où l’icône se pose : 0.55s dans .app
+- Taille au départ : scale(2.8) dans land
+- Fond du téléphone : .phone

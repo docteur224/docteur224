@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 6 — Champ de recherche</title>
+<meta name="claude:search" content="Fiche de l'animation « Champ de recherche » pour Docteur 224. Démo tactile : l’exemple de spécialité change tout seul dans un champ de recherche. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>6. Champ de recherche</h1><p class="sub">Regarde l’exemple changer, puis touche le champ.</p>
+<style>.wrap {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+}
+
+.input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* sous 16px, l'iPhone zoome au toucher */
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #667f8c;
+  font-size: 16px;
+  line-height: 46px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint > span { position: absolute; inset: 0; }
+
+/* Disparaît dès qu'on touche ou remplit le champ */
+.input:focus ~ .hint,
+.input:not(:placeholder-shown) ~ .hint { visibility: hidden; }
+
+.out { animation: hintOut 0.3s ease-in both; }
+.in { animation: hintIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; }
+
+@keyframes hintOut { to { opacity: 0; transform: translateY(-60%); } }
+@keyframes hintIn { from { opacity: 0; transform: translateY(60%); } }
+</style>
+<style>.demo{display:grid;align-items:center;min-height:180px}.fld{display:flex;align-items:center;gap:12px;padding:4px 16px;border-radius:16px;background:#fff}.fld:focus-within{box-shadow:0 0 0 3px #6fc3e6}</style><div class="demo"><label class="fld"><span aria-hidden="true">🩺</span><span class="wrap"><input class="input" id="q" aria-label="Spécialité" placeholder=" " autocomplete="off"><span class="hint" aria-hidden="true" id="h"><span>Pédiatrie</span></span></span></label></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’exemple change.</b> Toutes les 2,3 s, l’ancien monte en s’effaçant et le nouveau arrive par le bas.</li><li><b>Il laisse la place.</b> Dès qu’on touche ou remplit le champ, l’exemple disparaît.</li><li><b>Il s’arrête au bon moment.</b> Rien ne change quand l’onglet est caché, ou si le téléphone demande de réduire les animations.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Rythme</td><td><code>2300</code> (millisecondes) dans le fichier <code>.tsx</code></td></tr><tr><td>Exemples</td><td>la liste <code>examples</code></td></tr><tr><td>Couleur</td><td><code>#667f8c</code> dans <code>.hint</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime l&#x27;exemple dans le champ « Spécialité » de l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire de recherche de l&#x27;accueil et regarde comment le champ Spécialité est géré (état, suggestions, envoi).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée RotatingInput.tsx et RotatingInput.module.css dans le dossier des composants.
+2. Remplace uniquement le champ Spécialité par &lt;RotatingInput /&gt;, en gardant name, value, onChange et les autres propriétés existantes.
+3. Ajoute aria-label=&quot;Spécialité&quot;.
+4. Déclare la liste en dehors du composant : const EXEMPLES = [&quot;Pédiatrie&quot;, &quot;Cardiologie&quot;, &quot;Dentaire&quot;, &quot;Gynécologie&quot;, &quot;Ophtalmologie&quot;].
+5. Garde l&#x27;icône à gauche du champ. Si le champ utilise une ref, ajoute sa prise en charge au composant.
+
+À NE PAS MODIFIER
+- Les champs Ville et Médecin : un seul champ animé suffit.
+- L&#x27;envoi du formulaire et les suggestions.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Vérifie que l&#x27;exemple disparaît au toucher et revient si le champ reste vide.
+- Vérifie que l&#x27;exemple affiché n&#x27;est jamais envoyé comme valeur.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>RotatingInput.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState, type InputHTMLAttributes } from &quot;react&quot;;
+import s from &quot;./RotatingInput.module.css&quot;;
+
+type Props = Omit&lt;InputHTMLAttributes&lt;HTMLInputElement&gt;, &quot;placeholder&quot;&gt; &amp; {
+  /** Garde ce tableau hors du composant parent (constante) */
+  examples: string[];
+  /** Obligatoire : l&#x27;exemple animé n&#x27;est pas lu par les lecteurs d&#x27;écran */
+  &quot;aria-label&quot;: string;
+};
+
+export default function RotatingInput({ examples, className = &quot;&quot;, ...rest }: Props) {
+  const [n, setN] = useState(0);
+
+  useEffect(() =&gt; {
+    if (examples.length &lt; 2 || matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+    const t = setInterval(() =&gt; {
+      if (!document.hidden) setN((v) =&gt; v + 1);
+    }, 2300);
+    return () =&gt; clearInterval(t);
+  }, [examples.length]);
+
+  const at = (i: number) =&gt; examples[i % examples.length];
+
+  return (
+    &lt;span className={s.wrap}&gt;
+      {/* L&#x27;espace dans placeholder permet au CSS de savoir si le champ est vide */}
+      &lt;input {...rest} placeholder=&quot; &quot; className={`${s.input} ${className}`} /&gt;
+      &lt;span className={s.hint} aria-hidden=&quot;true&quot;&gt;
+        {n &gt; 0 &amp;&amp; &lt;span key={n - 1} className={s.out}&gt;{at(n - 1)}&lt;/span&gt;}
+        &lt;span key={n} className={n &gt; 0 ? s.in : undefined}&gt;{at(n)}&lt;/span&gt;
+      &lt;/span&gt;
+    &lt;/span&gt;
+  );
+}
+</pre><div class="file"><span>RotatingInput.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.wrap {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+}
+
+.input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* sous 16px, l&#x27;iPhone zoome au toucher */
+}
+
+.hint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #667f8c;
+  font-size: 16px;
+  line-height: 46px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hint &gt; span { position: absolute; inset: 0; }
+
+/* Disparaît dès qu&#x27;on touche ou remplit le champ */
+.input:focus ~ .hint,
+.input:not(:placeholder-shown) ~ .hint { visibility: hidden; }
+
+.out { animation: hintOut 0.3s ease-in both; }
+.in { animation: hintIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; }
+
+@keyframes hintOut { to { opacity: 0; transform: translateY(-60%); } }
+@keyframes hintIn { from { opacity: 0; transform: translateY(60%); } }
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const E=['Pédiatrie','Cardiologie','Dentaire','Gynécologie','Ophtalmologie'];let n=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(document.hidden)return;n++;$('h').innerHTML=`<span class="out">${E[(n-1)%5]}</span><span class="in">${E[n%5]}</span>`},2300);
+const hot=window.claude?.hot,st=d=>{$('q').value=d?.q||''};hot?.snapshot?.(()=>({q:$('q').value}));hot?.ready?hot.ready(st):st(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime l'exemple dans le champ « Spécialité » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve le formulaire de recherche de l'accueil et regarde comment le champ Spécialité est géré (état, suggestions, envoi).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée RotatingInput.tsx et RotatingInput.module.css dans le dossier des composants.\n2. Remplace uniquement le champ Spécialité par <RotatingInput />, en gardant name, value, onChange et les autres propriétés existantes.\n3. Ajoute aria-label=\"Spécialité\".\n4. Déclare la liste en dehors du composant : const EXEMPLES = [\"Pédiatrie\", \"Cardiologie\", \"Dentaire\", \"Gynécologie\", \"Ophtalmologie\"].\n5. Garde l'icône à gauche du champ. Si le champ utilise une ref, ajoute sa prise en charge au composant.\n\nÀ NE PAS MODIFIER\n- Les champs Ville et Médecin : un seul champ animé suffit.\n- L'envoi du formulaire et les suggestions.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Vérifie que l'exemple disparaît au toucher et revient si le champ reste vide.\n- Vérifie que l'exemple affiché n'est jamais envoyé comme valeur.\n- Termine par la liste des fichiers modifiés.\n\n--- RotatingInput.tsx ---\n\"use client\";\n\nimport { useEffect, useState, type InputHTMLAttributes } from \"react\";\nimport s from \"./RotatingInput.module.css\";\n\ntype Props = Omit<InputHTMLAttributes<HTMLInputElement>, \"placeholder\"> & {\n  /** Garde ce tableau hors du composant parent (constante) */\n  examples: string[];\n  /** Obligatoire : l'exemple animé n'est pas lu par les lecteurs d'écran */\n  \"aria-label\": string;\n};\n\nexport default function RotatingInput({ examples, className = \"\", ...rest }: Props) {\n  const [n, setN] = useState(0);\n\n  useEffect(() => {\n    if (examples.length < 2 || matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n    const t = setInterval(() => {\n      if (!document.hidden) setN((v) => v + 1);\n    }, 2300);\n    return () => clearInterval(t);\n  }, [examples.length]);\n\n  const at = (i: number) => examples[i % examples.length];\n\n  return (\n    <span className={s.wrap}>\n      {/* L'espace dans placeholder permet au CSS de savoir si le champ est vide */}\n      <input {...rest} placeholder=\" \" className={`${s.input} ${className}`} />\n      <span className={s.hint} aria-hidden=\"true\">\n        {n > 0 && <span key={n - 1} className={s.out}>{at(n - 1)}<\/span>}\n        <span key={n} className={n > 0 ? s.in : undefined}>{at(n)}<\/span>\n      <\/span>\n    <\/span>\n  );\n}\n\n--- RotatingInput.module.css ---\n.wrap {\n  position: relative;\n  display: block;\n  flex: 1;\n  min-width: 0;\n  height: 46px;\n}\n\n.input {\n  width: 100%;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  outline: 0;\n  background: none;\n  color: inherit;\n  font: inherit;\n  font-size: 16px; /* sous 16px, l'iPhone zoome au toucher */\n}\n\n.hint {\n  position: absolute;\n  inset: 0;\n  overflow: hidden;\n  color: #667f8c;\n  font-size: 16px;\n  line-height: 46px;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n.hint > span { position: absolute; inset: 0; }\n\n/* Disparaît dès qu'on touche ou remplit le champ */\n.input:focus ~ .hint,\n.input:not(:placeholder-shown) ~ .hint { visibility: hidden; }\n\n.out { animation: hintOut 0.3s ease-in both; }\n.in { animation: hintIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; }\n\n@keyframes hintOut { to { opacity: 0; transform: translateY(-60%); } }\n@keyframes hintIn { from { opacity: 0; transform: translateY(60%); } }\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

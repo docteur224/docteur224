@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 11 — Afficher la carte</title>
+<meta name="claude:search" content="Fiche de l'animation « Afficher la carte » pour Docteur 224. Démo tactile : la liste glisse vers le bas, une carte apparaît dessous et les repères tombent un par un. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>11. Afficher la carte</h1><p class="sub">Touche « Afficher la carte ».</p>
+<style>/* flow-root empêche la marge de la liste de pousser aussi la carte */
+.wrap { position: relative; display: flow-root; }
+
+.map {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Le fond de la liste cache la carte pendant le mouvement : même couleur que la page */
+.list { position: relative; z-index: 1; background: #e9f0f6; }
+
+/* À poser sur le contenu de chaque repère, avec --i = 0, 1, 2… */
+.pin {
+  animation: drop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1) both;
+  animation-delay: calc(0.2s + var(--i, 0) * 80ms);
+}
+
+@keyframes drop { from { opacity: 0; transform: translateY(-34px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pin { animation: none; }
+}
+</style>
+<style>.cd{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:13px;border-radius:18px;background:#fff}.cd b,.cd small{display:block}.cd small{color:#516b79}.cd em{margin-left:auto;color:#8f5310;font-style:normal;font-weight:700;font-size:13px}.av{flex:none;width:44px;height:44px;border-radius:28%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}.cta{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#fff;color:#15506b;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}.cta[aria-pressed=true]{background:#15506b;color:#fff}.demo{min-height:520px}.tb{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:700}.map{background:#cfe0d4}.map svg.rd{position:absolute;inset:0;width:100%;height:100%}.mk{position:absolute;width:34px;height:34px;margin:-34px 0 0 -17px;color:#15506b}</style><div class="demo"><div class="tb"><span>4 résultats</span><button class="cta" id="bt" aria-expanded="false">Afficher la carte</button></div><div class="wrap"><div id="mp"></div><div class="list" id="ls"></div></div></div><p class="sub fine">Carte dessinée pour la démo, sans vraies adresses.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La liste s’écarte.</b> Elle glisse vers le bas et découvre la carte, qui était cachée derrière.</li><li><b>Les repères tombent.</b> Un par un, avec un petit rebond, pour montrer où sont les médecins.</li><li><b>La carte se charge à la demande.</b> Rien n’est téléchargé avant l’appui : important sur une connexion lente.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Hauteur de la carte</td><td><code>height={300}</code></td></tr><tr><td>Vitesse</td><td><code>duration: 380</code> dans le fichier <code>.tsx</code></td></tr><tr><td>Écart entre repères</td><td><code>80ms</code> dans <code>.pin</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le bouton « Afficher la carte » de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /resultats : le bouton, la carte actuelle et la bibliothèque utilisée (Leaflet, Google Maps, Mapbox ou autre).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée MapReveal.tsx et MapReveal.module.css dans le dossier des composants.
+2. Entoure la liste des médecins avec &lt;MapReveal open={…} map={&lt;CarteActuelle /&gt;}&gt;…&lt;/MapReveal&gt;, en gardant l&#x27;état actuel du bouton.
+3. Charge la carte avec next/dynamic et ssr: false, si ce n&#x27;est pas déjà le cas. Affiche un fond gris-bleu pendant son chargement.
+4. Repères : ajoute la classe pin et la variable --i (0, 1, 2…) sur un élément à l&#x27;intérieur du repère, jamais sur le repère lui-même. La bibliothèque le place déjà avec transform.
+5. Au-delà de 8 repères, garde --i à 7 pour que l&#x27;animation reste courte.
+6. Donne à .list exactement la couleur de fond de la page, en clair et en sombre.
+7. Le bouton affiche « Masquer la carte » quand elle est ouverte.
+
+À NE PAS MODIFIER
+- La bibliothèque de carte, sa clé et les positions des médecins.
+- Le toucher des repères.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Ouvre et ferme la carte plusieurs fois, vite.
+- Vérifie que la carte se déplace, se zoome et n&#x27;affiche pas de zones grises.
+- Teste un médecin sans adresse précise.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>MapReveal.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./MapReveal.module.css&quot;;
+
+type Props = {
+  open: boolean;
+  /** La carte : chargée seulement à l&#x27;ouverture */
+  map: ReactNode;
+  /** La liste des médecins */
+  children: ReactNode;
+  height?: number;
+};
+
+export default function MapReveal({ open, map, children, height = 300 }: Props) {
+  const list = useRef&lt;HTMLDivElement&gt;(null);
+  const was = useRef(open);
+  const [mounted, setMounted] = useState(open);
+  if (open &amp;&amp; !mounted) setMounted(true);
+
+  // La place est faite d&#x27;un coup, puis la liste glisse : rien n&#x27;est recalculé à chaque image
+  useLayoutEffect(() =&gt; {
+    if (was.current === open) return;
+    was.current = open;
+    if (matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+    list.current?.animate(
+      [{ transform: `translateY(${open ? -height : height}px)` }, { transform: &quot;none&quot; }],
+      { duration: 380, easing: &quot;cubic-bezier(.2, .8, .2, 1)&quot; },
+    );
+  }, [open, height]);
+
+  // La carte est retirée une fois recouverte
+  useEffect(() =&gt; {
+    if (open) return;
+    const t = setTimeout(() =&gt; setMounted(false), 380);
+    return () =&gt; clearTimeout(t);
+  }, [open]);
+
+  return (
+    &lt;div className={s.wrap}&gt;
+      {mounted &amp;&amp; &lt;div className={s.map} style={{ height: height - 14 }}&gt;{map}&lt;/div&gt;}
+      &lt;div ref={list} className={s.list} style={{ marginTop: open ? height : 0 }}&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>MapReveal.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* flow-root empêche la marge de la liste de pousser aussi la carte */
+.wrap { position: relative; display: flow-root; }
+
+.map {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Le fond de la liste cache la carte pendant le mouvement : même couleur que la page */
+.list { position: relative; z-index: 1; background: #e9f0f6; }
+
+/* À poser sur le contenu de chaque repère, avec --i = 0, 1, 2… */
+.pin {
+  animation: drop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1) both;
+  animation-delay: calc(0.2s + var(--i, 0) * 80ms);
+}
+
+@keyframes drop { from { opacity: 0; transform: translateY(-34px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pin { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const DD=[['a','Dr Aminata Exemple','Pédiatrie',4.2,'AE','#a9573a'],['b','Dr Sékou Modèle','Cardiologie',4.9,'SM','#2f7f86'],['c','Dr Fanta Démo','Pédiatrie',4.6,'FD','#5a6cae'],['d','Dr Ibrahima Test','Dentaire',4.8,'IT','#8a5a86']];
+const dc=d=>`<span class="av" style="background:${d[5]}">${d[4]}</span><span><b>${d[1]}</b><small>${d[2]}</small></span><em>★ ${String(d[3]).replace('.',',')}</em>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;$('ls').innerHTML=DD.map(d=>`<div class="cd">${dc(d)}</div>`).join('');let on=false,tm;
+$('bt').onclick=()=>{on=!on;clearTimeout(tm);$('bt').textContent=on?'Masquer la carte':'Afficher la carte';$('bt').setAttribute('aria-expanded',on);
+if(on)$('mp').innerHTML=`<div class="map" style="height:226px"><svg class="rd" viewBox="0 0 320 226" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" aria-hidden="true"><path d="M0 190c70-20 110 30 330 0v60H0z" fill="#a9cfe0" stroke="none"/><path d="M-10 70 340 110M90-10 130 200M230-10 210 200" stroke-width="13"/><path d="M-10 140 340 30M20-10 40 200M290-10 300 200" stroke-width="6"/></svg>${[[22,42],[43,66],[64,38],[82,62]].map(([x,y],i)=>`<span class="mk" style="left:${x}%;top:${y}%"><span class="pin" style="display:block;--i:${i}"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 23s8-7.500 8-13.500A8 8 0 0 0 4 9.500C4 15.500 12 23 12 23z"/><circle cx="12" cy="9.500" r="3" fill="#fff"/></svg></span></span>`).join('')}</div>`;else tm=setTimeout(()=>$('mp').innerHTML='',380);
+$('ls').style.marginTop=on?'240px':0;if(!calm)$('ls').animate([{transform:`translateY(${on?-240:240}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})};
+const FULL="Sur docteur224.com (Next.js), anime le bouton « Afficher la carte » de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page /resultats : le bouton, la carte actuelle et la bibliothèque utilisée (Leaflet, Google Maps, Mapbox ou autre).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée MapReveal.tsx et MapReveal.module.css dans le dossier des composants.\n2. Entoure la liste des médecins avec <MapReveal open={…} map={<CarteActuelle />}>…<\/MapReveal>, en gardant l'état actuel du bouton.\n3. Charge la carte avec next/dynamic et ssr: false, si ce n'est pas déjà le cas. Affiche un fond gris-bleu pendant son chargement.\n4. Repères : ajoute la classe pin et la variable --i (0, 1, 2…) sur un élément à l'intérieur du repère, jamais sur le repère lui-même. La bibliothèque le place déjà avec transform.\n5. Au-delà de 8 repères, garde --i à 7 pour que l'animation reste courte.\n6. Donne à .list exactement la couleur de fond de la page, en clair et en sombre.\n7. Le bouton affiche « Masquer la carte » quand elle est ouverte.\n\nÀ NE PAS MODIFIER\n- La bibliothèque de carte, sa clé et les positions des médecins.\n- Le toucher des repères.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Ouvre et ferme la carte plusieurs fois, vite.\n- Vérifie que la carte se déplace, se zoome et n'affiche pas de zones grises.\n- Teste un médecin sans adresse précise.\n- Termine par la liste des fichiers modifiés.\n\n--- MapReveal.tsx ---\n\"use client\";\n\nimport { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from \"react\";\nimport s from \"./MapReveal.module.css\";\n\ntype Props = {\n  open: boolean;\n  /** La carte : chargée seulement à l'ouverture */\n  map: ReactNode;\n  /** La liste des médecins */\n  children: ReactNode;\n  height?: number;\n};\n\nexport default function MapReveal({ open, map, children, height = 300 }: Props) {\n  const list = useRef<HTMLDivElement>(null);\n  const was = useRef(open);\n  const [mounted, setMounted] = useState(open);\n  if (open && !mounted) setMounted(true);\n\n  // La place est faite d'un coup, puis la liste glisse : rien n'est recalculé à chaque image\n  useLayoutEffect(() => {\n    if (was.current === open) return;\n    was.current = open;\n    if (matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n    list.current?.animate(\n      [{ transform: `translateY(${open ? -height : height}px)` }, { transform: \"none\" }],\n      { duration: 380, easing: \"cubic-bezier(.2, .8, .2, 1)\" },\n    );\n  }, [open, height]);\n\n  // La carte est retirée une fois recouverte\n  useEffect(() => {\n    if (open) return;\n    const t = setTimeout(() => setMounted(false), 380);\n    return () => clearTimeout(t);\n  }, [open]);\n\n  return (\n    <div className={s.wrap}>\n      {mounted && <div className={s.map} style={{ height: height - 14 }}>{map}<\/div>}\n      <div ref={list} className={s.list} style={{ marginTop: open ? height : 0 }}>{children}<\/div>\n    <\/div>\n  );\n}\n\n--- MapReveal.module.css ---\n/* flow-root empêche la marge de la liste de pousser aussi la carte */\n.wrap { position: relative; display: flow-root; }\n\n.map {\n  position: absolute;\n  inset: 0 0 auto;\n  overflow: hidden;\n  border-radius: 20px;\n}\n\n/* Le fond de la liste cache la carte pendant le mouvement : même couleur que la page */\n.list { position: relative; z-index: 1; background: #e9f0f6; }\n\n/* À poser sur le contenu de chaque repère, avec --i = 0, 1, 2… */\n.pin {\n  animation: drop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1) both;\n  animation-delay: calc(0.2s + var(--i, 0) * 80ms);\n}\n\n@keyframes drop { from { opacity: 0; transform: translateY(-34px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .pin { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

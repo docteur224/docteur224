@@ -1,0 +1,101 @@
+Sur docteur224.com (Next.js), anime la note donnée à un médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire d'avis et les règles actuelles : qui peut noter, quand, et comment l'avis est vérifié.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée StarRating.tsx et StarRating.module.css dans le dossier des composants.
+2. Remplace le choix de la note par <StarRating value={note} onChange={setNote} />.
+3. Au départ, value vaut 0 : aucune étoile n'est choisie à l'avance, pour ne pas influencer le patient.
+4. N'active « Publier » qu'une fois une note choisie.
+5. Le commentaire reste facultatif. Rappelle au patient de ne pas y écrire de détails sur sa santé.
+6. Les notes affichées ailleurs (« ★ 5,0 ») ne changent pas.
+
+À NE PAS MODIFIER
+- Le calcul de la moyenne et la vérification des avis.
+- Les mots associés aux notes : ils doivent rester neutres.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste au toucher, en glissant et au clavier (flèches).
+- Vérifie que la bonne note est enregistrée.
+- Termine par la liste des fichiers modifiés.
+
+--- StarRating.tsx ---
+"use client";
+
+import { useState, type CSSProperties, type PointerEvent } from "react";
+import s from "./StarRating.module.css";
+
+const WORDS = ["", "Décevant", "Moyen", "Bien", "Très bien", "Excellent"];
+
+type Props = { value: number; onChange: (note: number) => void; name?: string; legend?: string };
+
+export default function StarRating({ value, onChange, name = "note", legend = "Votre note" }: Props) {
+  const [last, setLast] = useState({ value, from: value });
+  if (last.value !== value) setLast({ value, from: last.value });
+
+  // Le doigt peut glisser d'une étoile à l'autre
+  function slide(e: PointerEvent<HTMLDivElement>) {
+    if (e.type === "pointermove" && !e.buttons) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const note = Math.min(5, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 5)));
+    if (note !== value) onChange(note);
+  }
+
+  return (
+    <fieldset className={s.box}>
+      <legend>{legend}</legend>
+      <div
+        className={s.stars}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); slide(e); }}
+        onPointerMove={slide}
+      >
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label key={n} className={n <= value ? `${s.star} ${s.on}` : s.star} style={{ "--i": Math.max(0, n - last.from - 1) } as CSSProperties}>
+            <input type="radio" name={name} value={n} checked={n === value} onChange={() => onChange(n)} aria-label={`${n} sur 5, ${WORDS[n]}`} />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.800 2.850 5.900 6.450.9-4.700 4.500 1.150 6.400L12 17.400l-5.750 3.100 1.150-6.400L2.700 9.600l6.450-.9z" /></svg>
+          </label>
+        ))}
+      </div>
+      <p className={s.word} aria-hidden="true"><span key={value}>{WORDS[value]}</span></p>
+    </fieldset>
+  );
+}
+
+--- StarRating.module.css ---
+.box { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
+.box legend { width: 100%; padding: 0; font-weight: 700; }
+
+.stars { display: inline-flex; margin-top: 8px; touch-action: pan-y; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.star { position: relative; display: block; padding: 6px; cursor: pointer; }
+.star input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.star svg { display: block; width: 40px; height: 40px; }
+
+.star path {
+  fill: #fff;
+  stroke: #9db4c0;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+/* --i décale chaque nouvelle étoile : elles s'allument l'une après l'autre */
+.on path { fill: #f0a530; stroke: #c47d12; transition-delay: calc(var(--i) * 60ms); }
+.on svg { animation: pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards; }
+
+.star input:focus-visible ~ svg { outline: 3px solid #6fc3e6; border-radius: 10px; }
+
+.word { min-height: 1.5em; margin: 6px 0 0; color: #516b79; font-weight: 700; }
+.word span { display: block; animation: word 0.22s ease-out; }
+
+@keyframes pop { from { transform: scale(0.6) rotate(-12deg); } }
+@keyframes word { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .star path { transition: none; }
+  .on svg, .word span { animation: none; }
+}

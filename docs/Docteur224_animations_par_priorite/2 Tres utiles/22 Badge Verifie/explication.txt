@@ -1,0 +1,12 @@
+Badge « Vérifié » (animation 40)
+Confiance, seulement si la vérification est réelle
+
+COMMENT ÇA MARCHE
+- Le sceau se pose. Il grandit en tournant, comme un tampon.
+- La coche se dessine. Un trait rapide, juste après.
+- Un reflet passe. Une seule fois, quand le badge arrive à l’écran.
+
+À RÉGLER SI BESOIN
+- Vitesse du sceau : 0.55s dans .seal
+- Reflet : supprime .seen::after pour l’enlever
+- Texte : label

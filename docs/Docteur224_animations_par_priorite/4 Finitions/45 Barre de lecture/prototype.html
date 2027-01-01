@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 42 — Barre de lecture</title>
+<meta name="claude:search" content="Fiche de l'animation « Barre de lecture » pour Docteur 224. Démo tactile : une fine barre bleue avance en haut de l’article et passe au vert à la fin. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>42. Barre de lecture</h1><p class="sub">Fais défiler l’article dans le cadre.</p>
+<style>.bar { position: fixed; z-index: 45; right: 0; left: 0; height: 4px; overflow: hidden; background: rgba(43, 148, 196, 0.18); transition: opacity 0.3s; }
+
+/* Suit le doigt directement : pas de transition, donc pas de retard */
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #15506b, #2b94c4); transform: scaleX(var(--p, 0)); transform-origin: left; }
+
+.short { opacity: 0; }
+
+/* Article terminé : la barre verdit et s'illumine une fois */
+.end i { background: #23875a; animation: end 0.6s ease-out; }
+
+@keyframes end { 30% { filter: brightness(1.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+  .end i { animation: none; }
+}
+</style>
+<style>.demo{height:400px;padding:0;border:1px solid #cfdfe8;position:relative}.demo .bar{position:absolute;top:58px;z-index:2}.hd{display:flex;align-items:center;height:58px;padding:0 18px;background:#fff;font-weight:800;font-size:17px}.sc{height:340px;overflow:auto;padding:22px 20px 30px;background:#fff}.sc h3{margin:0 0 12px;font-size:21px;line-height:1.25}.tl{height:11px;margin:11px 0;border-radius:6px;background:#dde8ef}.tl:nth-child(5n){width:62%;margin-bottom:26px}</style><div class="demo"><div class="hd">Conseils santé</div><div class="bar" id="br" aria-hidden="true"><i></i></div><div class="sc" id="sc" tabindex="0" aria-label="Article d’exemple"><h3>Titre de l’article</h3><div id="tx"></div></div></div>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La barre suit le doigt.</b> Elle avance exactement avec le défilement, sans retard.</li><li><b>Elle verdit à la fin.</b> Un éclat discret quand l’article est lu.</li><li><b>Elle sait se cacher.</b> Sur un article qui tient presque sur un écran, elle ne s’affiche pas.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Épaisseur</td><td><code>4px</code> dans <code>.bar</code></td></tr><tr><td>Position</td><td><code>top</code> : la hauteur de ton en-tête</td></tr><tr><td>Longueur minimale</td><td><code>200</code> (pixels) dans le fichier <code>.tsx</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute une barre de lecture aux articles. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis une page /conseils-sante/[slug] et une page /blog/[slug] : l&#x27;en-tête fixe, la balise &lt;article&gt; et ce qui suit le texte (partage, articles liés).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée ReadingProgress.tsx et ReadingProgress.module.css dans le dossier des composants.
+2. Ajoute id=&quot;article&quot; à la balise qui contient seulement le texte, sans le partage ni les articles liés.
+3. Place &lt;ReadingProgress articleId=&quot;article&quot; top={hauteur de l&#x27;en-tête} /&gt; dans ces deux types de pages, hors de tout élément animé.
+4. Ne l&#x27;ajoute pas sur /urgences ni sur les listes d&#x27;articles.
+5. Tes articles actuels sont courts (1 minute) : si la barre ne s&#x27;affiche sur aucun, dis-le-moi, ce n&#x27;est pas une erreur.
+
+À NE PAS MODIFIER
+- Le texte et la mise en page des articles.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un article long, un article court et un article avec images.
+- Vérifie que 100 % correspond bien à la fin du texte.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>ReadingProgress.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef } from &quot;react&quot;;
+import s from &quot;./ReadingProgress.module.css&quot;;
+
+type Props = {
+  /** id de la balise &lt;article&gt; */
+  articleId: string;
+  /** Hauteur de l&#x27;en-tête fixe, en pixels */
+  top?: number;
+};
+
+export default function ReadingProgress({ articleId, top = 66 }: Props) {
+  const bar = useRef&lt;HTMLDivElement&gt;(null);
+
+  useEffect(() =&gt; {
+    const article = document.getElementById(articleId);
+    const el = bar.current;
+    if (!article || !el) return;
+    let raf = 0;
+
+    const draw = () =&gt; {
+      raf = 0;
+      const r = article.getBoundingClientRect();
+      const road = r.height - (innerHeight - top); // distance à parcourir
+      const p = road &lt;= 0 ? 1 : Math.min(1, Math.max(0, (top - r.top) / road));
+      el.style.setProperty(&quot;--p&quot;, String(p));
+      el.classList.toggle(s.short, road &lt; 200); // article trop court : pas de barre
+      el.classList.toggle(s.end, p &gt; 0.995);
+    };
+    const ask = () =&gt; { raf ||= requestAnimationFrame(draw); };
+
+    draw();
+    addEventListener(&quot;scroll&quot;, ask, { passive: true });
+    const ro = new ResizeObserver(ask); // les images chargées changent la hauteur
+    ro.observe(article);
+    return () =&gt; { cancelAnimationFrame(raf); removeEventListener(&quot;scroll&quot;, ask); ro.disconnect(); };
+  }, [articleId, top]);
+
+  return &lt;div ref={bar} className={s.bar} style={{ top }} aria-hidden=&quot;true&quot;&gt;&lt;i /&gt;&lt;/div&gt;;
+}
+</pre><div class="file"><span>ReadingProgress.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.bar { position: fixed; z-index: 45; right: 0; left: 0; height: 4px; overflow: hidden; background: rgba(43, 148, 196, 0.18); transition: opacity 0.3s; }
+
+/* Suit le doigt directement : pas de transition, donc pas de retard */
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #15506b, #2b94c4); transform: scaleX(var(--p, 0)); transform-origin: left; }
+
+.short { opacity: 0; }
+
+/* Article terminé : la barre verdit et s&#x27;illumine une fois */
+.end i { background: #23875a; animation: end 0.6s ease-out; }
+
+@keyframes end { 30% { filter: brightness(1.8); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+  .end i { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('tx').innerHTML='<div class="tl"></div>'.repeat(40);const dr=()=>{const s=$('sc'),p=s.scrollTop/(s.scrollHeight-s.clientHeight);$('br').style.setProperty('--p',p);$('br').classList.toggle('end',p>.995)};$('sc').addEventListener('scroll',()=>requestAnimationFrame(dr),{passive:true});dr();
+const FULL="Sur docteur224.com (Next.js), ajoute une barre de lecture aux articles. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis une page /conseils-sante/[slug] et une page /blog/[slug] : l'en-tête fixe, la balise <article> et ce qui suit le texte (partage, articles liés).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée ReadingProgress.tsx et ReadingProgress.module.css dans le dossier des composants.\n2. Ajoute id=\"article\" à la balise qui contient seulement le texte, sans le partage ni les articles liés.\n3. Place <ReadingProgress articleId=\"article\" top={hauteur de l'en-tête} /> dans ces deux types de pages, hors de tout élément animé.\n4. Ne l'ajoute pas sur /urgences ni sur les listes d'articles.\n5. Tes articles actuels sont courts (1 minute) : si la barre ne s'affiche sur aucun, dis-le-moi, ce n'est pas une erreur.\n\nÀ NE PAS MODIFIER\n- Le texte et la mise en page des articles.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste un article long, un article court et un article avec images.\n- Vérifie que 100 % correspond bien à la fin du texte.\n- Termine par la liste des fichiers modifiés.\n\n--- ReadingProgress.tsx ---\n\"use client\";\n\nimport { useEffect, useRef } from \"react\";\nimport s from \"./ReadingProgress.module.css\";\n\ntype Props = {\n  /** id de la balise <article> */\n  articleId: string;\n  /** Hauteur de l'en-tête fixe, en pixels */\n  top?: number;\n};\n\nexport default function ReadingProgress({ articleId, top = 66 }: Props) {\n  const bar = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    const article = document.getElementById(articleId);\n    const el = bar.current;\n    if (!article || !el) return;\n    let raf = 0;\n\n    const draw = () => {\n      raf = 0;\n      const r = article.getBoundingClientRect();\n      const road = r.height - (innerHeight - top); // distance à parcourir\n      const p = road <= 0 ? 1 : Math.min(1, Math.max(0, (top - r.top) / road));\n      el.style.setProperty(\"--p\", String(p));\n      el.classList.toggle(s.short, road < 200); // article trop court : pas de barre\n      el.classList.toggle(s.end, p > 0.995);\n    };\n    const ask = () => { raf ||= requestAnimationFrame(draw); };\n\n    draw();\n    addEventListener(\"scroll\", ask, { passive: true });\n    const ro = new ResizeObserver(ask); // les images chargées changent la hauteur\n    ro.observe(article);\n    return () => { cancelAnimationFrame(raf); removeEventListener(\"scroll\", ask); ro.disconnect(); };\n  }, [articleId, top]);\n\n  return <div ref={bar} className={s.bar} style={{ top }} aria-hidden=\"true\"><i /><\/div>;\n}\n\n--- ReadingProgress.module.css ---\n.bar { position: fixed; z-index: 45; right: 0; left: 0; height: 4px; overflow: hidden; background: rgba(43, 148, 196, 0.18); transition: opacity 0.3s; }\n\n/* Suit le doigt directement : pas de transition, donc pas de retard */\n.bar i { display: block; height: 100%; background: linear-gradient(90deg, #15506b, #2b94c4); transform: scaleX(var(--p, 0)); transform-origin: left; }\n\n.short { opacity: 0; }\n\n/* Article terminé : la barre verdit et s'illumine une fois */\n.end i { background: #23875a; animation: end 0.6s ease-out; }\n\n@keyframes end { 30% { filter: brightness(1.8); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .bar { transition: none; }\n  .end i { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

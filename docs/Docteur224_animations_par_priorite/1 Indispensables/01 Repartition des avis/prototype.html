@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 52 — Répartition des avis</title>
+<meta name="claude:search" content="Fiche de l'animation « Répartition des avis » pour Docteur 224. Démo tactile : les barres de cinq à une étoile se remplissent l’une après l’autre. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>52. Répartition des avis</h1><p class="sub">Change le nombre d’avis pour voir les barres.</p>
+<style>.box { display: flex; align-items: center; gap: 20px; padding: 20px 18px; border-radius: 22px; background: #fff; color: #10242f; }
+.none { margin: 0; padding: 20px 18px; border-radius: 22px; background: #fff; color: #516b79; line-height: 1.5; }
+
+.mean { flex: none; text-align: center; }
+.mean b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -0.04em; }
+.mean small { color: #516b79; }
+
+/* Les étoiles grises, et les dorées par-dessus, coupées à la bonne largeur */
+.stars { position: relative; display: block; margin: 6px 0 2px; color: #cbd8df; font-size: 17px; line-height: 1.2; white-space: nowrap; }
+.stars::after {
+  content: "★★★★★";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  overflow: hidden;
+  color: #d98a1c;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.seen .stars::after { width: var(--w); }
+
+.box ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.box li { position: relative; display: grid; grid-template-columns: 30px 1fr 22px; align-items: center; gap: 8px; height: 25px; color: #445d6a; font-size: 13px; font-weight: 600; }
+.box li > span:nth-child(3) { text-align: right; }
+
+.bar { height: 9px; overflow: hidden; border-radius: 5px; background: #e1eaef; }
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #d98a1c;
+  transform: translateX(-101%);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 80ms);
+}
+.seen .bar i { transform: translateX(calc((var(--p) - 1) * 100% - (1 - min(1, var(--p) * 1000)) * 1%)); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stars::after, .bar i { transition: none; }
+}
+</style>
+<style>.demo{min-height:230px}.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.pk button{min-height:46px;padding:0;border:0;border-radius:14px;background:#fff;color:#15506b;font-weight:700;font-size:14px;cursor:pointer}.pk [aria-pressed=true]{background:#15506b;color:#fff}</style><div class="demo"><div id="bx" style="min-height:165px"></div><div class="pk" id="pk"></div></div><p class="sub fine">Chiffres d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Les barres se remplissent.</b> De 5 à 1 étoile, l’une après l’autre, quand le bloc arrive à l’écran.</li><li><b>Les étoiles se colorent.</b> Jusqu’à la note exacte : 4,3 ne s’affiche pas comme 4 ou 5.</li><li><b>Sans avis, pas de zéro.</b> « Pas encore d’avis » remplace « ★ 0,0 (0) », qui ressemble à une très mauvaise note.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse des barres</td><td><code>0.7s</code> dans <code>.bar i</code></td></tr><tr><td>Écart entre elles</td><td><code>80ms</code> dans <code>.bar i</code></td></tr><tr><td>Doré</td><td><code>#d98a1c</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), affiche la répartition des avis sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la section des avis sur /medecin/[id], le calcul de la moyenne et les avis masqués ou en attente de modération.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée RatingBars.tsx et RatingBars.module.css dans le dossier des composants.
+2. Place &lt;RatingBars counts={[n5, n4, n3, n2, n1]} /&gt; au-dessus de la liste des avis.
+3. Calcule counts sur le serveur, en une seule requête groupée, avec exactement les mêmes avis que ceux de la moyenne. Les deux doivent toujours correspondre.
+4. Si les notes ont des demi-étoiles, dis-moi comment tu les ranges avant de coder.
+5. Partout où « ★ 0,0 (0) » s&#x27;affiche (résultats, accueil, fiche), écris « Pas encore d&#x27;avis ».
+6. N&#x27;invente aucun avis, même pour un test en ligne.
+
+À NE PAS MODIFIER
+- Le calcul de la moyenne, la modération et le classement des médecins.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Compare avec la base : 0 avis, 1 avis, et le médecin qui en a le plus.
+- Vérifie que l&#x27;animation ne se joue qu&#x27;une fois.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>RatingBars.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, useState, type CSSProperties } from &quot;react&quot;;
+import s from &quot;./RatingBars.module.css&quot;;
+
+type Props = {
+  /** Nombre d&#x27;avis pour 5, 4, 3, 2 et 1 étoile, dans cet ordre */
+  counts: [number, number, number, number, number];
+};
+
+export default function RatingBars({ counts }: Props) {
+  const ref = useRef&lt;HTMLDivElement&gt;(null);
+  const [seen, setSeen] = useState(false);
+  const total = counts.reduce((a, b) =&gt; a + b, 0);
+  const mean = total ? counts.reduce((sum, n, i) =&gt; sum + n * (5 - i), 0) / total : 0;
+
+  // Se remplit une fois, quand le bloc arrive à l&#x27;écran
+  useEffect(() =&gt; {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) =&gt; {
+      if (!e.isIntersecting) return;
+      setSeen(true);
+      io.disconnect();
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () =&gt; io.disconnect();
+  }, [total]);
+
+  if (!total) return &lt;p className={s.none}&gt;Pas encore d&#x27;avis. Seuls les patients venus en rendez-vous peuvent en laisser un.&lt;/p&gt;;
+
+  return (
+    &lt;div ref={ref} className={seen ? `${s.box} ${s.seen}` : s.box}&gt;
+      &lt;div className={s.mean}&gt;
+        &lt;b&gt;{mean.toFixed(1).replace(&quot;.&quot;, &quot;,&quot;)}&lt;/b&gt;
+        &lt;span className={s.stars} style={{ &quot;--w&quot;: `${(mean / 5) * 100}%` } as CSSProperties} aria-hidden=&quot;true&quot;&gt;★★★★★&lt;/span&gt;
+        &lt;small&gt;{total} avis&lt;/small&gt;
+      &lt;/div&gt;
+      &lt;ul&gt;
+        {counts.map((n, i) =&gt; (
+          &lt;li key={i} style={{ &quot;--i&quot;: i, &quot;--p&quot;: n / total } as CSSProperties}&gt;
+            &lt;span aria-hidden=&quot;true&quot;&gt;{5 - i} ★&lt;/span&gt;
+            &lt;span className={s.bar} aria-hidden=&quot;true&quot;&gt;&lt;i /&gt;&lt;/span&gt;
+            &lt;span aria-hidden=&quot;true&quot;&gt;{n}&lt;/span&gt;
+            &lt;span className={s.sr}&gt;{5 - i} étoiles : {n} avis&lt;/span&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>RatingBars.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { display: flex; align-items: center; gap: 20px; padding: 20px 18px; border-radius: 22px; background: #fff; color: #10242f; }
+.none { margin: 0; padding: 20px 18px; border-radius: 22px; background: #fff; color: #516b79; line-height: 1.5; }
+
+.mean { flex: none; text-align: center; }
+.mean b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -0.04em; }
+.mean small { color: #516b79; }
+
+/* Les étoiles grises, et les dorées par-dessus, coupées à la bonne largeur */
+.stars { position: relative; display: block; margin: 6px 0 2px; color: #cbd8df; font-size: 17px; line-height: 1.2; white-space: nowrap; }
+.stars::after {
+  content: &quot;★★★★★&quot;;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  overflow: hidden;
+  color: #d98a1c;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.seen .stars::after { width: var(--w); }
+
+.box ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.box li { position: relative; display: grid; grid-template-columns: 30px 1fr 22px; align-items: center; gap: 8px; height: 25px; color: #445d6a; font-size: 13px; font-weight: 600; }
+.box li &gt; span:nth-child(3) { text-align: right; }
+
+.bar { height: 9px; overflow: hidden; border-radius: 5px; background: #e1eaef; }
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #d98a1c;
+  transform: translateX(-101%);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 80ms);
+}
+.seen .bar i { transform: translateX(calc((var(--p) - 1) * 100% - (1 - min(1, var(--p) * 1000)) * 1%)); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .stars::after, .bar i { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const X=[['38 avis',[24,9,3,1,1]],['4 avis',[2,1,1,0,0]],['Aucun avis',[0,0,0,0,0]]];
+const go=k=>{const c=X[k][1],t=c.reduce((a,b)=>a+b,0),m=t?c.reduce((s,n,i)=>s+n*(5-i),0)/t:0;$('pk').innerHTML=X.map((x,i)=>`<button data-k="${i}" aria-pressed="${i===k}">${x[0]}</button>`).join('');if(!t){$('bx').innerHTML='<p class="none">Pas encore d’avis. Seuls les patients venus en rendez-vous peuvent en laisser un.</p>';return}
+$('bx').innerHTML=`<div class="box"><div class="mean"><b>${m.toFixed(1).replace('.',',')}</b><span class="stars" style="--w:${m/5*100}%" aria-hidden="true">★★★★★</span><small>${t} avis</small></div><ul>${c.map((n,i)=>`<li style="--i:${i};--p:${n/t}"><span aria-hidden="true">${5-i} ★</span><span class="bar" aria-hidden="true"><i></i></span><span aria-hidden="true">${n}</span><span class="sr">${5-i} étoiles : ${n} avis</span></li>`).join('')}</ul></div>`;const b=$('bx').firstChild;b.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('seen')))};
+$('pk').onclick=e=>{const b=e.target.closest('[data-k]');if(b)go(+b.dataset.k)};go(0);
+const FULL="Sur docteur224.com (Next.js), affiche la répartition des avis sur la fiche médecin. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la section des avis sur /medecin/[id], le calcul de la moyenne et les avis masqués ou en attente de modération.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée RatingBars.tsx et RatingBars.module.css dans le dossier des composants.\n2. Place <RatingBars counts={[n5, n4, n3, n2, n1]} /> au-dessus de la liste des avis.\n3. Calcule counts sur le serveur, en une seule requête groupée, avec exactement les mêmes avis que ceux de la moyenne. Les deux doivent toujours correspondre.\n4. Si les notes ont des demi-étoiles, dis-moi comment tu les ranges avant de coder.\n5. Partout où « ★ 0,0 (0) » s'affiche (résultats, accueil, fiche), écris « Pas encore d'avis ».\n6. N'invente aucun avis, même pour un test en ligne.\n\nÀ NE PAS MODIFIER\n- Le calcul de la moyenne, la modération et le classement des médecins.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Compare avec la base : 0 avis, 1 avis, et le médecin qui en a le plus.\n- Vérifie que l'animation ne se joue qu'une fois.\n- Termine par la liste des fichiers modifiés.\n\n--- RatingBars.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, useState, type CSSProperties } from \"react\";\nimport s from \"./RatingBars.module.css\";\n\ntype Props = {\n  /** Nombre d'avis pour 5, 4, 3, 2 et 1 étoile, dans cet ordre */\n  counts: [number, number, number, number, number];\n};\n\nexport default function RatingBars({ counts }: Props) {\n  const ref = useRef<HTMLDivElement>(null);\n  const [seen, setSeen] = useState(false);\n  const total = counts.reduce((a, b) => a + b, 0);\n  const mean = total ? counts.reduce((sum, n, i) => sum + n * (5 - i), 0) / total : 0;\n\n  // Se remplit une fois, quand le bloc arrive à l'écran\n  useEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    const io = new IntersectionObserver(([e]) => {\n      if (!e.isIntersecting) return;\n      setSeen(true);\n      io.disconnect();\n    }, { threshold: 0.4 });\n    io.observe(el);\n    return () => io.disconnect();\n  }, [total]);\n\n  if (!total) return <p className={s.none}>Pas encore d'avis. Seuls les patients venus en rendez-vous peuvent en laisser un.<\/p>;\n\n  return (\n    <div ref={ref} className={seen ? `${s.box} ${s.seen}` : s.box}>\n      <div className={s.mean}>\n        <b>{mean.toFixed(1).replace(\".\", \",\")}<\/b>\n        <span className={s.stars} style={{ \"--w\": `${(mean / 5) * 100}%` } as CSSProperties} aria-hidden=\"true\">★★★★★<\/span>\n        <small>{total} avis<\/small>\n      <\/div>\n      <ul>\n        {counts.map((n, i) => (\n          <li key={i} style={{ \"--i\": i, \"--p\": n / total } as CSSProperties}>\n            <span aria-hidden=\"true\">{5 - i} ★<\/span>\n            <span className={s.bar} aria-hidden=\"true\"><i /><\/span>\n            <span aria-hidden=\"true\">{n}<\/span>\n            <span className={s.sr}>{5 - i} étoiles : {n} avis<\/span>\n          <\/li>\n        ))}\n      <\/ul>\n    <\/div>\n  );\n}\n\n--- RatingBars.module.css ---\n.box { display: flex; align-items: center; gap: 20px; padding: 20px 18px; border-radius: 22px; background: #fff; color: #10242f; }\n.none { margin: 0; padding: 20px 18px; border-radius: 22px; background: #fff; color: #516b79; line-height: 1.5; }\n\n.mean { flex: none; text-align: center; }\n.mean b { display: block; font-size: 2.7rem; line-height: 1; letter-spacing: -0.04em; }\n.mean small { color: #516b79; }\n\n/* Les étoiles grises, et les dorées par-dessus, coupées à la bonne largeur */\n.stars { position: relative; display: block; margin: 6px 0 2px; color: #cbd8df; font-size: 17px; line-height: 1.2; white-space: nowrap; }\n.stars::after {\n  content: \"★★★★★\";\n  position: absolute;\n  inset: 0 auto 0 0;\n  width: 0;\n  overflow: hidden;\n  color: #d98a1c;\n  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.seen .stars::after { width: var(--w); }\n\n.box ul { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }\n.box li { position: relative; display: grid; grid-template-columns: 30px 1fr 22px; align-items: center; gap: 8px; height: 25px; color: #445d6a; font-size: 13px; font-weight: 600; }\n.box li > span:nth-child(3) { text-align: right; }\n\n.bar { height: 9px; overflow: hidden; border-radius: 5px; background: #e1eaef; }\n.bar i {\n  display: block;\n  height: 100%;\n  border-radius: 5px;\n  background: #d98a1c;\n  transform: translateX(-101%);\n  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 80ms);\n}\n.seen .bar i { transform: translateX(calc((var(--p) - 1) * 100% - (1 - min(1, var(--p) * 1000)) * 1%)); }\n\n.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }\n\n@media (prefers-reduced-motion: reduce) {\n  .stars::after, .bar i { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

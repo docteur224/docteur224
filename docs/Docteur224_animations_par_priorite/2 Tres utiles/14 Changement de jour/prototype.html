@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 8 — Changement de jour</title>
+<meta name="claude:search" content="Fiche de l'animation « Changement de jour » pour Docteur 224. Démo tactile : le fond bleu glisse d’une date à l’autre et les horaires arrivent du même côté. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>8. Changement de jour</h1><p class="sub">Touche un jour, ou les flèches.</p>
+<style>.row { display: flex; align-items: center; gap: 8px; }
+
+.arrow {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: #15506b;
+  font-size: 20px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow:disabled { opacity: 0.4; cursor: default; }
+
+.view { flex: 1; min-width: 0; overflow: hidden; border-radius: 15px; }
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+}
+
+/* Le fond bleu : une seule pastille qui glisse derrière les jours */
+.pill {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: calc((100% - (var(--n) - 1) * 6px) / var(--n));
+  border-radius: 15px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * (100% + 6px)));
+  transition: transform 0.36s cubic-bezier(0.34, 1.3, 0.6, 1);
+}
+
+.day {
+  position: relative;
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #516b79;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day b { display: block; color: #10242f; font-size: 17px; }
+
+/* Le jour choisi devient transparent pour laisser voir la pastille */
+.day[aria-pressed="true"],
+.day[aria-pressed="true"] b {
+  z-index: 2;
+  background: none;
+  color: #fff;
+  transition: color 0.2s;
+}
+
+.day:disabled { opacity: 0.4; }
+.day:focus-visible, .arrow:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+/* On anime les <section>, jamais le conteneur : la barre fixe du bas reste en place */
+.strip.right, .content.right > section { animation: fromRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.strip.left, .content.left > section { animation: fromLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .strip, .content > section { animation: none !important; }
+}
+</style>
+<style>.demo{min-height:330px;margin:0 -10px;padding:18px 12px}.h{margin:18px 0 8px;font-size:14px;font-weight:700}.hr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hr span{display:grid;place-items:center;height:46px;border-radius:14px;background:#fff;font-weight:700}</style><div class="demo" id="box"></div><p class="sub fine">Horaires d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La pastille glisse.</b> Un seul fond bleu se déplace derrière les jours, avec un petit rebond.</li><li><b>Les horaires suivent le sens.</b> Vers un jour plus loin, ils arrivent de la droite. Vers un jour plus proche, de la gauche.</li><li><b>Les flèches font pareil.</b> Les quatre jours suivants entrent du côté de la flèche touchée.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse de la pastille</td><td><code>0.36s</code> dans <code>.pill</code></td></tr><tr><td>Rebond</td><td><code>1.3</code> dans <code>.pill</code> : 1 = aucun rebond</td></tr><tr><td>Distance des horaires</td><td><code>40px</code> dans <code>fromRight</code> et <code>fromLeft</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le changement de jour sur la page des créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /medecin/[id]/creneaux : la bande de jours, les flèches, le choix du mois et le chargement des horaires.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée DayPicker.tsx et DayPicker.module.css dans le dossier des composants.
+2. Remplace la bande de jours et ses flèches par &lt;DayPicker /&gt;. days : les jours visibles, avec id au format AAAA-MM-JJ, top (AUJ., MER…), number et bottom (déc.).
+3. onPrev et onNext : les actions actuelles des flèches. Passe undefined quand la flèche doit être désactivée.
+4. Place les horaires dans children. Avec SlotPicker (animation 1), mets-le directement dans DayPicker : ses groupes sont déjà des &lt;section&gt;.
+5. Si les horaires d&#x27;un jour se chargent après coup, garde l&#x27;état de chargement actuel dans une &lt;section&gt;.
+6. Garde le menu « décembre 2026 » au-dessus, relié comme aujourd&#x27;hui.
+
+À NE PAS MODIFIER
+- Le calcul des disponibilités et le fuseau horaire.
+- La barre fixe du bas : elle ne doit pas bouger pendant l&#x27;animation.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un jour plus loin, un jour plus proche, les flèches et le passage de décembre à janvier.
+- Vérifie que les horaires affichés sont bien ceux du jour choisi.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>DayPicker.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { Fragment, useState, type CSSProperties, type ReactNode } from &quot;react&quot;;
+import s from &quot;./DayPicker.module.css&quot;;
+
+/** id au format AAAA-MM-JJ : il sert aussi à savoir si l&#x27;on avance ou recule */
+export type Day = { id: string; top: string; number: string; bottom: string; disabled?: boolean };
+
+type Props = {
+  /** Les jours visibles (4 par exemple) */
+  days: Day[];
+  value: string;
+  onChange: (id: string) =&gt; void;
+  onPrev?: () =&gt; void;
+  onNext?: () =&gt; void;
+  /** Les horaires du jour, dans des balises &lt;section&gt; */
+  children: ReactNode;
+};
+
+/** Retient le sens du dernier changement : avant ou après */
+function useDirection(id: string) {
+  const [state, set] = useState({ id, dir: &quot;&quot; });
+  if (state.id === id) return state.dir;
+  const dir = id &gt; state.id ? s.right : s.left;
+  set({ id, dir });
+  return dir;
+}
+
+export default function DayPicker({ days, value, onChange, onPrev, onNext, children }: Props) {
+  const slide = useDirection(value);
+  const page = useDirection(days[0]?.id ?? &quot;&quot;);
+  const at = days.findIndex((d) =&gt; d.id === value);
+
+  return (
+    &lt;&gt;
+      &lt;div className={s.row}&gt;
+        &lt;button type=&quot;button&quot; className={s.arrow} onClick={onPrev} disabled={!onPrev} aria-label=&quot;Jours précédents&quot;&gt;‹&lt;/button&gt;
+        &lt;div className={s.view}&gt;
+          &lt;div
+            key={days[0]?.id}
+            className={`${s.strip} ${page}`}
+            style={{ &quot;--n&quot;: days.length, &quot;--i&quot;: Math.max(at, 0) } as CSSProperties}
+          &gt;
+            &lt;span className={s.pill} style={{ opacity: at &lt; 0 ? 0 : 1 }} aria-hidden=&quot;true&quot; /&gt;
+            {days.map((d) =&gt; (
+              &lt;button
+                key={d.id}
+                type=&quot;button&quot;
+                className={s.day}
+                aria-pressed={d.id === value}
+                disabled={d.disabled}
+                onClick={() =&gt; onChange(d.id)}
+              &gt;
+                {d.top}&lt;b&gt;{d.number}&lt;/b&gt;{d.bottom}
+              &lt;/button&gt;
+            ))}
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button type=&quot;button&quot; className={s.arrow} onClick={onNext} disabled={!onNext} aria-label=&quot;Jours suivants&quot;&gt;›&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div className={`${s.content} ${slide}`}&gt;
+        &lt;Fragment key={value}&gt;{children}&lt;/Fragment&gt;
+      &lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+</pre><div class="file"><span>DayPicker.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.row { display: flex; align-items: center; gap: 8px; }
+
+.arrow {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+  color: #15506b;
+  font-size: 20px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow:disabled { opacity: 0.4; cursor: default; }
+
+.view { flex: 1; min-width: 0; overflow: hidden; border-radius: 15px; }
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+}
+
+/* Le fond bleu : une seule pastille qui glisse derrière les jours */
+.pill {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: calc((100% - (var(--n) - 1) * 6px) / var(--n));
+  border-radius: 15px;
+  background: #15506b;
+  transform: translateX(calc(var(--i) * (100% + 6px)));
+  transition: transform 0.36s cubic-bezier(0.34, 1.3, 0.6, 1);
+}
+
+.day {
+  position: relative;
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #516b79;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day b { display: block; color: #10242f; font-size: 17px; }
+
+/* Le jour choisi devient transparent pour laisser voir la pastille */
+.day[aria-pressed=&quot;true&quot;],
+.day[aria-pressed=&quot;true&quot;] b {
+  z-index: 2;
+  background: none;
+  color: #fff;
+  transition: color 0.2s;
+}
+
+.day:disabled { opacity: 0.4; }
+.day:focus-visible, .arrow:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+/* On anime les &lt;section&gt;, jamais le conteneur : la barre fixe du bas reste en place */
+.strip.right, .content.right &gt; section { animation: fromRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.strip.left, .content.left &gt; section { animation: fromLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }
+@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .strip, .content &gt; section { animation: none !important; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let pg=0,day=0;const dt=i=>{const d=new Date();d.setDate(d.getDate()+i);return d},H=['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30'];
+$('box').innerHTML='<div class="row"><button class="arrow" id="pv" aria-label="Jours précédents">‹</button><div class="view" id="vw"></div><button class="arrow" id="nx" aria-label="Jours suivants">›</button></div><div class="content" id="ct"></div>';
+function strip(dir){$('vw').innerHTML=`<div class="strip ${dir}" style="--n:4;--i:${Math.max(day-pg*4,0)}"><span class="pill" style="opacity:${Math.floor(day/4)===pg?1:0}"></span>${[0,1,2,3].map(k=>{const i=pg*4+k,d=dt(i);return `<button class="day" data-d="${i}" aria-pressed="${i===day}">${i?d.toLocaleDateString('fr-FR',{weekday:'short'}).toUpperCase():'AUJ.'}<b>${d.getDate()}</b>${d.toLocaleDateString('fr-FR',{month:'short'})}</button>`}).join('')}</div>`;$('pv').disabled=!pg;$('nx').disabled=pg===2}
+function hours(dir){const a=H.filter((_,i)=>(i*7+day*3)%5!==0);$('ct').className='content '+dir;$('ct').innerHTML=`<section><div class="h">Matin</div><div class="hr">${a.map(x=>`<span>${x}</span>`).join('')}</div></section>`}
+$('pv').onclick=()=>{pg--;strip('left')};$('nx').onclick=()=>{pg++;strip('right')};
+$('vw').onclick=e=>{const b=e.target.closest('.day');if(!b)return;const n=+b.dataset.d;if(n===day)return;const dir=n>day?'right':'left';day=n;const s=$('vw').firstChild;s.style.setProperty('--i',n-pg*4);s.querySelector('.pill').style.opacity=1;s.querySelectorAll('.day').forEach(x=>x.setAttribute('aria-pressed',x===b));hours(dir)};strip('');hours('');
+const FULL="Sur docteur224.com (Next.js), anime le changement de jour sur la page des créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /medecin/[id]/creneaux : la bande de jours, les flèches, le choix du mois et le chargement des horaires.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée DayPicker.tsx et DayPicker.module.css dans le dossier des composants.\n2. Remplace la bande de jours et ses flèches par <DayPicker />. days : les jours visibles, avec id au format AAAA-MM-JJ, top (AUJ., MER…), number et bottom (déc.).\n3. onPrev et onNext : les actions actuelles des flèches. Passe undefined quand la flèche doit être désactivée.\n4. Place les horaires dans children. Avec SlotPicker (animation 1), mets-le directement dans DayPicker : ses groupes sont déjà des <section>.\n5. Si les horaires d'un jour se chargent après coup, garde l'état de chargement actuel dans une <section>.\n6. Garde le menu « décembre 2026 » au-dessus, relié comme aujourd'hui.\n\nÀ NE PAS MODIFIER\n- Le calcul des disponibilités et le fuseau horaire.\n- La barre fixe du bas : elle ne doit pas bouger pendant l'animation.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste un jour plus loin, un jour plus proche, les flèches et le passage de décembre à janvier.\n- Vérifie que les horaires affichés sont bien ceux du jour choisi.\n- Termine par la liste des fichiers modifiés.\n\n--- DayPicker.tsx ---\n\"use client\";\n\nimport { Fragment, useState, type CSSProperties, type ReactNode } from \"react\";\nimport s from \"./DayPicker.module.css\";\n\n/** id au format AAAA-MM-JJ : il sert aussi à savoir si l'on avance ou recule */\nexport type Day = { id: string; top: string; number: string; bottom: string; disabled?: boolean };\n\ntype Props = {\n  /** Les jours visibles (4 par exemple) */\n  days: Day[];\n  value: string;\n  onChange: (id: string) => void;\n  onPrev?: () => void;\n  onNext?: () => void;\n  /** Les horaires du jour, dans des balises <section> */\n  children: ReactNode;\n};\n\n/** Retient le sens du dernier changement : avant ou après */\nfunction useDirection(id: string) {\n  const [state, set] = useState({ id, dir: \"\" });\n  if (state.id === id) return state.dir;\n  const dir = id > state.id ? s.right : s.left;\n  set({ id, dir });\n  return dir;\n}\n\nexport default function DayPicker({ days, value, onChange, onPrev, onNext, children }: Props) {\n  const slide = useDirection(value);\n  const page = useDirection(days[0]?.id ?? \"\");\n  const at = days.findIndex((d) => d.id === value);\n\n  return (\n    <>\n      <div className={s.row}>\n        <button type=\"button\" className={s.arrow} onClick={onPrev} disabled={!onPrev} aria-label=\"Jours précédents\">‹<\/button>\n        <div className={s.view}>\n          <div\n            key={days[0]?.id}\n            className={`${s.strip} ${page}`}\n            style={{ \"--n\": days.length, \"--i\": Math.max(at, 0) } as CSSProperties}\n          >\n            <span className={s.pill} style={{ opacity: at < 0 ? 0 : 1 }} aria-hidden=\"true\" />\n            {days.map((d) => (\n              <button\n                key={d.id}\n                type=\"button\"\n                className={s.day}\n                aria-pressed={d.id === value}\n                disabled={d.disabled}\n                onClick={() => onChange(d.id)}\n              >\n                {d.top}<b>{d.number}<\/b>{d.bottom}\n              <\/button>\n            ))}\n          <\/div>\n        <\/div>\n        <button type=\"button\" className={s.arrow} onClick={onNext} disabled={!onNext} aria-label=\"Jours suivants\">›<\/button>\n      <\/div>\n      <div className={`${s.content} ${slide}`}>\n        <Fragment key={value}>{children}<\/Fragment>\n      <\/div>\n    <\/>\n  );\n}\n\n--- DayPicker.module.css ---\n.row { display: flex; align-items: center; gap: 8px; }\n\n.arrow {\n  flex: none;\n  width: 40px;\n  height: 44px;\n  border: 0;\n  border-radius: 13px;\n  background: #fff;\n  color: #15506b;\n  font-size: 20px;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.arrow:disabled { opacity: 0.4; cursor: default; }\n\n.view { flex: 1; min-width: 0; overflow: hidden; border-radius: 15px; }\n\n.strip {\n  position: relative;\n  display: grid;\n  grid-template-columns: repeat(var(--n), 1fr);\n  gap: 6px;\n}\n\n/* Le fond bleu : une seule pastille qui glisse derrière les jours */\n.pill {\n  position: absolute;\n  z-index: 1;\n  inset: 0 auto 0 0;\n  width: calc((100% - (var(--n) - 1) * 6px) / var(--n));\n  border-radius: 15px;\n  background: #15506b;\n  transform: translateX(calc(var(--i) * (100% + 6px)));\n  transition: transform 0.36s cubic-bezier(0.34, 1.3, 0.6, 1);\n}\n\n.day {\n  position: relative;\n  min-height: 76px;\n  padding: 0;\n  border: 0;\n  border-radius: 15px;\n  background: #fff;\n  color: #516b79;\n  font: inherit;\n  font-size: 11px;\n  line-height: 1.5;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.day b { display: block; color: #10242f; font-size: 17px; }\n\n/* Le jour choisi devient transparent pour laisser voir la pastille */\n.day[aria-pressed=\"true\"],\n.day[aria-pressed=\"true\"] b {\n  z-index: 2;\n  background: none;\n  color: #fff;\n  transition: color 0.2s;\n}\n\n.day:disabled { opacity: 0.4; }\n.day:focus-visible, .arrow:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }\n\n/* On anime les <section>, jamais le conteneur : la barre fixe du bas reste en place */\n.strip.right, .content.right > section { animation: fromRight 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }\n.strip.left, .content.left > section { animation: fromLeft 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }\n\n@keyframes fromRight { from { opacity: 0; transform: translateX(40px); } }\n@keyframes fromLeft { from { opacity: 0; transform: translateX(-40px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .pill { transition: none; }\n  .strip, .content > section { animation: none !important; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

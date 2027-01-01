@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 30 — Questions fréquentes</title>
+<meta name="claude:search" content="Fiche de l'animation « Questions fréquentes » pour Docteur 224. Démo tactile : la réponse se déplie sous la question et la flèche se retourne avec un petit rebond. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>30. Questions fréquentes</h1><p class="sub">Touche une question.</p>
+<style>.item { margin-bottom: 10px; border-radius: 18px; background: #fff; color: #10242f; }
+.item h3 { margin: 0; font-size: 1rem; }
+
+.item button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.item button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+.item svg {
+  flex: none;
+  width: 22px;
+  fill: none;
+  stroke: #17719b;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.6, 1);
+}
+
+.on svg { transform: rotate(180deg); }
+
+/* 0fr → 1fr : la réponse s'ouvre à sa vraie hauteur, sans la connaître d'avance */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s;
+}
+
+.on .fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fold > div { min-height: 0; overflow: hidden; }
+
+.answer { padding: 0 16px 16px; color: #445d6a; line-height: 1.6; opacity: 0; transform: translateY(-8px); transition: opacity 0.15s, transform 0.3s; }
+.on .answer { opacity: 1; transform: none; transition: opacity 0.25s 0.08s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .item svg, .fold, .on .fold, .answer, .on .answer { transition: none; }
+}
+</style>
+<style>.demo{min-height:390px}</style><div class="demo" id="fq"></div><p class="sub fine">Questions et réponses d’exemple : garde tes vrais textes.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La réponse se déplie.</b> Elle s’ouvre à sa vraie hauteur, qu’elle fasse une ligne ou dix.</li><li><b>La flèche se retourne.</b> Avec un petit rebond, pour montrer qu’on peut refermer.</li><li><b>Une seule réponse à la fois.</b> La précédente se replie : la page reste courte.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>0.3s</code> dans <code>.fold</code></td></tr><tr><td>Rebond de la flèche</td><td><code>1.4</code> dans <code>.item svg</code></td></tr><tr><td>Garder plusieurs réponses ouvertes</td><td>demande à Antigravity de remplacer <code>open</code> par une liste</td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les questions de la page /faq. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /faq et /centre-aide : comment les questions s&#x27;ouvrent aujourd&#x27;hui, leur source, et la présence éventuelle de données structurées FAQPage pour Google.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée Faq.tsx et Faq.module.css dans le dossier des composants.
+2. Remplace la liste par &lt;Faq items={…} /&gt;, avec les textes actuels. Garde les liens et les listes à l&#x27;intérieur des réponses.
+3. S&#x27;il y a plusieurs thèmes, utilise un &lt;Faq&gt; par thème, sous son titre.
+4. Les réponses doivent rester dans le HTML même fermées, pour Google. Garde les données structurées si elles existent.
+5. Si un lien mène à une question précise (par exemple /faq#annulation), ouvre-la à l&#x27;arrivée.
+6. Fais la même chose dans le centre d&#x27;aide seulement si le format est identique.
+
+À NE PAS MODIFIER
+- Le texte des questions et des réponses.
+- La recherche dans la FAQ, si elle existe.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste une réponse très longue et une réponse avec un lien.
+- Teste au clavier : Tab, Entrée et Espace.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>Faq.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useId, useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./Faq.module.css&quot;;
+
+export type Question = { q: string; a: ReactNode };
+
+export default function Faq({ items }: { items: Question[] }) {
+  const id = useId();
+  const [open, setOpen] = useState&lt;number | null&gt;(null);
+
+  return (
+    &lt;div className={s.faq}&gt;
+      {items.map(({ q, a }, i) =&gt; {
+        const on = open === i;
+        return (
+          &lt;div key={q} className={on ? `${s.item} ${s.on}` : s.item}&gt;
+            &lt;h3&gt;
+              &lt;button type=&quot;button&quot; id={`${id}q${i}`} aria-expanded={on} aria-controls={`${id}a${i}`} onClick={() =&gt; setOpen(on ? null : i)}&gt;
+                {q}
+                &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;m6 9 6 6 6-6&quot; /&gt;&lt;/svg&gt;
+              &lt;/button&gt;
+            &lt;/h3&gt;
+            &lt;div id={`${id}a${i}`} role=&quot;region&quot; aria-labelledby={`${id}q${i}`} className={s.fold}&gt;
+              &lt;div&gt;&lt;div className={s.answer}&gt;{a}&lt;/div&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        );
+      })}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>Faq.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.item { margin-bottom: 10px; border-radius: 18px; background: #fff; color: #10242f; }
+.item h3 { margin: 0; font-size: 1rem; }
+
+.item button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.item button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+.item svg {
+  flex: none;
+  width: 22px;
+  fill: none;
+  stroke: #17719b;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.6, 1);
+}
+
+.on svg { transform: rotate(180deg); }
+
+/* 0fr → 1fr : la réponse s&#x27;ouvre à sa vraie hauteur, sans la connaître d&#x27;avance */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s;
+}
+
+.on .fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fold &gt; div { min-height: 0; overflow: hidden; }
+
+.answer { padding: 0 16px 16px; color: #445d6a; line-height: 1.6; opacity: 0; transform: translateY(-8px); transition: opacity 0.15s, transform 0.3s; }
+.on .answer { opacity: 1; transform: none; transition: opacity 0.25s 0.08s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .item svg, .fold, .on .fold, .answer, .on .answer { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('fq').innerHTML=[['La réservation est-elle payante&nbsp;?','Non. Sur ta fiche médecin, il est écrit : « Réservation gratuite, soin à régler sur place ».'],['Comment annuler un rendez-vous&nbsp;?','Ouvre Mes RDV, choisis le rendez-vous, puis touche « Annuler ». Si tu changes d’avis, tu as quelques secondes pour le garder.'],['Vais-je recevoir un rappel&nbsp;?','Oui, par SMS et par e-mail, avant le rendez-vous.'],['Puis-je réserver pour un proche&nbsp;?','Exemple de réponse à compléter avec les vraies règles du site.']].map(([q,a],i)=>`<div class="item"><h3><button aria-expanded="false" aria-controls="a${i}" id="q${i}">${q}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div id="a${i}" role="region" aria-labelledby="q${i}" class="fold"><div><div class="answer">${a}</div></div></div></div>`).join('');
+$('fq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=b.closest('.item'),was=it.classList.contains('on');[...$('fq').children].forEach(x=>{const v=x===it&&!was;x.classList.toggle('on',v);x.querySelector('button').setAttribute('aria-expanded',v)})};
+const FULL="Sur docteur224.com (Next.js), anime les questions de la page /faq. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis /faq et /centre-aide : comment les questions s'ouvrent aujourd'hui, leur source, et la présence éventuelle de données structurées FAQPage pour Google.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée Faq.tsx et Faq.module.css dans le dossier des composants.\n2. Remplace la liste par <Faq items={…} />, avec les textes actuels. Garde les liens et les listes à l'intérieur des réponses.\n3. S'il y a plusieurs thèmes, utilise un <Faq> par thème, sous son titre.\n4. Les réponses doivent rester dans le HTML même fermées, pour Google. Garde les données structurées si elles existent.\n5. Si un lien mène à une question précise (par exemple /faq#annulation), ouvre-la à l'arrivée.\n6. Fais la même chose dans le centre d'aide seulement si le format est identique.\n\nÀ NE PAS MODIFIER\n- Le texte des questions et des réponses.\n- La recherche dans la FAQ, si elle existe.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste une réponse très longue et une réponse avec un lien.\n- Teste au clavier : Tab, Entrée et Espace.\n- Termine par la liste des fichiers modifiés.\n\n--- Faq.tsx ---\n\"use client\";\n\nimport { useId, useState, type ReactNode } from \"react\";\nimport s from \"./Faq.module.css\";\n\nexport type Question = { q: string; a: ReactNode };\n\nexport default function Faq({ items }: { items: Question[] }) {\n  const id = useId();\n  const [open, setOpen] = useState<number | null>(null);\n\n  return (\n    <div className={s.faq}>\n      {items.map(({ q, a }, i) => {\n        const on = open === i;\n        return (\n          <div key={q} className={on ? `${s.item} ${s.on}` : s.item}>\n            <h3>\n              <button type=\"button\" id={`${id}q${i}`} aria-expanded={on} aria-controls={`${id}a${i}`} onClick={() => setOpen(on ? null : i)}>\n                {q}\n                <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" /><\/svg>\n              <\/button>\n            <\/h3>\n            <div id={`${id}a${i}`} role=\"region\" aria-labelledby={`${id}q${i}`} className={s.fold}>\n              <div><div className={s.answer}>{a}<\/div><\/div>\n            <\/div>\n          <\/div>\n        );\n      })}\n    <\/div>\n  );\n}\n\n--- Faq.module.css ---\n.item { margin-bottom: 10px; border-radius: 18px; background: #fff; color: #10242f; }\n.item h3 { margin: 0; font-size: 1rem; }\n\n.item button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 14px;\n  width: 100%;\n  min-height: 58px;\n  padding: 12px 16px;\n  border: 0;\n  border-radius: 18px;\n  background: none;\n  color: inherit;\n  font: inherit;\n  font-weight: 700;\n  line-height: 1.35;\n  text-align: left;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n.item button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }\n\n.item svg {\n  flex: none;\n  width: 22px;\n  fill: none;\n  stroke: #17719b;\n  stroke-width: 2.6;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.6, 1);\n}\n\n.on svg { transform: rotate(180deg); }\n\n/* 0fr → 1fr : la réponse s'ouvre à sa vraie hauteur, sans la connaître d'avance */\n.fold {\n  display: grid;\n  grid-template-rows: 0fr;\n  visibility: hidden;\n  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s;\n}\n\n.on .fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }\n.fold > div { min-height: 0; overflow: hidden; }\n\n.answer { padding: 0 16px 16px; color: #445d6a; line-height: 1.6; opacity: 0; transform: translateY(-8px); transition: opacity 0.15s, transform 0.3s; }\n.on .answer { opacity: 1; transform: none; transition: opacity 0.25s 0.08s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }\n\n@media (prefers-reduced-motion: reduce) {\n  .item svg, .fold, .on .fold, .answer, .on .answer { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

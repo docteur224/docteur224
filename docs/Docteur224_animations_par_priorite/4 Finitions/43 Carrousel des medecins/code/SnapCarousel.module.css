@@ -1,0 +1,42 @@
+.track {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8%;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; border-radius: 20px; }
+.track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+
+/* La taille est réglée par le script, selon la distance au centre */
+.card { height: 100%; will-change: transform; }
+
+.dots { display: flex; justify-content: center; margin-top: 4px; }
+
+.dots button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --on va de 0 à 1 : le point s'étire et bleuit sous le doigt */
+.dots button::before {
+  content: "";
+  width: calc(8px + var(--on, 0) * 18px);
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #2b94c4 calc(var(--on, 0) * 100%), #b4c9d5);
+}

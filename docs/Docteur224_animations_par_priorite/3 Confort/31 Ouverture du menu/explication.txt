@@ -1,0 +1,12 @@
+Ouverture du menu (animation 27)
+Menu plus lisible
+
+COMMENT ÇA MARCHE
+- Les barres se croisent. Celle du milieu s’efface, les deux autres pivotent pour former une croix.
+- Les liens arrivent en cascade. Chacun glisse juste après le précédent, avec 35 millièmes de seconde d’écart.
+- La fermeture est immédiate. Pas de cascade au retour : quand on ferme, on veut continuer tout de suite.
+
+À RÉGLER SI BESOIN
+- Écart entre les liens : 35ms dans .shown li
+- Distance : 24px dans .items li
+- Rebond de la croix : 1.2 dans .icon i

@@ -1,0 +1,12 @@
+Comment ça marche (animation 5)
+Met en valeur l’accueil
+
+COMMENT ÇA MARCHE
+- Elle attend d’être vue. L’animation démarre quand la section entre à l’écran, une seule fois.
+- L’étape s’allume. Le fond passe du gris au bleu et l’icône grossit avec un petit rebond.
+- La ligne se trace. Elle descend vers l’étape suivante, qui s’allume à son tour. Le tout dure environ 2 secondes.
+
+À RÉGLER SI BESOIN
+- Écart entre étapes : 0.75 dans le fichier .tsx
+- Bleu : #2d9aca et #15506b
+- Démarrer plus tôt : baisse threshold: 0.5

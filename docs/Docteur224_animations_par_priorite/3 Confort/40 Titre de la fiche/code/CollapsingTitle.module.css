@@ -1,0 +1,30 @@
+/* Les deux titres occupent la même case */
+.swap {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+}
+
+.title, .doctor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.doctor { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(20px); }
+.doctor b { overflow: hidden; text-overflow: ellipsis; }
+.doctor > :first-child { flex: none; }
+
+.passed .title { opacity: 0; transform: translateY(-20px); }
+.passed .doctor { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .doctor { transition: none; }
+}

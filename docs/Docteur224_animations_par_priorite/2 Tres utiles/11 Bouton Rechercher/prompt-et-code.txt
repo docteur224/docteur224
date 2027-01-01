@@ -1,0 +1,96 @@
+Sur docteur224.com (Next.js), anime le bouton Rechercher de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve le formulaire de recherche de l'accueil et ce qui se passe à l'envoi.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée LoadingButton.tsx et LoadingButton.module.css dans le dossier des composants.
+2. Remplace le bouton « Rechercher » par <LoadingButton type="submit" loading={…}>Rechercher</LoadingButton>.
+3. Pour loading, utilise useTransition autour du router.push vers /resultats, afin que le bouton suive la vraie navigation.
+4. Si le formulaire peut aussi être envoyé avec la touche Entrée, bloque également ce double envoi pendant le chargement.
+5. Réutilise ce composant pour « Confirmer le rendez-vous », avec l'état de la vraie requête.
+
+À NE PAS MODIFIER
+- Les champs, les paramètres de recherche et les URL.
+- N'ajoute aucun délai artificiel.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le réseau limité en « 3G lente ».
+- Vérifie que le bouton revient à la normale après une erreur ou un retour en arrière.
+- Termine par la liste des fichiers modifiés.
+
+--- LoadingButton.tsx ---
+"use client";
+
+import type { ButtonHTMLAttributes } from "react";
+import s from "./LoadingButton.module.css";
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean };
+
+export default function LoadingButton({ loading = false, className = "", children, onClick, ...rest }: Props) {
+  return (
+    <button
+      {...rest}
+      className={`${s.btn} ${loading ? s.busy : ""} ${className}`}
+      aria-busy={loading}
+      aria-disabled={loading || undefined}
+      // Bloque le double envoi sans perdre le focus clavier
+      onClick={(e) => (loading ? e.preventDefault() : onClick?.(e))}
+    >
+      <span className={s.label}>{children}</span>
+      <span className={s.spinner} aria-hidden="true" />
+    </button>
+  );
+}
+
+--- LoadingButton.module.css ---
+.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #1d7fab;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.label { transition: opacity 0.15s; }
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* Le bouton se resserre en rond */
+.busy { width: 52px; border-radius: 26px; cursor: progress; }
+.busy .label { opacity: 0; }
+.busy .spinner { opacity: 1; animation: spin 0.7s linear infinite; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .label, .spinner { transition: none; }
+  .busy .spinner { animation-duration: 2s; }
+}

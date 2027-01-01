@@ -1,0 +1,12 @@
+Questions fréquentes (animation 30)
+Réponses sans quitter la page
+
+COMMENT ÇA MARCHE
+- La réponse se déplie. Elle s’ouvre à sa vraie hauteur, qu’elle fasse une ligne ou dix.
+- La flèche se retourne. Avec un petit rebond, pour montrer qu’on peut refermer.
+- Une seule réponse à la fois. La précédente se replie : la page reste courte.
+
+À RÉGLER SI BESOIN
+- Vitesse : 0.3s dans .fold
+- Rebond de la flèche : 1.4 dans .item svg
+- Garder plusieurs réponses ouvertes : demande à Antigravity de remplacer open par une liste

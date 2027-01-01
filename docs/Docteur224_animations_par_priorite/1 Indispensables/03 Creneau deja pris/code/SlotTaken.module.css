@@ -1,0 +1,61 @@
+.box { padding: 24px 18px 14px; border-radius: 24px; background: #fff; color: #10242f; text-align: center; }
+.box h2 { margin: 16px 0 6px; font-size: 1.2rem; line-height: 1.3; outline: 0; }
+.box p { margin: 0 0 18px; color: #516b79; font-size: 0.92rem; line-height: 1.5; }
+
+/* 1. L'heure perdue pâlit et se barre */
+.lost span {
+  position: relative;
+  display: inline-block;
+  padding: 11px 26px;
+  border-radius: 16px;
+  background: #e6edf1;
+  color: #5a707c;
+  font-size: 1.5rem;
+  font-weight: 800;
+  animation: lost 0.5s 0.15s both;
+}
+
+.lost i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  right: 14px;
+  left: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b3372a;
+  transform: rotate(-7deg);
+  animation: strike 0.32s 0.3s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+/* 2. Les trois horaires libres s'avancent */
+.box ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.box li { animation: come 0.46s calc(0.6s + var(--i) * 0.09s) cubic-bezier(0.3, 1.35, 0.4, 1) both; }
+
+.box li button {
+  width: 100%;
+  min-height: 68px;
+  padding: 0 4px;
+  border: 2px solid #2b94c4;
+  border-radius: 17px;
+  background: #e6f3f9;
+  color: #10384c;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box li button:active { transform: scale(0.95); }
+.box li small, .box li b { display: block; }
+.box li small { font-size: 0.78rem; font-weight: 600; }
+.box li b { font-size: 1.15rem; }
+
+.all { min-height: 48px; margin-top: 8px; padding: 0 16px; border: 0; background: none; color: #17719b; font: inherit; font-weight: 700; cursor: pointer; }
+.box button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes lost { from { background: #15506b; color: #fff; } }
+@keyframes strike { from { transform: rotate(-7deg) scaleX(0); } }
+@keyframes come { from { opacity: 0; transform: translateY(26px) scale(0.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lost span, .lost i, .box li { animation: none; }
+}

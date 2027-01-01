@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 20 — Erreur dans un champ</title>
+<meta name="claude:search" content="Fiche de l'animation « Erreur dans un champ » pour Docteur 224. Démo tactile : un message rouge se déplie sous le champ concerné sans faire sauter la page. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>20. Erreur dans un champ</h1><p class="sub">Touche « Continuer » sans remplir.</p>
+<style>/* 0fr → 1fr : le message se déplie et pousse la suite en douceur */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s 0.26s;
+}
+
+.fold > div { min-height: 0; overflow: hidden; }
+
+.bad .fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s 0.06s;
+}
+
+.text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 2px 2px;
+  color: #a32a1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.text svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* Le bord du champ passe au rouge */
+.field :is(input, select, textarea) { transition: border-color 0.2s, box-shadow 0.2s; }
+.bad :is(input, select, textarea) { border-color: #c0392b; box-shadow: 0 0 0 3px #f8dcd8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold, .bad .fold { transition: none; }
+}
+</style>
+<style>.demo label{display:block;margin:0 0 6px;font-weight:700;font-size:14px}.demo input{width:100%;height:50px;padding:0 14px;border:2px solid #b9cdd8;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px;outline:0}.demo input:focus{border-color:#15506b}.demo .bad input{border-color:#c0392b}.field{margin-bottom:16px}.go{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}</style><form class="demo" id="fm" novalidate><div class="field"><label for="nom">Nom complet</label><input id="nom" autocomplete="off" aria-describedby="e-nom"><div class="fold"><div><p class="text" id="e-nom" role="alert"></p></div></div></div><div class="field"><label for="num">Téléphone</label><input id="num" inputmode="tel" autocomplete="off" aria-describedby="e-num"><div class="fold"><div><p class="text" id="e-num" role="alert"></p></div></div></div><button class="go">Continuer</button></form><p class="sub fine">Démo : rien n’est envoyé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le message se déplie.</b> Il s’ouvre sous le bon champ, et la suite descend en douceur.</li><li><b>Le champ se colore.</b> Le bord devient rouge, avec un léger halo.</li><li><b>Il disparaît dès que c’est corrigé.</b> Le patient voit tout de suite qu’il a bien fait.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse</td><td><code>0.26s</code> dans <code>.fold</code></td></tr><tr><td>Rouge</td><td><code>#a32a1c</code> et <code>#c0392b</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les messages d&#x27;erreur des formulaires. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Liste les formulaires (connexion, inscription, réservation, profil) et la façon dont les erreurs s&#x27;affichent aujourd&#x27;hui.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée FieldError.tsx et FieldError.module.css dans le dossier des composants.
+2. Commence par UN seul formulaire, celui de la réservation, et montre-le-moi avant les autres.
+3. Entoure chaque libellé et son champ avec &lt;FieldError id=&quot;…&quot; error={…}&gt;. Sur le champ, ajoute aria-describedby avec le même id et aria-invalid quand il y a une erreur.
+4. Vérifie un champ quand le patient le quitte, pas à chaque lettre. Retire l&#x27;erreur dès que la valeur devient bonne.
+5. À l&#x27;envoi, place le curseur dans le premier champ en erreur.
+6. Écris des messages utiles : « Le numéro doit avoir 9 chiffres » plutôt que « Champ invalide ».
+
+À NE PAS MODIFIER
+- Les règles de validation et la vérification côté serveur.
+- Les valeurs déjà saisies : une erreur ne doit rien effacer.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un champ vide, une valeur fausse, une correction et une erreur du serveur.
+- Vérifie que le clavier du téléphone ne cache pas le champ en erreur.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>FieldError.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useState, type ReactNode } from &quot;react&quot;;
+import s from &quot;./FieldError.module.css&quot;;
+
+type Props = {
+  /** Utilise le même id dans aria-describedby sur le champ */
+  id: string;
+  /** Le message, ou rien si tout va bien */
+  error?: string | null;
+  /** Le libellé et le champ */
+  children: ReactNode;
+};
+
+export default function FieldError({ id, error, children }: Props) {
+  // Garde le dernier texte pendant que le message se replie
+  const [last, setLast] = useState(error ?? &quot;&quot;);
+  if (error &amp;&amp; error !== last) setLast(error);
+
+  return (
+    &lt;div className={error ? `${s.field} ${s.bad}` : s.field}&gt;
+      {children}
+      &lt;div className={s.fold}&gt;
+        &lt;div&gt;
+          &lt;p id={id} className={s.text} role=&quot;alert&quot;&gt;
+            {error &amp;&amp; &lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9.500&quot; /&gt;&lt;path d=&quot;M12 7v6M12 16.500v.1&quot; /&gt;&lt;/svg&gt;}
+            &lt;span aria-hidden={!error}&gt;{error || last}&lt;/span&gt;
+          &lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>FieldError.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* 0fr → 1fr : le message se déplie et pousse la suite en douceur */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s 0.26s;
+}
+
+.fold &gt; div { min-height: 0; overflow: hidden; }
+
+.bad .fold {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s 0.06s;
+}
+
+.text {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 2px 2px;
+  color: #a32a1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.text svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* Le bord du champ passe au rouge */
+.field :is(input, select, textarea) { transition: border-color 0.2s, box-shadow 0.2s; }
+.bad :is(input, select, textarea) { border-color: #c0392b; box-shadow: 0 0 0 3px #f8dcd8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold, .bad .fold { transition: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const RU={nom:v=>v.trim().length<3?'Écrivez votre nom complet':'',num:v=>v.replace(/\D/g,'').length!==9?'Le numéro doit avoir 9 chiffres':''};
+const ck=(i,only)=>{const m=RU[i]($(i).value),f=$(i).closest('.field');if(only&&m)return m;if(m)$('e-'+i).innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 7v6M12 16.500v.1"/></svg>'+m;f.classList.toggle('bad',!!m);$(i).setAttribute('aria-invalid',!!m);return m};
+for(const i in RU){$(i).oninput=()=>ck(i,true);$(i).onblur=()=>$(i).value&&ck(i)}
+$('fm').onsubmit=e=>{e.preventDefault();const b=Object.keys(RU).filter(i=>ck(i));if(b.length)$(b[0]).focus();else{const g=$('fm').querySelector('.go');g.textContent='Tout est bon';setTimeout(()=>g.textContent='Continuer',1600)}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({a:$('nom').value,b:$('num').value}));hot?.ready?hot.ready(d=>{if(d){$('nom').value=d.a||'';$('num').value=d.b||''}}):(d=>{if(d){$('nom').value=d.a||'';$('num').value=d.b||''}})(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime les messages d'erreur des formulaires. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Liste les formulaires (connexion, inscription, réservation, profil) et la façon dont les erreurs s'affichent aujourd'hui.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée FieldError.tsx et FieldError.module.css dans le dossier des composants.\n2. Commence par UN seul formulaire, celui de la réservation, et montre-le-moi avant les autres.\n3. Entoure chaque libellé et son champ avec <FieldError id=\"…\" error={…}>. Sur le champ, ajoute aria-describedby avec le même id et aria-invalid quand il y a une erreur.\n4. Vérifie un champ quand le patient le quitte, pas à chaque lettre. Retire l'erreur dès que la valeur devient bonne.\n5. À l'envoi, place le curseur dans le premier champ en erreur.\n6. Écris des messages utiles : « Le numéro doit avoir 9 chiffres » plutôt que « Champ invalide ».\n\nÀ NE PAS MODIFIER\n- Les règles de validation et la vérification côté serveur.\n- Les valeurs déjà saisies : une erreur ne doit rien effacer.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste un champ vide, une valeur fausse, une correction et une erreur du serveur.\n- Vérifie que le clavier du téléphone ne cache pas le champ en erreur.\n- Termine par la liste des fichiers modifiés.\n\n--- FieldError.tsx ---\n\"use client\";\n\nimport { useState, type ReactNode } from \"react\";\nimport s from \"./FieldError.module.css\";\n\ntype Props = {\n  /** Utilise le même id dans aria-describedby sur le champ */\n  id: string;\n  /** Le message, ou rien si tout va bien */\n  error?: string | null;\n  /** Le libellé et le champ */\n  children: ReactNode;\n};\n\nexport default function FieldError({ id, error, children }: Props) {\n  // Garde le dernier texte pendant que le message se replie\n  const [last, setLast] = useState(error ?? \"\");\n  if (error && error !== last) setLast(error);\n\n  return (\n    <div className={error ? `${s.field} ${s.bad}` : s.field}>\n      {children}\n      <div className={s.fold}>\n        <div>\n          <p id={id} className={s.text} role=\"alert\">\n            {error && <svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9.500\" /><path d=\"M12 7v6M12 16.500v.1\" /><\/svg>}\n            <span aria-hidden={!error}>{error || last}<\/span>\n          <\/p>\n        <\/div>\n      <\/div>\n    <\/div>\n  );\n}\n\n--- FieldError.module.css ---\n/* 0fr → 1fr : le message se déplie et pousse la suite en douceur */\n.fold {\n  display: grid;\n  grid-template-rows: 0fr;\n  opacity: 0;\n  visibility: hidden;\n  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s 0.26s;\n}\n\n.fold > div { min-height: 0; overflow: hidden; }\n\n.bad .fold {\n  grid-template-rows: 1fr;\n  opacity: 1;\n  visibility: visible;\n  transition: grid-template-rows 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s 0.06s;\n}\n\n.text {\n  display: flex;\n  align-items: flex-start;\n  gap: 7px;\n  margin: 0;\n  padding: 7px 2px 2px;\n  color: #a32a1c;\n  font-size: 0.875rem;\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.text svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }\n\n/* Le bord du champ passe au rouge */\n.field :is(input, select, textarea) { transition: border-color 0.2s, box-shadow 0.2s; }\n.bad :is(input, select, textarea) { border-color: #c0392b; box-shadow: 0 0 0 3px #f8dcd8; }\n\n@media (prefers-reduced-motion: reduce) {\n  .fold, .bad .fold { transition: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

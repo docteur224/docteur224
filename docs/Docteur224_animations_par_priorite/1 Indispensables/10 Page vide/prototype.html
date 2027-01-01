@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 25 — Page vide</title>
+<meta name="claude:search" content="Fiche de l'animation « Page vide » pour Docteur 224. Démo tactile : un petit agenda se pose, ses jours apparaissent et un bouton plus arrive en tournant. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>25. Page vide</h1><p class="sub">Touche « Rejouer » pour la revoir.</p>
+<style>.empty { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }
+.empty h2 { margin: 14px 0 4px; font-size: 1.2rem; }
+.empty p { max-width: 32ch; margin: 0 0 18px; color: #516b79; }
+
+.art { width: 132px; height: 132px; overflow: visible; }
+.page { fill: #fff; }
+.head { fill: #15506b; }
+.hook { fill: none; stroke: #2b94c4; stroke-width: 6; stroke-linecap: round; }
+.day { fill: #c7dbe6; }
+.add circle { fill: #2b94c4; stroke: #e9f0f6; stroke-width: 4; }
+.add path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+
+/* 1. l'agenda se pose, 2. les jours apparaissent, 3. le + arrive. Une seule fois. */
+.art { animation: land 0.5s cubic-bezier(0.34, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }
+.day { transform-box: fill-box; transform-origin: center; animation: dot 0.3s cubic-bezier(0.34, 1.6, 0.6, 1) calc(0.35s + var(--i) * 70ms) both; }
+.add { transform-box: fill-box; transform-origin: center; animation: add 0.5s cubic-bezier(0.34, 1.6, 0.6, 1) 0.8s both; }
+.action { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+
+@keyframes land { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }
+@keyframes dot { from { transform: scale(0); } }
+@keyframes add { from { transform: scale(0) rotate(-120deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .day, .add, .action { animation: none; }
+}
+</style>
+<style>.demo{min-height:380px;padding:0}.cta{min-height:50px;padding:0 24px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}</style><div class="demo" id="bx"></div><button class="copy s again" id="again">Rejouer</button>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>L’agenda se pose.</b> Il tombe avec un petit rebond, puis ses jours apparaissent.</li><li><b>Le + arrive.</b> Il tourne et montre quoi faire : ajouter un premier rendez-vous.</li><li><b>Le bouton suit.</b> L’animation se joue une seule fois, en 1,3 s, et mène à « Trouver un médecin ».</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Textes</td><td><code>title</code> et <code>text</code></td></tr><tr><td>Taille du dessin</td><td><code>132px</code> dans <code>.art</code></td></tr><tr><td>Bleus</td><td><code>#15506b</code> et <code>#2b94c4</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), remplace les pages vides par un écran animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve ce qui s&#x27;affiche quand il n&#x27;y a aucun rendez-vous dans Mes RDV, aucun message et aucun résultat de recherche.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée EmptyState.tsx et EmptyState.module.css dans le dossier des composants.
+2. Dans Mes RDV, affiche &lt;EmptyState /&gt; quand la liste est vide : titre « Aucun rendez-vous », texte « Vos prochains rendez-vous apparaîtront ici », bouton « Trouver un médecin » vers /resultats.
+3. Ne l&#x27;affiche qu&#x27;une fois le chargement terminé, jamais pendant l&#x27;attente ni en cas d&#x27;erreur.
+4. S&#x27;il y a des rendez-vous passés, garde-les visibles en dessous.
+5. Le dessin est un agenda : pour Messages et la recherche, garde l&#x27;affichage actuel et dis-moi ce que tu proposes.
+
+À NE PAS MODIFIER
+- Le chargement des rendez-vous et les messages d&#x27;erreur.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec un compte neuf, puis avec un compte qui a des rendez-vous.
+- Teste sans réseau : le message d&#x27;erreur doit s&#x27;afficher, pas « Aucun rendez-vous ».
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>EmptyState.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">import type { CSSProperties, ReactNode } from &quot;react&quot;;
+import s from &quot;./EmptyState.module.css&quot;;
+
+type Props = {
+  title: string;
+  text: string;
+  /** Le bouton, ex. « Trouver un médecin » */
+  action: ReactNode;
+};
+
+const DAYS = [[38, 62], [60, 62], [82, 62], [38, 82], [60, 82]];
+
+export default function EmptyState({ title, text, action }: Props) {
+  return (
+    &lt;div className={s.empty}&gt;
+      &lt;svg className={s.art} viewBox=&quot;0 0 120 120&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;rect className={s.page} x=&quot;18&quot; y=&quot;24&quot; width=&quot;84&quot; height=&quot;78&quot; rx=&quot;14&quot; /&gt;
+        &lt;path className={s.head} d=&quot;M18 46V38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v8z&quot; /&gt;
+        &lt;path className={s.hook} d=&quot;M42 16v14M78 16v14&quot; /&gt;
+        {DAYS.map(([x, y], i) =&gt; (
+          &lt;circle key={i} className={s.day} style={{ &quot;--i&quot;: i } as CSSProperties} cx={x} cy={y} r=&quot;5.500&quot; /&gt;
+        ))}
+        &lt;g className={s.add}&gt;
+          &lt;circle cx=&quot;86&quot; cy=&quot;86&quot; r=&quot;17&quot; /&gt;
+          &lt;path d=&quot;M86 78.500v15M78.500 86h15&quot; /&gt;
+        &lt;/g&gt;
+      &lt;/svg&gt;
+      &lt;h2&gt;{title}&lt;/h2&gt;
+      &lt;p&gt;{text}&lt;/p&gt;
+      &lt;div className={s.action}&gt;{action}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>EmptyState.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.empty { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }
+.empty h2 { margin: 14px 0 4px; font-size: 1.2rem; }
+.empty p { max-width: 32ch; margin: 0 0 18px; color: #516b79; }
+
+.art { width: 132px; height: 132px; overflow: visible; }
+.page { fill: #fff; }
+.head { fill: #15506b; }
+.hook { fill: none; stroke: #2b94c4; stroke-width: 6; stroke-linecap: round; }
+.day { fill: #c7dbe6; }
+.add circle { fill: #2b94c4; stroke: #e9f0f6; stroke-width: 4; }
+.add path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }
+
+/* 1. l&#x27;agenda se pose, 2. les jours apparaissent, 3. le + arrive. Une seule fois. */
+.art { animation: land 0.5s cubic-bezier(0.34, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }
+.day { transform-box: fill-box; transform-origin: center; animation: dot 0.3s cubic-bezier(0.34, 1.6, 0.6, 1) calc(0.35s + var(--i) * 70ms) both; }
+.add { transform-box: fill-box; transform-origin: center; animation: add 0.5s cubic-bezier(0.34, 1.6, 0.6, 1) 0.8s both; }
+.action { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+
+@keyframes land { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }
+@keyframes dot { from { transform: scale(0); } }
+@keyframes add { from { transform: scale(0) rotate(-120deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .art, .day, .add, .action { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+$('again').onclick=()=>{$('bx').innerHTML=`<div class="empty"><svg class="art" viewBox="0 0 120 120" aria-hidden="true"><rect class="page" x="18" y="24" width="84" height="78" rx="14"/><path class="head" d="M18 46V38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v8z"/><path class="hook" d="M42 16v14M78 16v14"/>${[[38,62],[60,62],[82,62],[38,82],[60,82]].map(([x,y],i)=>`<circle class="day" style="--i:${i}" cx="${x}" cy="${y}" r="5.500"/>`).join('')}<g class="add"><circle cx="86" cy="86" r="17"/><path d="M86 78.500v15M78.500 86h15"/></g></svg><h2>Aucun rendez-vous</h2><p>Vos prochains rendez-vous apparaîtront ici.</p><div class="action"><button class="cta">Trouver un médecin</button></div></div>`;$('bx').querySelector('.cta').onclick=$('again').onclick};$('again').onclick();
+const FULL="Sur docteur224.com (Next.js), remplace les pages vides par un écran animé. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Trouve ce qui s'affiche quand il n'y a aucun rendez-vous dans Mes RDV, aucun message et aucun résultat de recherche.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée EmptyState.tsx et EmptyState.module.css dans le dossier des composants.\n2. Dans Mes RDV, affiche <EmptyState /> quand la liste est vide : titre « Aucun rendez-vous », texte « Vos prochains rendez-vous apparaîtront ici », bouton « Trouver un médecin » vers /resultats.\n3. Ne l'affiche qu'une fois le chargement terminé, jamais pendant l'attente ni en cas d'erreur.\n4. S'il y a des rendez-vous passés, garde-les visibles en dessous.\n5. Le dessin est un agenda : pour Messages et la recherche, garde l'affichage actuel et dis-moi ce que tu proposes.\n\nÀ NE PAS MODIFIER\n- Le chargement des rendez-vous et les messages d'erreur.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste avec un compte neuf, puis avec un compte qui a des rendez-vous.\n- Teste sans réseau : le message d'erreur doit s'afficher, pas « Aucun rendez-vous ».\n- Termine par la liste des fichiers modifiés.\n\n--- EmptyState.tsx ---\nimport type { CSSProperties, ReactNode } from \"react\";\nimport s from \"./EmptyState.module.css\";\n\ntype Props = {\n  title: string;\n  text: string;\n  /** Le bouton, ex. « Trouver un médecin » */\n  action: ReactNode;\n};\n\nconst DAYS = [[38, 62], [60, 62], [82, 62], [38, 82], [60, 82]];\n\nexport default function EmptyState({ title, text, action }: Props) {\n  return (\n    <div className={s.empty}>\n      <svg className={s.art} viewBox=\"0 0 120 120\" aria-hidden=\"true\">\n        <rect className={s.page} x=\"18\" y=\"24\" width=\"84\" height=\"78\" rx=\"14\" />\n        <path className={s.head} d=\"M18 46V38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v8z\" />\n        <path className={s.hook} d=\"M42 16v14M78 16v14\" />\n        {DAYS.map(([x, y], i) => (\n          <circle key={i} className={s.day} style={{ \"--i\": i } as CSSProperties} cx={x} cy={y} r=\"5.500\" />\n        ))}\n        <g className={s.add}>\n          <circle cx=\"86\" cy=\"86\" r=\"17\" />\n          <path d=\"M86 78.500v15M78.500 86h15\" />\n        <\/g>\n      <\/svg>\n      <h2>{title}<\/h2>\n      <p>{text}<\/p>\n      <div className={s.action}>{action}<\/div>\n    <\/div>\n  );\n}\n\n--- EmptyState.module.css ---\n.empty { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }\n.empty h2 { margin: 14px 0 4px; font-size: 1.2rem; }\n.empty p { max-width: 32ch; margin: 0 0 18px; color: #516b79; }\n\n.art { width: 132px; height: 132px; overflow: visible; }\n.page { fill: #fff; }\n.head { fill: #15506b; }\n.hook { fill: none; stroke: #2b94c4; stroke-width: 6; stroke-linecap: round; }\n.day { fill: #c7dbe6; }\n.add circle { fill: #2b94c4; stroke: #e9f0f6; stroke-width: 4; }\n.add path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; }\n\n/* 1. l'agenda se pose, 2. les jours apparaissent, 3. le + arrive. Une seule fois. */\n.art { animation: land 0.5s cubic-bezier(0.34, 1.4, 0.6, 1) both; transform-origin: 50% 100%; }\n.day { transform-box: fill-box; transform-origin: center; animation: dot 0.3s cubic-bezier(0.34, 1.6, 0.6, 1) calc(0.35s + var(--i) * 70ms) both; }\n.add { transform-box: fill-box; transform-origin: center; animation: add 0.5s cubic-bezier(0.34, 1.6, 0.6, 1) 0.8s both; }\n.action { animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }\n\n@keyframes land { from { opacity: 0; transform: translateY(-26px) rotate(-5deg); } }\n@keyframes dot { from { transform: scale(0); } }\n@keyframes add { from { transform: scale(0) rotate(-120deg); } }\n@keyframes rise { from { opacity: 0; transform: translateY(12px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .art, .day, .add, .action { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

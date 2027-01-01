@@ -1,0 +1,12 @@
+Rendez-vous confirmé (animation 2)
+Le patient sait que c’est confirmé
+
+COMMENT ÇA MARCHE
+- Le cercle se trace. Le contour est un trait SVG d’abord invisible, qui se dessine en 0,5 s.
+- La coche arrive. Le fond vert clair grossit avec un petit rebond, puis la coche se trace.
+- Le texte monte. La date et le médecin apparaissent en dernier. Tout est fini en 1,2 s.
+
+À RÉGLER SI BESOIN
+- Vert : #23875a et #dff3e8
+- Taille : 124px dans .tick
+- Aller plus vite : réduis les délais 0.5s, 0.68s et 0.85s

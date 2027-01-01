@@ -1,0 +1,168 @@
+Sur docteur224.com (Next.js), anime les photos des établissements en plein écran. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la section Photos de /etablissement/[id] et sa visionneuse actuelle. Regarde si les fiches médecins ont aussi une galerie.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée PhotoGallery.tsx et PhotoGallery.module.css dans le dossier des composants.
+2. Remplace la section par <PhotoGallery photos={[{ src, alt }]} />, avec une description utile pour chaque photo (« Salle d'attente », pas « Photo 1 »).
+3. Si le site utilise next/image, garde-le pour les miniatures et charge la grande version seulement à l'ouverture, avec la miniature affichée en attendant.
+4. Garde la légende (« Chambre 1 ») dans la vue plein écran.
+5. Fais fermer la visionneuse avec le bouton retour d'Android, sans quitter la page.
+6. Sans photo, n'affiche pas la section.
+
+À NE PAS MODIFIER
+- L'envoi et la validation des photos.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste une photo en hauteur, une en largeur et une très lourde sur « 3G lente ».
+- Teste le glissement, le bouton Fermer, le bouton retour et la touche Échap.
+- Termine par la liste des fichiers modifiés.
+
+--- PhotoGallery.tsx ---
+"use client";
+
+import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import s from "./PhotoGallery.module.css";
+
+type Photo = { src: string; alt: string };
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Images clés pour passer de la miniature (recadrée) à la photo entière */
+function frames(thumb: DOMRect, full: DOMRect): Keyframe[] {
+  const k = Math.max(thumb.width / full.width, thumb.height / full.height);
+  const x = thumb.left + thumb.width / 2 - (full.left + full.width / 2);
+  const y = thumb.top + thumb.height / 2 - (full.top + full.height / 2);
+  const cx = Math.max(0, (full.width - thumb.width / k) / 2);
+  const cy = Math.max(0, (full.height - thumb.height / k) / 2);
+  return [
+    { transform: `translate(${x}px, ${y}px) scale(${k})`, clipPath: `inset(${cy}px ${cx}px round ${14 / k}px)` },
+    { transform: "none", clipPath: "inset(0px 0px round 0px)" },
+  ];
+}
+
+export default function PhotoGallery({ photos }: { photos: Photo[] }) {
+  const [at, setAt] = useState<number | null>(null);
+  const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const image = useRef<HTMLImageElement>(null);
+  const opening = useRef(false);
+  const drag = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const d = dialog.current;
+    if (at === null || !d) return;
+    if (!d.open) d.showModal();
+    if (!opening.current) return;
+    opening.current = false;
+    const img = image.current!;
+    const run = () => {
+      const t = thumbs.current[at];
+      if (t && !calm()) img.animate(frames(t.getBoundingClientRect(), img.getBoundingClientRect()), { duration: 360, easing: "cubic-bezier(.2, .85, .25, 1)" });
+    };
+    if (img.complete) run(); else img.addEventListener("load", run, { once: true });
+  }, [at]);
+
+  async function close() {
+    const d = dialog.current, img = image.current;
+    if (at === null || !d || !img) return;
+    const t = thumbs.current[at];
+    if (t && !calm()) {
+      const now = getComputedStyle(img).transform;
+      const [small] = frames(t.getBoundingClientRect(), (img.style.transform = "", img.getBoundingClientRect()));
+      d.classList.add(s.leaving);
+      await img.animate([{ transform: now, clipPath: "inset(0px 0px round 0px)" }, small], { duration: 280, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" }).finished;
+      d.classList.remove(s.leaving);
+    }
+    d.style.removeProperty("--dim");
+    d.close();
+    setAt(null);
+    t?.focus({ preventScroll: true });
+  }
+
+  const step = (n: number) => setAt((i) => (i === null ? i : (i + n + photos.length) % photos.length));
+
+  function down(e: PointerEvent<HTMLImageElement>) {
+    drag.current = e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function move(e: PointerEvent<HTMLImageElement>) {
+    if (drag.current === null) return;
+    const y = Math.max(0, e.clientY - drag.current);
+    e.currentTarget.style.transform = `translateY(${y}px) scale(${1 - Math.min(0.25, y / 1400)})`;
+    dialog.current?.style.setProperty("--dim", String(1 - Math.min(0.8, y / 420)));
+  }
+  function up(e: PointerEvent<HTMLImageElement>) {
+    if (drag.current === null) return;
+    const y = e.clientY - drag.current;
+    drag.current = null;
+    if (y > 90) return void close();
+    const img = e.currentTarget;
+    const from = getComputedStyle(img).transform;
+    img.style.transform = "";
+    dialog.current?.style.removeProperty("--dim");
+    if (!calm()) img.animate([{ transform: from }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.3, 1.3, .4, 1)" });
+  }
+
+  return (
+    <>
+      <div className={s.grid}>
+        {photos.map((p, i) => (
+          <button key={p.src} ref={(el) => { thumbs.current[i] = el; }} type="button" aria-label={`Agrandir : ${p.alt}`} onClick={() => { opening.current = true; setAt(i); }}>
+            <img src={p.src} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      <dialog
+        ref={dialog}
+        className={s.view}
+        aria-label="Photo"
+        onCancel={(e) => { e.preventDefault(); void close(); }}
+        onKeyDown={(e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); }}
+      >
+        <div className={s.shade} onClick={() => void close()} />
+        {at !== null && (
+          <>
+            <img ref={image} src={photos[at].src} alt={photos[at].alt} draggable={false} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+            <div className={s.tools}>
+              <button type="button" onClick={() => step(-1)} aria-label="Photo précédente" hidden={photos.length < 2}>‹</button>
+              <span>{at + 1} / {photos.length}</span>
+              <button type="button" onClick={() => step(1)} aria-label="Photo suivante" hidden={photos.length < 2}>›</button>
+              <button type="button" onClick={() => void close()} aria-label="Fermer">✕</button>
+            </div>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+
+--- PhotoGallery.module.css ---
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid button { aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: #cfdfe8; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.grid button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+.grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.view { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; padding: 0; overflow: hidden; border: 0; background: none; }
+.view[open] { display: grid; place-items: center; }
+.view::backdrop { background: none; }
+
+.shade { position: absolute; inset: 0; background: #07161e; opacity: var(--dim, 1); animation: shade 0.25s; }
+.view > img { position: relative; max-width: 100vw; max-height: calc(100dvh - 130px); touch-action: none; user-select: none; -webkit-user-drag: none; }
+
+.tools { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; opacity: var(--dim, 1); animation: shade 0.3s 0.12s backwards; }
+.tools button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 20px; cursor: pointer; }
+.tools button:last-child { margin-left: 12px; }
+
+.leaving .shade, .leaving .tools { opacity: 0; transition: opacity 0.25s; animation: none; }
+
+@keyframes shade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shade, .tools { animation: none; }
+}

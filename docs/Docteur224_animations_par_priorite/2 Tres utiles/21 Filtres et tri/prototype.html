@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 9 — Filtres et tri</title>
+<meta name="claude:search" content="Fiche de l'animation « Filtres et tri » pour Docteur 224. Démo tactile : un panneau monte du bas et les médecins changent de place en glissant. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>9. Filtres et tri</h1><p class="sub">Touche « Filtres » ou « Note ».</p>
+<style>.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: #fff;
+  color: #10242f;
+  overscroll-behavior: contain;
+}
+
+.inner { padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.top h2 { margin: 0; font-size: 1.15rem; }
+
+.close {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet[open] { animation: sheetUp 0.32s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.sheet::backdrop { background: rgba(10, 36, 49, 0.5); animation: shade 0.2s; }
+.sheet.closing { animation: sheetDown 0.2s ease-in forwards; }
+.sheet.closing::backdrop { animation: shadeOut 0.2s forwards; }
+
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes shade { from { opacity: 0; } }
+@keyframes shadeOut { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet.closing, .sheet::backdrop, .sheet.closing::backdrop { animation: none; }
+}
+</style>
+<style>.cd{display:flex;gap:12px;align-items:center;margin:0 0 10px;padding:13px;border-radius:18px;background:#fff}.cd b,.cd small{display:block}.cd small{color:#516b79}.cd em{margin-left:auto;color:#8f5310;font-style:normal;font-weight:700;font-size:13px}.av{flex:none;width:44px;height:44px;border-radius:28%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}.cta{min-height:46px;padding:0 16px;border:0;border-radius:14px;background:#fff;color:#15506b;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}.cta[aria-pressed=true]{background:#15506b;color:#fff}.demo{min-height:430px}.tb{display:flex;gap:8px;margin-bottom:14px}ul{position:relative;list-style:none;margin:0;padding:0}.op{display:grid;gap:8px}.op .cta{background:#e9f0f6}.op .cta[aria-pressed=true]{background:#15506b}</style><div class="demo"><div class="tb"><button class="cta" id="fb">Filtres</button><button class="cta" id="nb" aria-pressed="false">Note</button></div><ul id="ul"></ul></div><p class="sub fine">Médecins d’exemple.</p><dialog class="sheet" id="dg" aria-label="Filtres"><div class="inner"><div class="top"><h2>Spécialité</h2><button class="close" id="cl">Fermer</button></div><div class="op" id="op"></div></div></dialog>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le panneau monte.</b> « Filtres » ouvre une feuille depuis le bas. On la ferme en touchant à côté.</li><li><b>Les cartes glissent.</b> Quand l’ordre change, chaque carte va de son ancienne place à la nouvelle.</li><li><b>Les nouvelles apparaissent.</b> Une carte qui revient dans la liste s’affiche en fondu.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse du panneau</td><td><code>0.32s</code> dans <code>.sheet[open]</code></td></tr><tr><td>Vitesse des cartes</td><td><code>duration: 380</code> dans <code>AnimatedList.tsx</code></td></tr><tr><td>Fond sombre</td><td><code>rgba(10, 36, 49, 0.5)</code> dans <code>::backdrop</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les filtres et le tri de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /resultats : les boutons Filtres, Note et Trier par, et la façon dont la liste est filtrée (URL, serveur ou navigateur).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée FilterSheet.tsx, FilterSheet.module.css et AnimatedList.tsx dans le dossier des composants.
+2. Affiche le contenu actuel de Filtres, Note et Trier par dans &lt;FilterSheet&gt;. Garde les mêmes options.
+3. Remplace le conteneur de la liste par &lt;AnimatedList&gt;. Chaque médecin est un enfant direct &lt;li key={id} data-id={id}&gt;, avec le même id avant et après le tri.
+4. AnimatedList doit rester affiché pendant le changement. S&#x27;il est remplacé par un écran de chargement, garde l&#x27;ancienne liste visible avec useTransition.
+5. Garde l&#x27;espacement actuel entre les cartes.
+6. Indique le nombre de filtres actifs sur le bouton, par exemple « Filtres (2) », si ce n&#x27;est pas déjà fait.
+
+À NE PAS MODIFIER
+- Les critères de filtre, le tri et les URL.
+- Le nombre de résultats affiché.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste un filtre, deux filtres, un tri, puis tout effacer.
+- Teste la fermeture en touchant à côté, avec « Fermer » et avec le bouton retour.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>FilterSheet.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, type ReactNode } from &quot;react&quot;;
+import s from &quot;./FilterSheet.module.css&quot;;
+
+type Props = { open: boolean; title: string; onClose: () =&gt; void; children: ReactNode };
+
+export default function FilterSheet({ open, title, onClose, children }: Props) {
+  const ref = useRef&lt;HTMLDialogElement&gt;(null);
+
+  useEffect(() =&gt; {
+    const d = ref.current;
+    if (!d) return;
+    if (open) {
+      d.classList.remove(s.closing);
+      if (!d.open) d.showModal(); // gère le focus et bloque l&#x27;arrière-plan
+      return;
+    }
+    if (!d.open) return;
+    d.classList.add(s.closing); // redescend, puis se ferme vraiment
+    const t = setTimeout(() =&gt; d.close(), 200);
+    return () =&gt; clearTimeout(t);
+  }, [open]);
+
+  return (
+    &lt;dialog
+      ref={ref}
+      className={s.sheet}
+      aria-label={title}
+      onCancel={(e) =&gt; { e.preventDefault(); onClose(); }}
+      onClick={(e) =&gt; { if (e.target === e.currentTarget) onClose(); }}
+    &gt;
+      &lt;div className={s.inner}&gt;
+        &lt;div className={s.top}&gt;
+          &lt;h2&gt;{title}&lt;/h2&gt;
+          &lt;button type=&quot;button&quot; className={s.close} onClick={onClose}&gt;Fermer&lt;/button&gt;
+        &lt;/div&gt;
+        {children}
+      &lt;/div&gt;
+    &lt;/dialog&gt;
+  );
+}
+</pre><div class="file"><span>AnimatedList.tsx</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, type ReactNode } from &quot;react&quot;;
+
+/**
+ * Chaque enfant direct est un &lt;li key={id} data-id={id}&gt;.
+ * Quand l&#x27;ordre change, chaque carte glisse de son ancienne place à la nouvelle.
+ */
+export default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef&lt;HTMLUListElement&gt;(null);
+  const before = useRef(new Map&lt;string, { x: number; y: number }&gt;());
+
+  useLayoutEffect(() =&gt; {
+    const ul = ref.current;
+    if (!ul) return;
+    const first = before.current.size === 0;
+    const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+    const now = new Map&lt;string, { x: number; y: number }&gt;();
+
+    for (const el of Array.from(ul.children) as HTMLElement[]) {
+      const id = el.dataset.id;
+      if (!id) continue;
+      const to = { x: el.offsetLeft, y: el.offsetTop };
+      now.set(id, to);
+      if (first || still) continue;
+      const from = before.current.get(id);
+      if (!from) {
+        el.animate([{ opacity: 0, transform: &quot;scale(.96)&quot; }, { opacity: 1, transform: &quot;none&quot; }], { duration: 260, easing: &quot;ease-out&quot; });
+      } else if (from.x !== to.x || from.y !== to.y) {
+        el.animate(
+          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: &quot;none&quot; }],
+          { duration: 380, easing: &quot;cubic-bezier(.2, .8, .2, 1)&quot; },
+        );
+      }
+    }
+    before.current = now;
+  });
+
+  return &lt;ul ref={ref} className={className} style={{ listStyle: &quot;none&quot;, margin: 0, padding: 0 }}&gt;{children}&lt;/ul&gt;;
+}
+</pre><div class="file"><span>FilterSheet.module.css</span><button class="copy s" data-c="f2">Copier</button></div><pre id="f2" tabindex="0">.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: #fff;
+  color: #10242f;
+  overscroll-behavior: contain;
+}
+
+.inner { padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.top h2 { margin: 0; font-size: 1.15rem; }
+
+.close {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #17719b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet[open] { animation: sheetUp 0.32s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.sheet::backdrop { background: rgba(10, 36, 49, 0.5); animation: shade 0.2s; }
+.sheet.closing { animation: sheetDown 0.2s ease-in forwards; }
+.sheet.closing::backdrop { animation: shadeOut 0.2s forwards; }
+
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes shade { from { opacity: 0; } }
+@keyframes shadeOut { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet.closing, .sheet::backdrop, .sheet.closing::backdrop { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const DD=[['a','Dr Aminata Exemple','Pédiatrie',4.2,'AE','#a9573a'],['b','Dr Sékou Modèle','Cardiologie',4.9,'SM','#2f7f86'],['c','Dr Fanta Démo','Pédiatrie',4.6,'FD','#5a6cae'],['d','Dr Ibrahima Test','Dentaire',4.8,'IT','#8a5a86']];
+const dc=d=>`<span class="av" style="background:${d[5]}">${d[4]}</span><span><b>${d[1]}</b><small>${d[2]}</small></span><em>★ ${String(d[3]).replace('.',',')}</em>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let sp='',by=false,pos=new Map;
+function draw(){let l=DD.filter(d=>!sp||d[2]===sp);if(by)l=[...l].sort((a,b)=>b[3]-a[3]);const u=$('ul'),old=pos;l.forEach(d=>{let e=u.querySelector(`[data-id=${d[0]}]`);if(!e){e=document.createElement('li');e.className='cd';e.dataset.id=d[0];e.innerHTML=dc(d)}u.append(e)});[...u.children].forEach(e=>l.some(d=>d[0]===e.dataset.id)||e.remove());pos=new Map;
+for(const e of u.children){const y=e.offsetTop,i=e.dataset.id;pos.set(i,y);if(!old.size||calm)continue;if(!old.has(i))e.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});else if(old.get(i)!==y)e.animate([{transform:`translateY(${old.get(i)-y}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})}
+$('fb').textContent=sp?'Filtres (1)':'Filtres'}
+const shut=()=>{$('dg').classList.add('closing');setTimeout(()=>$('dg').close(),200)};
+$('fb').onclick=()=>{$('dg').classList.remove('closing');$('op').innerHTML=['','Pédiatrie','Cardiologie','Dentaire'].map(x=>`<button class="cta" data-s="${x}" aria-pressed="${x===sp}">${x||'Toutes'}</button>`).join('');$('dg').showModal()};
+$('nb').onclick=()=>{by=!by;$('nb').setAttribute('aria-pressed',by);draw()};$('cl').onclick=shut;$('dg').oncancel=e=>{e.preventDefault();shut()};
+$('dg').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sp=b.dataset.s;shut();setTimeout(draw,160)}else if(e.target===$('dg'))shut()};draw();
+const FULL="Sur docteur224.com (Next.js), anime les filtres et le tri de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page /resultats : les boutons Filtres, Note et Trier par, et la façon dont la liste est filtrée (URL, serveur ou navigateur).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée FilterSheet.tsx, FilterSheet.module.css et AnimatedList.tsx dans le dossier des composants.\n2. Affiche le contenu actuel de Filtres, Note et Trier par dans <FilterSheet>. Garde les mêmes options.\n3. Remplace le conteneur de la liste par <AnimatedList>. Chaque médecin est un enfant direct <li key={id} data-id={id}>, avec le même id avant et après le tri.\n4. AnimatedList doit rester affiché pendant le changement. S'il est remplacé par un écran de chargement, garde l'ancienne liste visible avec useTransition.\n5. Garde l'espacement actuel entre les cartes.\n6. Indique le nombre de filtres actifs sur le bouton, par exemple « Filtres (2) », si ce n'est pas déjà fait.\n\nÀ NE PAS MODIFIER\n- Les critères de filtre, le tri et les URL.\n- Le nombre de résultats affiché.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste un filtre, deux filtres, un tri, puis tout effacer.\n- Teste la fermeture en touchant à côté, avec « Fermer » et avec le bouton retour.\n- Termine par la liste des fichiers modifiés.\n\n--- FilterSheet.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, type ReactNode } from \"react\";\nimport s from \"./FilterSheet.module.css\";\n\ntype Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };\n\nexport default function FilterSheet({ open, title, onClose, children }: Props) {\n  const ref = useRef<HTMLDialogElement>(null);\n\n  useEffect(() => {\n    const d = ref.current;\n    if (!d) return;\n    if (open) {\n      d.classList.remove(s.closing);\n      if (!d.open) d.showModal(); // gère le focus et bloque l'arrière-plan\n      return;\n    }\n    if (!d.open) return;\n    d.classList.add(s.closing); // redescend, puis se ferme vraiment\n    const t = setTimeout(() => d.close(), 200);\n    return () => clearTimeout(t);\n  }, [open]);\n\n  return (\n    <dialog\n      ref={ref}\n      className={s.sheet}\n      aria-label={title}\n      onCancel={(e) => { e.preventDefault(); onClose(); }}\n      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}\n    >\n      <div className={s.inner}>\n        <div className={s.top}>\n          <h2>{title}<\/h2>\n          <button type=\"button\" className={s.close} onClick={onClose}>Fermer<\/button>\n        <\/div>\n        {children}\n      <\/div>\n    <\/dialog>\n  );\n}\n\n--- AnimatedList.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, type ReactNode } from \"react\";\n\n/**\n * Chaque enfant direct est un <li key={id} data-id={id}>.\n * Quand l'ordre change, chaque carte glisse de son ancienne place à la nouvelle.\n */\nexport default function AnimatedList({ children, className }: { children: ReactNode; className?: string }) {\n  const ref = useRef<HTMLUListElement>(null);\n  const before = useRef(new Map<string, { x: number; y: number }>());\n\n  useLayoutEffect(() => {\n    const ul = ref.current;\n    if (!ul) return;\n    const first = before.current.size === 0;\n    const still = matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n    const now = new Map<string, { x: number; y: number }>();\n\n    for (const el of Array.from(ul.children) as HTMLElement[]) {\n      const id = el.dataset.id;\n      if (!id) continue;\n      const to = { x: el.offsetLeft, y: el.offsetTop };\n      now.set(id, to);\n      if (first || still) continue;\n      const from = before.current.get(id);\n      if (!from) {\n        el.animate([{ opacity: 0, transform: \"scale(.96)\" }, { opacity: 1, transform: \"none\" }], { duration: 260, easing: \"ease-out\" });\n      } else if (from.x !== to.x || from.y !== to.y) {\n        el.animate(\n          [{ transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)` }, { transform: \"none\" }],\n          { duration: 380, easing: \"cubic-bezier(.2, .8, .2, 1)\" },\n        );\n      }\n    }\n    before.current = now;\n  });\n\n  return <ul ref={ref} className={className} style={{ listStyle: \"none\", margin: 0, padding: 0 }}>{children}<\/ul>;\n}\n\n--- FilterSheet.module.css ---\n.sheet {\n  width: 100%;\n  max-width: 560px;\n  max-height: 85vh;\n  margin: auto auto 0;\n  padding: 0;\n  border: 0;\n  border-radius: 26px 26px 0 0;\n  background: #fff;\n  color: #10242f;\n  overscroll-behavior: contain;\n}\n\n.inner { padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); }\n.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }\n.top h2 { margin: 0; font-size: 1.15rem; }\n\n.close {\n  min-height: 44px;\n  padding: 0 8px;\n  border: 0;\n  background: none;\n  color: #17719b;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n}\n\n.sheet[open] { animation: sheetUp 0.32s cubic-bezier(0.2, 0.9, 0.25, 1); }\n.sheet::backdrop { background: rgba(10, 36, 49, 0.5); animation: shade 0.2s; }\n.sheet.closing { animation: sheetDown 0.2s ease-in forwards; }\n.sheet.closing::backdrop { animation: shadeOut 0.2s forwards; }\n\n@keyframes sheetUp { from { transform: translateY(100%); } }\n@keyframes sheetDown { to { transform: translateY(100%); } }\n@keyframes shade { from { opacity: 0; } }\n@keyframes shadeOut { to { opacity: 0; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .sheet[open], .sheet.closing, .sheet::backdrop, .sheet.closing::backdrop { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

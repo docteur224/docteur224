@@ -1,0 +1,12 @@
+Donner une note (animation 22)
+Si les avis sont ouverts
+
+COMMENT ÇA MARCHE
+- Les étoiles se suivent. De la première à celle qu’on touche, elles s’allument avec un petit rebond.
+- On peut glisser. Le doigt passe d’une étoile à l’autre sans relâcher.
+- Un mot confirme. « Bien », « Très bien », « Excellent » : pas d’erreur possible sur le sens de la note.
+
+À RÉGLER SI BESOIN
+- Écart entre étoiles : 60ms dans .on
+- Jaune : #f0a530
+- Mots : la liste WORDS

@@ -1,0 +1,142 @@
+Sur docteur224.com (Next.js), fais grandir la bulle d'aide jusqu'à sa fenêtre. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve la bulle « Ouvrir l'assistant » et sa fenêtre (« Comment pouvons-nous vous aider ? », Messages, Articles). Vérifie si elle est codée dans le projet ou fournie par un service externe (Crisp, Intercom, Tawk…).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Si elle vient d'un service externe, ARRÊTE-TOI et dis-le-moi : on ne peut pas animer sa fenêtre proprement.
+2. Sinon, crée HelpBubble.tsx et HelpBubble.module.css dans le dossier des composants.
+3. Remplace la bulle et le conteneur de la fenêtre par <HelpBubble icon={…}>…</HelpBubble>, avec le contenu actuel à l'intérieur. Ne garde qu'un seul bouton fermer.
+4. Place HelpBubble à la racine de la page, hors de tout élément animé, sinon la position fixe ne marche plus.
+5. Si le contenu charge des données, charge-les à la première ouverture seulement.
+6. Sur la fiche médecin, la bulle cache une partie des horaires : ajoute de l'espace en bas de page pour que tout reste lisible.
+7. Le code utilise inert, prévu pour React 19. Si le projet est en React 18, écris-le de façon compatible et dis-le-moi.
+
+À NE PAS MODIFIER
+- Les messages, les articles et leur navigation.
+- L'envoi des messages.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste l'ouverture, la fermeture, la touche Échap et le clavier du téléphone dans le champ de message.
+- Vérifie qu'elle ne chevauche ni le menu du bas ni « Prendre rendez-vous ».
+- Termine par la liste des fichiers modifiés.
+
+--- HelpBubble.tsx ---
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import s from "./HelpBubble.module.css";
+
+type Props = {
+  /** L'icône de la bulle */
+  icon: ReactNode;
+  /** Le contenu de l'aide */
+  children: ReactNode;
+};
+
+export default function HelpBubble({ icon, children }: Props) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+
+  function toggle(next: boolean) {
+    const b = button.current?.getBoundingClientRect();
+    const p = panel.current;
+    if (b && p) {
+      // Le cercle part du centre de la bulle
+      p.style.setProperty("--x", `${b.left + b.width / 2 - p.offsetLeft}px`);
+      p.style.setProperty("--y", `${b.top + b.height / 2 - p.offsetTop}px`);
+      p.getBoundingClientRect(); // applique la position avant l'ouverture
+    }
+    setOpen(next);
+    requestAnimationFrame(() => (next ? close : button).current?.focus({ preventScroll: true }));
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") toggle(false); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [open]);
+
+  return (
+    <>
+      <button ref={button} type="button" className={s.bubble} aria-label="Ouvrir l'aide" aria-expanded={open} onClick={() => toggle(true)}>
+        {icon}
+      </button>
+      <div ref={panel} className={open ? `${s.panel} ${s.open}` : s.panel} role="dialog" aria-label="Aide" inert={!open}>
+        <button ref={close} type="button" className={s.close} aria-label="Fermer l'aide" onClick={() => toggle(false)}>✕</button>
+        <div className={s.body}>{children}</div>
+      </div>
+    </>
+  );
+}
+
+--- HelpBubble.module.css ---
+.bubble {
+  position: fixed;
+  z-index: 55;
+  right: 16px;
+  bottom: calc(108px + env(safe-area-inset-bottom)); /* au-dessus du menu */
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: #15506b;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(15, 61, 82, 0.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le panneau est découpé en rond, à la taille de la bulle, puis le rond s'agrandit */
+.panel {
+  position: fixed;
+  z-index: 70;
+  inset: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  max-width: 460px;
+  margin-left: auto;
+  overflow: auto;
+  border-radius: 24px;
+  background: #fff;
+  color: #10242f;
+  clip-path: circle(28px at var(--x, 90%) var(--y, 80%));
+  visibility: hidden;
+  opacity: 0;
+  transition: clip-path 0.32s ease-in, opacity 0.12s 0.22s, visibility 0s 0.34s;
+}
+
+.open {
+  clip-path: circle(150vmax at var(--x, 90%) var(--y, 80%));
+  visibility: visible;
+  opacity: 1;
+  transition: clip-path 0.55s cubic-bezier(0.4, 0, 0.6, 1), opacity 0.08s;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #e9f0f6;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.body { padding: 22px 20px; opacity: 0; transform: translateY(14px); transition: opacity 0.12s, transform 0.12s; }
+.open .body { opacity: 1; transform: none; transition: opacity 0.25s 0.18s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .open, .body, .open .body { transition: none; }
+}

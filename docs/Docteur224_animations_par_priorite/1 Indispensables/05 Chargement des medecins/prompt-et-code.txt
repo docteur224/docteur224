@@ -1,0 +1,91 @@
+Sur docteur224.com (Next.js), ajoute des cartes de chargement pour les médecins. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Trouve la page /resultats et regarde comment les médecins sont chargés : côté serveur ou dans le navigateur.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée DoctorSkeleton.tsx et DoctorSkeleton.module.css dans le dossier des composants.
+2. Si les données viennent du serveur, affiche <DoctorSkeleton /> dans un loading.tsx ou en fallback d'un <Suspense> autour de la liste.
+3. Si elles sont chargées dans le navigateur, affiche-le tant que la requête est en cours.
+4. Ajuste la hauteur, les marges et la taille de la photo pour correspondre aux vraies fiches, afin que rien ne bouge au remplacement.
+5. Garde les messages « aucun résultat » et « erreur » existants.
+
+À NE PAS MODIFIER
+- Les requêtes et les filtres de recherche.
+- N'ajoute aucun délai artificiel : si la réponse est rapide, tant mieux.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste avec le réseau limité en « 3G lente » dans les outils de Chrome.
+- Vérifie que la page ne saute pas quand les fiches arrivent.
+- Termine par la liste des fichiers modifiés.
+
+--- DoctorSkeleton.tsx ---
+import s from "./DoctorSkeleton.module.css";
+
+export default function DoctorSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div role="status" aria-label="Chargement des médecins">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={s.card} aria-hidden="true">
+          <span className={s.photo} />
+          <span className={s.lines}>
+            <span style={{ width: "70%" }} />
+            <span style={{ width: "45%" }} />
+            <span style={{ width: "30%" }} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+--- DoctorSkeleton.module.css ---
+.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.photo {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 30%;
+  background: #dde8ef;
+}
+
+.lines { flex: 1; }
+
+.lines > span {
+  display: block;
+  height: 11px;
+  margin: 8px 0;
+  border-radius: 6px;
+  background: #dde8ef;
+}
+
+/* Le reflet : seul « transform » bouge, donc fluide sur petit téléphone */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 1.2s infinite;
+}
+
+@keyframes sweep { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after { animation: none; }
+}

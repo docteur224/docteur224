@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 35 — Bouton qui se remplit</title>
+<meta name="claude:search" content="Fiche de l'animation « Bouton qui se remplit » pour Docteur 224. Démo tactile : le bouton se remplit à mesure que les champs sont complétés, puis devient « Continuer ». Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>35. Bouton qui se remplit</h1><p class="sub">Remplis les champs et regarde le bouton.</p>
+<style>.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #c3d9e4;
+  color: #10384c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le remplissage : clair tant qu'il manque un champ, pour que le texte reste lisible */
+.btn i {
+  position: absolute;
+  inset: 0;
+  background: #8fcbe4;
+  transform: scaleX(var(--p));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+}
+
+.btn span { position: relative; display: block; animation: count 0.22s ease-out; }
+
+.ready { color: #fff; animation: ready 0.42s cubic-bezier(0.34, 1.5, 0.6, 1); }
+.ready i { background: #15506b; }
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes count { from { opacity: 0; transform: translateY(9px); } }
+@keyframes ready { from { transform: scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn i { transition: none; }
+  .btn span, .ready { animation: none; }
+}
+</style>
+<style>.fd{display:block;margin-bottom:12px}.fd span{display:block;margin-bottom:5px;font-weight:700;font-size:14px}.demo input:not([type=checkbox]){width:100%;height:50px;padding:0 14px;border:2px solid #b9cdd8;border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:16px;outline:0}.demo input:not([type=checkbox]):focus{border-color:#15506b}.ck{display:flex;gap:12px;align-items:center;min-height:44px;margin-bottom:14px;font-weight:600;font-size:14px}.ck input{width:24px;height:24px;accent-color:#15506b;flex:none}</style><form class="demo" id="fm" novalidate><label class="fd"><span>Nom</span><input id="a" autocomplete="off"></label><label class="fd"><span>Prénom</span><input id="b" autocomplete="off"></label><label class="fd"><span>Téléphone (9 chiffres)</span><input id="c" inputmode="tel" autocomplete="off"></label><label class="ck"><input type="checkbox" id="d">J’accepte les conditions</label><button class="btn" id="go"><i aria-hidden="true"></i><span id="tx"></span></button></form><p class="sub fine">Démo : rien n’est envoyé.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le bouton se remplit.</b> Il avance d’un cran à chaque champ valide.</li><li><b>Il dit ce qui manque.</b> « Encore 3 champs » remplace un bouton pâle qui n’explique rien.</li><li><b>Il devient « Continuer ».</b> Avec un petit rebond, quand tout est bon.</li><li><b>Il aide si on appuie trop tôt.</b> Le curseur va dans le premier champ manquant.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse du remplissage</td><td><code>0.4s</code> dans <code>.btn i</code></td></tr><tr><td>Couleurs</td><td><code>#8fcbe4</code>, puis <code>#15506b</code></td></tr><tr><td>Mots</td><td><code>text</code> dans le fichier <code>.tsx</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le bouton « Continuer » de l&#x27;inscription professionnelle. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la première étape de /inscription/professionnel : les champs obligatoires, leur validation, la case des conditions et le contrôle anti-robot.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée ProgressButton.tsx et ProgressButton.module.css dans le dossier des composants.
+2. Remplace « Continuer » par &lt;ProgressButton total={…} done={…} onMissing={…}&gt;Continuer&lt;/ProgressButton&gt;.
+3. total : tous les champs obligatoires, y compris les conditions et le contrôle anti-robot. Ne compte pas les champs facultatifs.
+4. done : seulement les champs valides, pas ceux qui sont juste commencés. Les champs déjà choisis par défaut (Civilité, Ville) comptent comme remplis.
+5. onMissing : place le curseur dans le premier champ manquant et affiche son erreur. Pour la case ou le contrôle anti-robot, fais défiler jusqu&#x27;à lui.
+6. Retire le petit texte sous le bouton : il n&#x27;est plus utile.
+7. Utilise aussi ce bouton pour l&#x27;inscription patient.
+
+À NE PAS MODIFIER
+- Les règles de validation et la vérification côté serveur.
+- Le contrôle anti-robot.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Remplis les champs dans le désordre, puis efface-en un : le bouton doit reculer.
+- Vérifie que le remplissage automatique du téléphone est bien compté.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>ProgressButton.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import type { ButtonHTMLAttributes, CSSProperties } from &quot;react&quot;;
+import s from &quot;./ProgressButton.module.css&quot;;
+
+type Props = ButtonHTMLAttributes&lt;HTMLButtonElement&gt; &amp; {
+  /** Nombre de champs obligatoires, cases à cocher comprises */
+  total: number;
+  /** Nombre de champs déjà valides */
+  done: number;
+  /** Appelé si l&#x27;on touche le bouton trop tôt : place le curseur dans le premier champ manquant */
+  onMissing?: () =&gt; void;
+};
+
+export default function ProgressButton({ total, done, onMissing, onClick, children, className = &quot;&quot;, ...rest }: Props) {
+  const left = Math.max(0, total - done);
+  const ready = left === 0;
+  const text = ready ? children : left === 1 ? &quot;Encore 1 champ&quot; : `Encore ${left} champs`;
+
+  return (
+    &lt;button
+      {...rest}
+      className={`${s.btn} ${ready ? s.ready : &quot;&quot;} ${className}`}
+      style={{ &quot;--p&quot;: total ? Math.min(1, done / total) : 1 } as CSSProperties}
+      aria-disabled={!ready}
+      onClick={(e) =&gt; {
+        if (ready) return onClick?.(e);
+        e.preventDefault();
+        onMissing?.();
+      }}
+    &gt;
+      &lt;i aria-hidden=&quot;true&quot; /&gt;
+      &lt;span key={ready ? &quot;pret&quot; : left}&gt;{text}&lt;/span&gt;
+    &lt;/button&gt;
+  );
+}
+</pre><div class="file"><span>ProgressButton.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #c3d9e4;
+  color: #10384c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le remplissage : clair tant qu&#x27;il manque un champ, pour que le texte reste lisible */
+.btn i {
+  position: absolute;
+  inset: 0;
+  background: #8fcbe4;
+  transform: scaleX(var(--p));
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;
+}
+
+.btn span { position: relative; display: block; animation: count 0.22s ease-out; }
+
+.ready { color: #fff; animation: ready 0.42s cubic-bezier(0.34, 1.5, 0.6, 1); }
+.ready i { background: #15506b; }
+.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes count { from { opacity: 0; transform: translateY(9px); } }
+@keyframes ready { from { transform: scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn i { transition: none; }
+  .btn span, .ready { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const K={a:e=>e.value.trim().length>1,b:e=>e.value.trim().length>1,c:e=>e.value.replace(/\D/g,'').length===9,d:e=>e.checked};let was=-1;const miss=()=>Object.keys(K).filter(k=>!K[k]($(k)));const dr=()=>{const n=miss().length;$('go').style.setProperty('--p',1-n/4);$('go').classList.toggle('ready',!n);$('go').setAttribute('aria-disabled',!!n);if(n!==was){was=n;$('go').lastElementChild.outerHTML=`<span id="tx">${n?`Encore ${n} champ${n>1?'s':''}`:'Continuer'}</span>`}};$('fm').oninput=dr;$('fm').onsubmit=e=>{e.preventDefault();const m=miss();if(m.length)$(m[0]).focus();else{$('fm').reset();dr()}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({a:$('a').value,b:$('b').value,c:$('c').value,d:$('d').checked}));const bk=d=>{if(d){for(const k of['a','b','c'])$(k).value=d[k]||'';$('d').checked=!!d.d}dr()};hot?.ready?hot.ready(bk):bk(hot?.data);
+const FULL="Sur docteur224.com (Next.js), anime le bouton « Continuer » de l'inscription professionnelle. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la première étape de /inscription/professionnel : les champs obligatoires, leur validation, la case des conditions et le contrôle anti-robot.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée ProgressButton.tsx et ProgressButton.module.css dans le dossier des composants.\n2. Remplace « Continuer » par <ProgressButton total={…} done={…} onMissing={…}>Continuer<\/ProgressButton>.\n3. total : tous les champs obligatoires, y compris les conditions et le contrôle anti-robot. Ne compte pas les champs facultatifs.\n4. done : seulement les champs valides, pas ceux qui sont juste commencés. Les champs déjà choisis par défaut (Civilité, Ville) comptent comme remplis.\n5. onMissing : place le curseur dans le premier champ manquant et affiche son erreur. Pour la case ou le contrôle anti-robot, fais défiler jusqu'à lui.\n6. Retire le petit texte sous le bouton : il n'est plus utile.\n7. Utilise aussi ce bouton pour l'inscription patient.\n\nÀ NE PAS MODIFIER\n- Les règles de validation et la vérification côté serveur.\n- Le contrôle anti-robot.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Remplis les champs dans le désordre, puis efface-en un : le bouton doit reculer.\n- Vérifie que le remplissage automatique du téléphone est bien compté.\n- Termine par la liste des fichiers modifiés.\n\n--- ProgressButton.tsx ---\n\"use client\";\n\nimport type { ButtonHTMLAttributes, CSSProperties } from \"react\";\nimport s from \"./ProgressButton.module.css\";\n\ntype Props = ButtonHTMLAttributes<HTMLButtonElement> & {\n  /** Nombre de champs obligatoires, cases à cocher comprises */\n  total: number;\n  /** Nombre de champs déjà valides */\n  done: number;\n  /** Appelé si l'on touche le bouton trop tôt : place le curseur dans le premier champ manquant */\n  onMissing?: () => void;\n};\n\nexport default function ProgressButton({ total, done, onMissing, onClick, children, className = \"\", ...rest }: Props) {\n  const left = Math.max(0, total - done);\n  const ready = left === 0;\n  const text = ready ? children : left === 1 ? \"Encore 1 champ\" : `Encore ${left} champs`;\n\n  return (\n    <button\n      {...rest}\n      className={`${s.btn} ${ready ? s.ready : \"\"} ${className}`}\n      style={{ \"--p\": total ? Math.min(1, done / total) : 1 } as CSSProperties}\n      aria-disabled={!ready}\n      onClick={(e) => {\n        if (ready) return onClick?.(e);\n        e.preventDefault();\n        onMissing?.();\n      }}\n    >\n      <i aria-hidden=\"true\" />\n      <span key={ready ? \"pret\" : left}>{text}<\/span>\n    <\/button>\n  );\n}\n\n--- ProgressButton.module.css ---\n.btn {\n  position: relative;\n  display: block;\n  width: 100%;\n  min-height: 54px;\n  padding: 0 16px;\n  overflow: hidden;\n  border: 0;\n  border-radius: 16px;\n  background: #c3d9e4;\n  color: #10384c;\n  font: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n/* Le remplissage : clair tant qu'il manque un champ, pour que le texte reste lisible */\n.btn i {\n  position: absolute;\n  inset: 0;\n  background: #8fcbe4;\n  transform: scaleX(var(--p));\n  transform-origin: left;\n  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s;\n}\n\n.btn span { position: relative; display: block; animation: count 0.22s ease-out; }\n\n.ready { color: #fff; animation: ready 0.42s cubic-bezier(0.34, 1.5, 0.6, 1); }\n.ready i { background: #15506b; }\n.btn:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }\n\n@keyframes count { from { opacity: 0; transform: translateY(9px); } }\n@keyframes ready { from { transform: scale(0.96); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .btn i { transition: none; }\n  .btn span, .ready { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

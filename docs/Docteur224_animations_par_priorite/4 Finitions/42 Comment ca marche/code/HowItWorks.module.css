@@ -1,0 +1,78 @@
+/* --d = moment où l'étape s'allume */
+.steps { margin: 0; padding: 0; list-style: none; }
+
+.steps li {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  min-height: 92px;
+}
+
+.steps li:last-child { min-height: 60px; }
+
+.icon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #c7d8e2;
+  color: #fff;
+}
+
+.icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(145deg, #2d9aca, #15506b);
+  opacity: 0;
+  transition: opacity 0.3s var(--d);
+}
+
+.icon > span {
+  position: relative;
+  display: grid;
+  transform: scale(0.8);
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) var(--d);
+}
+
+/* Pointillés gris, puis trait bleu par-dessus */
+.steps li:not(:last-child)::before,
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 57px;
+  bottom: 5px;
+  left: 25px;
+  width: 2px;
+  background: repeating-linear-gradient(#b4c9d5 0 4px, transparent 4px 8px);
+}
+
+.steps li:not(:last-child)::after {
+  background: #1d7fab;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s ease-in-out calc(var(--d) + 0.3s);
+}
+
+.text {
+  opacity: 0.5;
+  transform: translateX(6px);
+  transition: opacity 0.35s var(--d), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
+}
+
+.text h3 { margin: 0; font-size: 1rem; }
+.text p { margin: 0; color: #516b79; font-size: 0.875rem; }
+
+.play .icon::before { opacity: 1; }
+.play .icon > span { transform: none; }
+.play li:not(:last-child)::after { transform: none; }
+.play .text { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon::before, .icon > span, .text, .steps li:not(:last-child)::after { transition: none; }
+}

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 32 — Nouvelle version</title>
+<meta name="claude:search" content="Fiche de l'animation « Nouvelle version » pour Docteur 224. Démo tactile : les flèches tournent pendant la mise à jour puis deviennent une coche verte. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>32. Nouvelle version</h1><p class="sub">Touche « Actualiser ».</p>
+<style>.banner {
+  position: fixed;
+  z-index: 85;
+  right: 12px;
+  bottom: calc(108px + env(safe-area-inset-bottom)); /* au-dessus du menu */
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 6px 8px 6px 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0f3d52;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 12px 32px rgba(15, 61, 82, 0.3);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: transform 0.25s ease-in, opacity 0.2s, background-color 0.3s, visibility 0s 0.25s;
+}
+
+.shown {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), opacity 0.2s, background-color 0.3s;
+}
+
+.icon { flex: none; width: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.arrows { transform-origin: 12px 12px; transition: opacity 0.15s; }
+.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.text { flex: 1; font-size: 0.9rem; animation: text 0.25s ease-out; }
+
+.banner button { flex: none; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #fff; color: #15506b; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+
+/* Pendant la mise à jour : les flèches tournent et la barre passe */
+.busy .arrows { animation: spin 1s linear infinite; }
+.bar { position: absolute; inset: auto auto 0 0; width: 40%; height: 3px; border-radius: 2px; background: #6fd0f2; opacity: 0; }
+.busy .bar { opacity: 1; animation: pass 1.1s ease-in-out infinite; }
+
+/* Terminé : vert, et la coche se trace */
+.done { background: #1c6b45; }
+.done .arrows { opacity: 0; }
+.done .check { opacity: 1; stroke-dashoffset: 0; animation: draw 0.35s 0.25s ease-out backwards; }
+.error { background: #8a2b20; }
+
+@keyframes text { from { opacity: 0; transform: translateY(8px); } }
+@keyframes spin { to { transform: rotate(-360deg); } }
+@keyframes pass { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner, .shown { transition: none; }
+  .text, .busy .arrows, .busy .bar, .done .check { animation: none; }
+}
+</style>
+<style>.demo{position:relative;height:330px;border:1px solid #cfdfe8}.demo .banner{position:absolute;bottom:18px}.ln{height:62px;margin-bottom:12px;border-radius:18px;background:#fff}</style><div class="demo"><div class="ln"></div><div class="ln"></div><div class="banner" id="bn" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g class="arrows"><path d="M20 11a8 8 0 0 0-14.500-3.500L3.500 10"/><path d="M3.500 5v5h5"/><path d="M4 13a8 8 0 0 0 14.500 3.500l2-2.500"/><path d="M20.500 19v-5h-5"/></g><path class="check" pathLength="1" d="m5.500 12.500 4.500 4.500 9-10"/></svg><span id="tx"></span><button id="go">Actualiser</button><i class="bar" aria-hidden="true"></i></div></div><button class="copy s again" id="again">Rejouer</button><p class="sub fine">Mise à jour simulée : la page n’est pas rechargée.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le bandeau monte.</b> Il arrive au-dessus du menu, sans bloquer la page.</li><li><b>Les flèches tournent.</b> Une barre passe en dessous : on voit que l’app travaille.</li><li><b>Il confirme au retour.</b> Après le rechargement, il passe au vert : « L’application est à jour ».</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Durée du message vert</td><td><code>2600</code> (millisecondes)</td></tr><tr><td>Position</td><td><code>bottom</code> dans <code>.banner</code></td></tr><tr><td>Vert</td><td><code>#1c6b45</code> dans <code>.done</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le bandeau « Une nouvelle version est disponible ». Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis le bandeau actuel et le service worker : comment la nouvelle version est détectée, activée, et quand la page se recharge.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée UpdateBanner.tsx et UpdateBanner.module.css dans le dossier des composants.
+2. Remplace le bandeau par &lt;UpdateBanner available={…} onUpdate={…} /&gt;, une seule fois dans le layout principal, hors de tout élément animé.
+3. onUpdate : l&#x27;action actuelle du bouton « Actualiser ». Elle doit lancer une erreur si l&#x27;activation échoue.
+4. Si la page ne se recharge pas dans les 10 secondes, fais échouer onUpdate pour afficher « Réessayer ».
+5. Ne montre pas le bandeau pendant une réservation ou quand un formulaire est commencé : attends la page suivante. Un rechargement effacerait la saisie.
+6. Ne recharge jamais la page sans un appui du patient.
+
+À NE PAS MODIFIER
+- Le cache et la stratégie du service worker.
+- Les données de connexion du patient.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Publie deux versions de test et passe de l&#x27;une à l&#x27;autre dans l&#x27;app installée.
+- Vérifie qu&#x27;il ne revient pas en boucle après la mise à jour.
+- Teste avec deux onglets ouverts.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>UpdateBanner.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useState } from &quot;react&quot;;
+import s from &quot;./UpdateBanner.module.css&quot;;
+
+const FLAG = &quot;docteur224-updated&quot;;
+
+type Props = {
+  /** true quand une nouvelle version attend */
+  available: boolean;
+  /** Active la nouvelle version, puis recharge la page */
+  onUpdate: () =&gt; void | Promise&lt;void&gt;;
+};
+
+export default function UpdateBanner({ available, onUpdate }: Props) {
+  const [state, setState] = useState&lt;&quot;idle&quot; | &quot;busy&quot; | &quot;done&quot; | &quot;error&quot;&gt;(&quot;idle&quot;);
+
+  // Au retour, après le rechargement : on confirme que c&#x27;est fait
+  useEffect(() =&gt; {
+    try {
+      if (!sessionStorage.getItem(FLAG)) return;
+      sessionStorage.removeItem(FLAG);
+    } catch { return; }
+    setState(&quot;done&quot;);
+  }, []);
+
+  useEffect(() =&gt; {
+    if (state !== &quot;done&quot;) return;
+    const t = setTimeout(() =&gt; setState(&quot;idle&quot;), 2600);
+    return () =&gt; clearTimeout(t);
+  }, [state]);
+
+  async function update() {
+    if (state === &quot;busy&quot;) return;
+    setState(&quot;busy&quot;);
+    try { sessionStorage.setItem(FLAG, &quot;1&quot;); } catch { /* navigation privée */ }
+    try {
+      await onUpdate();
+    } catch {
+      try { sessionStorage.removeItem(FLAG); } catch { /* idem */ }
+      setState(&quot;error&quot;);
+    }
+  }
+
+  const shown = available || state !== &quot;idle&quot;;
+  const text = {
+    idle: &quot;Une nouvelle version est disponible.&quot;,
+    busy: &quot;Mise à jour en cours…&quot;,
+    done: &quot;L&#x27;application est à jour.&quot;,
+    error: &quot;La mise à jour n&#x27;a pas marché.&quot;,
+  }[state];
+
+  return (
+    &lt;div className={`${s.banner} ${shown ? s.shown : &quot;&quot;} ${s[state]}`} role=&quot;status&quot;&gt;
+      &lt;svg className={s.icon} viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;g className={s.arrows}&gt;&lt;path d=&quot;M20 11a8 8 0 0 0-14.500-3.500L3.500 10&quot; /&gt;&lt;path d=&quot;M3.500 5v5h5&quot; /&gt;&lt;path d=&quot;M4 13a8 8 0 0 0 14.500 3.500l2-2.500&quot; /&gt;&lt;path d=&quot;M20.500 19v-5h-5&quot; /&gt;&lt;/g&gt;
+        &lt;path className={s.check} pathLength={1} d=&quot;m5.500 12.500 4.500 4.500 9-10&quot; /&gt;
+      &lt;/svg&gt;
+      &lt;span key={state} className={s.text}&gt;{shown ? text : &quot;&quot;}&lt;/span&gt;
+      {(state === &quot;idle&quot; || state === &quot;error&quot;) &amp;&amp; (
+        &lt;button type=&quot;button&quot; onClick={update} tabIndex={shown ? 0 : -1}&gt;{state === &quot;error&quot; ? &quot;Réessayer&quot; : &quot;Actualiser&quot;}&lt;/button&gt;
+      )}
+      &lt;i className={s.bar} aria-hidden=&quot;true&quot; /&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>UpdateBanner.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.banner {
+  position: fixed;
+  z-index: 85;
+  right: 12px;
+  bottom: calc(108px + env(safe-area-inset-bottom)); /* au-dessus du menu */
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 6px 8px 6px 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0f3d52;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 12px 32px rgba(15, 61, 82, 0.3);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: transform 0.25s ease-in, opacity 0.2s, background-color 0.3s, visibility 0s 0.25s;
+}
+
+.shown {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), opacity 0.2s, background-color 0.3s;
+}
+
+.icon { flex: none; width: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.arrows { transform-origin: 12px 12px; transition: opacity 0.15s; }
+.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+.text { flex: 1; font-size: 0.9rem; animation: text 0.25s ease-out; }
+
+.banner button { flex: none; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #fff; color: #15506b; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+
+/* Pendant la mise à jour : les flèches tournent et la barre passe */
+.busy .arrows { animation: spin 1s linear infinite; }
+.bar { position: absolute; inset: auto auto 0 0; width: 40%; height: 3px; border-radius: 2px; background: #6fd0f2; opacity: 0; }
+.busy .bar { opacity: 1; animation: pass 1.1s ease-in-out infinite; }
+
+/* Terminé : vert, et la coche se trace */
+.done { background: #1c6b45; }
+.done .arrows { opacity: 0; }
+.done .check { opacity: 1; stroke-dashoffset: 0; animation: draw 0.35s 0.25s ease-out backwards; }
+.error { background: #8a2b20; }
+
+@keyframes text { from { opacity: 0; transform: translateY(8px); } }
+@keyframes spin { to { transform: rotate(-360deg); } }
+@keyframes pass { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banner, .shown { transition: none; }
+  .text, .busy .arrows, .busy .bar, .done .check { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let n=0;const say=(c,t,b)=>{$('bn').className='banner shown '+c;$('tx').innerHTML=`<span class="text" style="display:block">${t}</span>`;$('tx').style.flex=1;$('go').hidden=!b;$('go').style.display=b?'':'none'};
+$('again').onclick=()=>{const m=++n;$('bn').className='banner';setTimeout(()=>m===n&&say('','Une nouvelle version est disponible.',true),320)};
+$('go').onclick=()=>{const m=++n;say('busy','Mise à jour en cours…');setTimeout(()=>m===n&&say('done','L’application est à jour.'),1900);setTimeout(()=>{if(m===n)$('bn').className='banner done'},4500)};say('','Une nouvelle version est disponible.',true);
+const FULL="Sur docteur224.com (Next.js), anime le bandeau « Une nouvelle version est disponible ». Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis le bandeau actuel et le service worker : comment la nouvelle version est détectée, activée, et quand la page se recharge.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée UpdateBanner.tsx et UpdateBanner.module.css dans le dossier des composants.\n2. Remplace le bandeau par <UpdateBanner available={…} onUpdate={…} />, une seule fois dans le layout principal, hors de tout élément animé.\n3. onUpdate : l'action actuelle du bouton « Actualiser ». Elle doit lancer une erreur si l'activation échoue.\n4. Si la page ne se recharge pas dans les 10 secondes, fais échouer onUpdate pour afficher « Réessayer ».\n5. Ne montre pas le bandeau pendant une réservation ou quand un formulaire est commencé : attends la page suivante. Un rechargement effacerait la saisie.\n6. Ne recharge jamais la page sans un appui du patient.\n\nÀ NE PAS MODIFIER\n- Le cache et la stratégie du service worker.\n- Les données de connexion du patient.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Publie deux versions de test et passe de l'une à l'autre dans l'app installée.\n- Vérifie qu'il ne revient pas en boucle après la mise à jour.\n- Teste avec deux onglets ouverts.\n- Termine par la liste des fichiers modifiés.\n\n--- UpdateBanner.tsx ---\n\"use client\";\n\nimport { useEffect, useState } from \"react\";\nimport s from \"./UpdateBanner.module.css\";\n\nconst FLAG = \"docteur224-updated\";\n\ntype Props = {\n  /** true quand une nouvelle version attend */\n  available: boolean;\n  /** Active la nouvelle version, puis recharge la page */\n  onUpdate: () => void | Promise<void>;\n};\n\nexport default function UpdateBanner({ available, onUpdate }: Props) {\n  const [state, setState] = useState<\"idle\" | \"busy\" | \"done\" | \"error\">(\"idle\");\n\n  // Au retour, après le rechargement : on confirme que c'est fait\n  useEffect(() => {\n    try {\n      if (!sessionStorage.getItem(FLAG)) return;\n      sessionStorage.removeItem(FLAG);\n    } catch { return; }\n    setState(\"done\");\n  }, []);\n\n  useEffect(() => {\n    if (state !== \"done\") return;\n    const t = setTimeout(() => setState(\"idle\"), 2600);\n    return () => clearTimeout(t);\n  }, [state]);\n\n  async function update() {\n    if (state === \"busy\") return;\n    setState(\"busy\");\n    try { sessionStorage.setItem(FLAG, \"1\"); } catch { /* navigation privée */ }\n    try {\n      await onUpdate();\n    } catch {\n      try { sessionStorage.removeItem(FLAG); } catch { /* idem */ }\n      setState(\"error\");\n    }\n  }\n\n  const shown = available || state !== \"idle\";\n  const text = {\n    idle: \"Une nouvelle version est disponible.\",\n    busy: \"Mise à jour en cours…\",\n    done: \"L'application est à jour.\",\n    error: \"La mise à jour n'a pas marché.\",\n  }[state];\n\n  return (\n    <div className={`${s.banner} ${shown ? s.shown : \"\"} ${s[state]}`} role=\"status\">\n      <svg className={s.icon} viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n        <g className={s.arrows}><path d=\"M20 11a8 8 0 0 0-14.500-3.500L3.500 10\" /><path d=\"M3.500 5v5h5\" /><path d=\"M4 13a8 8 0 0 0 14.500 3.500l2-2.500\" /><path d=\"M20.500 19v-5h-5\" /><\/g>\n        <path className={s.check} pathLength={1} d=\"m5.500 12.500 4.500 4.500 9-10\" />\n      <\/svg>\n      <span key={state} className={s.text}>{shown ? text : \"\"}<\/span>\n      {(state === \"idle\" || state === \"error\") && (\n        <button type=\"button\" onClick={update} tabIndex={shown ? 0 : -1}>{state === \"error\" ? \"Réessayer\" : \"Actualiser\"}<\/button>\n      )}\n      <i className={s.bar} aria-hidden=\"true\" />\n    <\/div>\n  );\n}\n\n--- UpdateBanner.module.css ---\n.banner {\n  position: fixed;\n  z-index: 85;\n  right: 12px;\n  bottom: calc(108px + env(safe-area-inset-bottom)); /* au-dessus du menu */\n  left: 12px;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  max-width: 460px;\n  min-height: 60px;\n  margin: 0 auto;\n  padding: 6px 8px 6px 16px;\n  overflow: hidden;\n  border-radius: 20px;\n  background: #0f3d52;\n  color: #fff;\n  font-weight: 600;\n  line-height: 1.35;\n  box-shadow: 0 12px 32px rgba(15, 61, 82, 0.3);\n  visibility: hidden;\n  opacity: 0;\n  transform: translateY(40px);\n  transition: transform 0.25s ease-in, opacity 0.2s, background-color 0.3s, visibility 0s 0.25s;\n}\n\n.shown {\n  visibility: visible;\n  opacity: 1;\n  transform: none;\n  transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.6, 1), opacity 0.2s, background-color 0.3s;\n}\n\n.icon { flex: none; width: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }\n.arrows { transform-origin: 12px 12px; transition: opacity 0.15s; }\n.check { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }\n\n.text { flex: 1; font-size: 0.9rem; animation: text 0.25s ease-out; }\n\n.banner button { flex: none; min-height: 46px; padding: 0 16px; border: 0; border-radius: 14px; background: #fff; color: #15506b; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }\n\n/* Pendant la mise à jour : les flèches tournent et la barre passe */\n.busy .arrows { animation: spin 1s linear infinite; }\n.bar { position: absolute; inset: auto auto 0 0; width: 40%; height: 3px; border-radius: 2px; background: #6fd0f2; opacity: 0; }\n.busy .bar { opacity: 1; animation: pass 1.1s ease-in-out infinite; }\n\n/* Terminé : vert, et la coche se trace */\n.done { background: #1c6b45; }\n.done .arrows { opacity: 0; }\n.done .check { opacity: 1; stroke-dashoffset: 0; animation: draw 0.35s 0.25s ease-out backwards; }\n.error { background: #8a2b20; }\n\n@keyframes text { from { opacity: 0; transform: translateY(8px); } }\n@keyframes spin { to { transform: rotate(-360deg); } }\n@keyframes pass { from { transform: translateX(-100%); } to { transform: translateX(250%); } }\n@keyframes draw { from { stroke-dashoffset: 1; } }\n\n@media (prefers-reduced-motion: reduce) {\n  .banner, .shown { transition: none; }\n  .text, .busy .arrows, .busy .bar, .done .check { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

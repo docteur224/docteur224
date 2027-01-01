@@ -1,0 +1,100 @@
+Sur docteur224.com (Next.js), anime le bouton « Afficher la carte » de la page /resultats. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page /resultats : le bouton, la carte actuelle et la bibliothèque utilisée (Leaflet, Google Maps, Mapbox ou autre).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée MapReveal.tsx et MapReveal.module.css dans le dossier des composants.
+2. Entoure la liste des médecins avec <MapReveal open={…} map={<CarteActuelle />}>…</MapReveal>, en gardant l'état actuel du bouton.
+3. Charge la carte avec next/dynamic et ssr: false, si ce n'est pas déjà le cas. Affiche un fond gris-bleu pendant son chargement.
+4. Repères : ajoute la classe pin et la variable --i (0, 1, 2…) sur un élément à l'intérieur du repère, jamais sur le repère lui-même. La bibliothèque le place déjà avec transform.
+5. Au-delà de 8 repères, garde --i à 7 pour que l'animation reste courte.
+6. Donne à .list exactement la couleur de fond de la page, en clair et en sombre.
+7. Le bouton affiche « Masquer la carte » quand elle est ouverte.
+
+À NE PAS MODIFIER
+- La bibliothèque de carte, sa clé et les positions des médecins.
+- Le toucher des repères.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Ouvre et ferme la carte plusieurs fois, vite.
+- Vérifie que la carte se déplace, se zoome et n'affiche pas de zones grises.
+- Teste un médecin sans adresse précise.
+- Termine par la liste des fichiers modifiés.
+
+--- MapReveal.tsx ---
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import s from "./MapReveal.module.css";
+
+type Props = {
+  open: boolean;
+  /** La carte : chargée seulement à l'ouverture */
+  map: ReactNode;
+  /** La liste des médecins */
+  children: ReactNode;
+  height?: number;
+};
+
+export default function MapReveal({ open, map, children, height = 300 }: Props) {
+  const list = useRef<HTMLDivElement>(null);
+  const was = useRef(open);
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+
+  // La place est faite d'un coup, puis la liste glisse : rien n'est recalculé à chaque image
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    list.current?.animate(
+      [{ transform: `translateY(${open ? -height : height}px)` }, { transform: "none" }],
+      { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" },
+    );
+  }, [open, height]);
+
+  // La carte est retirée une fois recouverte
+  useEffect(() => {
+    if (open) return;
+    const t = setTimeout(() => setMounted(false), 380);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  return (
+    <div className={s.wrap}>
+      {mounted && <div className={s.map} style={{ height: height - 14 }}>{map}</div>}
+      <div ref={list} className={s.list} style={{ marginTop: open ? height : 0 }}>{children}</div>
+    </div>
+  );
+}
+
+--- MapReveal.module.css ---
+/* flow-root empêche la marge de la liste de pousser aussi la carte */
+.wrap { position: relative; display: flow-root; }
+
+.map {
+  position: absolute;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+/* Le fond de la liste cache la carte pendant le mouvement : même couleur que la page */
+.list { position: relative; z-index: 1; background: #e9f0f6; }
+
+/* À poser sur le contenu de chaque repère, avec --i = 0, 1, 2… */
+.pin {
+  animation: drop 0.45s cubic-bezier(0.34, 1.5, 0.6, 1) both;
+  animation-delay: calc(0.2s + var(--i, 0) * 80ms);
+}
+
+@keyframes drop { from { opacity: 0; transform: translateY(-34px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pin { animation: none; }
+}

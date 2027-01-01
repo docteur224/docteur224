@@ -1,0 +1,116 @@
+Sur docteur224.com (Next.js), anime les questions de la page /faq. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis /faq et /centre-aide : comment les questions s'ouvrent aujourd'hui, leur source, et la présence éventuelle de données structurées FAQPage pour Google.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée Faq.tsx et Faq.module.css dans le dossier des composants.
+2. Remplace la liste par <Faq items={…} />, avec les textes actuels. Garde les liens et les listes à l'intérieur des réponses.
+3. S'il y a plusieurs thèmes, utilise un <Faq> par thème, sous son titre.
+4. Les réponses doivent rester dans le HTML même fermées, pour Google. Garde les données structurées si elles existent.
+5. Si un lien mène à une question précise (par exemple /faq#annulation), ouvre-la à l'arrivée.
+6. Fais la même chose dans le centre d'aide seulement si le format est identique.
+
+À NE PAS MODIFIER
+- Le texte des questions et des réponses.
+- La recherche dans la FAQ, si elle existe.
+- Les durées et les courbes de l'animation.
+- N'ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste une réponse très longue et une réponse avec un lien.
+- Teste au clavier : Tab, Entrée et Espace.
+- Termine par la liste des fichiers modifiés.
+
+--- Faq.tsx ---
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import s from "./Faq.module.css";
+
+export type Question = { q: string; a: ReactNode };
+
+export default function Faq({ items }: { items: Question[] }) {
+  const id = useId();
+  const [open, setOpen] = useState<number | null>(null);
+
+  return (
+    <div className={s.faq}>
+      {items.map(({ q, a }, i) => {
+        const on = open === i;
+        return (
+          <div key={q} className={on ? `${s.item} ${s.on}` : s.item}>
+            <h3>
+              <button type="button" id={`${id}q${i}`} aria-expanded={on} aria-controls={`${id}a${i}`} onClick={() => setOpen(on ? null : i)}>
+                {q}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </h3>
+            <div id={`${id}a${i}`} role="region" aria-labelledby={`${id}q${i}`} className={s.fold}>
+              <div><div className={s.answer}>{a}</div></div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+--- Faq.module.css ---
+.item { margin-bottom: 10px; border-radius: 18px; background: #fff; color: #10242f; }
+.item h3 { margin: 0; font-size: 1rem; }
+
+.item button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.item button:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; }
+
+.item svg {
+  flex: none;
+  width: 22px;
+  fill: none;
+  stroke: #17719b;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.6, 1);
+}
+
+.on svg { transform: rotate(180deg); }
+
+/* 0fr → 1fr : la réponse s'ouvre à sa vraie hauteur, sans la connaître d'avance */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s;
+}
+
+.on .fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fold > div { min-height: 0; overflow: hidden; }
+
+.answer { padding: 0 16px 16px; color: #445d6a; line-height: 1.6; opacity: 0; transform: translateY(-8px); transition: opacity 0.15s, transform 0.3s; }
+.on .answer { opacity: 1; transform: none; transition: opacity 0.25s 0.08s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .item svg, .fold, .on .fold, .answer, .on .answer { transition: none; }
+}

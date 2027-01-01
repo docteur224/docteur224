@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 24 — Tirer pour actualiser</title>
+<meta name="claude:search" content="Fiche de l'animation « Tirer pour actualiser » pour Docteur 224. Démo tactile : un stéthoscope se dessine pendant qu’on tire la liste, puis bat comme un cœur. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>24. Tirer pour actualiser</h1><p class="sub">Tire la liste vers le bas, dans le cadre.</p>
+<style>.box { --p: 0; position: relative; }
+
+.mark {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  color: #15506b;
+  opacity: var(--p);
+  transform: scale(calc(0.7 + var(--p) * 0.3));
+}
+
+.mark svg { width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Le stéthoscope se dessine à mesure qu'on tire */
+.mark path, .mark circle { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); }
+
+.list { position: relative; }
+.list, .mark { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
+.pulling .list, .pulling .mark { transition: none; }
+
+/* Pendant l'actualisation, il bat comme un cœur */
+.busy .mark { animation: heart 1s ease-in-out infinite; }
+
+@keyframes heart { 20% { transform: scale(1.2); } 40% { transform: scale(1); } 55% { transform: scale(1.12); } 75% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .list, .mark { transition: none; }
+  .busy .mark { animation: none; }
+}
+</style>
+<style>.demo{height:360px;padding:0;border:1px solid #cfdfe8;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.demo .box{height:100%;padding:16px}.rv{margin-bottom:10px;padding:15px;border-radius:18px;background:#fff}.rv b,.rv small{display:block}.rv small{color:#516b79}</style><div class="demo" id="dm"><div class="box" id="bx"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 3H3.500v6a5.500 5.500 0 0 0 11 0V3H13"/><path pathLength="1" d="M9 14.500a6 6 0 0 0 11.500 1.500v-3.500"/><circle pathLength="1" cx="20.500" cy="10.500" r="2"/></svg></div><div class="list" id="ls"><div class="rv"><b>Demain à 08:30</b><small>Dr Aminata Exemple · Pédiatrie</small></div><div class="rv"><b>Vendredi à 14:00</b><small>Dr Sékou Modèle · Cardiologie</small></div><p class="sub" id="up" style="text-align:center;font-size:13px">Pas encore actualisé</p></div></div></div><button class="copy s again" id="au">Voir sans tirer</button><p class="sub fine">Rendez-vous d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Le stéthoscope se dessine.</b> Le trait avance avec le doigt. Une fois complet, on peut relâcher.</li><li><b>Il bat comme un cœur.</b> Pendant que les nouvelles données arrivent.</li><li><b>La liste remonte.</b> Seule la liste est mise à jour : la page n’est pas rechargée en entier.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Distance à tirer</td><td><code>READY = 64</code></td></tr><tr><td>Résistance</td><td><code>0.5</code> dans <code>move</code> : plus petit = plus dur</td></tr><tr><td>Rythme du cœur</td><td><code>1s</code> dans <code>.busy .mark</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), ajoute « tirer pour actualiser » dans Mes RDV. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis la page Mes RDV et la façon dont les rendez-vous sont chargés et actualisés.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée PullToRefresh.tsx et PullToRefresh.module.css dans le dossier des composants.
+2. Entoure uniquement la liste avec &lt;PullToRefresh onRefresh={…}&gt;. L&#x27;en-tête, le menu du bas et les boutons fixes doivent rester en dehors.
+3. onRefresh : une fonction qui recharge les rendez-vous et se termine quand les données sont là. Avec router.refresh(), attends la fin grâce à useTransition.
+4. Si la page défile dans un élément interne et non dans la fenêtre, remplace scrollY par le défilement de cet élément.
+5. Si tout va bien, propose-moi ensuite de l&#x27;ajouter à Messages. Ne le mets pas sur les formulaires.
+
+À NE PAS MODIFIER
+- Le chargement des données au premier affichage.
+- Le défilement normal et le glissement des carrousels.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste sur un vrai Android et un iPhone : tirer un peu, tirer à fond, tirer au milieu de la liste.
+- Vérifie que Chrome ne recharge pas toute la page en même temps.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>PullToRefresh.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useEffect, useRef, type ReactNode } from &quot;react&quot;;
+import s from &quot;./PullToRefresh.module.css&quot;;
+
+const READY = 64; // distance à tirer, en pixels
+
+type Props = { onRefresh: () =&gt; Promise&lt;void&gt;; children: ReactNode };
+
+export default function PullToRefresh({ onRefresh, children }: Props) {
+  const box = useRef&lt;HTMLDivElement&gt;(null);
+  const list = useRef&lt;HTMLDivElement&gt;(null);
+  const refresh = useRef(onRefresh);
+  useEffect(() =&gt; { refresh.current = onRefresh; });
+
+  useEffect(() =&gt; {
+    const el = box.current!;
+    const content = list.current!;
+    let start: { x: number; y: number } | null = null;
+    let pulling = false;
+    let busy = false;
+    let pull = 0;
+
+    const set = (v: number) =&gt; {
+      pull = v;
+      content.style.transform = v ? `translateY(${v}px)` : &quot;&quot;;
+      el.style.setProperty(&quot;--p&quot;, String(Math.min(1, v / READY)));
+    };
+
+    const down = (e: TouchEvent) =&gt; {
+      if (busy || scrollY &gt; 0 || e.touches.length &gt; 1) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const move = (e: TouchEvent) =&gt; {
+      if (!start || busy) return;
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      if (!pulling) {
+        // Vers le haut ou de côté : on laisse faire la page
+        if (dy &lt; 0 || Math.abs(dx) &gt; Math.abs(dy)) { start = null; return; }
+        if (dy &lt; 8) return;
+        pulling = true;
+        el.classList.add(s.pulling);
+      }
+      if (e.cancelable) e.preventDefault();
+      set(Math.min(110, Math.max(0, (dy - 8) * 0.5))); // résiste sous le doigt
+    };
+    const up = async () =&gt; {
+      start = null;
+      if (!pulling) return;
+      pulling = false;
+      el.classList.remove(s.pulling);
+      if (pull &lt; READY) return set(0);
+      busy = true;
+      set(READY - 6);
+      el.classList.add(s.busy);
+      try { await refresh.current(); } catch { /* la page affiche déjà ses erreurs */ }
+      el.classList.remove(s.busy);
+      busy = false;
+      set(0);
+    };
+
+    el.addEventListener(&quot;touchstart&quot;, down, { passive: true });
+    el.addEventListener(&quot;touchmove&quot;, move, { passive: false });
+    el.addEventListener(&quot;touchend&quot;, up);
+    el.addEventListener(&quot;touchcancel&quot;, up);
+    // Coupe l&#x27;actualisation du navigateur, qui rechargerait toute la page
+    const root = document.documentElement;
+    const old = root.style.overscrollBehaviorY;
+    root.style.overscrollBehaviorY = &quot;contain&quot;;
+    return () =&gt; {
+      el.removeEventListener(&quot;touchstart&quot;, down);
+      el.removeEventListener(&quot;touchmove&quot;, move);
+      el.removeEventListener(&quot;touchend&quot;, up);
+      el.removeEventListener(&quot;touchcancel&quot;, up);
+      root.style.overscrollBehaviorY = old;
+    };
+  }, []);
+
+  return (
+    &lt;div ref={box} className={s.box}&gt;
+      &lt;div className={s.mark} aria-hidden=&quot;true&quot;&gt;
+        &lt;svg viewBox=&quot;0 0 24 24&quot;&gt;
+          &lt;path pathLength={1} d=&quot;M5 3H3.500v6a5.500 5.500 0 0 0 11 0V3H13&quot; /&gt;
+          &lt;path pathLength={1} d=&quot;M9 14.500a6 6 0 0 0 11.500 1.500v-3.500&quot; /&gt;
+          &lt;circle pathLength={1} cx=&quot;20.500&quot; cy=&quot;10.500&quot; r=&quot;2&quot; /&gt;
+        &lt;/svg&gt;
+      &lt;/div&gt;
+      &lt;div ref={list} className={s.list}&gt;{children}&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>PullToRefresh.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.box { --p: 0; position: relative; }
+
+.mark {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  color: #15506b;
+  opacity: var(--p);
+  transform: scale(calc(0.7 + var(--p) * 0.3));
+}
+
+.mark svg { width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Le stéthoscope se dessine à mesure qu&#x27;on tire */
+.mark path, .mark circle { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); }
+
+.list { position: relative; }
+.list, .mark { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }
+.pulling .list, .pulling .mark { transition: none; }
+
+/* Pendant l&#x27;actualisation, il bat comme un cœur */
+.busy .mark { animation: heart 1s ease-in-out infinite; }
+
+@keyframes heart { 20% { transform: scale(1.2); } 40% { transform: scale(1); } 55% { transform: scale(1.12); } 75% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .list, .mark { transition: none; }
+  .busy .mark { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+let y0=null,p=0,busy=false,n=0;const B=$('bx'),set=v=>{p=v;$('ls').style.transform=v?`translateY(${v}px)`:'';B.style.setProperty('--p',Math.min(1,v/64))};
+const load=async()=>{busy=true;set(58);B.classList.add('busy');await new Promise(r=>setTimeout(r,1600));B.classList.remove('busy');busy=false;set(0);$('up').textContent=`Actualisé ${++n} fois`};
+$('dm').onpointerdown=e=>{if(busy)return;y0=e.clientY;$('dm').setPointerCapture(e.pointerId);B.classList.add('pulling')};$('dm').onpointermove=e=>{if(y0!==null)set(Math.min(110,Math.max(0,(e.clientY-y0-8)*.5)))};$('dm').onpointerup=$('dm').onpointercancel=()=>{if(y0===null)return;y0=null;B.classList.remove('pulling');p>=64?load():set(0)};$('au').onclick=()=>busy||load();
+const FULL="Sur docteur224.com (Next.js), ajoute « tirer pour actualiser » dans Mes RDV. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis la page Mes RDV et la façon dont les rendez-vous sont chargés et actualisés.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée PullToRefresh.tsx et PullToRefresh.module.css dans le dossier des composants.\n2. Entoure uniquement la liste avec <PullToRefresh onRefresh={…}>. L'en-tête, le menu du bas et les boutons fixes doivent rester en dehors.\n3. onRefresh : une fonction qui recharge les rendez-vous et se termine quand les données sont là. Avec router.refresh(), attends la fin grâce à useTransition.\n4. Si la page défile dans un élément interne et non dans la fenêtre, remplace scrollY par le défilement de cet élément.\n5. Si tout va bien, propose-moi ensuite de l'ajouter à Messages. Ne le mets pas sur les formulaires.\n\nÀ NE PAS MODIFIER\n- Le chargement des données au premier affichage.\n- Le défilement normal et le glissement des carrousels.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste sur un vrai Android et un iPhone : tirer un peu, tirer à fond, tirer au milieu de la liste.\n- Vérifie que Chrome ne recharge pas toute la page en même temps.\n- Termine par la liste des fichiers modifiés.\n\n--- PullToRefresh.tsx ---\n\"use client\";\n\nimport { useEffect, useRef, type ReactNode } from \"react\";\nimport s from \"./PullToRefresh.module.css\";\n\nconst READY = 64; // distance à tirer, en pixels\n\ntype Props = { onRefresh: () => Promise<void>; children: ReactNode };\n\nexport default function PullToRefresh({ onRefresh, children }: Props) {\n  const box = useRef<HTMLDivElement>(null);\n  const list = useRef<HTMLDivElement>(null);\n  const refresh = useRef(onRefresh);\n  useEffect(() => { refresh.current = onRefresh; });\n\n  useEffect(() => {\n    const el = box.current!;\n    const content = list.current!;\n    let start: { x: number; y: number } | null = null;\n    let pulling = false;\n    let busy = false;\n    let pull = 0;\n\n    const set = (v: number) => {\n      pull = v;\n      content.style.transform = v ? `translateY(${v}px)` : \"\";\n      el.style.setProperty(\"--p\", String(Math.min(1, v / READY)));\n    };\n\n    const down = (e: TouchEvent) => {\n      if (busy || scrollY > 0 || e.touches.length > 1) return;\n      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };\n    };\n    const move = (e: TouchEvent) => {\n      if (!start || busy) return;\n      const dx = e.touches[0].clientX - start.x;\n      const dy = e.touches[0].clientY - start.y;\n      if (!pulling) {\n        // Vers le haut ou de côté : on laisse faire la page\n        if (dy < 0 || Math.abs(dx) > Math.abs(dy)) { start = null; return; }\n        if (dy < 8) return;\n        pulling = true;\n        el.classList.add(s.pulling);\n      }\n      if (e.cancelable) e.preventDefault();\n      set(Math.min(110, Math.max(0, (dy - 8) * 0.5))); // résiste sous le doigt\n    };\n    const up = async () => {\n      start = null;\n      if (!pulling) return;\n      pulling = false;\n      el.classList.remove(s.pulling);\n      if (pull < READY) return set(0);\n      busy = true;\n      set(READY - 6);\n      el.classList.add(s.busy);\n      try { await refresh.current(); } catch { /* la page affiche déjà ses erreurs */ }\n      el.classList.remove(s.busy);\n      busy = false;\n      set(0);\n    };\n\n    el.addEventListener(\"touchstart\", down, { passive: true });\n    el.addEventListener(\"touchmove\", move, { passive: false });\n    el.addEventListener(\"touchend\", up);\n    el.addEventListener(\"touchcancel\", up);\n    // Coupe l'actualisation du navigateur, qui rechargerait toute la page\n    const root = document.documentElement;\n    const old = root.style.overscrollBehaviorY;\n    root.style.overscrollBehaviorY = \"contain\";\n    return () => {\n      el.removeEventListener(\"touchstart\", down);\n      el.removeEventListener(\"touchmove\", move);\n      el.removeEventListener(\"touchend\", up);\n      el.removeEventListener(\"touchcancel\", up);\n      root.style.overscrollBehaviorY = old;\n    };\n  }, []);\n\n  return (\n    <div ref={box} className={s.box}>\n      <div className={s.mark} aria-hidden=\"true\">\n        <svg viewBox=\"0 0 24 24\">\n          <path pathLength={1} d=\"M5 3H3.500v6a5.500 5.500 0 0 0 11 0V3H13\" />\n          <path pathLength={1} d=\"M9 14.500a6 6 0 0 0 11.500 1.500v-3.500\" />\n          <circle pathLength={1} cx=\"20.500\" cy=\"10.500\" r=\"2\" />\n        <\/svg>\n      <\/div>\n      <div ref={list} className={s.list}>{children}<\/div>\n    <\/div>\n  );\n}\n\n--- PullToRefresh.module.css ---\n.box { --p: 0; position: relative; }\n\n.mark {\n  position: absolute;\n  top: 12px;\n  left: 50%;\n  width: 34px;\n  height: 34px;\n  margin-left: -17px;\n  color: #15506b;\n  opacity: var(--p);\n  transform: scale(calc(0.7 + var(--p) * 0.3));\n}\n\n.mark svg { width: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n\n/* Le stéthoscope se dessine à mesure qu'on tire */\n.mark path, .mark circle { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); }\n\n.list { position: relative; }\n.list, .mark { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s; }\n.pulling .list, .pulling .mark { transition: none; }\n\n/* Pendant l'actualisation, il bat comme un cœur */\n.busy .mark { animation: heart 1s ease-in-out infinite; }\n\n@keyframes heart { 20% { transform: scale(1.2); } 40% { transform: scale(1); } 55% { transform: scale(1.12); } 75% { transform: scale(1); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .list, .mark { transition: none; }\n  .busy .mark { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

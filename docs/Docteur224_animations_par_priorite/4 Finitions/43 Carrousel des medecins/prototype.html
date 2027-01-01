@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 29 — Carrousel des médecins</title>
+<meta name="claude:search" content="Fiche de l'animation « Carrousel des médecins » pour Docteur 224. Démo tactile : la carte du centre ressort et le point actif s’étire pendant qu’on glisse. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>29. Carrousel des médecins</h1><p class="sub">Fais glisser les cartes avec le doigt.</p>
+<style>.track {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8%;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; border-radius: 20px; }
+.track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+
+/* La taille est réglée par le script, selon la distance au centre */
+.card { height: 100%; will-change: transform; }
+
+.dots { display: flex; justify-content: center; margin-top: 4px; }
+
+.dots button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --on va de 0 à 1 : le point s'étire et bleuit sous le doigt */
+.dots button::before {
+  content: "";
+  width: calc(8px + var(--on, 0) * 18px);
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #2b94c4 calc(var(--on, 0) * 100%), #b4c9d5);
+}
+</style>
+<style>.demo{padding:18px 0}.dc{height:100%;padding:16px;border-radius:22px;background:#fff}.dc .tp{display:flex;gap:12px;align-items:center}.dc .av{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:28%;color:#fff;font-weight:700}.dc b,.dc small{display:block}.dc small{color:#516b79}.hr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.hr span{display:grid;place-items:center;height:44px;border-radius:13px;background:#e9f0f6;font-weight:700;font-size:14px}</style><div class="demo"><ul class="track" id="tk" tabindex="0" aria-label="Médecins en vedette"></ul><div class="dots" id="dt"></div></div><p class="sub fine">Médecins d’exemple.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>La carte du centre ressort.</b> Les voisines sont un peu plus petites. La taille suit le doigt, sans attendre la fin du geste.</li><li><b>Le point s’étire.</b> Il s’allonge et bleuit peu à peu, pendant que le précédent rétrécit.</li><li><b>Le geste reste naturel.</b> C’est le défilement du téléphone, avec son élan habituel. Le script ne fait que le suivre.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Taille des voisines</td><td><code>0.07</code> : 0.12 pour un effet plus marqué</td></tr><tr><td>Voisines visibles</td><td><code>8%</code> dans <code>.track</code></td></tr><tr><td>Longueur du point</td><td><code>18px</code> dans <code>.dots</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime les carrousels « Médecins en vedette » et « Établissements en vedette » de l&#x27;accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis ces deux carrousels : la bibliothèque utilisée s&#x27;il y en a une, le défilement automatique éventuel et les points.
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SnapCarousel.tsx et SnapCarousel.module.css dans le dossier des composants.
+2. Remplace d&#x27;abord celui des médecins par &lt;SnapCarousel label=&quot;Médecins en vedette&quot;&gt;, avec les cartes actuelles comme enfants. Montre-le-moi, puis fais celui des établissements.
+3. Garde le contenu complet des cartes : photo, note, horaires et liens.
+4. Supprime les anciens points. S&#x27;il y a un défilement automatique, retire-le : il gêne la lecture et les appuis.
+5. S&#x27;il ne reste qu&#x27;une carte, n&#x27;affiche pas les points.
+6. Sur ordinateur, garde l&#x27;affichage actuel si toutes les cartes tiennent à l&#x27;écran.
+
+À NE PAS MODIFIER
+- Le choix et l&#x27;ordre des médecins en vedette.
+- Les liens des horaires vers la réservation.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Glisse lentement, vite, puis de haut en bas sur une carte : la page doit défiler normalement.
+- Touche un horaire : la réservation s&#x27;ouvre avec le bon médecin et la bonne heure.
+- Si tu as installé la 7, vérifie que la photo n&#x27;est pas coupée au retour.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SnapCarousel.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { Children, useEffect, useRef, type ReactNode } from &quot;react&quot;;
+import s from &quot;./SnapCarousel.module.css&quot;;
+
+type Props = { label: string; children: ReactNode };
+
+export default function SnapCarousel({ label, children }: Props) {
+  const cards = Children.toArray(children);
+  const track = useRef&lt;HTMLUListElement&gt;(null);
+  const dots = useRef&lt;HTMLDivElement&gt;(null);
+
+  // Le défilement reste celui du téléphone : on ne fait que suivre sa position
+  useEffect(() =&gt; {
+    const ul = track.current!;
+    const bar = dots.current!;
+    const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+    let raf = 0;
+
+    const draw = () =&gt; {
+      raf = 0;
+      const middle = ul.scrollLeft + ul.clientWidth / 2;
+      let best = 0;
+      let near = Infinity;
+      Array.from(ul.children as HTMLCollectionOf&lt;HTMLElement&gt;).forEach((li, i) =&gt; {
+        // 0 = au centre, 1 = une carte plus loin
+        const away = Math.min(1, Math.abs(li.offsetLeft + li.offsetWidth / 2 - middle) / li.offsetWidth);
+        if (away &lt; near) { near = away; best = i; }
+        if (!still) (li.firstElementChild as HTMLElement).style.transform = `scale(${1 - 0.07 * away})`;
+        (bar.children[i] as HTMLElement).style.setProperty(&quot;--on&quot;, String(1 - away));
+      });
+      Array.from(bar.children).forEach((d, i) =&gt; d.setAttribute(&quot;aria-current&quot;, String(i === best)));
+    };
+    const ask = () =&gt; { raf ||= requestAnimationFrame(draw); };
+
+    draw();
+    ul.addEventListener(&quot;scroll&quot;, ask, { passive: true });
+    const ro = new ResizeObserver(ask);
+    ro.observe(ul);
+    return () =&gt; { cancelAnimationFrame(raf); ul.removeEventListener(&quot;scroll&quot;, ask); ro.disconnect(); };
+  }, [cards.length]);
+
+  function go(i: number) {
+    const ul = track.current!;
+    const li = ul.children[i] as HTMLElement;
+    const still = matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+    ul.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - ul.clientWidth / 2, behavior: still ? &quot;auto&quot; : &quot;smooth&quot; });
+  }
+
+  return (
+    &lt;div role=&quot;group&quot; aria-label={label}&gt;
+      &lt;ul ref={track} className={s.track} tabIndex={0} aria-label={label}&gt;
+        {cards.map((card, i) =&gt; &lt;li key={i}&gt;&lt;div className={s.card}&gt;{card}&lt;/div&gt;&lt;/li&gt;)}
+      &lt;/ul&gt;
+      &lt;div ref={dots} className={s.dots}&gt;
+        {cards.map((_, i) =&gt; &lt;button key={i} type=&quot;button&quot; aria-label={`Carte ${i + 1} sur ${cards.length}`} onClick={() =&gt; go(i)} /&gt;)}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>SnapCarousel.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">.track {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8%;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar { display: none; }
+.track:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; border-radius: 20px; }
+.track &gt; li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+
+/* La taille est réglée par le script, selon la distance au centre */
+.card { height: 100%; will-change: transform; }
+
+.dots { display: flex; justify-content: center; margin-top: 4px; }
+
+.dots button {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --on va de 0 à 1 : le point s&#x27;étire et bleuit sous le doigt */
+.dots button::before {
+  content: &quot;&quot;;
+  width: calc(8px + var(--on, 0) * 18px);
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #2b94c4 calc(var(--on, 0) * 100%), #b4c9d5);
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const L=[['Dr Aminata Exemple','Pédiatrie · Conakry','AE','#a9573a'],['Dr Sékou Modèle','Cardiologie · Conakry','SM','#2f7f86'],['Dr Fanta Démo','Dentaire · Kindia','FD','#5a6cae'],['Dr Ibrahima Test','ORL · Labé','IT','#8a5a86']];
+$('tk').innerHTML=L.map(d=>`<li><div class="card"><div class="dc"><div class="tp"><span class="av" style="background:${d[3]}">${d[2]}</span><span><b>${d[0]}</b><small>${d[1]}</small></span></div><div class="hr"><span>08:00</span><span>08:30</span><span>09:00</span></div></div></div></li>`).join('');$('dt').innerHTML=L.map((_,i)=>`<button aria-label="Carte ${i+1} sur ${L.length}"></button>`).join('');
+const U=$('tk'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;let rf=0;const mid=l=>l.offsetLeft+l.offsetWidth/2;const dr=()=>{rf=0;const c=U.scrollLeft+U.clientWidth/2;[...U.children].forEach((l,i)=>{const a=Math.min(1,Math.abs(mid(l)-c)/l.offsetWidth);if(!still)l.firstChild.style.transform=`scale(${1-.07*a})`;$('dt').children[i].style.setProperty('--on',1-a);$('dt').children[i].setAttribute('aria-current',a<.5)})};
+U.addEventListener('scroll',()=>{rf=rf||requestAnimationFrame(dr)},{passive:true});new ResizeObserver(dr).observe(U);$('dt').onclick=e=>{const i=[...$('dt').children].indexOf(e.target);if(i>=0)U.scrollTo({left:mid(U.children[i])-U.clientWidth/2,behavior:still?'auto':'smooth'})};
+const FULL="Sur docteur224.com (Next.js), anime les carrousels « Médecins en vedette » et « Établissements en vedette » de l'accueil. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis ces deux carrousels : la bibliothèque utilisée s'il y en a une, le défilement automatique éventuel et les points.\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SnapCarousel.tsx et SnapCarousel.module.css dans le dossier des composants.\n2. Remplace d'abord celui des médecins par <SnapCarousel label=\"Médecins en vedette\">, avec les cartes actuelles comme enfants. Montre-le-moi, puis fais celui des établissements.\n3. Garde le contenu complet des cartes : photo, note, horaires et liens.\n4. Supprime les anciens points. S'il y a un défilement automatique, retire-le : il gêne la lecture et les appuis.\n5. S'il ne reste qu'une carte, n'affiche pas les points.\n6. Sur ordinateur, garde l'affichage actuel si toutes les cartes tiennent à l'écran.\n\nÀ NE PAS MODIFIER\n- Le choix et l'ordre des médecins en vedette.\n- Les liens des horaires vers la réservation.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Glisse lentement, vite, puis de haut en bas sur une carte : la page doit défiler normalement.\n- Touche un horaire : la réservation s'ouvre avec le bon médecin et la bonne heure.\n- Si tu as installé la 7, vérifie que la photo n'est pas coupée au retour.\n- Termine par la liste des fichiers modifiés.\n\n--- SnapCarousel.tsx ---\n\"use client\";\n\nimport { Children, useEffect, useRef, type ReactNode } from \"react\";\nimport s from \"./SnapCarousel.module.css\";\n\ntype Props = { label: string; children: ReactNode };\n\nexport default function SnapCarousel({ label, children }: Props) {\n  const cards = Children.toArray(children);\n  const track = useRef<HTMLUListElement>(null);\n  const dots = useRef<HTMLDivElement>(null);\n\n  // Le défilement reste celui du téléphone : on ne fait que suivre sa position\n  useEffect(() => {\n    const ul = track.current!;\n    const bar = dots.current!;\n    const still = matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n    let raf = 0;\n\n    const draw = () => {\n      raf = 0;\n      const middle = ul.scrollLeft + ul.clientWidth / 2;\n      let best = 0;\n      let near = Infinity;\n      Array.from(ul.children as HTMLCollectionOf<HTMLElement>).forEach((li, i) => {\n        // 0 = au centre, 1 = une carte plus loin\n        const away = Math.min(1, Math.abs(li.offsetLeft + li.offsetWidth / 2 - middle) / li.offsetWidth);\n        if (away < near) { near = away; best = i; }\n        if (!still) (li.firstElementChild as HTMLElement).style.transform = `scale(${1 - 0.07 * away})`;\n        (bar.children[i] as HTMLElement).style.setProperty(\"--on\", String(1 - away));\n      });\n      Array.from(bar.children).forEach((d, i) => d.setAttribute(\"aria-current\", String(i === best)));\n    };\n    const ask = () => { raf ||= requestAnimationFrame(draw); };\n\n    draw();\n    ul.addEventListener(\"scroll\", ask, { passive: true });\n    const ro = new ResizeObserver(ask);\n    ro.observe(ul);\n    return () => { cancelAnimationFrame(raf); ul.removeEventListener(\"scroll\", ask); ro.disconnect(); };\n  }, [cards.length]);\n\n  function go(i: number) {\n    const ul = track.current!;\n    const li = ul.children[i] as HTMLElement;\n    const still = matchMedia(\"(prefers-reduced-motion: reduce)\").matches;\n    ul.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - ul.clientWidth / 2, behavior: still ? \"auto\" : \"smooth\" });\n  }\n\n  return (\n    <div role=\"group\" aria-label={label}>\n      <ul ref={track} className={s.track} tabIndex={0} aria-label={label}>\n        {cards.map((card, i) => <li key={i}><div className={s.card}>{card}<\/div><\/li>)}\n      <\/ul>\n      <div ref={dots} className={s.dots}>\n        {cards.map((_, i) => <button key={i} type=\"button\" aria-label={`Carte ${i + 1} sur ${cards.length}`} onClick={() => go(i)} />)}\n      <\/div>\n    <\/div>\n  );\n}\n\n--- SnapCarousel.module.css ---\n.track {\n  position: relative;\n  display: flex;\n  gap: 4px;\n  margin: 0;\n  padding: 6px 8%;\n  overflow-x: auto;\n  list-style: none;\n  scroll-snap-type: x mandatory;\n  overscroll-behavior-x: contain;\n  scrollbar-width: none;\n}\n\n.track::-webkit-scrollbar { display: none; }\n.track:focus-visible { outline: 3px solid #6fc3e6; outline-offset: -3px; border-radius: 20px; }\n.track > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }\n\n/* La taille est réglée par le script, selon la distance au centre */\n.card { height: 100%; will-change: transform; }\n\n.dots { display: flex; justify-content: center; margin-top: 4px; }\n\n.dots button {\n  display: grid;\n  place-items: center;\n  min-width: 24px;\n  height: 32px;\n  padding: 0 4px;\n  border: 0;\n  background: none;\n  cursor: pointer;\n  -webkit-tap-highlight-color: transparent;\n}\n\n/* --on va de 0 à 1 : le point s'étire et bleuit sous le doigt */\n.dots button::before {\n  content: \"\";\n  width: calc(8px + var(--on, 0) * 18px);\n  height: 8px;\n  border-radius: 4px;\n  background: color-mix(in srgb, #2b94c4 calc(var(--on, 0) * 100%), #b4c9d5);\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>

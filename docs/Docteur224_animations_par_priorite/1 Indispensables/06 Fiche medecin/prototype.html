@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Animation 7 — Fiche médecin</title>
+<meta name="claude:search" content="Fiche de l'animation « Fiche médecin » pour Docteur 224. Démo tactile : la photo glisse de la liste à la fiche du médecin, puis le bouton Prendre rendez-vous ouvre les créneaux. Suivent l'explication, les réglages, le prompt et le code Next.js à copier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10242f;font:500 15px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:25px;line-height:1.2;letter-spacing:-.02em}h2{font-size:18px;margin:34px 0 10px}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pg{max-width:620px;margin:0 auto;padding:24px 18px 60px}.sub{color:#516b79;margin:6px 0 20px}.fine{margin:8px 0 0;font-size:13px}
+.demo{overflow:hidden;border-radius:26px;background:#e9f0f6;padding:22px 18px}
+</style></head><body><main class="pg">
+<h1>7. Fiche médecin</h1><p class="sub">Touche un médecin, puis « Prendre rendez-vous ».</p>
+<style>.title {
+  margin: 20px 0 10px;
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.slot {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 0;
+  border-radius: 15px;
+  background: #fff;
+  color: #10242f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s;
+  animation: slotIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Le disque bleu qui grandit */
+.slot::before {
+  content: "";
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 280px;
+  height: 280px;
+  margin: -140px;
+  border-radius: 50%;
+  background: #15506b;
+  transform: scale(0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.slot span { position: relative; }
+.slot[aria-pressed="true"] { color: #fff; }
+.slot[aria-pressed="true"]::before { transform: none; }
+.slot:disabled { opacity: 0.4; cursor: not-allowed; }
+.slot:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+/* Le bouton fixe en bas : pâle, puis bleu quand un horaire est choisi */
+.bar {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #e9f0f6 24px);
+}
+
+.go {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 15px;
+  background: #b9d9e8;
+  color: #2b5f78;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 0.25s, color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ready {
+  background: #2b94c4;
+  color: #fff;
+  cursor: pointer;
+  animation: ready 0.42s cubic-bezier(0.34, 1.45, 0.6, 1);
+}
+
+.go > span { display: block; animation: label 0.25s ease-out; }
+.go:focus-visible { outline: 3px solid #6fc3e6; outline-offset: 2px; }
+
+@keyframes ready { from { transform: translateY(14px) scale(0.97); } }
+@keyframes label { from { opacity: 0; transform: translateY(8px); } }
+@keyframes slotIn {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot, .slot::before, .go, .ready, .go > span { animation: none; transition: none; }
+}
+/* Fiche : le contenu sous la photo apparaît pendant qu'elle voyage */
+.rise {
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;
+}
+
+/* Fiche : le bouton « Prendre rendez-vous » monte en dernier */
+.button {
+  animation: up 0.42s cubic-bezier(0.34, 1.3, 0.6, 1) 0.3s both;
+}
+
+/* Page des créneaux : le contenu arrive de la droite */
+.next {
+  animation: next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes next { from { opacity: 0; transform: translateX(36px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .button, .next { animation: none; }
+}
+</style>
+<style>.demo{position:relative;height:590px;padding:0;border:1px solid #cfdfe8}.pgx{height:100%;overflow:auto;padding:74px 18px 120px}.head{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;height:66px;padding:0 16px;background:#fff;font-size:17px;font-weight:800}.bk{width:44px;height:44px;border:1px solid #dce7ee;border-radius:13px;background:#fff;color:#15506b;font-size:20px;cursor:pointer}
+.doc{display:block;width:100%;margin-bottom:12px;padding:14px;border:0;border-radius:20px;background:#fff;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}.doc>span{display:flex;gap:14px;align-items:center}.doc small{display:block;color:#516b79}.doc small.sp,.fi .sp{color:#17719b;font-weight:700}.doc .ft{justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid #dce7ee;font-weight:700;font-size:13px}.doc em{padding:3px 10px;border-radius:8px;background:#fbeedd;color:#8f5310;font-style:normal}
+.ph{position:relative;z-index:1;flex:none;width:60px;aspect-ratio:1;border-radius:28%;display:grid;place-items:center;color:#fff}.ph svg{width:62%}
+.fi{margin:0 -18px;padding:10px 18px 18px;background:#fff;display:grid;justify-items:center;text-align:center}.fi .ph{width:96px;margin-bottom:12px}.fi h3{margin:0;font-size:20px}.st{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-top:14px}.st span+span{border-left:1px solid #dce7ee}.st b,.st small{display:block}.st small{color:#516b79}.nf{display:block;padding:13px 0;border-bottom:1px solid #d3e0e8}.nf small{display:block;color:#516b79}
+.demo .bar{position:absolute}.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.days button{height:58px;border:0;border-radius:15px;background:#fff;color:#516b79;font-size:12.5px;line-height:1.35;cursor:pointer;-webkit-tap-highlight-color:transparent}.days b{display:block;font-size:17px;color:#10242f}.days [aria-pressed=true],.days [aria-pressed=true] b{background:#15506b;color:#fff}</style><div class="demo" id="box"></div><p class="sub fine">Médecins et horaires d'exemple. La photo est remplacée par une silhouette.</p>
+<style>.how{padding-left:20px;margin:0}.how li{margin-bottom:8px}
+.t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td{padding:9px 10px 9px 0;border-top:1px solid #dce7ee;vertical-align:top}code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.copy{width:100%;min-height:52px;border:0;border-radius:15px;background:#15506b;color:#fff;font-weight:700;cursor:pointer}
+.copy.s{width:auto;min-height:40px;padding:0 16px;border-radius:11px;background:#d9ebf4;color:#15506b;font-size:14px}
+pre{margin:10px 0 0;padding:16px;max-height:420px;overflow:auto;border-radius:16px;background:#0f2f3e;color:#e3f1f8;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+#prompt{white-space:pre-wrap}.file{margin-top:22px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+:focus-visible{outline:3px solid #6fc3e6;outline-offset:2px}
+.again{margin-top:12px}</style>
+<h2>Comment ça marche</h2><ol class="how"><li><b>Liste vers fiche.</b> La photo part de la carte et rejoint sa place en haut de la fiche, en 0,4 s.</li><li><b>La fiche se dévoile.</b> Le nom et les informations apparaissent, puis « Prendre rendez-vous » monte du bas.</li><li><b>Fiche vers créneaux.</b> La page des créneaux arrive de la droite : on comprend qu’on avance d’une étape.</li><li><b>Le retour marche aussi.</b> On revient à la fiche, puis à la liste, où la photo reprend sa place dans la carte.</li></ol>
+<h2>À régler si besoin</h2><div class="t"><table><tr><td>Vitesse de la photo</td><td><code>duration: 400</code></td></tr><tr><td>Rebond de la photo</td><td><code>1.15</code> dans <code>easing</code> : 1 = aucun rebond</td></tr><tr><td>Page lente</td><td><code>2000</code> : au-delà de 2 s, la photo s’affiche sans mouvement</td></tr><tr><td>Montée du bouton</td><td><code>0.42s</code> dans <code>.button</code></td></tr></table></div>
+<h2>Pour Antigravity ou Claude Code</h2>
+<button class="copy" data-c="full">Copier le prompt et le code</button><p class="sub fine">Tout est inclus : colle-le tel quel, sans créer de fichier.</p>
+<div class="file"><span>Prompt seul</span><button class="copy s" data-c="prompt">Copier</button></div><pre id="prompt" tabindex="0">Sur docteur224.com (Next.js), anime le parcours liste des médecins → fiche du médecin → créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.
+
+AVANT DE CODER
+- Lis les trois pages : la liste (accueil et /resultats), la fiche /medecin/[id] (« Profil du médecin ») et /medecin/[id]/creneaux (« Choisir un créneau »).
+- Présente-moi un plan court, puis attends ma validation.
+
+À FAIRE
+1. Crée SharedPhoto.tsx et FicheMedecin.module.css dans le dossier des composants.
+2. LISTE : entoure la photo de chaque carte avec &lt;SharedPhoto id={medecin.id}&gt;…&lt;/SharedPhoto&gt;. Le toucher ouvre toujours la fiche, jamais les créneaux.
+3. FICHE : entoure la photo du haut avec &lt;SharedPhoto id={medecin.id}&gt;…&lt;/SharedPhoto&gt;, avec exactement le même id.
+4. FICHE : ajoute la classe rise au bloc situé sous la photo (nom, spécialité, chiffres, informations). SharedPhoto ne doit pas être à l&#x27;intérieur d&#x27;un élément qui porte rise.
+5. FICHE : ajoute la classe button au contenu de la barre fixe « Prendre rendez-vous », pas à l&#x27;élément en position fixed lui-même. Le bouton ouvre toujours /medecin/[id]/creneaux.
+6. CRÉNEAUX : ajoute la classe next au bloc date et horaires. La barre fixe du bas doit rester en dehors de ce bloc, sinon elle ne sera plus fixée à l&#x27;écran.
+7. Donne aux deux photos un format carré et le même arrondi en pourcentage (ex. 28%), sinon elle se déforme. Le conteneur doit avoir la taille exacte de la photo.
+8. Fais la même chose pour les médecins sans photo, avec leurs initiales.
+9. Un médecin ne doit avoir qu&#x27;un seul SharedPhoto par page. Si une carte ou le carrousel de l&#x27;accueil a overflow: hidden, la photo sera coupée au retour : signale-le-moi au lieu de changer la mise en page.
+
+À NE PAS MODIFIER
+- L&#x27;ordre des pages, les liens et les URL.
+- Le contenu de la fiche, le bouton et la bulle d&#x27;aide.
+- Le chargement des données.
+- Les durées et les courbes de l&#x27;animation.
+- N&#x27;ajoute aucune dépendance.
+
+VÉRIFICATION
+- Lance le build et le lint.
+- Teste /resultats → fiche → créneaux, puis deux fois le bouton retour du téléphone.
+- Teste aussi depuis l&#x27;accueil, et après avoir fait défiler la liste vers le bas.
+- Termine par la liste des fichiers modifiés.
+</pre>
+<div class="file"><span>SharedPhoto.tsx</span><button class="copy s" data-c="f0">Copier</button></div><pre id="f0" tabindex="0">&quot;use client&quot;;
+
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from &quot;react&quot;;
+
+type Props = {
+  /** Même identifiant sur la carte et sur la fiche, ex. l&#x27;id du médecin */
+  id: string;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+};
+
+// Dernière position connue de chaque photo, gardée entre deux pages
+const seen = new Map&lt;string, { rect: DOMRect; at: number }&gt;();
+
+export default function SharedPhoto({ id, children, className, style }: Props) {
+  const ref = useRef&lt;HTMLDivElement&gt;(null);
+
+  useLayoutEffect(() =&gt; {
+    const el = ref.current;
+    if (!el) return;
+    const born = performance.now();
+
+    // On attend que Next.js ait replacé le défilement avant de mesurer
+    const raf = requestAnimationFrame(() =&gt; {
+      const from = seen.get(id);
+      seen.delete(id);
+      if (!from || performance.now() - from.at &gt; 2000) return;
+      if (matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches) return;
+      const to = el.getBoundingClientRect();
+      if (!to.width) return;
+      const dx = from.rect.left - to.left;
+      const dy = from.rect.top - to.top;
+      const k = from.rect.width / to.width;
+      el.animate(
+        [
+          { transformOrigin: &quot;0 0&quot;, transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+          { transformOrigin: &quot;0 0&quot;, transform: &quot;none&quot; },
+        ],
+        { duration: 400, easing: &quot;cubic-bezier(.3, 1.15, .4, 1)&quot; },
+      );
+    });
+
+    // En quittant la page, on retient où était la photo
+    return () =&gt; {
+      cancelAnimationFrame(raf);
+      const now = performance.now();
+      if (now - born &lt; 100) return; // double montage de React en développement
+      const rect = el.getBoundingClientRect();
+      if (rect.width) seen.set(id, { rect, at: now });
+    };
+  }, [id]);
+
+  return (
+    &lt;div ref={ref} className={className} style={{ position: &quot;relative&quot;, zIndex: 1, ...style }}&gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+</pre><div class="file"><span>FicheMedecin.module.css</span><button class="copy s" data-c="f1">Copier</button></div><pre id="f1" tabindex="0">/* Fiche : le contenu sous la photo apparaît pendant qu&#x27;elle voyage */
+.rise {
+  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;
+}
+
+/* Fiche : le bouton « Prendre rendez-vous » monte en dernier */
+.button {
+  animation: up 0.42s cubic-bezier(0.34, 1.3, 0.6, 1) 0.3s both;
+}
+
+/* Page des créneaux : le contenu arrive de la droite */
+.next {
+  animation: next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes up { from { opacity: 0; transform: translateY(80px); } }
+@keyframes next { from { opacity: 0; transform: translateX(36px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .button, .next { animation: none; }
+}
+</pre></main><script>
+const $=i=>document.getElementById(i);
+const DAYS=[1,2,3,4].map(n=>{const d=new Date();d.setDate(d.getDate()+n);return d});
+const T=[[['08:00','08:30','09:00','09:30','10:00','10:30'],['13:00','13:30','14:00']],[['09:00','09:30','11:30'],['14:30','15:00']],[['08:30','10:00'],['13:00','14:30','15:00','16:00']],[['08:00','11:00','12:00'],['15:30']]];
+function drawDays(){$('days').innerHTML=DAYS.map((d,i)=>`<button aria-pressed="${i===day}" data-d="${i}">${d.toLocaleDateString('fr-FR',{weekday:'short'})}<b>${d.getDate()}</b></button>`).join('')}
+const slotsHTML=()=>T[day].map((g,k)=>`<h3 class="title">${['Matin','Après-midi'][k]}</h3><div class="grid">${g.map((t,i)=>`<button class="slot" style="--i:${i}" aria-pressed="false"><span>${t}</span></button>`).join('')}</div>`).join('');
+function label(t,fn){let b=$('bar').firstChild;if(!b||!t){$('bar').innerHTML='<button class="go"></button>';b=$('bar').firstChild}b.disabled=!t;b.classList.toggle('ready',!!t);b.innerHTML=`<span>${t||'Sélectionnez un horaire'}</span>`;b.onclick=fn}
+function pick(b,e,fn){if(e.detail){const r=b.getBoundingClientRect();b.style.setProperty('--x',e.clientX-r.left+'px');b.style.setProperty('--y',e.clientY-r.top+'px')}
+document.querySelectorAll('.slot').forEach(s=>s.setAttribute('aria-pressed',s===b));
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)b.animate([{transform:'none'},{transform:'scale(.93)'},{transform:'scale(1.05)'},{transform:'none'}],{duration:300,easing:'ease-out'});
+label('Continuer · '+DAYS[day].toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+b.textContent,fn)}
+let day=0,cur=0,pos=0;
+const L=[['Dr Aminata Exemple','Pédiatrie','Conakry','#c26a4a'],['Dr Sékou Modèle','Cardiologie','Conakry','#2f7f86'],['Dr Fanta Démo','Médecine générale','Kindia','#5a6cae']];
+const ph=i=>`<span class="ph" style="background:${L[i][3]}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.500"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg></span>`;
+const head=(t,b)=>`<div class="head">${b?`<button class="bk" data-back="${b}" aria-label="Retour">←</button>`:''}${t}</div>`;
+function list(){$('box').innerHTML=head('Médecins')+`<div class="pgx">${L.map((d,i)=>`<button class="doc" data-i="${i}"><span>${ph(i)}<span><b>${d[0]}</b><small class="sp">${d[1]}</small><small>${d[2]}</small></span></span><span class="ft"><em>Demain</em>Dès 08:00</span></button>`).join('')}</div>`;$('box').querySelector('.pgx').scrollTop=pos}
+function fiche(){const d=L[cur];$('box').innerHTML=head('Profil du médecin','list')+`<div class="pgx"><div class="fi">${ph(cur)}<div class="rise" style="width:100%"><h3>${d[0]}</h3><div class="sp">${d[1]}</div><div class="st"><span><b>★ 5,0</b><small>1 avis</small></span><span><b>5 ans</b><small>d'expérience</small></span><span><b>2</b><small>soins</small></span></div></div></div><div class="rise"><span class="nf"><b>Cabinet du praticien</b><small>${d[2]}</small></span><span class="nf"><b>Lundi au samedi</b><small>08:00 à 17:00</small></span></div></div><div class="bar"><div class="button"><button class="go ready" style="animation:none" id="rdv">Prendre rendez-vous</button></div></div>`}
+function slots(){day=0;$('box').innerHTML=head('Choisir un créneau','fiche')+`<div class="pgx"><div class="next"><div class="days" id="days"></div><div id="slots"></div></div></div><div class="bar" id="bar"></div>`;fill()}
+function fill(){drawDays();$('slots').innerHTML=slotsHTML();label('',list)}
+const photo=()=>$('box').querySelectorAll('.ph');
+function fly(a,el){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const b=el.getBoundingClientRect();el.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`},{transformOrigin:'0 0',transform:'none'}],{duration:400,easing:'cubic-bezier(.3,1.15,.4,1)'})}
+$('box').onclick=e=>{const h=s=>e.target.closest(s);let b;
+if(b=h('[data-i]')){cur=+b.dataset.i;pos=$('box').querySelector('.pgx').scrollTop;const r=photo()[cur].getBoundingClientRect();fiche();fly(r,photo()[0])}
+else if(h('#rdv'))slots();
+else if(b=h('[data-back]')){if(b.dataset.back==='fiche')return fiche();const r=photo()[0].getBoundingClientRect();list();fly(r,photo()[cur])}
+else if(b=h('[data-d]')){day=+b.dataset.d;fill()}
+else if(b=h('.slot'))pick(b,e,()=>{pos=0;list()})};list();
+const FULL="Sur docteur224.com (Next.js), anime le parcours liste des médecins → fiche du médecin → créneaux. Le code est fourni plus bas : il est testé, reprends-le tel quel.\n\nAVANT DE CODER\n- Lis les trois pages : la liste (accueil et /resultats), la fiche /medecin/[id] (« Profil du médecin ») et /medecin/[id]/creneaux (« Choisir un créneau »).\n- Présente-moi un plan court, puis attends ma validation.\n\nÀ FAIRE\n1. Crée SharedPhoto.tsx et FicheMedecin.module.css dans le dossier des composants.\n2. LISTE : entoure la photo de chaque carte avec <SharedPhoto id={medecin.id}>…<\/SharedPhoto>. Le toucher ouvre toujours la fiche, jamais les créneaux.\n3. FICHE : entoure la photo du haut avec <SharedPhoto id={medecin.id}>…<\/SharedPhoto>, avec exactement le même id.\n4. FICHE : ajoute la classe rise au bloc situé sous la photo (nom, spécialité, chiffres, informations). SharedPhoto ne doit pas être à l'intérieur d'un élément qui porte rise.\n5. FICHE : ajoute la classe button au contenu de la barre fixe « Prendre rendez-vous », pas à l'élément en position fixed lui-même. Le bouton ouvre toujours /medecin/[id]/creneaux.\n6. CRÉNEAUX : ajoute la classe next au bloc date et horaires. La barre fixe du bas doit rester en dehors de ce bloc, sinon elle ne sera plus fixée à l'écran.\n7. Donne aux deux photos un format carré et le même arrondi en pourcentage (ex. 28%), sinon elle se déforme. Le conteneur doit avoir la taille exacte de la photo.\n8. Fais la même chose pour les médecins sans photo, avec leurs initiales.\n9. Un médecin ne doit avoir qu'un seul SharedPhoto par page. Si une carte ou le carrousel de l'accueil a overflow: hidden, la photo sera coupée au retour : signale-le-moi au lieu de changer la mise en page.\n\nÀ NE PAS MODIFIER\n- L'ordre des pages, les liens et les URL.\n- Le contenu de la fiche, le bouton et la bulle d'aide.\n- Le chargement des données.\n- Les durées et les courbes de l'animation.\n- N'ajoute aucune dépendance.\n\nVÉRIFICATION\n- Lance le build et le lint.\n- Teste /resultats → fiche → créneaux, puis deux fois le bouton retour du téléphone.\n- Teste aussi depuis l'accueil, et après avoir fait défiler la liste vers le bas.\n- Termine par la liste des fichiers modifiés.\n\n--- SharedPhoto.tsx ---\n\"use client\";\n\nimport { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from \"react\";\n\ntype Props = {\n  /** Même identifiant sur la carte et sur la fiche, ex. l'id du médecin */\n  id: string;\n  children: ReactNode;\n  className?: string;\n  style?: CSSProperties;\n};\n\n// Dernière position connue de chaque photo, gardée entre deux pages\nconst seen = new Map<string, { rect: DOMRect; at: number }>();\n\nexport default function SharedPhoto({ id, children, className, style }: Props) {\n  const ref = useRef<HTMLDivElement>(null);\n\n  useLayoutEffect(() => {\n    const el = ref.current;\n    if (!el) return;\n    const born = performance.now();\n\n    // On attend que Next.js ait replacé le défilement avant de mesurer\n    const raf = requestAnimationFrame(() => {\n      const from = seen.get(id);\n      seen.delete(id);\n      if (!from || performance.now() - from.at > 2000) return;\n      if (matchMedia(\"(prefers-reduced-motion: reduce)\").matches) return;\n      const to = el.getBoundingClientRect();\n      if (!to.width) return;\n      const dx = from.rect.left - to.left;\n      const dy = from.rect.top - to.top;\n      const k = from.rect.width / to.width;\n      el.animate(\n        [\n          { transformOrigin: \"0 0\", transform: `translate(${dx}px, ${dy}px) scale(${k})` },\n          { transformOrigin: \"0 0\", transform: \"none\" },\n        ],\n        { duration: 400, easing: \"cubic-bezier(.3, 1.15, .4, 1)\" },\n      );\n    });\n\n    // En quittant la page, on retient où était la photo\n    return () => {\n      cancelAnimationFrame(raf);\n      const now = performance.now();\n      if (now - born < 100) return; // double montage de React en développement\n      const rect = el.getBoundingClientRect();\n      if (rect.width) seen.set(id, { rect, at: now });\n    };\n  }, [id]);\n\n  return (\n    <div ref={ref} className={className} style={{ position: \"relative\", zIndex: 1, ...style }}>\n      {children}\n    <\/div>\n  );\n}\n\n--- FicheMedecin.module.css ---\n/* Fiche : le contenu sous la photo apparaît pendant qu'elle voyage */\n.rise {\n  animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) 0.14s both;\n}\n\n/* Fiche : le bouton « Prendre rendez-vous » monte en dernier */\n.button {\n  animation: up 0.42s cubic-bezier(0.34, 1.3, 0.6, 1) 0.3s both;\n}\n\n/* Page des créneaux : le contenu arrive de la droite */\n.next {\n  animation: next 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;\n}\n\n@keyframes rise { from { opacity: 0; transform: translateY(12px); } }\n@keyframes up { from { opacity: 0; transform: translateY(80px); } }\n@keyframes next { from { opacity: 0; transform: translateX(36px); } }\n\n@media (prefers-reduced-motion: reduce) {\n  .rise, .button, .next { animation: none; }\n}\n";
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c,o=b.dataset.o||(b.dataset.o=b.textContent);
+try{await navigator.clipboard.writeText(k==='full'?FULL:$(k).textContent);b.textContent='Copié'}
+catch{const n=$(k==='full'?'prompt':k);getSelection().selectAllChildren(n);n.focus();b.textContent='Copie refusée : le texte est sélectionné'}
+setTimeout(()=>b.textContent=o,2500)});
+</script></body></html>
