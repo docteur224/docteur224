@@ -7,6 +7,7 @@ import BasculeMode from "@/components/site/BasculeMode";
 import Logo from "@/components/site/Logo";
 import { seDeconnecter } from "@/lib/auth";
 import { useProfilConnecte } from "@/lib/patient";
+import s from "@/components/mobile/MenuPublic.module.css";
 
 /**
  * Menu ☰ de la barre haute mobile — la navigation du *site* (pages
@@ -99,7 +100,10 @@ export default function MenuPublic() {
             </button>
           </div>
 
-          <nav className="tiroir-liens" aria-label="Navigation du site">
+          <nav
+            className={`tiroir-liens ${s.liens}${ouvert ? ` ${s.ouvert}` : ""}`}
+            aria-label="Navigation du site"
+          >
             {LIENS.map((l) => {
               const actif = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
               return (
