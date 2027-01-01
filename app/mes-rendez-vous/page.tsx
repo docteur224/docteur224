@@ -118,6 +118,7 @@ function Contenu() {
                     key={r.id}
                     rdv={r}
                     actions={onglet === "avenir" ? actions(r) : undefined}
+                    compteARebours={onglet === "avenir"}
                     sortante={sortant === r.id}
                     onFin={() => {
                       setSortant(null);

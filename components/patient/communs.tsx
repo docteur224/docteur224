@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import carteStyles from "./CarteRdv.module.css";
+import CompteARebours, { motsJours } from "@/components/patient/CompteARebours";
+import { useJoursAvant } from "@/components/mobile/NextVisitRing";
 import { Statut, type Ton } from "@/components/vitalis/base";
 import { Confirmation } from "@/components/vitalis/fenetres";
 import {
@@ -95,6 +97,7 @@ export function CarteRdv({
   actions,
   sortante = false,
   onFin,
+  compteARebours = false,
 }: {
   rdv: RendezVousPatient;
   actions?: ReactNode;
@@ -102,8 +105,14 @@ export function CarteRdv({
   sortante?: boolean;
   /** Appelé une fois le fondu terminé, pour recharger la liste. */
   onFin?: () => void;
+  /** RDV à venir : anneau de compte à rebours à la place de la pastille date. */
+  compteARebours?: boolean;
 }) {
   const lieu = [rdv.etablissementNom, rdv.ville].filter(Boolean).join(" · ");
+  // Jours avant le RDV (heure de Guinée), calculés au navigateur. Utilisés
+  // seulement en mode compte à rebours ; le hook reste appelé à chaque rendu.
+  const joursAvant = useJoursAvant(rdv.date);
+  const rebours = compteARebours && joursAvant !== null && joursAvant >= 0;
   /* Fin du fondu pilotée par minuteur (déterministe) plutôt que par
    * transitionend, qui peut manquer quand le style change en un seul rendu.
    * La transition est toujours présente pour que le fondu s'anime. */
@@ -115,11 +124,14 @@ export function CarteRdv({
   return (
     <li className={sortante ? `vt-rdv ${carteStyles.sortante}` : "vt-rdv"}>
       <Link href={`/mes-rendez-vous/${rdv.id}`} className="vt-rdv-lien">
-        <PastilleDate date={rdv.date} />
+        {rebours ? <CompteARebours jours={joursAvant} /> : <PastilleDate date={rdv.date} />}
         <span className="vt-rdv-texte">
           <span className="vt-fort">{rdv.medecinNom}</span>
           <span className="vt-meta">{rdv.specialite}</span>
-          <span className="vt-rdv-quand">{quandRdv(rdv)}</span>
+          <span className="vt-rdv-quand">
+            {rebours && <span className="vt-fort">{motsJours(joursAvant)} · </span>}
+            {quandRdv(rdv)}
+          </span>
           <span className="vt-meta vt-avec-icone">
             {rdv.lieu === "domicile" ? <><House taille={16} />À domicile</> : <><MapPin taille={16} />{lieu}</>}
           </span>

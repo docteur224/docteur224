@@ -103,7 +103,7 @@ export default function TableauDeBord() {
               Trouvez un médecin et réservez en quelques instants. La réservation est gratuite.
             </EtatVide>
           ) : (
-            <div className="vt-rdvs"><ul>{aVenir.slice(0, RDV_VISIBLES).map((r) => <CarteRdv key={r.id} rdv={r} />)}</ul></div>
+            <div className="vt-rdvs"><ul>{aVenir.slice(0, RDV_VISIBLES).map((r) => <CarteRdv key={r.id} rdv={r} compteARebours />)}</ul></div>
           )}
           <Link href="/mes-rendez-vous" className="vt-ligne vt-ligne-lien">
             <span className="vt-ligne-texte vt-fort">
