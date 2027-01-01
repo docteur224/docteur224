@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 import { versISO, capitaliser } from "@/lib/dates";
+import NextVisitRing, { JoursRestants } from "@/components/mobile/NextVisitRing";
 
 /*
  * Carte « Votre prochain rendez-vous » de l'accueil mobile.
@@ -158,18 +159,21 @@ export default function ProchainRendezVous() {
   if (!rdv) return null;
 
   const sousTitre = [rdv.medecin, rdv.specialite].filter(Boolean).join(" · ");
+  // ISO complet (avec fuseau) pour le calcul des jours restants et de l'anneau.
+  const dateComplete = `${rdv.dateISO}T${rdv.heure}+00:00`;
 
   return (
     <Link href={`/mes-rendez-vous/${rdv.id}`} className="prdv" aria-label="Voir votre prochain rendez-vous">
       <span className="prdv-halo" aria-hidden />
       <span className="prdv-main">
-        <span className="prdv-label">Votre prochain rendez-vous</span>
+        <span className="prdv-tete">
+          <span className="prdv-label">Votre prochain rendez-vous</span>
+          <JoursRestants date={dateComplete} />
+        </span>
         <strong className="prdv-date">{libelle(rdv.dateISO, rdv.heure)}</strong>
         {sousTitre && <span className="prdv-sub">{sousTitre}</span>}
       </span>
-      <span className="prdv-go" aria-hidden>
-        ›
-      </span>
+      <NextVisitRing date={dateComplete} />
     </Link>
   );
 }
