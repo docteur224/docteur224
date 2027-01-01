@@ -12,15 +12,19 @@ import { useState } from "react";
 export default function CaseCocher({
   texte,
   onChange,
+  id,
 }: {
   texte: string;
   onChange?: (cochee: boolean) => void;
+  /** Pour pouvoir placer le focus sur la case (ex. bouton de progression). */
+  id?: string;
 }) {
   const [cochee, setCochee] = useState(false);
 
   return (
     <label className="mb-4 mt-1 flex cursor-pointer items-start gap-[9px] text-[12.5px] text-muted">
       <input
+        id={id}
         type="checkbox"
         checked={cochee}
         onChange={(e) => {

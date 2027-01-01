@@ -12,6 +12,7 @@ import CoteAuth from "@/components/site/CoteAuth";
 import FauxCaptcha from "@/components/site/FauxCaptcha";
 import InscriptionTelephone, { useInscriptionTelephone } from "@/components/auth/InscriptionTelephone";
 import SelecteurIdentifiant, { useModeIdentifiant } from "@/components/auth/SelecteurIdentifiant";
+import ProgressButton from "@/components/site/ProgressButton";
 import { inscrirePatient } from "@/lib/auth";
 
 /*
@@ -76,6 +77,34 @@ export default function InscriptionPatient() {
     else router.push(cibleApresInscription());
   }
 
+  // Progression du formulaire (mode e-mail) : champs obligatoires et leur
+  // validité. Sert au bouton qui se remplit, et au saut vers le 1er manquant.
+  const requis = [
+    { cle: "nom", ok: nom.trim() !== "" },
+    { cle: "prenom", ok: prenom.trim() !== "" },
+    { cle: "tel", ok: telephone.trim() !== "" },
+    { cle: "email", ok: email.trim() !== "" },
+    { cle: "mdp", ok: motDePasse.length >= 8 },
+    { cle: "conf", ok: confirmation !== "" && confirmation === motDePasse },
+    { cle: "cond", ok: conditions },
+  ];
+  const faits = requis.filter((r) => r.ok).length;
+
+  // Les deux maquettes (mobile + web) coexistent dans le DOM : on place le
+  // focus sur l'élément VISIBLE (l'autre a un offsetParent nul, masqué en CSS).
+  function focusPremierManquant() {
+    const manque = requis.find((r) => !r.ok);
+    if (!manque) return;
+    for (const prefixe of ["m_", "w_"]) {
+      const el = document.getElementById(prefixe + manque.cle);
+      if (el && el.offsetParent !== null) {
+        el.focus();
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+    }
+  }
+
   const champ =
     "mb-3 w-full rounded-xl border border-line bg-white p-[14px] text-sm outline-none focus:border-teal";
   const etiquette = "mb-1.5 mt-0.5 block text-[12.5px] font-bold text-ink";
@@ -105,11 +134,11 @@ export default function InscriptionPatient() {
           <div className="fgrid2">
             <div>
               <div className="flabel">Nom *</div>
-              <input className="inp" placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
+              <input id="m_nom" className="inp" placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
             </div>
             <div>
               <div className="flabel">Prénom *</div>
-              <input className="inp" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+              <input id="m_prenom" className="inp" placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
             </div>
           </div>
           <div className="flabel">Genre</div>
@@ -121,6 +150,7 @@ export default function InscriptionPatient() {
           <div className="phone-inp">
             <span className="cc">🇬🇳 +224</span>
             <input
+              id="m_tel"
               className="inp"
               placeholder="6XX XX XX XX"
               aria-label="Numéro de téléphone"
@@ -132,9 +162,10 @@ export default function InscriptionPatient() {
             Un SMS de vérification sera envoyé à ce numéro.
           </div>
           <div className="flabel">E-mail *</div>
-          <input className="inp" placeholder="votre@email.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input id="m_email" className="inp" placeholder="votre@email.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="flabel">Mot de passe *</div>
           <ChampMotDePasse
+            id="m_mdp"
             mobile
             jauge
             regle="Au moins 8 caractères. Une phrase facile à retenir est plus sûre qu'un mot court."
@@ -143,25 +174,22 @@ export default function InscriptionPatient() {
             ariaLabel="Mot de passe"
           />
           <div className="flabel">Confirmation *</div>
-          <ChampMotDePasse mobile valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
+          <ChampMotDePasse id="m_conf" mobile valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
           <CaseCocher
+            id="m_cond"
             texte="J'accepte les conditions d'utilisation et la politique de confidentialité."
             onChange={setConditions}
           />
           <FauxCaptcha />
-          <button
-            type="button"
-            className="btn block w-full disabled:opacity-50"
+          <ProgressButton
+            total={requis.length}
+            done={faits}
+            onMissing={focusPremierManquant}
             onClick={creerCompte}
-            disabled={enCours || !conditions}
+            disabled={enCours}
           >
             {enCours ? "Création…" : "Créer mon compte"}
-          </button>
-          {!conditions && (
-            <p className="muted" style={{ fontSize: 11, textAlign: "center", margin: "8px 0 0" }}>
-              Acceptez les conditions d’utilisation pour créer votre compte.
-            </p>
-          )}
+          </ProgressButton>
             </>
           )}
           <div className="promo">
@@ -210,11 +238,11 @@ export default function InscriptionPatient() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={etiquette}>Nom *</label>
-                <input className={champ} placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
+                <input id="w_nom" className={champ} placeholder="Nom" value={nom} onChange={(e) => setNom(e.target.value)} />
               </div>
               <div>
                 <label className={etiquette}>Prénom *</label>
-                <input className={champ} placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+                <input id="w_prenom" className={champ} placeholder="Prénom" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
               </div>
             </div>
             <label className={etiquette}>Genre</label>
@@ -228,6 +256,7 @@ export default function InscriptionPatient() {
                 🇬🇳 +224
               </span>
               <input
+                id="w_tel"
                 className={`${champ} mb-0`}
                 placeholder="6XX XX XX XX"
                 aria-label="Numéro de téléphone"
@@ -239,11 +268,12 @@ export default function InscriptionPatient() {
               Un SMS de vérification sera envoyé à ce numéro.
             </p>
             <label className={etiquette}>E-mail *</label>
-            <input className={champ} placeholder="votre@email.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="w_email" className={champ} placeholder="votre@email.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={etiquette}>Mot de passe *</label>
                 <ChampMotDePasse
+                  id="w_mdp"
                   jauge
                   regle="Au moins 8 caractères."
                   valeur={motDePasse}
@@ -253,27 +283,24 @@ export default function InscriptionPatient() {
               </div>
               <div>
                 <label className={etiquette}>Confirmation *</label>
-                <ChampMotDePasse valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
+                <ChampMotDePasse id="w_conf" valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
               </div>
             </div>
             <CaseCocher
+              id="w_cond"
               texte="J'accepte les conditions d'utilisation et la politique de confidentialité."
               onChange={setConditions}
             />
             <FauxCaptcha />
-            <button
-              type="button"
+            <ProgressButton
+              total={requis.length}
+              done={faits}
+              onMissing={focusPremierManquant}
               onClick={creerCompte}
-              disabled={enCours || !conditions}
-              className="flex w-full items-center justify-center gap-2 rounded-[11px] bg-teal px-6 py-[14px] text-[15px] font-bold text-white transition-colors hover:bg-[#2790bc] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={enCours}
             >
               {enCours ? "Création…" : "Créer mon compte"}
-            </button>
-            {!conditions && (
-              <p className="mt-2 text-center text-[11.5px] text-muted">
-                Acceptez les conditions d’utilisation pour créer votre compte.
-              </p>
-            )}
+            </ProgressButton>
               </>
             )}
             <CartePromo
