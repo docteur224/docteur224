@@ -1,19 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import Stepper from "@/components/inscription/Stepper";
-import { useInscription } from "@/components/inscription/ContexteInscription";
-import { etapesPour } from "@/lib/inscription-pro";
 
 /**
- * Carte commune à toutes les étapes du parcours : retour, fil d'Ariane,
- * titre, contenu, bouton principal et action secondaire (« fournir plus
- * tard »). Une seule mise en page, responsive.
+ * Carte commune à toutes les étapes du parcours : retour, titre, contenu,
+ * bouton principal et action secondaire (« fournir plus tard »). Une seule
+ * mise en page, responsive.
  *
- * L'étape courante est déduite de l'URL et la liste des étapes du rôle :
- * aucune fraction de progression à tenir à jour dans chaque page (elles
- * divergeaient du parcours réel au moindre ajout d'étape).
+ * La barre d'étapes animée est posée par le layout (WizardSteps), pour
+ * qu'elle persiste d'une étape à l'autre et anime la progression.
  */
 export default function CadreEtape({
   titre,
@@ -38,12 +33,9 @@ export default function CadreEtape({
   secondaire?: { texte: string; action: () => void };
   erreur?: string | null;
 }) {
-  const { role } = useInscription();
-  const segment = usePathname().split("/").filter(Boolean).pop() ?? "";
   return (
-    <div className="mx-auto w-full max-w-[600px] px-4 py-6 md:py-10">
+    <div className="w-full pb-6 md:pb-10">
       <div className="rounded-2xl border border-line bg-white p-5 md:p-8">
-        <Stepper etapes={etapesPour(role)} courante={segment} className="mb-5" />
         <h1 className="text-[20px] font-extrabold tracking-[-0.3px]">{titre}</h1>
         {sousTitre && <p className="mt-1.5 text-[13px] text-muted">{sousTitre}</p>}
         <div className="mt-5">{children}</div>

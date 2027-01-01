@@ -15,7 +15,7 @@ import ChampTelephoneGN from "@/components/site/ChampTelephoneGN";
 import { inscrireProfessionnel } from "@/lib/auth";
 import { trierParDemande } from "@/lib/catalogue-specialites";
 import { creerClientNavigateur } from "@/lib/supabase/client";
-import Stepper from "@/components/inscription/Stepper";
+import WizardSteps from "@/components/inscription/WizardSteps";
 import { etapesPour, useParcoursInscription } from "@/lib/inscription-pro";
 import { MESSAGE_TELEPHONE_GN, telephoneGuineenValide } from "@/lib/telephone";
 import { CIVILITES } from "@/lib/civilites";
@@ -190,11 +190,11 @@ export default function InscriptionProfessionnel() {
               </button>
             ))}
           </div>
-          <Stepper
-            etapes={etapesPour(praticien ? "medecin" : "etablissement")}
-            courante="compte"
-            className="mb-6 mt-5"
-          />
+          <div className="mb-6 mt-5">
+            <WizardSteps steps={etapesPour(praticien ? "medecin" : "etablissement").map((e) => e.label)} current={0}>
+              {null}
+            </WizardSteps>
+          </div>
           {messageErreur}
           {praticien ? (
             <>
@@ -356,11 +356,11 @@ export default function InscriptionProfessionnel() {
                 </button>
               ))}
             </div>
-            <Stepper
-              etapes={etapesPour(praticien ? "medecin" : "etablissement")}
-              courante="compte"
-              className="mb-7 mt-1"
-            />
+            <div className="mb-7 mt-1">
+              <WizardSteps steps={etapesPour(praticien ? "medecin" : "etablissement").map((e) => e.label)} current={0}>
+                {null}
+              </WizardSteps>
+            </div>
             {messageErreur}
             {praticien ? (
               <>

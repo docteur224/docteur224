@@ -6,7 +6,8 @@ import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Footer from "@/components/site/Footer";
 import TopNav from "@/components/site/TopNav";
 import { FournisseurInscription } from "@/components/inscription/ContexteInscription";
-import { useParcoursInscription } from "@/lib/inscription-pro";
+import WizardSteps from "@/components/inscription/WizardSteps";
+import { etapesPour, useParcoursInscription } from "@/lib/inscription-pro";
 import { ESPACE_PAR_ROLE } from "@/lib/auth";
 
 /*
@@ -54,7 +55,20 @@ export default function LayoutEtapes({ children }: { children: React.ReactNode }
               recharger: parcours.recharger,
             }}
           >
-            {children}
+            {(() => {
+              // Barre d'étapes animée, posée dans le layout (persistant d'une
+              // étape à l'autre) pour que la progression et le glissement du
+              // formulaire s'animent vraiment entre les pages.
+              const etapes = etapesPour(parcours.role);
+              const courant = Math.max(0, etapes.findIndex((e) => e.id === segment));
+              return (
+                <div className="mx-auto w-full max-w-[600px] px-4 pt-6 md:pt-8">
+                  <WizardSteps steps={etapes.map((e) => e.label)} current={courant}>
+                    {children}
+                  </WizardSteps>
+                </div>
+              );
+            })()}
           </FournisseurInscription>
         </main>
       ) : (
