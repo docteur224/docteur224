@@ -1,0 +1,48 @@
+/* Questions fréquentes : la réponse se déplie à sa vraie hauteur (0fr → 1fr,
+   sans la connaître d'avance) et le « + » pivote avec un petit rebond. La
+   recherche peut ouvrir plusieurs réponses à la fois : chaque carte s'anime
+   indépendamment. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.on .fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.croix {
+  transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.6, 1);
+}
+.on .croix {
+  transform: rotate(45deg);
+}
+
+.answer {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.15s, transform 0.3s;
+}
+.on .answer {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.25s 0.08s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .on .fold,
+  .croix,
+  .on .croix,
+  .answer,
+  .on .answer {
+    transition: none;
+  }
+}

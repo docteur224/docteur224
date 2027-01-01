@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import type { GroupeFaq, QuestionFaq } from "@/lib/faq-data";
+import s from "@/components/site/FaqInteractive.module.css";
 
 export type { GroupeFaq, QuestionFaq };
 
@@ -222,34 +223,56 @@ export default function FaqInteractive({ groupes }: { groupes: GroupeFaq[] }) {
           </button>
         </div>
       ) : (
-        groupesFiltres.map((groupe) => (
+        groupesFiltres.map((groupe, gi) => (
           <div key={groupe.rubrique}>
             <h2 className="mb-2.5 mt-6 text-[12px] font-extrabold uppercase tracking-[0.1em] text-muted first:mt-0 md:mb-3 md:mt-9 md:text-[13px]">
               {groupe.rubrique}
             </h2>
-            {groupe.questions.map((item) => {
+            {groupe.questions.map((item, qi) => {
               const cle = `${groupe.rubrique}::${item.q}`;
               const estOuvert = enRecherche || ouverts.has(cle);
+              const regionId = `${champId}-r-${gi}-${qi}`;
+              const boutonId = `${champId}-b-${gi}-${qi}`;
               return (
-                <details
+                <div
                   key={cle}
-                  open={estOuvert}
-                  onToggle={(e) => basculer(cle, (e.target as HTMLDetailsElement).open)}
-                  className="group mb-2 overflow-hidden rounded-2xl border border-line bg-white md:mb-2.5"
+                  className={`mb-2 overflow-hidden rounded-2xl border border-line bg-white md:mb-2.5${
+                    estOuvert ? ` ${s.on}` : ""
+                  }`}
                 >
-                  <summary className="flex cursor-pointer list-none items-center gap-3 p-[16px] text-[13.5px] font-extrabold md:p-5 md:text-[15px]">
-                    <span className="flex-1">{surligner(item.q, motif)}</span>
-                    <span
-                      aria-hidden
-                      className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-teal-soft text-[15px] font-extrabold text-blue transition-transform group-open:rotate-45"
+                  <h3 className="m-0 text-[13.5px] font-extrabold md:text-[15px]">
+                    <button
+                      type="button"
+                      id={boutonId}
+                      aria-expanded={estOuvert}
+                      aria-controls={regionId}
+                      onClick={() => basculer(cle, !estOuvert)}
+                      className="flex w-full cursor-pointer items-center gap-3 p-[16px] text-left font-[inherit] md:p-5"
                     >
-                      +
-                    </span>
-                  </summary>
-                  <p className="border-t border-line px-[16px] py-[14px] text-[13px] leading-relaxed text-muted md:px-5 md:py-[18px] md:text-[14px]">
-                    {surligner(item.r, motif)}
-                  </p>
-                </details>
+                      <span className="flex-1">{surligner(item.q, motif)}</span>
+                      <span
+                        aria-hidden
+                        className={`grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-teal-soft text-[15px] font-extrabold text-blue ${s.croix}`}
+                      >
+                        +
+                      </span>
+                    </button>
+                  </h3>
+                  <div
+                    id={regionId}
+                    role="region"
+                    aria-labelledby={boutonId}
+                    className={s.fold}
+                  >
+                    <div>
+                      <p
+                        className={`border-t border-line px-[16px] py-[14px] text-[13px] leading-relaxed text-muted md:px-5 md:py-[18px] md:text-[14px] ${s.answer}`}
+                      >
+                        {surligner(item.r, motif)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </div>
