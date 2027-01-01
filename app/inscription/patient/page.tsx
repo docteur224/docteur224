@@ -5,6 +5,7 @@ import { useState } from "react";
 import CartePromo from "@/components/auth/CartePromo";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CaseCocher from "@/components/site/CaseCocher";
+import ChampMotDePasse from "@/components/site/ChampMotDePasse";
 import Footer from "@/components/site/Footer";
 import TopNav from "@/components/site/TopNav";
 import CoteAuth from "@/components/site/CoteAuth";
@@ -133,9 +134,16 @@ export default function InscriptionPatient() {
           <div className="flabel">E-mail *</div>
           <input className="inp" placeholder="votre@email.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="flabel">Mot de passe *</div>
-          <input className="inp" type="password" placeholder="••••••••" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+          <ChampMotDePasse
+            mobile
+            jauge
+            regle="Au moins 8 caractères. Une phrase facile à retenir est plus sûre qu'un mot court."
+            valeur={motDePasse}
+            onChange={setMotDePasse}
+            ariaLabel="Mot de passe"
+          />
           <div className="flabel">Confirmation *</div>
-          <input className="inp" type="password" placeholder="••••••••" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+          <ChampMotDePasse mobile valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
           <CaseCocher
             texte="J'accepte les conditions d'utilisation et la politique de confidentialité."
             onChange={setConditions}
@@ -235,11 +243,17 @@ export default function InscriptionPatient() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={etiquette}>Mot de passe *</label>
-                <input className={champ} type="password" placeholder="••••••••" value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
+                <ChampMotDePasse
+                  jauge
+                  regle="Au moins 8 caractères."
+                  valeur={motDePasse}
+                  onChange={setMotDePasse}
+                  ariaLabel="Mot de passe"
+                />
               </div>
               <div>
                 <label className={etiquette}>Confirmation *</label>
-                <input className={champ} type="password" placeholder="••••••••" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+                <ChampMotDePasse valeur={confirmation} onChange={setConfirmation} ariaLabel="Confirmer le mot de passe" />
               </div>
             </div>
             <CaseCocher

@@ -270,7 +270,14 @@ export default function InscriptionProfessionnel() {
           <div className="flabel">E-mail *</div>
           <input className="inp" placeholder="contact@exemple.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="flabel">Mot de passe *</div>
-          <ChampMotDePasse mobile valeur={motDePasse} onChange={setMotDePasse} ariaLabel="Mot de passe" />
+          <ChampMotDePasse
+            mobile
+            jauge
+            regle="Au moins 8 caractères. Une phrase facile à retenir est plus sûre qu'un mot court."
+            valeur={motDePasse}
+            onChange={setMotDePasse}
+            ariaLabel="Mot de passe"
+          />
           <div className="flabel">Confirmer le mot de passe *</div>
           <ChampMotDePasse
             mobile
@@ -436,7 +443,13 @@ export default function InscriptionProfessionnel() {
             <label className={etiquette}>E-mail *</label>
             <input className={champ} placeholder="contact@exemple.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <label className={etiquette}>Mot de passe *</label>
-            <ChampMotDePasse valeur={motDePasse} onChange={setMotDePasse} ariaLabel="Mot de passe" />
+            <ChampMotDePasse
+              jauge
+              regle="Au moins 8 caractères. Une phrase facile à retenir est plus sûre qu'un mot court."
+              valeur={motDePasse}
+              onChange={setMotDePasse}
+              ariaLabel="Mot de passe"
+            />
             <label className={etiquette}>Confirmer le mot de passe *</label>
             <ChampMotDePasse
               valeur={confirmation}

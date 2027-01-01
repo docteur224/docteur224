@@ -6,6 +6,7 @@ import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import Footer from "@/components/site/Footer";
 import Logo from "@/components/site/Logo";
 import TopNav from "@/components/site/TopNav";
+import ChampMotDePasse from "@/components/site/ChampMotDePasse";
 import type { Role } from "@/lib/auth";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
@@ -113,8 +114,6 @@ export default function NouveauMotDePasse() {
     setPorte(role === "admin" ? "/espace-admin/connexion" : "/connexion");
   }
 
-  const champ =
-    "mb-3 w-full rounded-xl border border-line bg-white p-[14px] text-sm outline-none focus:border-teal";
   const bouton =
     "ui-btn flex w-full items-center justify-center gap-2 rounded-[11px] bg-teal px-6 py-[14px] text-[15px] font-bold text-white transition-colors hover:bg-teal-hover disabled:opacity-60";
 
@@ -155,26 +154,23 @@ export default function NouveauMotDePasse() {
         <label htmlFor="mdp-nouveau" className="mb-1.5 block text-[12.5px] font-bold text-ink">
           Nouveau mot de passe
         </label>
-        <input
+        <ChampMotDePasse
           id="mdp-nouveau"
-          className={champ}
-          type="password"
+          jauge
           autoComplete="new-password"
-          placeholder="••••••••"
-          value={motDePasse}
-          onChange={(e) => setMotDePasse(e.target.value)}
+          valeur={motDePasse}
+          onChange={setMotDePasse}
+          ariaLabel="Nouveau mot de passe"
         />
         <label htmlFor="mdp-confirme" className="mb-1.5 block text-[12.5px] font-bold text-ink">
           Confirmation
         </label>
-        <input
+        <ChampMotDePasse
           id="mdp-confirme"
-          className={champ}
-          type="password"
           autoComplete="new-password"
-          placeholder="••••••••"
-          value={confirmation}
-          onChange={(e) => setConfirmation(e.target.value)}
+          valeur={confirmation}
+          onChange={setConfirmation}
+          ariaLabel="Confirmer le mot de passe"
           onKeyDown={(e) => e.key === "Enter" && enregistrer()}
         />
         <button
