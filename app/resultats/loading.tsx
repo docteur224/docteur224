@@ -1,5 +1,6 @@
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import TopNav from "@/components/site/TopNav";
+import DoctorSkeleton from "@/components/site/DoctorSkeleton";
 
 /*
  * Squelette de la page de résultats, affiché par Next pendant que le serveur
@@ -21,10 +22,8 @@ export default function ChargementResultats() {
         <div className="px-[18px] pt-3">
           <span className="ui-skeleton block h-[54px]" />
           <span className="ui-skeleton mt-3 block h-[36px] w-2/3" />
-          <span className="ui-skeleton mt-[18px] block h-[20px] w-1/2" />
-          {Array.from({ length: 4 }, (_, i) => (
-            <span key={i} className="ui-skeleton mt-[11px] block h-[118px] rounded-2xl" />
-          ))}
+          <span className="ui-skeleton mb-[11px] mt-[18px] block h-[20px] w-1/2" />
+          <DoctorSkeleton count={4} />
         </div>
       </div>
 
@@ -39,11 +38,9 @@ export default function ChargementResultats() {
         </div>
         <div className="mx-auto grid max-w-[1200px] gap-6 px-[30px] py-[26px] lg:grid-cols-[244px_1fr]">
           <span className="ui-skeleton hidden h-[420px] rounded-2xl lg:block" />
-          <div className="flex flex-col gap-[14px]">
-            <span className="ui-skeleton block h-[20px] w-[140px]" />
-            {Array.from({ length: 4 }, (_, i) => (
-              <span key={i} className="ui-skeleton block h-[132px] rounded-2xl" />
-            ))}
+          <div>
+            <span className="ui-skeleton mb-[14px] block h-[20px] w-[140px]" />
+            <DoctorSkeleton count={4} tall />
           </div>
         </div>
       </div>
