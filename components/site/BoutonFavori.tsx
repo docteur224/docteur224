@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFavori } from "@/lib/favoris";
 import { useProfilConnecte } from "@/lib/patient";
+import s from "@/components/site/BoutonFavori.module.css";
 
 /*
  * Cœur « mettre ce médecin de côté ». Rendu sur la fiche publique, donc
@@ -29,10 +30,18 @@ export default function BoutonFavori({
   const { profil, chargement } = useProfilConnecte();
   const { estFavori, pret, basculer } = useFavori(medecinId);
   const [enCours, setEnCours] = useState(false);
+  const [bat, setBat] = useState(false);
 
   async function cliquer() {
     if (enCours) return;
+    const versFavori = !estFavori;
     setEnCours(true);
+    // Le cœur ne bat qu'à l'ajout, et seulement chez un patient connecté
+    // (un visiteur part vers la connexion : pas de battement pour rien).
+    if (versFavori && profil) {
+      setBat(true);
+      setTimeout(() => setBat(false), 640);
+    }
     const res = await basculer();
     setEnCours(false);
     if (res.erreur === "non_connecte") {
@@ -55,14 +64,17 @@ export default function BoutonFavori({
         aria-pressed={estFavori}
         aria-label={libelle}
         title={libelle}
-        className="btnm gh"
+        className={`btnm gh ${bat ? s.bat : ""}`}
         style={{
           opacity: pret ? 1 : 0.5,
           color: estFavori ? "var(--red)" : undefined,
           borderColor: estFavori ? "var(--red-line)" : undefined,
         }}
       >
-        {estFavori ? "♥ Favori" : "♡ Favori"}
+        <span aria-hidden className={s.coeur}>
+          {estFavori ? "♥" : "♡"}
+        </span>{" "}
+        Favori
       </button>
     );
   }
@@ -78,9 +90,9 @@ export default function BoutonFavori({
         estFavori
           ? "border-red-line bg-red-soft text-red"
           : "border-line bg-white text-blue hover:bg-bg"
-      } ${pret ? "" : "opacity-50"}`}
+      } ${pret ? "" : "opacity-50"} ${bat ? s.bat : ""}`}
     >
-      <span aria-hidden className="text-[13px] leading-none">
+      <span aria-hidden className={`text-[13px] leading-none ${s.coeur}`}>
         {estFavori ? "♥" : "♡"}
       </span>
       {estFavori ? "En favori" : "Favori"}

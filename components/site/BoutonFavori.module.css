@@ -1,0 +1,62 @@
+/* Médecin favori : à l'ajout, le cœur bat deux fois et une onde discrète
+   s'étend autour de lui. Rien au retrait. La réponse reste immédiate
+   (le cœur est déjà optimiste côté état) — ceci n'ajoute que le geste. */
+.coeur {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  transform-origin: center;
+}
+.coeur::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bat .coeur {
+  animation: fav-beat 0.62s ease-out;
+}
+.bat .coeur::before {
+  animation: fav-wave 0.5s 0.05s ease-out;
+}
+
+@keyframes fav-beat {
+  0% {
+    transform: scale(0.7);
+  }
+  28% {
+    transform: scale(1.28);
+  }
+  48% {
+    transform: scale(0.98);
+  }
+  66% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fav-wave {
+  from {
+    opacity: 0.7;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+    border-width: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bat .coeur,
+  .bat .coeur::before {
+    animation: none;
+  }
+}
