@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
 import { lisible } from "@/components/patient/communs";
+import s from "@/components/patient/Avis.module.css";
 import { Bouton, Message } from "@/components/vitalis/base";
 import { ZoneTexte } from "@/components/vitalis/champs";
 import { BoutonFermer, Fenetre } from "@/components/vitalis/fenetres";
@@ -23,20 +24,51 @@ export function Etoiles({ note }: { note: number }) {
 
 /** Des boutons radio : flèches du clavier et lecteur d'écran fonctionnent d'eux-mêmes. */
 function SaisieNote({ note, onChange, erreur }: { note: number; onChange: (n: number) => void; erreur: boolean }) {
+  // On retient la note précédente : chaque NOUVELLE étoile s'allume après les
+  // autres (--i = sa distance depuis l'ancienne note).
+  const [avant, setAvant] = useState({ note, depuis: note });
+  if (avant.note !== note) setAvant({ note, depuis: avant.note });
+
+  // Le doigt (ou la souris pressée) peut glisser d'une étoile à l'autre.
+  function glisser(e: PointerEvent<HTMLDivElement>) {
+    if (e.type === "pointermove" && !e.buttons) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const n = Math.min(5, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 5)));
+    if (n !== note) onChange(n);
+  }
+
   return (
     <fieldset className="vt-champ">
       <legend className="vt-legende">Votre note</legend>
-      <div className="vt-saisie-note">
+      <div
+        className="vt-saisie-note"
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={(e) => {
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* capteur indisponible : le glissé marche quand même */
+          }
+          glisser(e);
+        }}
+        onPointerMove={glisser}
+      >
         {LIBELLES.map((libelle, i) => (
-          <label key={libelle} className={i < note ? "vt-pleine" : undefined}>
+          <label
+            key={libelle}
+            className={`${s.etoile}${i < note ? ` vt-pleine ${s.on}` : ""}`}
+            style={{ "--i": Math.max(0, i + 1 - avant.depuis - 1) } as CSSProperties}
+          >
             <input type="radio" name="note" className="vt-cache" checked={note === i + 1} onChange={() => onChange(i + 1)} />
             <Star taille={32} />
             <span className="vt-cache">{i + 1} étoile{i > 0 ? "s" : ""} : {libelle}</span>
           </label>
         ))}
       </div>
-      <p className={erreur ? "vt-champ-erreur" : "vt-champ-aide"} aria-live="polite">
-        {note ? LIBELLES[note - 1] : erreur ? "Choisissez une note entre 1 et 5 étoiles." : "Touchez une étoile"}
+      <p className={`${erreur ? "vt-champ-erreur" : "vt-champ-aide"} ${s.mot}`} aria-live="polite">
+        <span key={note ? LIBELLES[note - 1] : "vide"}>
+          {note ? LIBELLES[note - 1] : erreur ? "Choisissez une note entre 1 et 5 étoiles." : "Touchez une étoile"}
+        </span>
       </p>
     </fieldset>
   );

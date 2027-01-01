@@ -1,0 +1,37 @@
+/* Donner une note : de la première étoile à celle qu'on touche, elles
+   s'allument l'une après l'autre avec un petit rebond (--i = distance depuis
+   l'ancienne note). Le mot de confirmation glisse. Réglage : 60ms d'écart. */
+.etoile svg {
+  transition: fill 0.15s, stroke 0.15s;
+}
+.on svg {
+  animation: note-pop 0.34s cubic-bezier(0.34, 1.6, 0.6, 1) calc(var(--i) * 60ms) backwards;
+  transition-delay: calc(var(--i) * 60ms);
+}
+
+.mot span {
+  display: block;
+  animation: note-mot 0.22s ease-out;
+}
+
+@keyframes note-pop {
+  from {
+    transform: scale(0.6) rotate(-12deg);
+  }
+}
+@keyframes note-mot {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etoile svg {
+    transition: none;
+  }
+  .on svg,
+  .mot span {
+    animation: none;
+  }
+}
