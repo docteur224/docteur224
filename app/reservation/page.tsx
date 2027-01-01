@@ -4,7 +4,7 @@ import TopNav from "@/components/site/TopNav";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import FormulaireReservation from "@/components/site/FormulaireReservation";
 import BookingStepsAnime from "@/components/site/BookingStepsAnime";
-import { capitaliser, creneauReservable, formatDateLongue } from "@/lib/dates";
+import { creneauReservable } from "@/lib/dates";
 
 const ETAPES_RDV = ["Créneau", "Confirmation", "Terminé"];
 import { chargerEtablissementParId, chargerMedecinParId, nomComplet } from "@/lib/donnees";
@@ -63,32 +63,8 @@ export default async function Reservation({
           <div className="pad" style={{ paddingTop: 14, paddingBottom: 0 }}>
             <BookingStepsAnime steps={ETAPES_RDV} current={1} />
           </div>
-          <div className="pad" style={{ paddingTop: 8, paddingBottom: 0 }}>
-            <div className="recap">
-              <div className="r">
-                <span className="k">Médecin</span>
-                <span className="v">{nomComplet(medecin)}</span>
-              </div>
-              <div className="r">
-                <span className="k">Spécialité</span>
-                <span className="v">{medecin.specialite}</span>
-              </div>
-              {!medecin.visiteDomicile && (
-                <div className="r">
-                  <span className="k">Lieu</span>
-                  <span className="v">{etab?.nom ?? "Cabinet du praticien"}</span>
-                </div>
-              )}
-              <div className="r">
-                <span className="k">Date</span>
-                <span className="v">{capitaliser(formatDateLongue(date))}</span>
-              </div>
-              <div className="r">
-                <span className="k">Heure</span>
-                <span className="v">{heure}</span>
-              </div>
-            </div>
-          </div>
+          {/* Le récapitulatif est désormais rendu comme un ticket par
+              FormulaireReservation (il dépend de l'état connecté). */}
         </div>
 
         {/* Fil d'étapes (animé à l'affichage) */}
@@ -96,36 +72,8 @@ export default async function Reservation({
           <BookingStepsAnime steps={ETAPES_RDV} current={1} />
         </div>
 
-        {/* Récapitulatif */}
-        <div className="mb-[18px] hidden rounded-[18px] border border-line bg-white p-6 md:block">
-          <h3 className="mb-[14px] text-base font-extrabold">Récapitulatif du rendez-vous</h3>
-          <div className="flex justify-between border-b border-line py-[11px] text-[13.5px]">
-            <span className="text-muted">Médecin</span>
-            <span className="font-bold">
-              {nomComplet(medecin)} · {medecin.specialite}
-            </span>
-          </div>
-          {/* Le lieu n'est rappelé ici que s'il n'y a rien à choisir : quand le
-              praticien se déplace, c'est le bloc « Où souhaitez-vous
-              consulter ? » qui fait foi, et deux lieux affichés se
-              contrediraient. */}
-          {!medecin.visiteDomicile && (
-            <div className="flex justify-between border-b border-line py-[11px] text-[13.5px]">
-              <span className="text-muted">Lieu</span>
-              <span className="font-bold">
-                {etab?.nom ?? "Cabinet du praticien"} · {adresseCabinet}
-              </span>
-            </div>
-          )}
-          <div className="flex justify-between border-b border-line py-[11px] text-[13.5px]">
-            <span className="text-muted">Date</span>
-            <span className="font-bold">{capitaliser(formatDateLongue(date))}</span>
-          </div>
-          <div className="flex justify-between py-[11px] text-[13.5px]">
-            <span className="text-muted">Heure</span>
-            <span className="font-bold">{heure}</span>
-          </div>
-        </div>
+        {/* Le récapitulatif (ticket) est rendu par FormulaireReservation :
+            il porte le cadenas qui s'ouvre une fois le patient connecté. */}
 
         {/* Lieu, « Pour qui ? » (moi-même ou un proche), motif et confirmation */}
         <FormulaireReservation

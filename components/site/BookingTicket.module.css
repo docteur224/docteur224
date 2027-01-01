@@ -1,0 +1,55 @@
+.ticket { filter: drop-shadow(0 10px 22px rgba(15, 61, 82, 0.14)); color: var(--ink); }
+
+/* Les encoches : deux ronds transparents au niveau de la ligne de découpe */
+.main, .stub { --r: 11px; background: var(--card); }
+.main {
+  padding: 20px 20px 18px;
+  border-radius: 24px 24px 0 0;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 100%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 100%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub {
+  position: relative;
+  padding: 20px;
+  border-radius: 0 0 24px 24px;
+  text-align: center;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--r) at 0 0, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle var(--r) at 100% 0, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.stub::before { content: ""; position: absolute; top: -1px; right: 20px; left: 20px; border-top: 2px dashed var(--line); }
+
+.when { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.when b { color: var(--blue-encre); font-size: 2.1rem; line-height: 1; letter-spacing: -0.03em; }
+.when span { color: var(--muted); font-weight: 600; }
+.main dl { margin: 0; }
+.main dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.main dt { color: var(--muted); }
+.main dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* Le haut du ticket arrive, puis le bas se déplie sous lui */
+.main { animation: main 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stub { transform-origin: top; animation: stub 0.42s 0.22s cubic-bezier(0.3, 1.2, 0.4, 1) both; }
+
+.lock { width: 58px; margin-bottom: 4px; overflow: visible; }
+.lock rect { fill: var(--blue-encre); transition: fill 0.3s 0.15s; }
+.lock path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.lock .shackle { stroke: var(--blue-encre); stroke-width: 4.5; transform-origin: 33px 22px; transition: transform 0.42s cubic-bezier(0.34, 1.5, 0.6, 1), stroke 0.3s 0.15s; }
+.key { transition: opacity 0.15s; }
+.lock .check { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+
+/* Connecté : l'anse se soulève, le cadenas verdit, la coche se dessine */
+.open rect { fill: var(--green); }
+.open .shackle { stroke: var(--green); transform: translateY(-5px) rotate(24deg); }
+.open .key { opacity: 0; }
+.open .check { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.3s 0.34s ease-out, opacity 0s 0.34s; }
+
+.swap { animation: swap 0.3s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes main { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes stub { from { opacity: 0; transform: perspective(600px) rotateX(-55deg); } }
+@keyframes swap { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .main, .stub, .swap { animation: none; }
+  .lock *, .lock .check { transition: none !important; }
+}

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ESPACE_PAR_ROLE, seDeconnecter, type Role } from "@/lib/auth";
-import { calculerAge } from "@/lib/dates";
+import { calculerAge, capitaliser, formatDateLongue } from "@/lib/dates";
 import { formatGNF } from "@/lib/format";
 import type { LieuConsultation } from "@/types";
 import {
@@ -20,6 +20,7 @@ import DialogueRdvMemeJour from "@/components/site/DialogueRdvMemeJour";
 import CreneauxProches from "@/components/site/CreneauxProches";
 import FieldError from "@/components/site/FieldError";
 import LoadingButton from "@/components/site/LoadingButton";
+import BookingTicket from "@/components/site/BookingTicket";
 
 /**
  * Partie interactive de l'écran de réservation, dans l'ordre où le patient
@@ -131,6 +132,16 @@ export default function FormulaireReservation({
   const [erreur, setErreur] = useState<string | null>(null);
   // Le serveur a refusé : le créneau vient d'être pris par quelqu'un d'autre.
   const [pris, setPris] = useState(false);
+  /* Ticket de réservation : au retour connecté, le cadenas s'affiche fermé
+   * 300 ms puis s'ouvre. Le bouton « Confirmer » reste utilisable tout de
+   * suite ; le cadenas ouvert ne vaut pas confirmation (le serveur décide). */
+  const [coffreOuvert, setCoffreOuvert] = useState(false);
+  const estPatient = !!profil && profil.role === "patient";
+  useEffect(() => {
+    if (!estPatient) return;
+    const t = setTimeout(() => setCoffreOuvert(true), 300);
+    return () => clearTimeout(t);
+  }, [estPatient]);
   /* Erreurs par champ : on montre au patient quoi corriger, et où. */
   const [errAdresse, setErrAdresse] = useState<string | null>(null);
   const [errMotif, setErrMotif] = useState<string | null>(null);
@@ -176,6 +187,42 @@ export default function FormulaireReservation({
   const libelleARegler = soin
     ? `${soin.libelle}${montantARegler === null ? "" : ` (${formatGNF(montantARegler)})`}`
     : "La consultation";
+
+  /* Contenu du ticket de réservation. On ne met PAS le tarif ici : le prix
+   * dépend du soin et du lieu, et n'est annoncé que dans le formulaire une
+   * fois ces deux choix faits — deux prix affichés se contrediraient. */
+  const dateTicket = capitaliser(formatDateLongue(date));
+  const rowsTicket: [string, string][] = [
+    ["Médecin", medecinNom ?? ""],
+    ["Spécialité", specialite ?? ""],
+  ];
+  if (!visiteDomicile) {
+    rowsTicket.push(["Lieu", lieuService ?? "Cabinet du praticien"]);
+    if (adresseCabinet) rowsTicket.push(["Adresse", adresseCabinet]);
+  }
+  // Retour au même créneau après connexion ou création de compte (interne).
+  const retourCreneau = `/reservation?medecin=${medecinId}&date=${date}&heure=${encodeURIComponent(heure)}`;
+  const avecRetour = (base: string) => `${base}?retour=${encodeURIComponent(retourCreneau)}`;
+
+  /* Bas du ticket une fois connecté : le cadenas est ouvert, on renvoie
+   * simplement vers les champs ci-dessous. Le vrai bouton « Confirmer »
+   * reste à sa place (barre collante sur mobile). */
+  const basTicketConnecte = (
+    <>
+      <b className="block text-[14px] font-extrabold" style={{ color: "var(--ink)" }}>
+        Tout est prêt
+      </b>
+      <small className="mt-0.5 block text-[12.5px]" style={{ color: "var(--muted)" }}>
+        Vérifiez vos informations ci-dessous, puis confirmez.
+      </small>
+    </>
+  );
+
+  const ticketRecap = (
+    <BookingTicket date={dateTicket} time={heure} rows={rowsTicket} locked={!coffreOuvert}>
+      {basTicketConnecte}
+    </BookingTicket>
+  );
 
   const nouveauValide =
     nouveau.nom.trim() !== "" && nouveau.prenom.trim() !== "" && nouveau.dateNaissance !== "";
@@ -339,19 +386,32 @@ export default function FormulaireReservation({
 
   if (!chargement && !profil) {
     return (
-      <Encart icone="🔒" titre="Connectez-vous pour réserver">
-        <p className="mt-2 text-[13px] text-muted">
-          La réservation nécessite un compte patient (gratuit).
-        </p>
-        <div className="mt-4 flex justify-center gap-3">
-          <Link href="/connexion" className="rounded-[11px] bg-teal px-[18px] py-[11px] text-[13.5px] font-bold text-white">
-            Se connecter
-          </Link>
-          <Link href="/inscription/patient" className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue">
-            Créer un compte
-          </Link>
+      <div className="pad md:px-0" style={{ paddingTop: 8, paddingBottom: 24 }}>
+        <div className="mx-auto max-w-[480px]">
+          <BookingTicket date={dateTicket} time={heure} rows={rowsTicket} locked>
+            <b className="block text-[14px] font-extrabold" style={{ color: "var(--ink)" }}>
+              Connectez-vous pour réserver
+            </b>
+            <small className="mt-0.5 block text-[12.5px]" style={{ color: "var(--muted)" }}>
+              Le compte patient est gratuit.
+            </small>
+            <div className="mt-4 flex justify-center gap-3">
+              <Link
+                href={avecRetour("/connexion")}
+                className="rounded-[11px] bg-teal px-[18px] py-[11px] text-[13.5px] font-bold text-white"
+              >
+                Se connecter
+              </Link>
+              <Link
+                href={avecRetour("/inscription/patient")}
+                className="rounded-[11px] border-[1.5px] border-line bg-white px-[18px] py-[11px] text-[13.5px] font-bold text-blue"
+              >
+                Créer un compte
+              </Link>
+            </div>
+          </BookingTicket>
         </div>
-      </Encart>
+      </div>
     );
   }
 
@@ -613,6 +673,7 @@ export default function FormulaireReservation({
       {/* ================= VERSION MOBILE (écran « reservation » de la maquette mobile) ================= */}
       <div className="md:hidden">
         <div className="pad" style={{ paddingBottom: 0 }}>
+          <div style={{ marginBottom: 14 }}>{ticketRecap}</div>
           {erreur && (
             <p className="ui-fade-in mb-3 rounded-lg bg-red-50 px-3 py-2 text-[12.5px] font-semibold text-red-600">
               {erreur}
@@ -778,6 +839,7 @@ export default function FormulaireReservation({
 
       {/* ================= VERSION WEB ================= */}
       <div className="hidden md:block">
+      <div className="mb-[18px]">{ticketRecap}</div>
       {erreur && (
         <p className="ui-fade-in mb-3 rounded-lg bg-red-50 px-3 py-2 text-[12.5px] font-semibold text-red-600">
           {erreur}

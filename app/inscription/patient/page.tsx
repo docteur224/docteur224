@@ -18,6 +18,15 @@ import { inscrirePatient } from "@/lib/auth";
  * lignes `utilisateurs` + `patients`, puis redirection vers l'espace patient.
  */
 
+/* Où renvoyer après l'inscription : un `?retour=…` interne (ex. revenir au
+ * créneau de réservation), sinon l'espace patient. Lu au clic comme sur
+ * /connexion, et restreint aux chemins internes pour éviter tout rebond. */
+function cibleApresInscription(): string {
+  if (typeof window === "undefined") return "/patient";
+  const retour = new URLSearchParams(window.location.search).get("retour");
+  return retour?.startsWith("/") && !retour.startsWith("//") ? retour : "/patient";
+}
+
 export default function InscriptionPatient() {
   const router = useRouter();
   const [nom, setNom] = useState("");
@@ -63,7 +72,7 @@ export default function InscriptionPatient() {
     });
     setEnCours(false);
     if (res.erreur) setErreur(res.erreur);
-    else router.push("/patient");
+    else router.push(cibleApresInscription());
   }
 
   const champ =
