@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import TopNav from "@/components/site/TopNav";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import FormulaireReservation from "@/components/site/FormulaireReservation";
+import BookingStepsAnime from "@/components/site/BookingStepsAnime";
 import { capitaliser, creneauReservable, formatDateLongue } from "@/lib/dates";
+
+const ETAPES_RDV = ["Créneau", "Confirmation", "Terminé"];
 import { chargerEtablissementParId, chargerMedecinParId, nomComplet } from "@/lib/donnees";
 
 export const metadata: Metadata = {
@@ -57,6 +60,9 @@ export default async function Reservation({
         {/* ===== Mobile : appbar + récapitulatif (écran « reservation » de la maquette mobile) ===== */}
         <div className="md:hidden">
           <EnTeteMobile retour={`/medecin/${medecin.id}/creneaux`} titre="Confirmer le rendez-vous" />
+          <div className="pad" style={{ paddingTop: 14, paddingBottom: 0 }}>
+            <BookingStepsAnime steps={ETAPES_RDV} current={1} />
+          </div>
           <div className="pad" style={{ paddingTop: 8, paddingBottom: 0 }}>
             <div className="recap">
               <div className="r">
@@ -85,28 +91,9 @@ export default async function Reservation({
           </div>
         </div>
 
-        {/* Fil d'étapes */}
-        <div className="mb-[26px] hidden items-center justify-center gap-[10px] md:flex">
-          <div className="flex items-center gap-2 text-[12.5px] font-bold text-muted">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-green text-xs text-white">
-              ✓
-            </span>
-            Créneau
-          </div>
-          <span className="h-0.5 w-[34px] bg-line" />
-          <div className="flex items-center gap-2 text-[12.5px] font-bold text-blue">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-teal text-xs text-white">
-              2
-            </span>
-            Confirmation
-          </div>
-          <span className="h-0.5 w-[34px] bg-line" />
-          <div className="flex items-center gap-2 text-[12.5px] font-bold text-muted">
-            <span className="grid h-6 w-6 place-items-center rounded-full border-[1.5px] border-line bg-white text-xs">
-              3
-            </span>
-            Terminé
-          </div>
+        {/* Fil d'étapes (animé à l'affichage) */}
+        <div className="mx-auto mb-[26px] hidden max-w-[420px] md:block">
+          <BookingStepsAnime steps={ETAPES_RDV} current={1} />
         </div>
 
         {/* Récapitulatif */}

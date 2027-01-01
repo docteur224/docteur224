@@ -4,6 +4,9 @@ import TopNav from "@/components/site/TopNav";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
 import CreneauxMobile from "@/components/mobile/CreneauxMobile";
 import PanneauReservation from "@/components/site/PanneauReservation";
+import BookingStepsAnime from "@/components/site/BookingStepsAnime";
+
+const ETAPES_RDV = ["Créneau", "Confirmation", "Terminé"];
 import { chargerMedecinParId, nomComplet } from "@/lib/donnees";
 
 /*
@@ -41,6 +44,9 @@ export default async function ChoixCreneau({ params }: { params: Promise<{ id: s
           sousTitre={`${nomComplet(medecin)} · ${medecin.specialite}`}
           bandeauRdv
         />
+        <div className="pad" style={{ paddingTop: 14, paddingBottom: 0 }}>
+          <BookingStepsAnime steps={ETAPES_RDV} current={0} />
+        </div>
         <CreneauxMobile
           medecinId={medecin.id}
           joursFermes={medecin.joursFermes}
@@ -50,6 +56,9 @@ export default async function ChoixCreneau({ params }: { params: Promise<{ id: s
 
       {/* ===== VERSION WEB (repli : même panneau que la fiche) ===== */}
       <div className="mx-auto hidden w-full max-w-[420px] px-[30px] py-[26px] md:block">
+        <div className="mb-6">
+          <BookingStepsAnime steps={ETAPES_RDV} current={0} />
+        </div>
         <PanneauReservation
           medecinId={medecin.id}
           joursFermes={medecin.joursFermes}

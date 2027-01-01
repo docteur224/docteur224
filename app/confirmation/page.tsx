@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import TopNav from "@/components/site/TopNav";
 import SuccessCheck from "@/components/site/SuccessCheck";
+import BookingStepsAnime from "@/components/site/BookingStepsAnime";
+
+const ETAPES_RDV = ["Créneau", "Confirmation", "Terminé"];
 import { formatDateLongue } from "@/lib/dates";
 import { chargerEtablissementParId, chargerMedecinParId, nomComplet } from "@/lib/donnees";
 
@@ -36,6 +39,9 @@ export default async function Confirmation({
 
       {/* ================= VERSION MOBILE (écran « confirmation » de la maquette mobile) ================= */}
       <div className="confwrap md:hidden">
+        <div className="pad" style={{ paddingTop: 14, paddingBottom: 4, width: "100%" }}>
+          <BookingStepsAnime steps={ETAPES_RDV} current={ETAPES_RDV.length} />
+        </div>
         <SuccessCheck>
           <h2>Rendez-vous confirmé !</h2>
           <p>
@@ -63,6 +69,9 @@ export default async function Confirmation({
 
       {/* ================= VERSION WEB ================= */}
       <div className="mx-auto hidden max-w-[560px] px-[30px] py-[60px] text-center md:block">
+        <div className="mx-auto mb-10 max-w-[420px]">
+          <BookingStepsAnime steps={ETAPES_RDV} current={ETAPES_RDV.length} />
+        </div>
         <SuccessCheck>
           <h2 className="text-[25px] font-extrabold tracking-[-0.4px]">Rendez-vous confirmé !</h2>
           <p className="mt-[10px] text-[14.5px] leading-relaxed text-muted">
