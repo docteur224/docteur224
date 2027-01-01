@@ -12,6 +12,7 @@ import fm from "@/components/site/FicheMedecin.module.css";
 import BoutonFavori from "@/components/site/BoutonFavori";
 import PanneauAvis from "@/components/site/PanneauAvis";
 import EnTeteMobile from "@/components/mobile/EnTeteMobile";
+import CollapsingTitle from "@/components/mobile/CollapsingTitle";
 import { formatGNF, formatNote } from "@/lib/format";
 import {
   chargerAvisMedecin,
@@ -319,7 +320,33 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
 
       {/* ================= VERSION MOBILE (écran « fiche » de la maquette mobile) ================= */}
       <div className="flex flex-col md:hidden">
-        <EnTeteMobile retour="/resultats" titre="Profil du médecin" recherche bandeauRdv />
+        <EnTeteMobile
+          retour="/resultats"
+          titre="Profil du médecin"
+          titreNode={
+            <CollapsingTitle
+              title="Profil du médecin"
+              name={nomComplet(medecin)}
+              watchId="fiche-nom-medecin"
+              photo={
+                medecin.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={medecin.photoUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="grid h-8 w-8 place-items-center rounded-full text-[12px] font-extrabold text-white"
+                    style={{ background: medecin.gradient }}
+                  >
+                    {medecin.initiales}
+                  </span>
+                )
+              }
+            />
+          }
+          recherche
+          bandeauRdv
+        />
         <div className="profhead">
           {medecin.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -329,7 +356,7 @@ export default async function FicheMedecin({ params }: { params: Promise<{ id: s
               {medecin.initiales}
             </span>
           )}
-          <h3>{nomComplet(medecin)}</h3>
+          <h3 id="fiche-nom-medecin">{nomComplet(medecin)}</h3>
           <div className="spec">{medecin.specialite}</div>
           {medecin.estVerifie && (
             <div style={{ margin: "0 0 10px" }}>

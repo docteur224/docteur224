@@ -32,6 +32,7 @@ import PastilleProfil from "@/components/mobile/PastilleProfil";
 export default function EnTeteMobile({
   variante = "page",
   titre,
+  titreNode,
   sousTitre,
   retour,
   actions = true,
@@ -41,6 +42,8 @@ export default function EnTeteMobile({
 }: {
   variante?: "marque" | "page" | "hero";
   titre?: string;
+  /** Titre enrichi, rendu à la place du `<h3>` (ex. titre qui se croise). */
+  titreNode?: React.ReactNode;
   sousTitre?: string;
   /** Repli du bouton retour quand l'historique ne contient pas l'app. */
   retour?: string;
@@ -86,7 +89,7 @@ export default function EnTeteMobile({
 
         {titre && (
           <div className="tb-titre">
-            <h3>{titre}</h3>
+            {titreNode ?? <h3>{titre}</h3>}
             {sousTitre && <div className="sub">{sousTitre}</div>}
           </div>
         )}

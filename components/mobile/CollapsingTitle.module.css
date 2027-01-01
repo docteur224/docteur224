@@ -1,0 +1,68 @@
+/* Titre de la barre haute qui se croise : tant que le nom du médecin est
+   visible dans la page, la barre montre « Profil du médecin » ; dès qu'il passe
+   sous la barre, l'ancien titre monte et la petite photo + le nom arrivent. */
+.swap {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  overflow: hidden;
+  font-size: 16px;
+}
+
+.title,
+.doctor {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.2s, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.doctor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(20px);
+}
+.doctor b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doctor > :first-child {
+  flex: none;
+}
+
+.passed .title {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+.passed .doctor {
+  opacity: 1;
+  transform: none;
+}
+
+/* Petite photo ronde (32px) à côté du nom. */
+.photo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .doctor {
+    transition: none;
+  }
+}
