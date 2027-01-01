@@ -82,9 +82,9 @@ export default function PWAProvider() {
   }, [engage, pathname]);
 
   const actualiser = useCallback(() => {
-    // Passe la main au nouveau SW ; son arrivée rechargera la page.
+    // Passe la main au nouveau SW ; son arrivée rechargera la page. Le bandeau
+    // garde la main sur son propre affichage (« en cours » puis « à jour »).
     swRef.current?.messageSkipWaiting();
-    setMajDispo(false);
   }, []);
 
   const plusTard = useCallback(() => {
@@ -117,7 +117,7 @@ export default function PWAProvider() {
   return (
     <>
       {/* Jamais sur la TV de la salle d'attente : personne n'y clique. */}
-      <PWAUpdateToast visible={majDispo && pathname !== "/ecran-appel"} dir={dir} t={t} onRefresh={actualiser} />
+      <PWAUpdateToast available={majDispo && pathname !== "/ecran-appel"} dir={dir} t={t} onUpdate={actualiser} />
       <PWAInstallBanner visible={montrerBanniere} dir={dir} t={t} onInstall={installer} onLater={plusTard} />
       <IOSInstallGuide visible={montrerGuideIOS} dir={dir} t={t} onClose={plusTard} />
     </>

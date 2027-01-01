@@ -26,6 +26,10 @@ export interface TextesPwa {
   ios_share: string;
   ios_add: string;
   update_available: string;
+  update_in_progress: string;
+  update_done: string;
+  update_failed: string;
+  update_retry: string;
   refresh: string;
   dismiss: string;
   offline_title: string;
@@ -46,6 +50,10 @@ const DICTIONNAIRE: Record<LanguePwa, TextesPwa> = {
     ios_share: "Partager",
     ios_add: "Sur l'écran d'accueil",
     update_available: "Une nouvelle version est disponible.",
+    update_in_progress: "Mise à jour en cours…",
+    update_done: "L'application est à jour.",
+    update_failed: "La mise à jour n'a pas marché.",
+    update_retry: "Réessayer",
     refresh: "Actualiser",
     dismiss: "Fermer",
     offline_title: "Vous êtes hors ligne",
@@ -64,6 +72,10 @@ const DICTIONNAIRE: Record<LanguePwa, TextesPwa> = {
     ios_share: "Share",
     ios_add: "Add to Home Screen",
     update_available: "A new version is available.",
+    update_in_progress: "Updating…",
+    update_done: "The app is up to date.",
+    update_failed: "The update didn't work.",
+    update_retry: "Retry",
     refresh: "Refresh",
     dismiss: "Close",
     offline_title: "You're offline",
@@ -81,6 +93,10 @@ const DICTIONNAIRE: Record<LanguePwa, TextesPwa> = {
     ios_share: "مشاركة",
     ios_add: "إضافة إلى الشاشة الرئيسية",
     update_available: "يتوفّر إصدار جديد.",
+    update_in_progress: "جارٍ التحديث…",
+    update_done: "التطبيق محدّث.",
+    update_failed: "لم ينجح التحديث.",
+    update_retry: "إعادة المحاولة",
     refresh: "تحديث",
     dismiss: "إغلاق",
     offline_title: "أنت غير متصل بالإنترنت",
