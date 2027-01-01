@@ -869,7 +869,7 @@ export async function reserverRendezVous(d: {
   lieu?: "cabinet" | "domicile";
   /** Obligatoire pour une visite à domicile ; le trigger le vérifie aussi. */
   adresseDomicile?: string;
-}): Promise<{ erreur?: string }> {
+}): Promise<{ erreur?: string; pris?: boolean }> {
   if (!creneauReservable(d.date, d.heure)) {
     return { erreur: "Ce créneau n'est plus disponible. Choisissez un autre horaire." };
   }
@@ -903,7 +903,7 @@ export async function reserverRendezVous(d: {
     source: "en_ligne",
   });
   if (error) {
-    if (estCreneauPris(error)) return { erreur: "Ce créneau vient d'être réservé. Choisissez-en un autre." };
+    if (estCreneauPris(error)) return { erreur: "Ce créneau vient d'être réservé. Choisissez-en un autre.", pris: true };
     return { erreur: error.message };
   }
   oublierProchainRendezVous();

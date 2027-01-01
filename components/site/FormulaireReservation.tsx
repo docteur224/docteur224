@@ -17,6 +17,7 @@ import {
   useProfilConnecte,
 } from "@/lib/patient";
 import DialogueRdvMemeJour from "@/components/site/DialogueRdvMemeJour";
+import CreneauxProches from "@/components/site/CreneauxProches";
 
 /**
  * Partie interactive de l'écran de réservation, dans l'ordre où le patient
@@ -126,6 +127,8 @@ export default function FormulaireReservation({
   const [adresse, setAdresse] = useState<{ saisie: string; depuis: string } | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Le serveur a refusé : le créneau vient d'être pris par quelqu'un d'autre.
+  const [pris, setPris] = useState(false);
   /*
    * Règle maison : un seul rendez-vous actif par bénéficiaire chez un même
    * médecin le même jour. Quand on en détecte un à la confirmation, on
@@ -249,6 +252,12 @@ export default function FormulaireReservation({
     }
     if (res.erreur) {
       setConflit(null);
+      // Créneau pris entre-temps : on montre les horaires libres les plus
+      // proches plutôt qu'un simple message d'erreur.
+      if (res.pris) {
+        setPris(true);
+        return;
+      }
       setErreur(res.erreur);
       return;
     }
@@ -530,6 +539,14 @@ export default function FormulaireReservation({
       </div>
     </div>
   );
+
+  if (pris) {
+    return (
+      <div className="pad md:px-0" style={{ paddingTop: 8, paddingBottom: 24 }}>
+        <CreneauxProches medecinId={medecinId} date={date} heure={heure} />
+      </div>
+    );
+  }
 
   return (
     <>
