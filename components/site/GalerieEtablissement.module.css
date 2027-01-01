@@ -1,0 +1,15 @@
+/* Photos en plein écran : le fond suit le geste (--dim piloté au glissé-vers-
+   le-bas) ; à la fermeture, il s'éclaircit pendant que la photo rétrécit vers
+   sa vignette. Le zoom d'ouverture/fermeture est joué en JS (Web Animations). */
+.ov {
+  background: rgb(7 22 30 / var(--dim, 1));
+}
+.leaving {
+  transition: background-color 0.28s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaving {
+    transition: none;
+  }
+}
