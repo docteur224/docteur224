@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnnulerRdv, StatutRdv } from "@/components/patient/communs";
 import DeplacerRdv from "@/components/patient/DeplacerRdv";
 import MonAvis from "@/components/patient/MonAvis";
@@ -12,7 +12,7 @@ import {
 } from "@/components/vitalis/base";
 import { Fenetre, BoutonFermer } from "@/components/vitalis/fenetres";
 import {
-  ArrowLeft, CalendarPlus, CalendarX, ExternalLink, House, Phone, RefreshCw,
+  ArrowLeft, CalendarCheck, CalendarPlus, CalendarX, ExternalLink, House, Phone, RefreshCw,
 } from "@/components/vitalis/icones";
 import { capitaliser, formatDateLongue, maintenantConakry } from "@/lib/dates";
 import { formatGNF } from "@/lib/format";
@@ -69,6 +69,10 @@ function raisonFigee(statut: string): string {
 
 function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boolean; recharger: () => void }) {
   const [fenetre, setFenetre] = useState<"annuler" | "modifier" | "delai-annuler" | "delai-modifier" | null>(null);
+  // Retour visible après le téléchargement du fichier agenda (revient à l'état normal après 4 s).
+  const [agendaFait, setAgendaFait] = useState(false);
+  const minuteurAgenda = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (minuteurAgenda.current) clearTimeout(minuteurAgenda.current); }, []);
   const modifiable = estRdvAVenir(rdv, maintenantConakry());
   // Une visite à domicile a lieu à l'adresse donnée par le patient.
   const aDomicile = rdv.lieu === "domicile";
@@ -97,8 +101,16 @@ function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boo
           rdv.telephone ? `Téléphone : ${rdv.telephone}` : "",
           "Rendez-vous pris sur Docteur 224.",
         ].filter(Boolean).join("\n"),
-      })
+      }),
     );
+
+  // Même logique ; on ajoute juste un retour visible (icône + libellé) pendant 4 s.
+  const ajouterAgenda = () => {
+    versAgenda();
+    setAgendaFait(true);
+    if (minuteurAgenda.current) clearTimeout(minuteurAgenda.current);
+    minuteurAgenda.current = setTimeout(() => setAgendaFait(false), 4000);
+  };
 
   return (
     <>
@@ -170,7 +182,9 @@ function Detail({ rdv, perime, recharger }: { rdv: DetailRendezVous; perime: boo
           <Carte titre="Actions">
             <div className="vt-boutons">
               {!modifiable && <p>{raisonFigee(rdv.statut)}</p>}
-              <Bouton icone={CalendarPlus} onClick={versAgenda}>Ajouter à mon agenda</Bouton>
+              <Bouton icone={agendaFait ? CalendarCheck : CalendarPlus} onClick={ajouterAgenda}>
+                {agendaFait ? "Fichier prêt : ouvrez-le" : "Ajouter à mon agenda"}
+              </Bouton>
               {modifiable && (
                 <>
                   <Bouton icone={RefreshCw} onClick={() => agir("modifier")}>Modifier le rendez-vous</Bouton>

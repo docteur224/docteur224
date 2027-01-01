@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import TopNav from "@/components/site/TopNav";
 import SuccessCheck from "@/components/site/SuccessCheck";
 import BookingStepsAnime from "@/components/site/BookingStepsAnime";
+import CalendarButton from "@/components/site/CalendarButton";
 
 const ETAPES_RDV = ["Créneau", "Confirmation", "Terminé"];
 import { formatDateLongue } from "@/lib/dates";
 import { chargerEtablissementParId, chargerMedecinParId, nomComplet } from "@/lib/donnees";
+import { DUREE_CONSULTATION_MINUTES } from "@/lib/rdv-utils";
 
 export const metadata: Metadata = {
   title: "Rendez-vous confirmé | Docteur 224",
@@ -32,6 +34,12 @@ export default async function Confirmation({
     redirect("/");
   }
   const etab = await chargerEtablissementParId(medecin.etablissementId);
+
+  // Données pour « Ajouter à mon agenda » (Conakry = UTC+0 ; sans motif ni spécialité).
+  const debutAgenda = new Date(`${date}T${heure}:00+00:00`);
+  const finAgenda = new Date(debutAgenda.getTime() + DUREE_CONSULTATION_MINUTES * 60000);
+  const titreAgenda = `Rendez-vous ${nomComplet(medecin)}`;
+  const lieuAgenda = etab?.nom ?? "";
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -63,6 +71,12 @@ export default async function Confirmation({
             <Link href="/" className="btn ghost">
               Retour à l&apos;accueil
             </Link>
+            <CalendarButton
+              title={titreAgenda}
+              start={debutAgenda.toISOString()}
+              end={finAgenda.toISOString()}
+              place={lieuAgenda}
+            />
           </div>
         </SuccessCheck>
       </div>
@@ -102,6 +116,14 @@ export default async function Confirmation({
             >
               Retour à l’accueil
             </Link>
+          </div>
+          <div className="mx-auto mt-3 max-w-[320px]">
+            <CalendarButton
+              title={titreAgenda}
+              start={debutAgenda.toISOString()}
+              end={finAgenda.toISOString()}
+              place={lieuAgenda}
+            />
           </div>
         </SuccessCheck>
       </div>
