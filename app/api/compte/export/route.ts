@@ -38,7 +38,7 @@ export async function GET() {
         .from("rendez_vous")
         .select(
           `date, heure, motif, statut, source, cree_le,
-           medecins ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) ),
+           medecins!rendez_vous_medecin_id_fkey ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) ),
            proches ( nom, prenom )`
         )
         .order("date", { ascending: false }),

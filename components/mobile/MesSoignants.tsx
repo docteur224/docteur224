@@ -156,7 +156,7 @@ export default function MesSoignants({ variante = "mobile" }: { variante?: "mobi
         const { data } = await supabase
           .from("rendez_vous")
           .select(
-            "date, medecin_id, medecins ( civilite, photo_url, utilisateurs ( nom, prenom ), specialites ( nom ) )"
+            "date, medecin_id, medecins!rendez_vous_medecin_id_fkey ( civilite, photo_url, utilisateurs ( nom, prenom ), specialites ( nom ) )"
           )
           .eq("patient_id", compte.id)
           .eq("statut", "honore")

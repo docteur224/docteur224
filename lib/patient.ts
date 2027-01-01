@@ -550,7 +550,7 @@ interface LigneRdv {
 
 const SELECTION_RDV = `
   id, medecin_id, date, heure, motif, statut, proche_id, patient_id, lieu, adresse_domicile,
-  medecins (
+  medecins!rendez_vous_medecin_id_fkey (
     civilite, tarif_consultation, photo_url,
     utilisateurs ( nom, prenom ),
     specialites ( nom ),
@@ -734,7 +734,7 @@ interface LigneRdvDetail extends LigneRdv {
 
 const SELECTION_RDV_DETAIL = `
   id, medecin_id, date, heure, motif, statut, proche_id, patient_id, lieu, adresse_domicile,
-  medecins (
+  medecins!rendez_vous_medecin_id_fkey (
     civilite, tarif_consultation, photo_url, telephone_secretariat, localisation, quartier,
     utilisateurs ( nom, prenom ),
     specialites ( nom ),

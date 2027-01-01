@@ -99,7 +99,7 @@ export default function ProchainRendezVous() {
         const { data } = await supabase
           .from("rendez_vous")
           .select(
-            "id, date, heure, medecins ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) )"
+            "id, date, heure, medecins!rendez_vous_medecin_id_fkey ( civilite, utilisateurs ( nom, prenom ), specialites ( nom ) )"
           )
           .eq("patient_id", utilisateur.id)
           .in("statut", ["confirme", "en_attente"])
