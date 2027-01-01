@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SPECIALITES_ACCUEIL } from "@/lib/catalogue-specialites";
 
 /*
@@ -48,6 +48,45 @@ export default function GrilleSpecialites({
   const [lettre, setLettre] = useState("TOUT");
   const champRef = useRef<HTMLInputElement>(null);
   const declencheurRef = useRef<HTMLButtonElement>(null);
+  // Pour l'animation « Voir tout » : chaque carte part de sa place dans la
+  // rangée et rejoint sa case de grille (FLIP), la hauteur s'ouvre en douceur.
+  const listeRef = useRef<HTMLDivElement>(null);
+  const avant = useRef<{ hauteur: number; rects: DOMRect[] } | null>(null);
+
+  function basculerTout() {
+    const el = listeRef.current;
+    if (el) {
+      avant.current = {
+        hauteur: el.offsetHeight,
+        rects: Array.from(el.children, (c) => c.getBoundingClientRect()),
+      };
+    }
+    setTout((v) => !v);
+  }
+
+  useLayoutEffect(() => {
+    const el = listeRef.current;
+    const vieux = avant.current;
+    avant.current = null;
+    if (!el || !vieux) return;
+    if (!tout) el.scrollLeft = 0; // à la réduction, on revient au début de la rangée
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const reglage = { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" };
+    el.animate([{ height: `${vieux.hauteur}px` }, { height: `${el.offsetHeight}px` }], reglage);
+    Array.from(el.children).forEach((c, i) => {
+      const a = vieux.rects[i];
+      if (!a) return; // carte nouvellement révélée : elle apparaît à sa place
+      const b = c.getBoundingClientRect();
+      (c as HTMLElement).animate(
+        [
+          { transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` },
+          { transformOrigin: "0 0", transform: "none" },
+        ],
+        reglage,
+      );
+    });
+  }, [tout]);
 
   const visibles = tout ? specialites : specialites.slice(0, maximum);
   const aDesSpecialites = specialites.length > 0;
@@ -232,7 +271,7 @@ export default function GrilleSpecialites({
               type="button"
               className="spec-voir-tout"
               aria-expanded={tout}
-              onClick={() => setTout((v) => !v)}
+              onClick={basculerTout}
             >
               <span>{tout ? "Réduire" : "Voir tout"}</span>
               <span className="fl" aria-hidden>
@@ -242,7 +281,7 @@ export default function GrilleSpecialites({
           )}
         </div>
 
-        <div className={`chips scroll${tout ? " spec-grille" : ""}`}>
+        <div ref={listeRef} className={`chips scroll${tout ? " spec-grille" : ""}`}>
           {visibles.map((s) => (
             <Link
               key={s.nom}
