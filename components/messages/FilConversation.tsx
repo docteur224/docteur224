@@ -9,6 +9,7 @@ import {
   envoyerMessagePatient, marquerLus, urlPieceJointe, useConversation, type Message as MessageRecu,
 } from "@/lib/conversations";
 import { formatDateIntl } from "@/lib/dates";
+import s from "./FilConversation.module.css";
 
 /*
  * Fil d'une conversation patient ↔ cabinet, vu de l'un ou de l'autre.
@@ -65,6 +66,26 @@ export default function FilConversation({
   // Une relève manquée n'efface pas ce qui était déjà lu à l'écran.
   const [messages, setMessages] = useState<MessageRecu[] | null>(null);
   if (!lecture.chargement && !lecture.erreur && messages !== lecture.messages) setMessages(lecture.messages);
+
+  // Animation d'arrivée : on retient les messages déjà vus. Ceux du premier
+  // chargement (l'historique) ne s'animent pas ; seuls les suivants — mes
+  // envois et les messages reçus — montent en se posant. La classe est posée
+  // le temps de l'animation, puis retirée.
+  const vus = useRef<Set<string> | null>(null);
+  const [idsFrais, setIdsFrais] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!messages) return;
+    if (vus.current === null) {
+      vus.current = new Set(messages.map((m) => m.id)); // historique : pas d'animation
+      return;
+    }
+    const nouveaux = messages.map((m) => m.id).filter((id) => !vus.current!.has(id));
+    if (!nouveaux.length) return;
+    nouveaux.forEach((id) => vus.current!.add(id));
+    setIdsFrais(new Set(nouveaux));
+    const t = setTimeout(() => setIdsFrais(new Set()), 600);
+    return () => clearTimeout(t);
+  }, [messages]);
 
   const verrou = useVerrou();
   const [texte, setTexte] = useState("");
@@ -178,7 +199,7 @@ export default function FilConversation({
             return (
               <Fragment key={m.id}>
                 {(i === 0 || jourDe(messages[i - 1].creeLe) !== jour) && <p className="vt-meta vt-fil-jour">{libelleJour(jour)}</p>}
-                <div className="vt-bulle" data-role={deMoi(m) ? "humain" : "visiteur"}>
+                <div className={`vt-bulle${idsFrais.has(m.id) ? ` ${s.frais}` : ""}`} data-role={deMoi(m) ? "humain" : "visiteur"}>
                   <small>
                     {m.expediteurId !== patientId ? "Cabinet" : cote === "patient" ? "Vous" : interlocuteur} · {heureDe(m.creeLe)}
                     {m.procheId && prochesNoms[m.procheId] && ` · À propos de ${prochesNoms[m.procheId]}`}

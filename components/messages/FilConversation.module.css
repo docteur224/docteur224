@@ -1,0 +1,24 @@
+/* Arrivée d'un message : la bulle monte depuis le champ de saisie et se pose.
+   Appliqué seulement aux messages NOUVEAUX (pas à l'historique au chargement). */
+.frais {
+  animation: arrive 0.4s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.frais[data-role="visiteur"] {
+  transform-origin: 0 100%;
+}
+.frais:not([data-role="visiteur"]) {
+  transform-origin: 100% 100%;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(46px) scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frais {
+    animation: none;
+  }
+}
