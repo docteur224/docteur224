@@ -1,0 +1,51 @@
+.btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: var(--lb-bg, var(--teal));
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover:not(.busy) { background: var(--lb-bg-hover, var(--teal-hover)); }
+.btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.label { transition: opacity 0.15s; }
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* Le bouton se resserre en rond */
+.busy { width: 52px; border-radius: 26px; cursor: progress; }
+.busy .label { opacity: 0; }
+.busy .spinner { opacity: 1; animation: spin 0.7s linear infinite; }
+
+/* Variante en ligne : taille constante, pas de rétrécissement en rond. */
+.inline { display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto; border-radius: 11px; }
+.inline.busy { width: auto; border-radius: 11px; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .label, .spinner { transition: none; }
+  .busy .spinner { animation-duration: 2s; }
+}

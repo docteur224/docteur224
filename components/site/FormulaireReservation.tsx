@@ -19,6 +19,7 @@ import {
 import DialogueRdvMemeJour from "@/components/site/DialogueRdvMemeJour";
 import CreneauxProches from "@/components/site/CreneauxProches";
 import FieldError from "@/components/site/FieldError";
+import LoadingButton from "@/components/site/LoadingButton";
 
 /**
  * Partie interactive de l'écran de réservation, dans l'ordre où le patient
@@ -764,9 +765,14 @@ export default function FormulaireReservation({
           <div style={{ marginTop: 14 }}>{blocGratuite}</div>
         </div>
         <div className="ctafoot">
-          <button type="button" className="btn green" onClick={confirmer} disabled={enCours}>
-            {enCours ? "Enregistrement…" : "✅ Confirmer le rendez-vous"}
-          </button>
+          <LoadingButton
+            type="button"
+            loading={enCours}
+            onClick={confirmer}
+            style={{ ["--lb-bg"]: "var(--green)", ["--lb-bg-hover"]: "var(--green)" } as React.CSSProperties}
+          >
+            ✅ Confirmer le rendez-vous
+          </LoadingButton>
         </div>
       </div>
 
@@ -961,14 +967,16 @@ export default function FormulaireReservation({
         >
           ← Retour
         </Link>
-        <button
+        <LoadingButton
           type="button"
+          inline
+          loading={enCours}
           onClick={confirmer}
-          disabled={enCours}
-          className="ui-btn flex-1 rounded-[11px] bg-green px-[18px] py-[11px] text-[13.5px] font-bold text-white hover:bg-green disabled:opacity-60"
+          className="ui-btn flex-1 text-[13.5px]"
+          style={{ padding: "11px 18px", ["--lb-bg"]: "var(--green)", ["--lb-bg-hover"]: "var(--green)" } as React.CSSProperties}
         >
-          {enCours ? "Enregistrement…" : "✅ Confirmer le rendez-vous"}
-        </button>
+          ✅ Confirmer le rendez-vous
+        </LoadingButton>
       </div>
       </div>
 

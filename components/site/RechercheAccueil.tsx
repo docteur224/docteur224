@@ -1,6 +1,31 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import ChampAutocomplete, { ChampMobile } from "@/components/site/ChampAutocomplete";
+import LoadingButton from "@/components/site/LoadingButton";
+
+/*
+ * Le formulaire reste un <form action="/resultats"> GET natif (utilisable sans
+ * JavaScript). On n'intercepte pas l'envoi : on note seulement l'état « en
+ * cours » pour animer le bouton pendant la vraie navigation du navigateur, et
+ * on le remet à zéro au retour arrière (restauration depuis le cache bfcache).
+ */
+function useEnvoiRecherche() {
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    const reset = () => setLoading(false);
+    addEventListener("pageshow", reset);
+    return () => removeEventListener("pageshow", reset);
+  }, []);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (loading) {
+      e.preventDefault();
+      return;
+    }
+    setLoading(true);
+  };
+  return { loading, onSubmit };
+}
 
 /**
  * Bandeau de recherche du hero de l'accueil (spec C.1.1) — trois filtres
@@ -21,12 +46,14 @@ export default function RechercheAccueil({
   villes: string[];
   nomsMedecins: string[];
 }) {
+  const { loading, onSubmit } = useEnvoiRecherche();
   /* 1000 px : les trois champs et le bouton respirent — « Médecin ou
      établissement » repliait son libellé sur deux lignes — sans déborder la
      colonne de contenu de la page, calée à 1200 px. */
   return (
     <form
       action="/resultats"
+      onSubmit={onSubmit}
       className="relative mx-auto mt-7 flex max-w-[1000px] flex-col items-stretch gap-1 rounded-2xl bg-white p-2 text-ink shadow-[0_18px_40px_rgba(0,0,0,.22)] md:flex-row md:items-center"
     >
       <ChampAutocomplete
@@ -59,12 +86,15 @@ export default function RechercheAccueil({
         taille="hero"
         className="border-t border-line md:border-l md:border-t-0"
       />
-      <button
+      <LoadingButton
         type="submit"
-        className="flex-none rounded-[11px] bg-teal px-[26px] py-[15px] text-[15px] font-bold text-white transition-colors hover:bg-teal-hover"
+        inline
+        loading={loading}
+        className="flex-none text-[15px]"
+        style={{ padding: "15px 26px" }}
       >
         🔎 Rechercher
-      </button>
+      </LoadingButton>
     </form>
   );
 }
@@ -79,8 +109,9 @@ export function RechercheAccueilMobile({
   villes: string[];
   nomsMedecins: string[];
 }) {
+  const { loading, onSubmit } = useEnvoiRecherche();
   return (
-    <form action="/resultats" className="searchbox">
+    <form action="/resultats" onSubmit={onSubmit} className="searchbox">
       <ChampMobile
         nom="specialite"
         icone="🩺"
@@ -103,9 +134,9 @@ export function RechercheAccueilMobile({
         suggestions={nomsMedecins}
         aLaFrappe
       />
-      <button type="submit" className="btn block">
+      <LoadingButton type="submit" loading={loading}>
         🔎 Rechercher
-      </button>
+      </LoadingButton>
     </form>
   );
 }
