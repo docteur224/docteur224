@@ -55,8 +55,8 @@ const RUN = `function run(box, page, root, kind, end) {
     else timer = setTimeout(ready, 100);
   }
 
-  timer = setTimeout(ready, quick ? 800 : 1550);
-  safety = setTimeout(out, quick ? 2600 : 3400);
+  timer = setTimeout(ready, quick ? 1600 : 2900);
+  safety = setTimeout(out, quick ? 3200 : 4600);
   box.addEventListener("pointerdown", out, { once: true }); // un appui passe l'animation
   return out;
 }`;
@@ -75,7 +75,7 @@ const START = `(function () {
     var old = metas.map(function (m) { return m.content; });
     var paint = function (c) { metas.forEach(function (m, i) { m.content = c || old[i]; }); };
     paint("#ffffff");
-    setTimeout(paint, kind === "short" ? 900 : 1650);
+    setTimeout(paint, kind === "short" ? 1750 : 3300);
 
     root.setAttribute("data-splash", kind);
     var end = function () { root.removeAttribute("data-splash"); root.removeAttribute("data-splash-go"); };

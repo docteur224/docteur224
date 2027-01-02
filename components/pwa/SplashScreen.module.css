@@ -60,10 +60,10 @@
 }
 
 :global(html[data-splash-go]) .words b {
-  animation: splash-word 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: splash-word 0.55s 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 :global(html[data-splash-go]) .words span {
-  animation: splash-word 0.5s 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: splash-word 0.55s 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes splash-word {
