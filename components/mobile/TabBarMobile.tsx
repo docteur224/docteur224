@@ -1,11 +1,32 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, type ComponentType, type CSSProperties } from "react";
 import { useProfilConnecte } from "@/lib/patient";
 import { useNotifications } from "@/lib/notifications";
 import Icone, { type NomIcone } from "@/components/site/Icone";
+import FloatingNavBar, { type NavItem } from "@/components/mobile/FloatingNavBar";
+
+/**
+ * Les icônes du projet (Icone : au trait, `currentColor`, suivent la charte)
+ * présentées au format attendu par FloatingNavBar. Identité stable par nom,
+ * mise en cache → pas de remontage à chaque rendu.
+ */
+const cacheIcone = new Map<NomIcone, ComponentType<{ size?: number; strokeWidth?: number; style?: CSSProperties }>>();
+function compIcone(nom: NomIcone) {
+  let comp = cacheIcone.get(nom);
+  if (!comp) {
+    comp = function IconeNav({ size, strokeWidth, style }: { size?: number; strokeWidth?: number; style?: CSSProperties }) {
+      return (
+        <span style={{ display: "block", lineHeight: 0, ...style }}>
+          <Icone nom={nom} taille={size ?? 22} epaisseur={strokeWidth} />
+        </span>
+      );
+    };
+    cacheIcone.set(nom, comp);
+  }
+  return comp;
+}
 
 /**
  * Barre d'onglets basse mobile.
@@ -296,30 +317,15 @@ export default function TabBarMobile({
 
   if (!affichee) return null;
 
-  const bloc = onglets.slice(0, 4);
-  const dernier = onglets[onglets.length - 1];
+  // Les onglets du rôle, au format partagé. Le design et l'animation sont
+  // communs (FloatingNavBar) ; seuls ces items changent d'un compte à l'autre.
+  const items: NavItem[] = onglets.map((o) => ({
+    label: o.label,
+    href: o.href,
+    Icon: compIcone(o.icone),
+    badge: avecPastille.has(o.href),
+  }));
+  const indexActif = Math.max(0, onglets.findIndex((o) => o.href === actif));
 
-  const glyphe = (o: Onglet) => (
-    <span className="g">
-      <Icone nom={o.icone} taille={22} />
-      {avecPastille.has(o.href) && <i className="tb-point" aria-label="nouveau" />}
-    </span>
-  );
-
-  return (
-    <nav className="tabbar md:hidden" aria-label="Navigation principale">
-      <div className="tb-bloc">
-        {bloc.map((o) => (
-          <Link key={o.href} href={o.href} className={actif === o.href ? "on" : undefined}>
-            <span className="i">{glyphe(o)}</span>
-            {o.label}
-          </Link>
-        ))}
-      </div>
-      <Link href={dernier.href} className={`tb-rond${actif === dernier.href ? " on" : ""}`}>
-        <span className="cercle">{glyphe(dernier)}</span>
-        {dernier.label}
-      </Link>
-    </nav>
-  );
+  return <FloatingNavBar items={items} activeIndex={indexActif} />;
 }
