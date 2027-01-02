@@ -2551,16 +2551,17 @@ html.theme-reveal::view-transition-new(root) {
 }
 
 /* ---------- Écran de lancement : lumière + battement (anim 44) ----------
-   Classes GLOBALES car posées dans le markup SVG inliné du symbole. Animées
-   seulement quand le splash est à l'écran (html[data-splash]). `--k` (version
-   complète=1 / courte=0,5) est hérité de .splash. */
+   Classes GLOBALES car posées dans le markup SVG inliné du symbole. Elles ne
+   s'animent qu'une fois le splash RÉELLEMENT peint (html[data-splash-go], posé
+   au premier rendu) : sinon l'animation se jouerait, invisible, sous l'écran de
+   lancement natif d'Android. `--k` (complète=1 / courte=0,5) vient de .splash. */
 .splash-lumiere { transform: translateY(470px); }
-html[data-splash] .splash-lumiere {
-  animation: splashTravel calc(0.6s * var(--k, 1)) calc(0.06s * var(--k, 1)) cubic-bezier(0.5, 0, 0.7, 1) both;
+html[data-splash-go] .splash-lumiere {
+  animation: splashTravel calc(0.85s * var(--k, 1)) calc(0.2s * var(--k, 1)) cubic-bezier(0.5, 0, 0.7, 1) both;
 }
 .splash-battement { transform-box: fill-box; transform-origin: 50% 50%; }
-html[data-splash] .splash-battement {
-  animation: splashBeat calc(0.5s * var(--k, 1)) calc(0.46s * var(--k, 1)) ease-out;
+html[data-splash-go] .splash-battement {
+  animation: splashBeat calc(0.52s * var(--k, 1)) calc(0.95s * var(--k, 1)) ease-out both;
 }
 
 @keyframes splashTravel {
