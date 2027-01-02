@@ -1,0 +1,40 @@
+/* Barre de lecture (anim 45) — fine barre fixée sous l'en-tête, qui se
+   remplit avec le défilement de l'article. Couleurs en tokens (mode sombre
+   suit). */
+.bar {
+  position: fixed;
+  z-index: 45;
+  right: 0;
+  left: 0;
+  height: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--teal) 16%, transparent);
+  transition: opacity 0.3s;
+}
+
+/* Suit le doigt directement : pas de transition, donc pas de retard. */
+.bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--teal));
+  transform: scaleX(var(--p, 0));
+  transform-origin: left;
+}
+
+/* Article trop court pour mériter une barre. */
+.short { opacity: 0; }
+
+/* Article terminé : la barre verdit et s'illumine une fois. */
+.end i {
+  background: var(--green);
+  animation: rp-end 0.6s ease-out;
+}
+
+@keyframes rp-end {
+  30% { filter: brightness(1.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+  .end i { animation: none; }
+}

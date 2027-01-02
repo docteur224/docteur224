@@ -5,6 +5,7 @@ import PageContenu, { AppelAction } from "@/components/site/PageContenu";
 import CarteArticle from "@/components/site/CarteArticle";
 import CouvertureArticle from "@/components/site/CouvertureArticle";
 import PartageSocial from "@/components/site/PartageSocial";
+import ReadingProgress from "@/components/site/ReadingProgress";
 import VueArticle from "@/components/site/VueArticle";
 import { nettoyerHtmlConseil } from "@/lib/html-sante";
 import { AUTEUR_DEFAUT, dateLisible, tempsLecture, urlSite } from "@/lib/blog";
@@ -168,9 +169,13 @@ export default async function ArticlePage({
         </span>
       </div>
 
+      {/* Barre de progression de lecture (anim 45). PageContenu rend ses
+          enfants deux fois (mobile + web) : la barre suit la copie visible. */}
+      <ReadingProgress cible=".blog-corps" />
+
       {/* Corps de l'article (HTML repassé par la liste blanche, servi à des anonymes) */}
       <article
-        className="prose-sante mt-5"
+        className="blog-corps prose-sante mt-5"
         dangerouslySetInnerHTML={{ __html: nettoyerHtmlConseil(article.contenu) }}
       />
 
