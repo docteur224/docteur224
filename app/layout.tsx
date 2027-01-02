@@ -8,6 +8,7 @@ import SuivreChartePublique from "@/components/site/SuivreChartePublique";
 import RevelationAuScroll from "@/components/site/RevelationAuScroll";
 import TransitionPage from "@/components/site/TransitionPage";
 import PWAProvider from "@/components/pwa/PWAProvider";
+import SplashScreen from "@/components/pwa/SplashScreen";
 import Chatbot from "@/components/chatbot/Chatbot";
 import OfflineBanner from "@/components/site/OfflineBanner";
 
@@ -76,6 +77,10 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${jakarta.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        {/* Écran de lancement de l'app installée (anim 44). En tout premier,
+            ne s'affiche qu'en PWA standalone, une fois par ouverture, jamais
+            en reduced-motion : invisible pour le web. */}
+        <SplashScreen />
         {/* Pose le mode clair/sombre avant la première peinture (anti-flash),
             pour tout le site. Indépendant de la charte. */}
         <ModeLocal />

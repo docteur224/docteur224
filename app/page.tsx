@@ -226,7 +226,9 @@ export default async function Accueil() {
         {/* La barre doit rester le frère immédiat du héros : c'est ce qui
             permet au dégradé de remonter dessous (.topbar.hero + .hero). */}
         <EnTeteMobile variante="hero" />
-        <div className="hero">
+        {/* data-splash-hero : cible vers laquelle le bleu du splash (anim 44)
+            se range ; inerte hors lancement PWA. */}
+        <div className="hero" data-splash-hero>
           <div className="hi">Bonjour 👋</div>
           <h2>
             Trouvez un médecin
@@ -239,7 +241,9 @@ export default async function Accueil() {
             nomsMedecins={nomsRecherche}
           />
         </div>
-        <div className="pad">
+        {/* data-splash-rise : le contenu monte quand le splash (anim 44) se
+            retire ; inerte hors lancement PWA. */}
+        <div className="pad" data-splash-rise>
           {/* Carte personnelle : ne s'affiche que pour un patient connecté
               ayant un RDV à venir (île cliente, le reste de la page reste
               statique). Invisible sinon. */}
