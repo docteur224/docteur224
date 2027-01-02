@@ -7,6 +7,7 @@ import {
   instantaneModeServeur,
   sAbonnerMode,
 } from "@/lib/mode-affichage";
+import { revealThemeDepuis } from "@/lib/theme-reveal";
 
 /**
  * Bouton de bascule clair / sombre. Le libellé reflète l'état courant :
@@ -39,7 +40,7 @@ export default function BasculeMode({
       <button
         type="button"
         className="tiroir-mode"
-        onClick={basculerMode}
+        onClick={(e) => revealThemeDepuis(e, basculerMode)}
         aria-label={libelle}
       >
         <span className="i" aria-hidden>
@@ -59,7 +60,7 @@ export default function BasculeMode({
       aria-checked={sombre}
       aria-label={libelle}
       title={libelle}
-      onClick={basculerMode}
+      onClick={(e) => revealThemeDepuis(e, basculerMode)}
       className="ui-btn relative inline-flex h-[26px] w-[46px] flex-none items-center rounded-full border border-line bg-bg px-[3px] transition-colors"
     >
       <span

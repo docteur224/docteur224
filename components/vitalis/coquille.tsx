@@ -15,6 +15,7 @@ import {
 import { notifier, ZoneNotifications } from "@/components/vitalis/notifications";
 import { seDeconnecter } from "@/lib/auth";
 import { basculerMode, instantaneMode, instantaneModeServeur, sAbonnerMode } from "@/lib/mode-affichage";
+import { revealThemeDepuis } from "@/lib/theme-reveal";
 import { ilYA, useNotifications } from "@/lib/notifications";
 import { useProfilConnecte } from "@/lib/patient";
 import { basculerPliage, instantanePliage, instantanePliageServeur, sAbonnerPliage } from "@/lib/pliage-menu";
@@ -205,7 +206,7 @@ function TiroirMenu({ espace, liens, onFermer }: { espace: Espace; liens: Entree
         ))}
       </nav>
       <p className="vt-nav-titre">Affichage</p>
-      <button type="button" className="vt-nav-lien" onClick={basculerMode}><Mode />{mode.libelle}</button>
+      <button type="button" className="vt-nav-lien" onClick={(e) => revealThemeDepuis(e, basculerMode)}><Mode />{mode.libelle}</button>
       <p className="vt-nav-lien vt-inerte"><Globe />Langue : français</p>
     </Fenetre>
   );
@@ -259,7 +260,7 @@ function EnTete({ espace, liens }: { espace: Espace; liens: EntreeMenu[] }) {
         <span className="vt-langue vt-md">
           <Globe taille={16} /><span aria-hidden="true">FR</span><span className="vt-cache">Langue : français</span>
         </span>
-        <BoutonIcone libelle={mode.libelle} icone={mode.icone} className="vt-md" onClick={basculerMode} />
+        <BoutonIcone libelle={mode.libelle} icone={mode.icone} className="vt-md" onClick={(e) => revealThemeDepuis(e, basculerMode)} />
         <Notifications />
         <Compte espace={espace} />
       </div>

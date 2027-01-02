@@ -2538,3 +2538,14 @@ body.etv-overlay-ouvert { overflow: hidden; }
   .ccm-web .ccm-anime.ccm-rail::after,
   .ccm-mobile .ccm-anime .ccm-etape:not(:last-child)::after { display: none; }
 }
+
+/* ---------- Bascule clair/sombre : révélation circulaire (anim 47) ----------
+   Pendant la transition de thème, on coupe le fondu par défaut du navigateur :
+   seul le cercle (animé en JS sur ::view-transition-new) révèle le nouvel
+   écran. theme-reveal.ts retombe sur un changement instantané si l'API
+   View Transitions manque ou si les animations sont réduites. */
+html.theme-reveal::view-transition-old(root),
+html.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
