@@ -36,9 +36,15 @@ export type NavItem = {
 // Palette Docteur 224, en tokens : suit la charte de l'utilisateur et le mode
 // clair/sombre. Le bandeau reste un bloc de marque foncé (lisible sur fond
 // clair comme sombre), la bulle un orbe teal lumineux.
+//
+// Rendu VERRE DÉPOLI : le corps du bandeau est une couche translucide floutée
+// (backdrop-filter) découpée à la forme exacte de la barre (creux compris) ;
+// par-dessus, un léger reflet en haut et le liseré teal. `--fnav-teinte` règle
+// l'opacité de la teinte (plus bas = plus transparent). Repli propre si le
+// navigateur ne gère pas backdrop-filter : la teinte translucide suffit.
 const C = {
-  top: "var(--blue)",
-  bottom: "var(--blue-deep)",
+  glass: "color-mix(in srgb, var(--blue) var(--fnav-teinte, 68%), transparent)",
+  sheenTop: "color-mix(in srgb, #ffffff 16%, transparent)",
   edgeTop: "var(--teal)",
   edgeBottom: "var(--blue-deep)",
   bubble: "radial-gradient(circle at 50% 22%, var(--teal), var(--blue) 72%)",
@@ -99,6 +105,7 @@ export default function FloatingNavBar({ items, activeIndex }: { items: NavItem[
 
   const navRef = useRef<HTMLElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
+  const glassRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
   const showRef = useRef<(i: number) => void>(() => {});
@@ -119,6 +126,7 @@ export default function FloatingNavBar({ items, activeIndex }: { items: NavItem[
   useEffect(() => {
     const nav = navRef.current!;
     const path = pathRef.current!;
+    const glass = glassRef.current!;
     const bubble = bubbleRef.current!;
     const btns = Array.from(nav.querySelectorAll<HTMLButtonElement>("button"));
     const icos = Array.from(bubble.children) as HTMLElement[];
@@ -130,7 +138,11 @@ export default function FloatingNavBar({ items, activeIndex }: { items: NavItem[
     const center = (i: number) => PAD + i * step;
 
     const draw = () => {
-      path.setAttribute("d", barPath(w, clamp(x, center(0), center(n - 1))));
+      const dd = barPath(w, clamp(x, center(0), center(n - 1)));
+      path.setAttribute("d", dd);
+      // La couche verre dépoli épouse la même forme que la barre (creux compris)
+      glass.style.clipPath = `path("${dd}")`;
+      glass.style.setProperty("-webkit-clip-path", `path("${dd}")`);
       bubble.style.transform = `translate(${x}px,${-5 * lift}px) scale(${1 + 0.12 * squash},${1 - 0.13 * squash})`;
       btns.forEach((b, i) => {
         const d = Math.abs(x - center(i)) / step; // 0 = sous la bulle
@@ -244,18 +256,30 @@ export default function FloatingNavBar({ items, activeIndex }: { items: NavItem[
           WebkitTapHighlightColor: "transparent", // pas de rectangle au toucher sur Android
         }}
       >
+        {/* Corps verre dépoli : teinte translucide + flou d'arrière-plan,
+            découpé à la forme exacte de la barre (clip-path mis à jour par draw). */}
+        <div
+          ref={glassRef}
+          aria-hidden
+          style={{
+            position: "absolute", inset: 0, pointerEvents: "none", background: C.glass,
+            backdropFilter: "blur(14px) saturate(1.3)", WebkitBackdropFilter: "blur(14px) saturate(1.3)",
+            clipPath: `path("${d0}")`, WebkitClipPath: `path("${d0}")`,
+          } as CSSProperties}
+        />
+
         <svg aria-hidden style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
           <defs>
-            <linearGradient id="fnavFill" x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={C.top} />
-              <stop offset="1" stopColor={C.bottom} />
+            <linearGradient id="fnavSheen" x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor={C.sheenTop} />
+              <stop offset="0.45" stopColor="transparent" />
             </linearGradient>
             <linearGradient id="fnavEdge" x1="0" y1="0" x2="0" y2="1">
               <stop stopColor={C.edgeTop} />
               <stop offset="1" stopColor={C.edgeBottom} />
             </linearGradient>
           </defs>
-          <path ref={pathRef} d={d0} fill="url(#fnavFill)" stroke="url(#fnavEdge)" />
+          <path ref={pathRef} d={d0} fill="url(#fnavSheen)" stroke="url(#fnavEdge)" />
         </svg>
 
         {items.map(({ label, Icon, badge }, i) => (
