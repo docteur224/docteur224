@@ -1,0 +1,48 @@
+/* Sélecteur de catégories en pastilles (anim 46) — la pastille glisse et
+   change de largeur selon le choix ; la rangée recentre le choix. Couleurs en
+   tokens (le mode sombre suit). */
+.box {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.box::-webkit-scrollbar { display: none; }
+
+.box > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 22px;
+  background: var(--blue);
+  transition: transform 0.36s cubic-bezier(0.3, 1.15, 0.4, 1),
+    width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.box button {
+  position: relative;
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 22px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.25s, border-color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.box button[aria-pressed="true"] { border-color: transparent; color: #fff; }
+.box button:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .box > i,
+  .box button { transition: none; }
+}

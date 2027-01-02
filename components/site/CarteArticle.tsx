@@ -15,15 +15,19 @@ export default function CarteArticle({
   article,
   sizes,
   priority = false,
+  idFlip,
 }: {
   article: ArticleBlog;
   sizes?: string;
   priority?: boolean;
+  /** Identifiant pour l'animation de réordonnancement (anim 46). */
+  idFlip?: string;
 }) {
   return (
     <Link
       href={`/blog/${article.slug}`}
       data-reveal
+      data-id={idFlip}
       className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white transition-all hover:-translate-y-1 hover:border-teal-line hover:shadow-[0_18px_40px_-24px_rgba(21,80,107,0.45)]"
     >
       <CouvertureArticle article={article} sizes={sizes} priority={priority} />

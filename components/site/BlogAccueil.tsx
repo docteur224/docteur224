@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import CarteArticle from "@/components/site/CarteArticle";
+import CategoryTabs from "@/components/site/CategoryTabs";
 import CouvertureArticle from "@/components/site/CouvertureArticle";
 import SuivezNous from "@/components/site/SuivezNous";
 import {
@@ -104,6 +105,46 @@ export default function BlogAccueil({
   const reste = filtreActif ? resultats : articles.filter((a) => a.id !== vedette?.id);
   const affiches = reste.slice(0, visibles);
 
+  // FLIP (anim 46) : quand le filtre change l'ordre de la grille, les cartes
+  // qui restent glissent de leur ancienne place à la nouvelle. On mesure les
+  // positions à chaque rendu et on anime l'écart. On n'anime PAS l'entrée des
+  // nouvelles cartes : la révélation au défilement (data-reveal-stagger) s'en
+  // charge déjà. Premier rendu et prefers-reduced-motion : aucun déplacement.
+  const grilleRef = useRef<HTMLDivElement>(null);
+  const positionsRef = useRef(new Map<string, { x: number; y: number }>());
+  useLayoutEffect(() => {
+    const grille = grilleRef.current;
+    if (!grille) return;
+    const premier = positionsRef.current.size === 0;
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const maintenant = new Map<string, { x: number; y: number }>();
+    for (const el of Array.from(grille.children) as HTMLElement[]) {
+      const id = el.dataset.id;
+      if (!id) continue;
+      const vers = { x: el.offsetLeft, y: el.offsetTop };
+      maintenant.set(id, vers);
+      if (premier || reduit) continue;
+      const de = positionsRef.current.get(id);
+      if (de && (de.x !== vers.x || de.y !== vers.y)) {
+        el.animate(
+          [
+            { transform: `translate(${de.x - vers.x}px, ${de.y - vers.y}px)` },
+            { transform: "none" },
+          ],
+          { duration: 380, easing: "cubic-bezier(.2, .8, .2, 1)" },
+        );
+      }
+    }
+    positionsRef.current = maintenant;
+  });
+
+  // Libellés de la pastille mobile (anim 46) ; « Toutes » en tête.
+  const TOUTES = "Toutes";
+  const ongletCategories = [TOUTES, ...categories.map((c) => c.nom)];
+  const ongletActif = categorieSlug
+    ? categories.find((c) => c.slug === categorieSlug)?.nom ?? TOUTES
+    : TOUTES;
+
   function reinitialiser() {
     setRecherche("");
     setCategorieSlug(null);
@@ -161,9 +202,10 @@ export default function BlogAccueil({
           )}
         </div>
 
-        {/* Catégories */}
+        {/* Catégories — liste en barre latérale sur ordinateur ; sur petit
+            écran, la pastille glissante (anim 46) plus bas la remplace. */}
         {categories.length > 0 && (
-          <nav aria-label="Catégories du blog" className="rounded-2xl border border-line bg-white p-[14px]">
+          <nav aria-label="Catégories du blog" className="hidden rounded-2xl border border-line bg-white p-[14px] lg:block">
             <h2 className="mb-2 px-1.5 text-[12px] font-extrabold uppercase tracking-[0.1em] text-muted">
               Catégories
             </h2>
@@ -279,6 +321,23 @@ export default function BlogAccueil({
 
       {/* ===================== Contenu ===================== */}
       <div className="min-w-0">
+        {/* Sélecteur de catégories en pastilles — petit écran seulement
+            (anim 46). La barre latérale garde la liste sur ordinateur. */}
+        {categories.length > 0 && (
+          <div className="mb-5 lg:hidden">
+            <CategoryTabs
+              label="Catégories du blog"
+              options={ongletCategories}
+              value={ongletActif}
+              onChange={(nom) =>
+                choisirCategorie(
+                  nom === TOUTES ? null : categories.find((c) => c.nom === nom)?.slug ?? null,
+                )
+              }
+            />
+          </div>
+        )}
+
         {/* À la une (hors filtre) */}
         {vedette && (
           <Link
@@ -337,10 +396,15 @@ export default function BlogAccueil({
         {/* Grille ou état vide */}
         {affiches.length > 0 ? (
           <>
-            <div data-reveal-stagger className="grid gap-4 sm:grid-cols-2 md:gap-5">
+            <div
+              ref={grilleRef}
+              data-reveal-stagger
+              className="grid gap-4 sm:grid-cols-2 md:gap-5"
+            >
               {affiches.map((a, i) => (
                 <CarteArticle
                   key={a.id}
+                  idFlip={a.id}
                   article={a}
                   sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
                   priority={!vedette && i === 0}
