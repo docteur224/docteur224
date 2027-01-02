@@ -4,18 +4,6 @@ import { useEffect, useState } from "react";
 import ChampAutocomplete, { ChampMobile } from "@/components/site/ChampAutocomplete";
 import LoadingButton from "@/components/site/LoadingButton";
 
-/* Idées de recherche qui défilent dans le champ « Médecin ou établissement ».
-   Noms de famille très répandus (génériques, ne désignent personne) et types
-   d'établissements : de quoi montrer ce qu'on peut chercher. */
-const EXEMPLES_RECHERCHE = [
-  "Dr Barry",
-  "Clinique Ambroise Paré",
-  "Dr Diallo",
-  "Hôpital Ignace Deen",
-  "Dr Camara",
-  "Polyclinique",
-];
-
 /*
  * Le formulaire reste un <form action="/resultats"> GET natif (utilisable sans
  * JavaScript). On n'intercepte pas l'envoi : on note seulement l'état « en
@@ -97,7 +85,6 @@ export default function RechercheAccueil({
         aLaFrappe
         taille="hero"
         className="border-t border-line md:border-l md:border-t-0"
-        exemples={EXEMPLES_RECHERCHE}
       />
       <LoadingButton
         type="submit"
@@ -146,7 +133,6 @@ export function RechercheAccueilMobile({
         valeurInitiale=""
         suggestions={nomsMedecins}
         aLaFrappe
-        exemples={EXEMPLES_RECHERCHE}
       />
       <LoadingButton type="submit" loading={loading}>
         🔎 Rechercher
