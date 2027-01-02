@@ -1,11 +1,23 @@
+"use client";
+
+import { useEffect, useRef, type CSSProperties } from "react";
+
 /*
  * Section « Comment ça marche » de l'accueil, web et mobile.
  *
- * Contenu statique (trois étapes fixes) : un composant serveur sans état, à
- * deux rendus pilotés par `variante` — un parcours horizontal relié sur web,
- * une frise verticale sur mobile. Icônes en SVG inline (stroke currentColor,
- * donc elles suivent le thème) plutôt qu'en emoji : le rendu est plus net et
- * identique d'un appareil à l'autre.
+ * Contenu statique (trois étapes fixes), à deux rendus pilotés par `variante`
+ * — un parcours horizontal relié sur web, une frise verticale sur mobile.
+ * Icônes en SVG inline (stroke currentColor, donc elles suivent le thème)
+ * plutôt qu'en emoji : le rendu est plus net et identique d'un appareil à
+ * l'autre.
+ *
+ * Animation « allumage » (anim 42) : quand la section entre à l'écran (une
+ * seule fois), les étapes s'allument l'une après l'autre — la tuile passe du
+ * gris au dégradé, l'icône rebondit, le trait se trace, le texte s'éclaire.
+ * L'état ÉTEINT n'est posé que par le client (classe `ccm-anime`, ajoutée au
+ * montage) : au rendu serveur et sans JavaScript, tout s'affiche déjà allumé,
+ * comme avant. `prefers-reduced-motion` neutralise l'effet (tout allumé, sans
+ * transition).
  *
  * Classes préfixées `ccm-`, tout en tokens (le mode sombre suit).
  */
@@ -60,6 +72,28 @@ const ETAPES = [
 ];
 
 export default function CommentCaMarche({ variante }: { variante: "web" | "mobile" }) {
+  const railRef = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el) return;
+    // Classes gérées en impératif (pas de setState) : le rendu serveur reste
+    // `ccm-rail` (tout allumé, donc sûr sans JS), et le client pose l'état
+    // éteint puis l'allumage.
+    el.classList.add("ccm-anime");
+    // Une seule fois, quand la section est bien visible.
+    const io = new IntersectionObserver(
+      ([entree]) => {
+        if (!entree.isIntersecting) return;
+        el.classList.add("ccm-joue");
+        io.disconnect();
+      },
+      { threshold: 0.5, rootMargin: "0px 0px -15% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className={`ccm ccm-${variante}`}>
       <div className="ccm-head">
@@ -67,9 +101,13 @@ export default function CommentCaMarche({ variante }: { variante: "web" | "mobil
         <p>Trois étapes simples, même avec une connexion lente.</p>
       </div>
 
-      <ol className="ccm-rail">
-        {ETAPES.map((e) => (
-          <li className="ccm-etape" key={e.n}>
+      <ol ref={railRef} className="ccm-rail">
+        {ETAPES.map((e, i) => (
+          <li
+            className="ccm-etape"
+            key={e.n}
+            style={{ "--d": `${0.1 + i * 0.4}s` } as CSSProperties}
+          >
             <div className="ccm-puce">
               <span className="ccm-icone">{e.icone}</span>
               <span className="ccm-num" aria-hidden>

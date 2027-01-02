@@ -2460,6 +2460,72 @@ body.etv-overlay-ouvert { overflow: hidden; }
 .ccm-mobile .ccm-titre { font-size: 15px; }
 .ccm-mobile .ccm-desc { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
 
+/* ---------- Allumage au défilement (anim 42) ----------
+   L'état éteint n'est posé que par le client (classe .ccm-anime) : sans JS,
+   tout reste allumé. `--d` (réglé par étape en inline) décale chaque réveil. */
+.ccm-anime .ccm-puce {
+  background: var(--teal-soft);
+  color: var(--muted);
+  box-shadow: none;
+  transition: background 0.4s var(--d), color 0.4s var(--d), box-shadow 0.4s var(--d);
+}
+.ccm-anime .ccm-icone {
+  transform: scale(0.8);
+  transition: transform 0.45s cubic-bezier(0.34, 1.45, 0.6, 1) var(--d);
+}
+.ccm-anime .ccm-txt {
+  opacity: 0.45;
+  transform: translateY(6px);
+  transition: opacity 0.35s var(--d), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
+}
+
+/* Trait bleu qui se trace par-dessus le pointillé, une fois l'étape allumée. */
+.ccm-web .ccm-anime.ccm-rail::after {
+  content: "";
+  position: absolute;
+  top: 34px;
+  left: 16.666%;
+  right: 16.666%;
+  height: 0;
+  border-top: 2px solid var(--teal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s ease-in-out calc(var(--d, 0s) + 0.3s);
+}
+.ccm-mobile .ccm-anime .ccm-etape:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: 54px;
+  bottom: -2px;
+  width: 0;
+  border-left: 2px solid var(--teal);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s ease-in-out calc(var(--d) + 0.3s);
+}
+
+/* Allumé. */
+.ccm-anime.ccm-joue .ccm-puce {
+  background: linear-gradient(145deg, var(--teal), var(--blue));
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(16, 59, 80, 0.18);
+}
+.ccm-anime.ccm-joue .ccm-icone { transform: none; }
+.ccm-anime.ccm-joue .ccm-txt { opacity: 1; transform: none; }
+.ccm-web .ccm-anime.ccm-joue.ccm-rail::after { transform: scaleX(1); }
+.ccm-mobile .ccm-anime.ccm-joue .ccm-etape:not(:last-child)::after { transform: scaleY(1); }
+
 @media (prefers-reduced-motion: reduce) {
   .ccm-puce { box-shadow: 0 6px 14px rgba(16, 59, 80, 0.16); }
+  /* Tout allumé d'emblée, sans transition ni trait animé. */
+  .ccm-anime .ccm-puce {
+    background: linear-gradient(145deg, var(--teal), var(--blue));
+    color: #fff;
+    transition: none;
+  }
+  .ccm-anime .ccm-icone,
+  .ccm-anime .ccm-txt { transform: none; opacity: 1; transition: none; }
+  .ccm-web .ccm-anime.ccm-rail::after,
+  .ccm-mobile .ccm-anime .ccm-etape:not(:last-child)::after { display: none; }
 }
