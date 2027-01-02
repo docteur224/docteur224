@@ -1,4 +1,5 @@
 import s from "./SplashScreen.module.css";
+import { SPLASH_SYMBOLE_INNER } from "./splash-symbole";
 
 /*
  * Écran de lancement de l'application installée (anim 44). Placé en tout
@@ -15,12 +16,13 @@ import s from "./SplashScreen.module.css";
  *   data-splash-rise  sur les blocs qui doivent monter
  * Sans ces repères, le splash se contente d'un fondu — aucune régression.
  *
- * Choix produit : le logo est le vrai symbole de la marque (un tracé plein),
- * donc le mouvement est un battement de tout le logo, pas une lumière dans le
- * tube ni un repère qui bat (impossibles sur un tracé unique).
+ * Le gros logo central est le vrai symbole de marque (réseau + silhouette +
+ * nœuds), inliné pour animer deux pièces : une LUMIÈRE qui remonte le tube
+ * (bande claire balayée vers le haut, découpée par la silhouette) et le REPÈRE
+ * (le badge coloré) qui BAT comme un cœur. Le logo rangé dans l'en-tête reste
+ * servi en image.
  */
 
-const SYMBOLE = "/Docteur224_Logos_vectoriels/docteur224-symbole-simple.svg";
 const SYMBOLE_CLAIR = "/Docteur224_Logos_vectoriels/docteur224-symbole-simple-fond-sombre.svg";
 
 // Texte brut volontairement : il s'exécute avant React, dès le premier affichage.
@@ -114,8 +116,12 @@ export default function SplashScreen() {
       <script dangerouslySetInnerHTML={{ __html: START }} />
       <div id="splash" className={s.splash} aria-hidden="true">
         <div data-part="white" className={s.white}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SYMBOLE} alt="" className={s.markDark} />
+          <svg
+            viewBox="0 0 362 470"
+            className={s.markDark}
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: SPLASH_SYMBOLE_INNER }}
+          />
         </div>
         <div data-part="blue" className={s.blue}>
           <div data-part="back" className={s.back} />

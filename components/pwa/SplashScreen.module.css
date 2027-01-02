@@ -27,16 +27,16 @@
 .back { position: absolute; inset: 0; }
 .white { background: #fff; }
 
-/* Logo central, sur l'écran blanc. Battement doux de tout le logo (le symbole
-   est un tracé plein : pas de sous-effet tube/repère). */
+/* Logo central (SVG riche inliné), sur l'écran blanc. Les sous-effets
+   (lumière qui remonte, repère qui bat) sont posés en global sur les classes
+   .splash-lumiere / .splash-battement (voir globals.css). */
 .markDark {
   position: absolute;
   top: calc(50% + var(--y));
   left: calc(50% + var(--x));
   height: var(--size);
-  width: auto;
+  width: calc(var(--size) * 0.77);
   transform: translate(-50%, -50%);
-  animation: splash-pulse calc(0.8s * var(--k)) calc(0.08s * var(--k)) cubic-bezier(0.3, 0.8, 0.3, 1) both;
 }
 
 /* Le bleu s'étend depuis le centre du logo. */
@@ -87,11 +87,6 @@
   animation-delay: calc(1.46s * var(--k));
 }
 
-@keyframes splash-pulse {
-  0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.85; }
-  45% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-}
 @keyframes splash-wave {
   from { clip-path: circle(0px at var(--px) var(--py)); }
   to { clip-path: circle(75vmax at var(--px) var(--py)); }
