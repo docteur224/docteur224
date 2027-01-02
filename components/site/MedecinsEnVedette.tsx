@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /*
  * Section « Médecins en vedette » de l'accueil, web et mobile.
@@ -185,6 +185,8 @@ export default function MedecinsEnVedette({
   const [page, setPage] = useState(1);
   const [actif, setActif] = useState(0);
   const pisteRef = useRef<HTMLDivElement>(null);
+  const pointsRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef(0);
   const champRef = useRef<HTMLInputElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const declencheurRef = useRef<HTMLButtonElement>(null);
@@ -302,15 +304,76 @@ export default function MedecinsEnVedette({
     };
   }, [ouvert]);
 
-  // Pastilles du carrousel : purement indicatives, elles suivent le doigt.
-  function surDefilement() {
+  // Carrousel au doigt (anim 43) : la carte du centre reste à pleine taille,
+  // les voisines rétrécissent selon leur distance au centre (la taille suit le
+  // geste), et les pastilles s'étirent/bleuissent de la même façon. N'agit que
+  // quand la piste défile VRAIMENT (mobile) : en grille (≥700px) ou en
+  // animations réduites, on retombe sur la pastille binaire d'origine.
+  const dessiner = useCallback(() => {
+    rafRef.current = 0;
     const piste = pisteRef.current;
     if (!piste || vedettes.length === 0) return;
-    const largeur = piste.scrollWidth / vedettes.length;
-    if (largeur <= 0) return;
-    const index = Math.round(piste.scrollLeft / largeur);
-    setActif(Math.max(0, Math.min(vedettes.length - 1, index)));
-  }
+    const cartes = Array.from(piste.children) as HTMLElement[];
+    const points = pointsRef.current;
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const defilable = piste.scrollWidth > piste.clientWidth + 4;
+
+    if (!defilable || reduit) {
+      cartes.forEach((c) => {
+        c.style.transform = "";
+      });
+      points?.classList.remove("mv-points--suivi");
+      if (points) {
+        for (const d of Array.from(points.children) as HTMLElement[]) {
+          d.style.removeProperty("--on");
+        }
+      }
+      const largeur = piste.scrollWidth / vedettes.length;
+      const idx = largeur > 0 ? Math.round(piste.scrollLeft / largeur) : 0;
+      setActif(Math.max(0, Math.min(vedettes.length - 1, idx)));
+      return;
+    }
+
+    points?.classList.add("mv-points--suivi");
+    const milieu = piste.scrollLeft + piste.clientWidth / 2;
+    let meilleur = 0;
+    let plusProche = Infinity;
+    cartes.forEach((c, i) => {
+      // 0 = au centre, 1 = une carte plus loin.
+      const loin = Math.min(
+        1,
+        Math.abs(c.offsetLeft + c.offsetWidth / 2 - milieu) / c.offsetWidth,
+      );
+      if (loin < plusProche) {
+        plusProche = loin;
+        meilleur = i;
+      }
+      c.style.transform = `scale(${1 - 0.07 * loin})`;
+      (points?.children[i] as HTMLElement | undefined)?.style.setProperty(
+        "--on",
+        String(1 - loin),
+      );
+    });
+    setActif(meilleur);
+  }, [vedettes.length]);
+
+  const planifier = useCallback(() => {
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(dessiner);
+  }, [dessiner]);
+
+  // Premier calage + recalage sur redimensionnement (rotation, passage
+  // grille↔carrousel). Le défilement passe par onScroll.
+  useEffect(() => {
+    const piste = pisteRef.current;
+    if (!piste) return;
+    planifier();
+    const ro = new ResizeObserver(planifier);
+    ro.observe(piste);
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      ro.disconnect();
+    };
+  }, [planifier]);
 
   const ecranPlein =
     ouvrable && ouvert ? (
@@ -629,7 +692,7 @@ export default function MedecinsEnVedette({
       <div
         className="mv-track"
         ref={pisteRef}
-        onScroll={surDefilement}
+        onScroll={planifier}
         aria-label="Médecins en vedette"
       >
         {vedettes.map((m) => (
@@ -695,7 +758,7 @@ export default function MedecinsEnVedette({
       </div>
 
       {vedettes.length > 1 && (
-        <div className="mv-points" aria-hidden>
+        <div className="mv-points" ref={pointsRef} aria-hidden>
           {vedettes.map((m, i) => (
             <span key={m.id} className={i === actif ? "actif" : undefined} />
           ))}

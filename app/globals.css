@@ -1222,6 +1222,15 @@ body.spec-overlay-ouvert { overflow: hidden; }
   transition: width 0.18s ease, background 0.18s ease;
 }
 .mv-points span.actif { width: 20px; background: var(--teal); }
+/* Carrousel qui suit le doigt (anim 43) : la pastille s'étire et bleuit selon
+   --on (1 = au centre), posé image par image — donc sans transition. Ces
+   règles, plus tardives, l'emportent sur la pastille binaire .actif. */
+.mv-points--suivi span,
+.mv-points--suivi span.actif {
+  width: calc(6px + 14px * var(--on, 0));
+  background: color-mix(in srgb, var(--teal) calc(var(--on, 0) * 100%), var(--line));
+  transition: none;
+}
 
 @media (min-width: 700px) {
   .mv-head h2 { font-size: 24px; }
